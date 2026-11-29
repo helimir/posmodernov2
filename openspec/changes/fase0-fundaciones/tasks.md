@@ -875,7 +875,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       cuotas corria sobre **8 tablas sin transaccion**.
     - Aqui el plan **es una fila**, la cascada va **en una transaccion** y cada cobro imputa **en su
       tienda** (el P0 #3 no se repite).
-- [ ] **F3-06** **La contingencia en papel y el QR como imagen.** `ContingencyService` y la tabla
+- [x] **F3-06** **La contingencia en papel y el QR como imagen.** `ContingencyService` y la tabla
   `fiscal_contingency_forms` **existen y no tienen puerta**: hoy **no se puede abrir un talonario de
   contingencia**, o sea que **un corte de red no tiene salida**. Y el QR **no se dibuja como
   imagen**: hoy es una cadena (`qr_content`) y no hay libreria de QR en `composer.json`.
@@ -1170,6 +1170,29 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       reconocido.
     - **La devolucion de la mercaderia de una venta a plazos** y su efecto en el plan: es el modulo de
       devoluciones (F3-04) y las reglas de interaccion no estan escritas.
+    - ⚠️ **EL QR SIGUE SIENDO SOLO TEXTO (y el hueco tiene ALARMA)**: el contenido ya existe
+      (`LocalPrinterProvider::contenidoQr()` → los tokens que declara el perfil: por defecto el numero de
+      documento y el de control) y el comprobante lo imprime como texto; lo unico que "dibuja" un QR es el
+      renderer ESC/POS, que lo rasteriza **en la impresora termica**, no como imagen. **`composer.json` no
+      declara ninguna libreria de QR**, y anadirla es una **decision del mantenedor** → **no se anadio
+      ninguna**. El hueco queda **escrito en codigo**: un test falla el dia que entre una libreria para
+      avisar de que hay que dibujar la imagen. ⚠️ **Y el QR NO es requisito legal**: no aparece en
+      ninguna de las dos providencias. Y el **papel de contingencia NO lleva QR**, porque no es un
+      documento fiscal y no tiene numero que codificar.
+    - ⚠️ **LA TRANSMISION DE LOS PDF** a la imprenta digital o a la API del SENIAT (F1 art. 7) y la
+      **notificacion escrita a la Gerencia Regional** (F2 art. 16) siguen **dependiendo del adaptador**,
+      bloqueado por el Manual Tecnico. La pantalla lo dice.
+    - ⚠️ **LA HOJA ES A4 Y NO VA POR LA COLA ESC/POS** (es una hoja de declaracion para el expediente, no
+      un ticket): se imprime desde el navegador, asi que **una impresora termica de 80 mm no la puede
+      sacar**.
+    - **El rango usado ASSUME documentos consecutivos** (la imprenta los numera seguidos): un formulario con
+      un documento saltado se reportaria de mas.
+    - **`failed_issuances_at_open` ES UNA INSTANTANEA**: una venta reintentada con exito despues no lo
+      cambia (deliberado, pero puede leerse como desactualizado).
+    - **El boton "Remit" falla el mismo dia** con 422 (la regla es D+1); la pantalla lo dice, pero el
+      operador todavia puede pulsarlo.
+    - **La alarma del QR da FALSO POSITIVO** si entra un paquete con "qr" en el nombre para otro
+      menester (el mensaje dice que hacer).
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |

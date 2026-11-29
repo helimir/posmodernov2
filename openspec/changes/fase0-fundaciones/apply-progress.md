@@ -2013,6 +2013,23 @@ El dominio estaba **huerfano**: `InstallmentService` ya calculaba el plan de cuo
 - ⚠️ **`adjustment` significa ahora dos cosas** (el espejo de F3-07 y el interes de aqui): los distingue el `reference_type`, pero la regla de F3-07 ya no se cumple en todos los casos.
 - **No hay pago parcial** ni anulacion de un plan, ni la devolucion de la mercaderia de una venta a plazos.
 - ⚠️ **`CatalogHttpJourneyTest` depende de `token_csrf_de()` de otro fichero**: dependencia preexistente entre tests que rompe cualquier troceado.
+### F3-06 — La contingencia en papel, y el QR que sigue siendo solo texto (PR #177)
+
+El dominio estaba **huerfano**: `ContingencyService` y la tabla `fiscal_contingency_forms` existian y **solo los invocaban los tests**.
+
+**LA REGLA VIENE DEL RESEARCH, NO DE LA CABEZA DE NADIE** (`research/senat-venezuela.md` T9, F1 art. 6 / SNAT/2024/000102 art. 16): el papel esta reservado **unica y exclusivamente** a contingencia, ante **ocho causales taxadas**; el numero del papel va precedido de la palabra *«contingencia»* (F2 art. 16.3); el sistema **registra** los talones con su numero de control y de documento inicial y final (F1 art. 27); y al cesar la contingencia se **registra la totalidad de los documentos fisicos** y se **remite en PDF al dia siguiente** (F1 art. 7). Las ocho causas **ya existian** como conjunto cerrado; esta unidad las hace **vinculantes** (obligatorias en la API, con CHECK en la base).
+
+**QUE HACE EL SISTEMA CUANDO NO HAY UNA FALLA REAL**: ⚠️ **el software NO PUEDE PROBAR un corte de luz** → exige una causa tasada, **anota la evidencia que SI ve** (las ventas que quedaron en `fiscal_failed`: un hecho comprobable, no un veredicto) y **avisa pero no bloquea**, porque tres de las ocho causas **no presuponen una falla** y la norma no da forma software de verificarlas. ⚠️ **EL VEREDICTO ES DEL AUDITOR.**
+
+**EL SISTEMA NO NUMERA EL PAPEL**: el talonario llega de la imprenta con sus numeros impresos y el sistema **declara el rango que trae**. No hay `UPDATE ... RETURNING` ni renumeracion: **los numeros del papel los consume la imprenta, no el POS**.
+
+**EL QR SIGUE SIENDO TEXTO, Y ESO AHORA TIENE ALARMA**: el contenido ya existia y el comprobante lo imprime como texto; lo unico que "dibuja" un QR es el ESC/POS, que lo rasteriza **en la impresora termica**. `composer.json` **no declara ninguna libreria de QR** y anadirla es **decision del mantenedor** → **no se anadio ninguna**, y el hueco queda **escrito en codigo con un test que falla el dia que entre una libreria**. El QR **no es requisito legal**, y el papel de contingencia **no lleva QR** (no es un documento fiscal).
+
+**Suite**: 995 tests / 13 591 assertions, en verde.
+
+### Lo que queda abierto, con nombre
+
+- El **QR como imagen** (sin dependencia nueva) · la **transmision de los PDF** y la **notificacion a la Gerencia Regional** (bloqueadas por el adaptador) · la **hoja es A4** y no sale por una termica de 80 mm · el **rango usado asume documentos consecutivos** · la **evidencia es una instantanea** · el **boton "Remit" falla el mismo dia** (la regla es D+1) · la **alarma del QR da falso positivo** si entra un paquete con "qr" en el nombre.
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
