@@ -1,0 +1,187 @@
+<?php
+
+use App\Domain\Fiscal\ReceiptDelivery;
+use App\Mail\ReceiptDeliveryMail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
+use Tests\Fixtures\PosFixture;
+use Tests\Fixtures\ReceiptFixture;
+
+/**
+ * F3-12 — la ENTREGA del comprobante al cliente.
+ *
+ * REGLA que fija: *la entrega se dispara CUANDO EL DOCUMENTO SE EMITE, y lo
+ * que se entrega es al cliente*.
+ *
+ * Y NO EN EL COBRO: un borrador no es un comprobante, y un borrador no se
+ * entrega. La costura es la emision (`FiscalIssuanceCoordinator`), que es
+ * donde el documento pasa a existir como comprobante.
+ *
+ * Y EL ACUSE DICE LO QUE SABE: `sent` (el transporte lo acepto) y NUNCA
+ * `delivered`, porque no hay confirmacion de entrega: el transportador por
+ * defecto es el registro, y un `delivered` sin confirmacion es una mentira.
+ */
+beforeEach(function () {
+    Mail::fake();
+
+    config(['fiscal.emission_enabled' => true, 'fiscal.delivery_enabled' => true]);
+
+    $this->escenario = PosFixture::escenario();
+    $this->cliente = ReceiptFixture::clienteConCorreo($this->escenario['store_id']);
+    $this->usuario = PosFixture::usuario($this->escenario['store_id']);
+});
+
+/**
+ * El pedido de una venta de dos unidades a 25, con su pago y su cliente.
+ *
+ * @param  array<string, int>  $escenario
+ * @return array<string, mixed>
+ */
+function pedido_con_cliente(array $escenario, int $customerId): array
+{
+    return [
+        'customer_id' => $customerId,
+        'lines' => [
+            [
+                'product_id' => $escenario['product_id'],
+                'quantity' => '2',
+                'unit_price' => '25.0000',
+            ],
+        ],
+        'payments' => [
+            [
+                'payment_method_id' => $escenario['payment_method_id'],
+                'amount' => '58.0000',
+            ],
+        ],
+    ];
+}
+
+/**
+ * F3-12 — la entrega se dispara cuando el comprobante se EMITE.
+ *
+ * REGLA que fija: *el comprobante emitido se entrega*. El cobro deja la
+ * venta con su borrador; la emision lo convierte en comprobante; y la
+ * entrega es lo que pasa despues. El acuse queda escrito, y dice `sent`.
+ */
+test('test_la_entrega_se_dispara_cuando_el_comprobante_se_emite', function () {
+    $respuesta = $this->actingAs($this->usuario)
+        ->postJson('/caja/cobrar', pedido_con_cliente($this->escenario, (int) $this->cliente->id));
+
+    $respuesta->assertCreated()->assertJsonPath('fiscal.status', 'issued');
+
+    $documentId = (int) $respuesta->json('fiscal.document_id');
+
+    // 1. El COMPROBANTE tiene su token publico: se acuña con el borrador,
+    //    porque el QR va impreso en el papel.
+    $documento = DB::table('fiscal_documents')->where('id', $documentId)->first();
+
+    expect((string) $documento->public_token)->not->toBe('');
+
+    // 2. Y la ENTREGA quedo ACUSADA.
+    $acuse = DB::table('fiscal_document_deliveries')
+        ->where('fiscal_document_id', $documentId)
+        ->where('channel', 'email')
+        ->first();
+
+    expect($acuse)->not->toBeNull()
+        ->and((string) $acuse->status)->toBe('sent')
+        ->and((string) $acuse->address)->toBe('cliente@comprobante.test')
+        ->and($acuse->sent_at)->not->toBeNull();
+
+    // 3. Y el acuse NUNCA dice `delivered`: no hay confirmacion de entrega.
+    expect($acuse->delivered_at)->toBeNull()
+        ->and((string) $acuse->status)->not->toBe('delivered');
+
+    // 4. Y el CORREO salio.
+    Mail::assertSent(ReceiptDeliveryMail::class, 1);
+});
+
+/**
+ * F3-12 — sin correo NO se intenta la entrega, y el resultado lo dice.
+ *
+ * REGLA que fija: *un acuse que no describe ninguna entrega es peor que un
+ * error*. El consumidor final no tiene correo (`sales.final_consumer_document`
+ * es su documento, no su direccion), y un cliente sin correo tampoco. En ese
+ * caso NO se escribe acuse: no hubo entrega que acusar. Y el RESULTADO lo
+ * dice, para que quien lo pregunta sepa que no se envio nada.
+ */
+test('test_sin_correo_no_se_intenta_la_entrega_y_el_resultado_lo_dice', function () {
+    $clienteSinCorreo = ReceiptFixture::clienteConCorreo($this->escenario['store_id'], null);
+
+    $documentId = ReceiptFixture::documento($this->escenario['store_id'], (int) $clienteSinCorreo->id);
+
+    $resultado = app(ReceiptDelivery::class)->schedule($documentId);
+
+    // 1. El resultado dice que NO HAY DESTINATARIO.
+    expect($resultado->status)->toBe('no_recipient')
+        ->and($resultado->address)->toBeNull()
+        ->and($resultado->message)->not->toBeNull();
+
+    // 2. Y no hay ACUSE: no hubo entrega.
+    expect(DB::table('fiscal_document_deliveries')
+        ->where('fiscal_document_id', $documentId)
+        ->count())->toBe(0);
+
+    // 3. Y no se ha enviado ningun correo.
+    Mail::assertNothingSent();
+});
+
+/**
+ * F3-12 — un BORRADOR no se entrega.
+ *
+ * REGLA que fija: *un borrador no es un comprobante*. Se entrega el
+ * comprobante emitido; el borrador es el mensaje del outbox, y un mensaje no
+ * se entrega.
+ */
+test('test_un_borrador_no_se_entrega', function () {
+    $documentId = ReceiptFixture::documento($this->escenario['store_id'], (int) $this->cliente->id, 'draft');
+
+    $resultado = app(ReceiptDelivery::class)->schedule($documentId);
+
+    expect($resultado->status)->toBe('not_issued')
+        ->and(DB::table('fiscal_document_deliveries')
+            ->where('fiscal_document_id', $documentId)
+            ->count())->toBe(0);
+
+    Mail::assertNothingSent();
+});
+
+/**
+ * F3-12 — el correo lleva el enlace de consulta y los datos del comprobante, y
+ * NO lleva adjunto.
+ *
+ * REGLA que fija: *el correo dice QUE es el comprobante y donde se consulta*.
+ * Sin la denominacion, el numero, el control y el total, el cliente no sabe
+ * que es lo que tiene delante; y sin el enlace, el correo no sirve de nada.
+ *
+ * Y SIN ADJUNTO: no hay motor de PDF en este sistema (el "PDF" es imprimir
+ * desde el navegador, como el Z y el comprobante), asi que un adjunto seria
+ * un fichero que nadie puede generar.
+ */
+test('test_el_correo_lleva_el_enlace_de_consulta_y_los_datos_del_comprobante', function () {
+    $documentId = ReceiptFixture::documento($this->escenario['store_id'], (int) $this->cliente->id);
+
+    app(ReceiptDelivery::class)->schedule($documentId);
+
+    Mail::assertSent(ReceiptDeliveryMail::class, function (ReceiptDeliveryMail $correo): bool {
+        // 1. Los DATOS del comprobante.
+        expect($correo->documentNumber)->toBe('9001')
+            ->and($correo->controlNumber)->toBe('00-00009001')
+            ->and($correo->total)->toBe('58.0000')
+            ->and($correo->denomination)->not->toBe('');
+
+        // 2. Y el ENLACE de consulta.
+        expect($correo->consultationUrl)->toContain('/comprobante/');
+
+        // 3. Y SIN ADJUNTO: no hay motor de PDF.
+        expect($correo->attachments)->toBe([])
+            ->and($correo->rawAttachments)->toBe([])
+            ->and($correo->diskAttachments)->toBe([]);
+
+        // 4. Y el cuerpo lleva el enlace.
+        expect($correo->render())->toContain($correo->consultationUrl);
+
+        return true;
+    });
+});

@@ -60,14 +60,20 @@ final class FiscalIssuanceService
 
         $data = $this->provider->issue($draft, $control);
 
+        // EL QR DEL DOCUMENTO ES EL DEL EMISOR: la URL de la consulta
+        // publica, que se acuña CON el borrador. El canal fiscal solo aporta
+        // su propio contenido cuando el documento NO tiene QR: un canal que
+        // no declara QR no borra el QR que ya tiene el documento.
+        $qrContent = $this->qrContentDelDocumento($documentId) ?? $data->qrContent;
+
         // 3. La persistencia, en UNA transaccion.
-        $this->connection->transaction(function () use ($documentId, $data, $control, $actorId, $receipt, &$discrepancy): void {
+        $this->connection->transaction(function () use ($documentId, $data, $control, $actorId, $receipt, $qrContent, &$discrepancy): void {
             $this->connection->table('fiscal_documents')->where('id', $documentId)->update([
                 'status' => 'issued',
                 'native_status_code' => $data->status,
                 'authority_reference' => $data->authorityReference,
                 'authority_reference_scheme' => $data->authorityReferenceScheme,
-                'qr_content' => $data->qrContent,
+                'qr_content' => $qrContent,
                 'issued_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -184,6 +190,27 @@ final class FiscalIssuanceService
         }
 
         return null;
+    }
+
+    /**
+     * El QR que tiene el documento AHORA, si tiene alguno.
+     *
+     * Y ES EL DEL EMISOR: la URL de la consulta publica, acuñada con el
+     * borrador. Por eso la emision no lo pisa: el papel que se imprime lleva
+     * ese QR, y un QR que cambia entre el papel y la consulta es un papel
+     * que no lleva a ninguna parte.
+     */
+    private function qrContentDelDocumento(int $documentId): ?string
+    {
+        $qr = $this->connection->table('fiscal_documents')
+            ->where('id', $documentId)
+            ->value('qr_content');
+
+        if (! is_string($qr) || trim($qr) === '') {
+            return null;
+        }
+
+        return $qr;
     }
 
     /**

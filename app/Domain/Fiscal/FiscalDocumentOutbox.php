@@ -40,7 +40,10 @@ use RuntimeException;
  */
 final readonly class FiscalDocumentOutbox
 {
-    public function __construct(private Connection $connection) {}
+    public function __construct(
+        private Connection $connection,
+        private PublicReceiptToken $tokens,
+    ) {}
 
     /**
      * Abre el BORRADOR del comprobante de la venta: el MENSAJE del outbox.
@@ -133,6 +136,14 @@ final readonly class FiscalDocumentOutbox
             'fiscal_document_id' => $documentId,
             'updated_at' => now(),
         ]);
+
+        // Y EL TOKEN PUBLICO se acuña CON el borrador, en la misma
+        // transaccion: es la puerta por la que el cliente consulta su
+        // comprobante y lo que codifica el QR del papel. El papel se encola
+        // DESPUES de la emision, asi que el token tiene que existir desde que
+        // el borrador existe: un token acuñado al final podria no coincidir
+        // con el que va impreso.
+        $this->tokens->ensure($documentId);
 
         return $documentId;
     }

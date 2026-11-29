@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Fiscal\ReceiptRenderer;
 use App\Domain\Fiscal\ReceiptTemplate;
+use App\Http\ReceiptView;
 use App\Models\PrintTarget;
 use App\Print\PrintJobDispatcher;
 use App\Print\ReceiptPrintPayload;
@@ -33,7 +33,7 @@ final class ReceiptController extends Controller
 {
     public function __construct(
         private readonly Connection $connection,
-        private readonly ReceiptRenderer $renderer,
+        private readonly ReceiptView $view,
         private readonly PrintJobDispatcher $dispatcher,
         private readonly StoreAccess $access,
     ) {}
@@ -45,25 +45,10 @@ final class ReceiptController extends Controller
     {
         $document = $this->documentoDeLaTienda($request, $documento);
 
-        $template = ReceiptTemplate::fromDocument($this->connection, (int) $document->id);
-
-        $store = $this->connection->table('stores')
-            ->where('id', (int) $document->store_id)
-            ->value('name');
-
-        return response()->view('receipts.show', [
-            'html' => $this->renderer->render($template),
-            // El QR viaja si el documento lo trae: es opcional por canal, y
-            // un QR que no existe no se inventa.
-            'qr' => $template->qrContent,
-            'denomination' => $template->denomination,
-            'documentNumber' => $template->documentNumber,
-            'controlNumber' => $template->controlNumber,
-            'issuedAt' => $template->issuedAt->format('d/m/Y H:i:s'),
-            'total' => $template->totalAmount,
-            'currency' => $template->currencyCode,
-            'storeName' => $store === null ? null : (string) $store,
-        ]);
+        // Y EL CONTENIDO ES EL MISMO que el de la puerta PUBLICA del
+        // cliente: un comprobante, dos puertas, un solo contenido. Lo unico
+        // que cambia es el enlace de vuelta, que aqui si tiene sentido.
+        return response()->view('receipts.show', $this->view->datos($document, true));
     }
 
     /**

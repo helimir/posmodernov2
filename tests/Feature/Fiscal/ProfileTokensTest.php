@@ -229,21 +229,32 @@ test('test_el_comprobante_renderizado_incluye_la_mencion_de_conformidad', functi
 });
 
 /**
- * F2-02 — el comprobante NO lleva QR ni con el token inexistente ni con el
- * token vacio.
+ * F2-02 — el comprobante NO lleva el QR FISCAL del perfil, ni con el token
+ * inexistente ni con el token vacio.
  *
  * REGLA que fija: *el QR no es requisito legal de la providencia*, asi que el
  * perfil NO declara sus tokens. Y "el token no existe" y "el token esta
- * vacio" significan LO MISMO: SIN QR.
+ * vacio" significan lo MISMO: SIN QR FISCAL.
  *
  * El caso del token VACIO no es un caso teorico: mañana alguien puede sembrar
  * la fila con el valor vacio, y el QR no puede salir distinto.
+ *
+ * Y EL QR QUE LLEVA EL COMPROBANTE AHORA ES OTRO (F3-12): el de la CONSULTA
+ * PUBLICA, que es del EMISOR (la direccion donde el cliente consulta su
+ * comprobante) y no lo declara el perfil. El QR fiscal (el que compone el
+ * canal con los tokens del perfil) sigue sin existir: lo que el perfil no
+ * declara no se inventa, y lo que el emisor escribe en el QR del documento no
+ * lo pisa el perfil.
  */
-test('test_el_comprobante_no_lleva_qr_ni_con_el_token_inexistente_ni_con_el_token_vacio', function () {
-    // 1. El token NO EXISTE: el documento emitido no lleva QR.
+test('test_el_comprobante_no_lleva_el_qr_fiscal_del_perfil_ni_con_el_token_inexistente_ni_con_el_token_vacio', function () {
+    // 1. El token NO EXISTE: el documento NO lleva los tokens del perfil.
     $documentId = ($this->cobrar)();
 
-    expect(DB::table('fiscal_documents')->where('id', $documentId)->value('qr_content'))->toBeNull();
+    $contenido = (string) DB::table('fiscal_documents')->where('id', $documentId)->value('qr_content');
+
+    expect($contenido)->not->toContain('document_number=')
+        ->and($contenido)->not->toContain('control_number=')
+        ->and($contenido)->toContain('/comprobante/');
 
     // 2. El token EXISTE y esta VACIO: el MISMO resultado.
     DB::table('fiscal_profile_fields')->insert([
@@ -262,8 +273,12 @@ test('test_el_comprobante_no_lleva_qr_ni_con_el_token_inexistente_ni_con_el_toke
 
     $otroDocumentId = ($this->cobrar)();
 
-    expect(DB::table('fiscal_documents')->where('id', $otroDocumentId)->value('qr_content'))->toBeNull()
-        ->and(ReceiptTemplate::fromDocument(DB::connection(), $otroDocumentId)->qrContent)->toBeNull();
+    $otroContenido = (string) DB::table('fiscal_documents')->where('id', $otroDocumentId)->value('qr_content');
+
+    expect($otroContenido)->not->toContain('document_number=')
+        ->and($otroContenido)->toContain('/comprobante/')
+        ->and((string) ReceiptTemplate::fromDocument(DB::connection(), $otroDocumentId)->qrContent)
+        ->toContain('/comprobante/');
 });
 
 /**

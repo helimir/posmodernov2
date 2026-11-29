@@ -12,7 +12,9 @@ use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FiscalIssuanceController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\PublicReceiptController;
 use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\ReceiptDeliveryController;
 use App\Http\Controllers\Reports\AccountingReportController;
 use App\Http\Controllers\Reports\BalanceReportController;
 use App\Http\Controllers\Reports\ReportExportController;
@@ -51,6 +53,25 @@ use Inertia\Inertia;
 Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
+
+// La CONSULTA PUBLICA del comprobante fiscal: la puerta del CLIENTE.
+//
+// SIN SESION Y SIN PERMISO: el papel lleva un QR, y el QR lleva aqui. El
+// comprobante se resuelve POR TOKEN (un token opaco, distinto en cada
+// documento), y el token es la unica credencial: un cliente no tiene usuario,
+// ni rol, ni ambito de tienda.
+//
+// Y NO ES LA PUERTA DE LA TIENDA: ahi el comprobante se abre con sesion, con
+// `receipt.read` y con el ambito de la tienda. Aqui lo que decide es el
+// token, y un token que no existe o un comprobante que no esta emitido son
+// el MISMO 404.
+//
+// Y CON LIMITES: es una puerta publica, y una puerta publica sin limites es
+// una puerta abierta.
+Route::get('comprobante/{token}', [PublicReceiptController::class, 'show'])
+    ->where('token', '[A-Za-z0-9_-]+')
+    ->middleware('throttle:60,1')
+    ->name('comprobante.publico');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', function () {
@@ -158,6 +179,19 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('documento')
         ->middleware('permission:receipt.print')
         ->name('comprobantes.imprimir');
+
+    // El REENVIO del comprobante al cliente: el correo, otra vez.
+    //
+    // ES UNA ESCRITURA, y por eso tiene su propio permiso (`receipt.deliver`):
+    // *ver el comprobante no es enviarlo*. El que abre el comprobante no
+    // puede, por el hecho de abrirlo, mandarlo por correo a un cliente.
+    //
+    // Y VA EN LA FICHA DE LA VENTA: el reenvio es un acto del mostrador, y el
+    // mostrador esta delante del cliente cuando le dice que no le llego.
+    Route::post('ventas/{sale}/comprobante/entrega', [ReceiptDeliveryController::class, 'reenviar'])
+        ->whereNumber('sale')
+        ->middleware('permission:receipt.deliver')
+        ->name('ventas.comprobante.entrega');
 
     // La CAJA: el punto de venta. La pantalla, la busqueda de productos, el
     // presupuesto y el cobro. El cobro POSTea: el numero de documento y el de

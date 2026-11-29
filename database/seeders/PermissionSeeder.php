@@ -226,6 +226,12 @@ class PermissionSeeder extends Seeder
                 Permission::SalesVoidRequest,
                 Permission::ReceiptRead,
                 Permission::ReceiptPrint,
+                // Y ENTREGAR el comprobante al cliente: el mostrador es quien
+                // esta delante del cliente cuando se le da el papel, y el
+                // reenvio (el cliente dice que no le llego) tambien es un
+                // acto del mostrador. NO el contador: el contador no
+                // entrega nada, supervisa.
+                Permission::ReceiptDeliver,
                 Permission::CashDayRead,
                 Permission::CashDayOpen,
                 Permission::CashDayClose,

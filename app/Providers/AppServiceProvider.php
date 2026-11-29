@@ -18,12 +18,15 @@ use App\Domain\Fiscal\FiscalIssuanceService;
 use App\Domain\Fiscal\FiscalProviderResolver;
 use App\Domain\Fiscal\FiscalProviderScope;
 use App\Domain\Fiscal\NumberSeries;
+use App\Domain\Fiscal\PublicReceiptToken;
+use App\Domain\Fiscal\ReceiptDelivery;
 use App\Domain\Fiscal\TaxRateResolver;
 use App\Domain\Inventory\LotConsumer;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Sales\SalePaymentStatus;
 use App\Models\User;
 use App\Support\Pos\PosBudget;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Gate;
@@ -56,8 +59,10 @@ class AppServiceProvider extends ServiceProvider
                 new CustomerBalanceService($connection),
                 // El OUTBOX de la emision: el borrador del comprobante, con la
                 // MISMA conexion que el checkout, para que el mensaje se
-                // escriba dentro de la transaccion de la venta.
-                new FiscalDocumentOutbox($connection),
+                // escriba dentro de la transaccion de la venta. Y con el
+                // TOKEN PUBLICO: se acuña con el borrador, en la misma
+                // transaccion, porque el QR va impreso en el papel.
+                new FiscalDocumentOutbox($connection, new PublicReceiptToken($connection)),
             );
         });
 
@@ -128,6 +133,10 @@ class AppServiceProvider extends ServiceProvider
                 $connection,
                 new FiscalIssuanceService($connection, $app->make(ElectronicInvoiceProvider::class)),
                 new SalePaymentStatus($connection),
+                // La ENTREGA del comprobante al cliente: se dispara aqui, que
+                // es donde el documento pasa a existir como comprobante.
+                new ReceiptDelivery($connection, $app->make(Dispatcher::class)),
+                new PublicReceiptToken($connection),
             );
         });
 
