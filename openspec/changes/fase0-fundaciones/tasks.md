@@ -921,7 +921,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       el cliente es mas barato que hacerlo reimplementando el rodeo en otro lenguaje.
     - El canal endurecido de la Fase 2 (argon2id, revocacion definitiva, rotacion con ventana de
       gracia) ya esta: faltan estas dos cosas.
-- [ ] **F3-11** **El selector de tienda y la configuracion por tienda completa.**
+- [x] **F3-11** **El selector de tienda y la configuracion por tienda completa.**
   `PosContext::resolveStore()` elige **SIEMPRE la primera tienda** del usuario: un usuario con dos
   tiendas **cobra siempre en la primera**. Y de las **17 columnas** de `store_settings` solo **2 tienen
   puerta** en la UI (los dos umbrales de la Fase 2): `auto_print` y `remote_printing` las **lee** el
@@ -1225,6 +1225,28 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       revocacion (mismo nivel de confianza que la base).
     - **Dos agentes con el mismo nombre** en la pantalla: los distingue el `instance_id`, que la UI
       muestra.
+    - ⚠️⚠️ **CAMBIAR LA ZONA HORARIA MUEVE EL DIA DE NEGOCIO A MITAD DEL DIA**: las ventas ya escritas
+      conservan su fecha, y la guarda del dia cerrado compararia **dos dias distintos**. La pantalla lo
+      avisa, pero **el aviso no es una proteccion**: hace falta una regla (⚠️ **prohibir el cambio con
+      ventas abiertas**, o **retroceder el dia de negocio** de las ventas afectadas) y esa regla es
+      **de negocio**.
+    - **`stores.fiscal_profile_id`**: **se lee** (`StoreFiscalProfileResolver`) y **nadie lo edita**
+      (hueco declarado). No tiene puerta porque **que pasa con las series y los documentos ya emitidos
+      de la tienda al cambiar su perfil fiscal es una regla FISCAL** (el `AGENTS.md` es explicito:
+      *"turn it off, never renumber"*).
+    - **La sesion se lee dentro del `PosContext`**: hoy solo hay usuario en peticiones web, pero un
+      **worker de cola** con `userId` haria una consulta a `sessions`. Mitigado con `$userId !== null`.
+    - **El prop compartido cuesta 2 consultas por pagina** (tienda activa + permitidas). Medible; si
+      molesta, se cachea por peticion.
+    - **SI EN EL FUTURO LAS LISTAS DEBEN SEGUIR A LA TIENDA ACTIVA**, el cambio esta en
+      `StoreScope::tiendasDelAlcance()` y `ReportScope::fromContext()`, y **rompe**
+      `MultiStoreSalesReadTest` y el docblock de `ROLES_DE_ALCANCE_GLOBAL`. Esta escrito en los dos
+      sitios.
+    - **La sesion es una**: un usuario con **dos pestanas en tiendas distintas** no puede tener las dos
+      a la vez. Es el mismo limite que el legacy.
+    - **Las 13 columnas de `store_settings` que NADIE LEE** quedan sin puerta, a proposito (un campo
+      editable que no cambia nada es una trampa). Y **la lista de tiendas** (crear, renombrar,
+      desactivar) es la administracion de una tienda, no su configuracion: es otra unidad.
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |

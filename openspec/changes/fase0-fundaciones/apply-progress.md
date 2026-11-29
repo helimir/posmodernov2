@@ -2072,6 +2072,32 @@ Tres huecos del canal del agente LAN.
 - La custodia por hash (una reimpresion tiene los mismos bytes).
 - El research dice `409` para el conflicto y la unidad usa `422`.
 - La consola es una segunda puerta con acceso al servidor.
+### F3-11 — La tienda activa se elige, y la configuracion por tienda tiene puerta (PR #183)
+
+**LAS LISTAS SIGUEN EN EL AMBITO DEL ROL, y `StoreScope` (F3-04) NO se toca.** El selector fija **DONDE SE OPERA** (la caja, el cobro, el dia de negocio, la configuracion de la tienda); las listas y los reportes siguen filtrando por `scopeIds()`.
+
+**Y el motivo esta en el repo, no en una opinion**: el docblock de `ROLES_DE_ALCANCE_GLOBAL` dice que escribir filas para los roles globales **recortaria "el alcance de la caja, del POS, de las colas de impresion Y DE LA LECTURA DE VENTAS"** → si el selector acotara las listas, ese comentario **mentiria**. Un test lo fija, y **el negocio lo necesita**: el contador de una cadena existe para supervisar **todas** las tiendas, y con la lista acotada tendria que cambiar de tienda para ver cada una — que es exactamente el defecto del legacy que el v2 vino a arreglar. El legacy **si** filtraba por el `store_id` de la sesion, pero **no tenia ambito de rol**: el ambito del rol es el sustituto deliberado de "la tienda activa" como mecanismo de aislamiento de la lectura.
+
+**Y la consecuencia se asume**: una lista que abarca dos tiendas es una lista ilegible → **la lista de ventas gana la columna de la tienda**.
+
+**EL SELECTOR**: la tienda activa vive en la **sesion** (`pos.active_store_id`, como el legacy con `$_SESSION['store_id']`) y **se valida en cada lectura**: un id escrito a mano, o de una sesion de alguien que ya no opera en esa tienda, **no mueve la caja**. El ambito es la **sesion, no el usuario global**: dos personas del mismo equipo pueden estar en tiendas distintas. Sin sesion no hay tienda activa (la consola usa la primera activa).
+
+**DONDE SE PUEDE OPERAR**: los **vinculos** del usuario (activos) **INTERSECTADOS con el ambito del rol**; sin vinculos, las tiendas activas dentro del ambito (asi el superusuario y el contador alcanzan todas). **EL AMBITO MANDA SOBRE EL VINCULO.**
+
+**LA CONFIGURACION TIENE PUERTA SOLO DONDE TIENE REGLA**: una columna tiene puerta si **el sistema la lee** y que escribir ya esta determinado. De las 17 columnas de `store_settings` el v2 lee **cuatro**, y ahora las cuatro tienen puerta (la zona horaria y la impresion automatica son nuevas). Las otras trece quedan **sin puerta a proposito**: un campo editable que no cambia nada es una trampa. Y `stores.fiscal_profile_id` **se lee y nadie lo edita**: hueco declarado, y **no tiene puerta** porque que pasa con las series y los documentos ya emitidos al cambiar el perfil fiscal de una tienda es una regla **fiscal**.
+
+El permiso es **`store.select`**, no `store.update`: **elegir DONDE SE OPERA no es administrar la tienda**.
+
+**Suite**: 1 027 tests, en verde.
+
+### Lo que queda abierto, con nombre
+
+- ⚠️⚠️ **Cambiar la zona horaria mueve el dia de negocio a mitad del dia**: las ventas ya escritas conservan su fecha y la guarda del dia cerrado compararia dos dias distintos. **El aviso no es una proteccion**: hace falta una regla (prohibirlo con ventas abiertas, o retroceder el dia de las afectadas) y es **de negocio**.
+- `stores.fiscal_profile_id`: se lee y nadie lo edita (la regla es fiscal).
+- La sesion se lee dentro del `PosContext` (un worker de cola consultaria `sessions`).
+- El prop compartido cuesta 2 consultas por pagina.
+- Si en el futuro las listas deben seguir a la tienda activa, el cambio esta escrito en los dos sitios **y rompe** un test y un docblock.
+- La sesion es una: dos pestanas en tiendas distintas, no.
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
