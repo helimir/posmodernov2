@@ -74,6 +74,21 @@ final readonly class PrintAgentDirectory
     }
 
     /**
+     * Un AGENTE de una tienda, o ninguno.
+     *
+     * Es la misma consulta que el listado, con el filtro del agente: la
+     * revocacion es POR TIENDA, asi que un agente de otra tienda no existe
+     * para quien pregunta.
+     */
+    public function agenteDeLaTienda(int $storeId, int $agentId): ?object
+    {
+        return $this->connection->table('print_agents')
+            ->where('id', $agentId)
+            ->where('store_id', $storeId)
+            ->first();
+    }
+
+    /**
      * Un JSON de la fila, o una lista vacia si no hay o no se puede leer.
      *
      * @return list<mixed>

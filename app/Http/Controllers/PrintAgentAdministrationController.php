@@ -4,8 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Store;
 use App\Print\PrintAgentDirectory;
-use App\Print\PrintAgentToken;
-use App\Support\Audit\AuditWriter;
+use App\Print\PrintAgentRevocation;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -33,28 +32,18 @@ use RuntimeException;
  *
  * Y EL AGENTE ES POR TIENDA: solo se revoca el agente de la tienda activa,
  * que es la misma que usa la caja.
+ *
+ * Y LA PANTALLA NO ES LA UNICA PUERTA: la revocacion y su levantada estan
+ * en `PrintAgentRevocation`, que es el unico sitio donde se revocan, y la
+ * CONSOLA (`ops:print-agent-revocation`) hace lo mismo. El que revoca el
+ * agente de su propio terminal se queda sin agente, y con la consola siempre
+ * tiene una salida (ver `PrintAgentRevocation`).
  */
 final class PrintAgentAdministrationController extends Controller
 {
-    /**
-     * La ACCION de la auditoria: se ha revocado un agente.
-     */
-    private const ACCION_REVOCADO = 'print_agent.revoked';
-
-    /**
-     * La ACCION de la auditoria: se ha levantado la revocacion.
-     */
-    private const ACCION_RESTAURADO = 'print_agent.restored';
-
-    /**
-     * La ENTIDAD de la auditoria: el agente.
-     */
-    private const ENTIDAD_AGENTE = 'print_agent';
-
     public function __construct(
         private readonly Connection $connection,
-        private readonly AuditWriter $audit,
-        private readonly PrintAgentToken $tokens,
+        private readonly PrintAgentRevocation $revocation,
         private readonly PrintAgentDirectory $directory,
     ) {}
 
@@ -95,6 +84,10 @@ final class PrintAgentAdministrationController extends Controller
      * A partir de aqui el agente no habla: ni con su token, ni con el token
      * anterior dentro de la ventana de gracia. La revocacion es definitiva
      * hasta que un operador la levante.
+     *
+     * Y NO SE REVOCA A UN AGENTE QUE NO ES DE LA TIENDA ACTIVA: el agente es
+     * por tienda, y la que se revoca es la del contexto, la misma que usa la
+     * caja.
      */
     public function revoke(Request $request, int $agent): JsonResponse
     {
@@ -106,27 +99,18 @@ final class PrintAgentAdministrationController extends Controller
             ], 422);
         }
 
-        if ($agente->revoked_at !== null) {
+        try {
+            $this->revocation->revocar(
+                (int) $agente->store_id,
+                (int) $agente->id,
+                $request->user()?->id,
+                $request->ip(),
+            );
+        } catch (RuntimeException $fallo) {
             return response()->json([
-                'errorMsg' => 'El agente ya esta revocado.',
+                'errorMsg' => $fallo->getMessage(),
             ], 422);
         }
-
-        $this->connection->table('print_agents')
-            ->where('id', (int) $agente->id)
-            ->update([
-                'revoked_at' => now(),
-                'is_active' => false,
-                'updated_at' => now(),
-            ]);
-
-        $this->audit->recordFor(
-            $request,
-            self::ACCION_REVOCADO,
-            self::ENTIDAD_AGENTE,
-            (int) $agente->id,
-            $this->contexto($agente),
-        );
 
         return response()->json([
             'status' => 'revoked',
@@ -154,34 +138,18 @@ final class PrintAgentAdministrationController extends Controller
             ], 422);
         }
 
-        if ($agente->revoked_at === null) {
+        try {
+            $this->revocation->levantar(
+                (int) $agente->store_id,
+                (int) $agente->id,
+                $request->user()?->id,
+                $request->ip(),
+            );
+        } catch (RuntimeException $fallo) {
             return response()->json([
-                'errorMsg' => 'El agente no esta revocado.',
+                'errorMsg' => $fallo->getMessage(),
             ], 422);
         }
-
-        // Un hash de un secreto que NADIE conoce: invalida el token sin
-        // dejar un valor con el que alguien pueda autenticarse.
-        $tokenMuerto = $this->tokens->hash(bin2hex(random_bytes(32)));
-
-        $this->connection->table('print_agents')
-            ->where('id', (int) $agente->id)
-            ->update([
-                'revoked_at' => null,
-                'is_active' => true,
-                'token_hash' => $tokenMuerto,
-                'token_hash_previo' => null,
-                'token_previo_valido_hasta' => null,
-                'updated_at' => now(),
-            ]);
-
-        $this->audit->recordFor(
-            $request,
-            self::ACCION_RESTAURADO,
-            self::ENTIDAD_AGENTE,
-            (int) $agente->id,
-            $this->contexto($agente),
-        );
 
         return response()->json([
             'status' => 'restored',
@@ -197,10 +165,7 @@ final class PrintAgentAdministrationController extends Controller
     {
         $tienda = $this->tienda($request);
 
-        return $this->connection->table('print_agents')
-            ->where('id', $agent)
-            ->where('store_id', (int) $tienda->id)
-            ->first();
+        return $this->directory->agenteDeLaTienda((int) $tienda->id, $agent);
     }
 
     /**
@@ -215,19 +180,5 @@ final class PrintAgentAdministrationController extends Controller
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
-    }
-
-    /**
-     * El CONTEXTO de la auditoria: que agente se toco.
-     *
-     * @return array<string, mixed>
-     */
-    private function contexto(object $agente): array
-    {
-        return [
-            'name' => (string) $agente->name,
-            'instance_id' => $agente->instance_id === null ? null : (string) $agente->instance_id,
-            'store_id' => (int) $agente->store_id,
-        ];
     }
 }
