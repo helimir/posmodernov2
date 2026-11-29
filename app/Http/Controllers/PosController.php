@@ -323,6 +323,16 @@ class PosController extends Controller
         $customerId = isset($datos['customer_id']) ? (int) $datos['customer_id'] : null;
         $actorId = $request->user()?->id;
 
+        // EL INTERRUPTOR de emision fiscal, RESUELTO UNA VEZ.
+        //
+        // Y LO MISMO QUE CONTESTA LA PREGUNTA DE SI LA VENTA ESPERA SU
+        // COMPROBANTE: con el interruptor apagado no se emite nada, y una
+        // emision que no ocurre no deja trabajo pendiente (la venta no deja
+        // ningun borrador). Con el interruptor encendido, la venta deja
+        // escrito su borrador DENTRO de su transaccion, y hay un
+        // reproductor que lo emite.
+        $emisionHabilitada = (bool) config('fiscal.emission_enabled');
+
         // UN PAGO A CREDITO SIN CLIENTE ES UN ERROR.
         //
         // REGLA que fija este metodo: *cobrar a credito sin cliente no se
@@ -347,7 +357,8 @@ class PosController extends Controller
                 $pagos,
                 $customerId,
                 $consumidorFinal,
-                $actorId
+                $actorId,
+                $emisionHabilitada
             ): array {
                 // LA CAJA DEL DIA, antes de cobrar. Va DENTRO de la
                 // transaccion: si la caja no esta abierta, la venta no se
@@ -367,6 +378,9 @@ class PosController extends Controller
                     businessDate: $context->businessDate(),
                     finalConsumerDocument: $consumidorFinal,
                     actorId: $actorId,
+                    // EL INTERRUPTOR: la venta espera su comprobante (y deja
+                    // su borrador) cuando la emision esta habilitada.
+                    emissionEnabled: $emisionHabilitada,
                 ));
 
                 return $this->trasLaVenta($resultado, $context, $store, $customerId);
@@ -387,7 +401,7 @@ class PosController extends Controller
         // pendiente de reintento. Si el cobro devolviera un error, el cajero
         // creeria que no se vendio, y cobraria otra vez: eso es PEOR que un
         // comprobante pendiente.
-        $fiscal = $this->estadoFiscal((int) $resultado['sale_id'], $actorId);
+        $fiscal = $this->estadoFiscal((int) $resultado['sale_id'], $actorId, $emisionHabilitada);
 
         // EL TICKET DE LA VENTA, FUERA de la transaccion de T1 y DESPUES de
         // T2.
@@ -447,11 +461,13 @@ class PosController extends Controller
      * emitido (con su numero de control), fallido (con su motivo) o no
      * emitido.
      *
+     * @param  bool  $emisionHabilitada  El interruptor de emision, ya
+     *                                   resuelto por el llamante.
      * @return array{status: string, document_id: int|null, control_number: string|null, message: string|null}
      */
-    private function estadoFiscal(int $saleId, ?int $actorId): array
+    private function estadoFiscal(int $saleId, ?int $actorId, bool $emisionHabilitada): array
     {
-        if (! config('fiscal.emission_enabled')) {
+        if (! $emisionHabilitada) {
             return FiscalIssuanceOutcome::noEmitido()->aArray();
         }
 

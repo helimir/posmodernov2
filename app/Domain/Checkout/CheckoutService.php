@@ -6,6 +6,7 @@ use App\Domain\Accounting\LedgerWriter;
 use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Fiscal\ControlNumberGenerator;
 use App\Domain\Fiscal\FinalConsumerRule;
+use App\Domain\Fiscal\FiscalDocumentOutbox;
 use App\Domain\Fiscal\NumberSeries;
 use App\Domain\Fiscal\TaxRateResolver;
 use App\Domain\Inventory\LotConsumer;
@@ -49,6 +50,16 @@ use RuntimeException;
  * pregunta la hace el dominio (`ProviderKind::issuerReservesControl()`) y el
  * canal llega RESUELTO en la entrada: el checkout no resuelve el proveedor
  * por su cuenta.
+ *
+ * Y EL MENSAJE DEL OUTBOX (F3-09): la emision fiscal (T2) ocurre FUERA de
+ * esta transaccion, asi que esta venta deja escrito, DENTRO de ella, el
+ * BORRADOR de su comprobante fiscal (el mensaje del outbox). Si el proceso
+ * muere entre el commit de la venta y la emision, el mensaje sigue ahi y
+ * alguien lo reproduce: una venta cobrada no puede quedarse sin comprobante y
+ * sin trabajo pendiente. El mensaje lleva el identificador de la RESERVA que
+ * esta misma venta hizo, y el reproductor la REUTILIZA: el reintento no quema
+ * numeros. Y con el interruptor de emision APAGADO no hay mensaje: una
+ * emision que no ocurre no deja trabajo pendiente.
  *
  * El motor de impuestos se construye DENTRO, con el contexto que sale del
  * perfil de la serie del documento: su contexto depende de la tienda, asi
@@ -99,6 +110,7 @@ final readonly class CheckoutService
         private LedgerWriter $ledgerWriter,
         private SalePaymentStatus $paymentStatus,
         private CustomerBalanceService $balances,
+        private FiscalDocumentOutbox $outbox,
     ) {}
 
     /**
@@ -314,7 +326,10 @@ final readonly class CheckoutService
             //    Es lo que permite que el reintento de la emision (T2)
             //    ENCUENTRE la reserva que ya tiene, en vez de reservar un
             //    numero nuevo y quemarlo.
-            $this->numberSeries->link($input->documentSeriesId, $documentNumber, 'sale', $saleId);
+            //
+            //    Y DEVUELVE el identificador de la reserva: lo lleva el
+            //    mensaje del outbox (F3-09).
+            $reservationId = $this->numberSeries->link($input->documentSeriesId, $documentNumber, 'sale', $saleId);
 
             // 7. LOS ITEMS. El total y la base de la linea salen del motor,
             //    linea a linea y en el MISMO orden.
@@ -394,7 +409,30 @@ final readonly class CheckoutService
                 ]);
             }
 
-            // 12. EL RETORNO.
+            // 12. EL MENSAJE DEL OUTBOX: el BORRADOR del comprobante fiscal.
+            //
+            //     REGLA que fija este paso: *una venta cobrada no puede
+            //     quedarse sin comprobante y sin trabajo pendiente*. La
+            //     emision fiscal (T2) ocurre FUERA de esta transaccion (es
+            //     I/O externo), asi que si el proceso muere entre el commit
+            //     de la venta y la emision, la venta queda cobrada y sin
+            //     nada que recuerde que hay que emitirla.
+            //
+            //     El mensaje se escribe AQUI, DENTRO de la misma
+            //     transaccion: si la venta se revierte, el mensaje se va con
+            //     ella. Y se escribe CON la reserva ya hecha: el mensaje
+            //     lleva su identificador, y el numero del documento es el
+            //     que se reservo, no uno nuevo. El reproductor REUTILIZA esa
+            //     reserva, asi que el reintento no quema numeros.
+            //
+            //     Y SOLO con el interruptor ENCENDIDO: con el interruptor
+            //     apagado no se emite nada, y una emision que no ocurre no
+            //     deja trabajo pendiente.
+            if ($input->emissionEnabled) {
+                $this->outbox->open($saleId, $reservationId);
+            }
+
+            // 13. EL RETORNO.
             return new CheckoutResult(
                 saleId: $saleId,
                 documentNumber: $invoiceNo,

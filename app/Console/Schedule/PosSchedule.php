@@ -60,11 +60,14 @@ final class PosSchedule
             ->everyMinute()
             ->withoutOverlapping();
 
-        // La REEMISION fiscal de las ventas pendientes, cada cinco minutos.
+        // La REPRODUCCION fiscal de lo pendiente, cada cinco minutos.
         //
         // Y ES SEGURA: el reintento reutiliza la reserva de la venta y no
-        // quema el correlativo, y solo trabaja con las ventas en
-        // `fiscal_failed`. Una venta ya emitida no se reemite.
+        // quema el correlativo, y solo trabaja con lo que esta PENDIENTE (las
+        // ventas en `fiscal_failed` y las que tienen su comprobante en
+        // borrador, que son las que quedaron sin emitir porque el proceso
+        // murio entre el commit de la venta y la emision). Una venta ya
+        // emitida no se reemite, y una anulada no se emite.
         $schedule->command('ops:emit-fiscal')
             ->everyFiveMinutes()
             ->withoutOverlapping();

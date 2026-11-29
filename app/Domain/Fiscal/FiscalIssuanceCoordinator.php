@@ -16,6 +16,12 @@ use Throwable;
  * entre los dos es si la venta ya tiene un documento en `draft` de un
  * intento anterior. No hay dos caminos, y por eso no pueden divergir.
  *
+ * Y EL BORRADOR YA EXISTE CUANDO LA VENTA ESTA: la venta deja escrito el
+ * borrador de su comprobante DENTRO de su propia transaccion (el mensaje del
+ * outbox, F3-09), asi que este metodo lo encuentra y lo completa. El
+ * reintento, que puede ocurrir con dias de diferencia, encuentra el MISMO
+ * borrador y el MISMO numero reservado.
+ *
  * El flujo respeta el SECUENCING de T2 (design §B.1, decision C5):
  *
  *  1. La LECTURA (venta, totales, items, cliente y reserva) y la
@@ -321,10 +327,15 @@ final readonly class FiscalIssuanceCoordinator
     /**
      * El documento fiscal: el borrador de un intento anterior, o uno nuevo.
      *
-     * El borrador y el enlace con la venta se escriben en la MISMA
+     * El borrador y su enlace con la venta se escriben en la MISMA
      * transaccion: o existen los dos, o ninguno. Un borrador sin enlace no
      * lo encontraria el reintento, y un enlace sin borrador dejaria la venta
      * apuntando a la nada.
+     *
+     * Y NORMALMENTE EL BORRADOR YA EXISTE: la venta lo deja escrito en su
+     * propia transaccion (el mensaje del outbox, F3-09), y aqui solo se
+     * encuentra y se completa. El camino de "crear el borrador aqui" es el
+     * de una venta que no vino del checkout, y no el de una venta normal.
      */
     private function document(
         int $saleId,

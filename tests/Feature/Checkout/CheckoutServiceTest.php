@@ -8,6 +8,7 @@ use App\Domain\Checkout\CheckoutService;
 use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Fiscal\ControlNumberGenerator;
 use App\Domain\Fiscal\Enums\ProviderKind;
+use App\Domain\Fiscal\FiscalDocumentOutbox;
 use App\Domain\Fiscal\NumberSeries;
 use App\Domain\Fiscal\TaxRateResolver;
 use App\Domain\Inventory\LotConsumer;
@@ -235,6 +236,7 @@ function servicioCheckout(): CheckoutService
         new LedgerWriter($connection),
         new SalePaymentStatus($connection),
         new CustomerBalanceService($connection),
+        new FiscalDocumentOutbox($connection),
     );
 }
 
