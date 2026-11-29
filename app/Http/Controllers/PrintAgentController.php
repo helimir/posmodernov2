@@ -8,6 +8,7 @@ use App\Print\PrintAgentInventory;
 use App\Print\PrintAgentRegistrationSecret;
 use App\Print\PrintAgentToken;
 use App\Print\PrintJobStateMachine;
+use App\Support\Audit\AuditWriter;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,12 +61,23 @@ final class PrintAgentController extends Controller
      */
     private const POLL_AFTER_MS = 20000;
 
+    /**
+     * La ACCION de la auditoria: un agente se ha registrado.
+     */
+    private const ACCION_REGISTRADO = 'print_agent.registered';
+
+    /**
+     * La ENTIDAD de la auditoria: el agente.
+     */
+    private const ENTIDAD_AGENTE = 'print_agent';
+
     public function __construct(
         private Connection $connection,
         private PrintJobStateMachine $stateMachine,
         private PrintAgentRegistrationSecret $secrets,
         private PrintAgentToken $tokens,
         private PrintAgentInventory $inventory,
+        private AuditWriter $audit,
     ) {}
 
     /**
@@ -75,15 +87,28 @@ final class PrintAgentController extends Controller
      * servidor le devuelve su identificador y su token EN CLARO, una sola vez:
      * en la tabla solo queda el hash.
      *
+     * REGLA que fija este metodo: *el `instance_id` es la UNICA clave que
+     * puede reemplazar una fila; el nombre es una etiqueta y NUNCA una
+     * clave*.
+     *
      * El `instance_id` es el identificador ESTABLE de la INSTALACION, y es lo
      * que hace que "una instalacion es una fila": si el agente se registra con
      * un `instance_id` que ya existe en la tienda, la fila anterior se
      * REEMPLAZA (token nuevo) y el token viejo deja de valer. Asi un terminal
      * REINSTALADO no deja vivo el token anterior.
      *
-     * El nombre tambien es UNICO dentro de la tienda: si el agente ya existe
-     * con ese nombre, la fila se reemplaza en vez de crear un duplicado (dos
-     * cajas con el mismo nombre serian el mismo agente).
+     * Y LO QUE NO HAY: buscar por NOMBRE. Dos agentes con el mismo nombre en
+     * la misma tienda son DOS agentes (el nombre es una etiqueta, y el
+     * esquema no lo hace unico: `print_agents` no tiene indice unico sobre
+     * `name`). El que se registra al lado del otro se queda AL LADO, con su
+     * token, y no invalida el token de nadie.
+     *
+     * Y EL CONFLICTO (research §7.1): el agente que ya tiene un `agent_id` y
+     * se vuelve a registrar declarando una instalacion que no es la suya dice
+     * las dos cosas a la vez. El servidor NO decide cual de las dos dice la
+     * verdad: lo dice (409 en el research, 422 aqui, con el `errorMsg` de
+     * siempre), y no escribe nada. El `agent_id` es OPCIONAL: solo lo
+     * declara el agente que ya esta registrado.
      *
      * El REGISTRO es el unico endpoint PUBLICO de la API (no hay token
      * todavia: el token es lo que el registro entrega), asi que exige el
@@ -144,18 +169,37 @@ final class PrintAgentController extends Controller
             );
         }
 
-        // La fila: primero por `instance_id` (la instalacion), y si no hay
-        // ninguna, por nombre (el agente ya conocido).
+        // La fila: SOLO por `instance_id` (la instalacion). El nombre NO es una
+        // clave: dos agentes con el mismo nombre en la misma tienda son dos
+        // agentes, y el que llega NO pisa al otro.
         $agente = $this->connection->table('print_agents')
             ->where('store_id', $storeId)
             ->where('instance_id', $instanceId)
             ->first();
 
-        if ($agente === null) {
-            $agente = $this->connection->table('print_agents')
+        // El CONFLICTO: el agente declara el `agent_id` que ya tenia. Si dice
+        // que es el agente {id} y trae una instalacion que no es la suya, las
+        // dos cosas no pueden ser verdad a la vez: el servidor no elige, lo
+        // dice, y no escribe nada (research §7.1).
+        if ($declarado = $this->agentIdDeclarado($request)) {
+            $previo = $this->connection->table('print_agents')
                 ->where('store_id', $storeId)
-                ->where('name', $name)
+                ->where('id', $declarado)
                 ->first();
+
+            if ($previo === null) {
+                return $this->conflicto(
+                    'El agente declarado no existe en esta tienda: el registro tiene que empezar de cero.'
+                );
+            }
+
+            if ((string) $previo->instance_id !== $instanceId) {
+                return $this->conflicto(
+                    'La instalacion declarada no es la del agente '.$declarado.': el servidor no puede '
+                    .'decidir cual de las dos dice la verdad. Levanta la revocacion del agente anterior '
+                    .'y registra el agente de cero.'
+                );
+            }
         }
 
         // La REVOCACION es definitiva: un agente revocado no se puede volver
@@ -171,7 +215,9 @@ final class PrintAgentController extends Controller
         $hash = $this->tokens->hash($token);
 
         if ($agente !== null) {
-            // La fila se REEMPLAZA: el token anterior muere aqui mismo.
+            // La MISMA instalacion se REEMPLAZA a si misma: el token anterior
+            // muere aqui mismo. Es el reinstalado, y es lo que mata el token
+            // de un terminal que se reinstalo.
             $this->connection->table('print_agents')
                 ->where('id', $agente->id)
                 ->update([
@@ -189,6 +235,9 @@ final class PrintAgentController extends Controller
             $agentId = (int) $agente->id;
             $reemplazado = true;
         } else {
+            // Una instalacion NUEVA: la fila se crea AL LADO de las que ya
+            // hay. El nombre puede repetirse (no es una clave) y el token de
+            // los demas agentes no se toca.
             $agentId = (int) $this->connection->table('print_agents')->insertGetId([
                 'store_id' => $storeId,
                 'name' => $name,
@@ -207,6 +256,27 @@ final class PrintAgentController extends Controller
 
             $reemplazado = false;
         }
+
+        // EL REGISTRO QUEDA AUDITADO: es el hecho que hace que un token
+        // muera (cuando la instalacion se reemplaza a si misma) y es la
+        // puerta por la que entra un terminal en la tienda. El actor es el
+        // agente (no hay usuario de sesion en el canal del agente), pero la
+        // IP si es la de verdad: de donde vino el terminal.
+        $this->audit->recordFor(
+            $request,
+            self::ACCION_REGISTRADO,
+            self::ENTIDAD_AGENTE,
+            $agentId,
+            [
+                'name' => $name,
+                'instance_id' => $instanceId,
+                'store_id' => $storeId,
+                // Si se REEMPLAZO, el token anterior murio aqui: el que hay
+                // que poder revisar despues.
+                'replaced' => $reemplazado,
+            ],
+            $storeId,
+        );
 
         return response()->json([
             'status' => 'registered',
@@ -348,9 +418,21 @@ final class PrintAgentController extends Controller
     /**
      * El RESULTADO que informa el agente: el ticket salio, o fallo.
      *
-     * Un resultado REPETIDO es un no-op: no falla y no cambia el estado.
-     * El agente puede perder la respuesta y reenviar el resultado sin
-     * miedo (idempotencia, design §C.3).
+     * REGLA que fija este metodo: *el resultado se juzga por DE QUIEN es el
+     * trabajo, y la custodia se demuestra con los bytes*.
+     *
+     * Un resultado REPETIDO es un no-op: no falla y no cambia el estado. El
+     * agente puede perder la respuesta y reenviar el resultado sin miedo
+     * (idempotencia, design §C.3). Y un resultado REENVIADO tras un lease
+     * VENCIDO tampoco es un error: el lease devuelve el trabajo a la cola y le
+     * quita el dueño, asi que el criterio no puede ser el estado del trabajo
+     * sino la PROPIEDAD de este.
+     *
+     * Y LOS BYTES SON LA PRUEBA DE CUSTODIA: el agente declara el hash de lo
+     * que escribio y tiene que ser el hash del trabajo. Solo el agente que
+     * recibio el trabajo conoce ese hash, asi que el hash es lo que demuestra
+     * que el trabajo era suyo. Por eso `payload_sha256` es OBLIGATORIO en el
+     * cuerpo del resultado (research §7.1).
      */
     public function result(Request $request, int $id): JsonResponse
     {
@@ -381,47 +463,124 @@ final class PrintAgentController extends Controller
             return $this->error("El trabajo de impresion {$id} no existe en esta tienda.");
         }
 
-        // IDEMPOTENCIA: un resultado repetido devuelve el estado actual y no
-        // cambia nada.
-        if (in_array($trabajo->status, ['printed', 'failed'], true)) {
-            return response()->json([
-                'status' => 'ok',
-                'job_status' => $trabajo->status,
-            ]);
-        }
-
-        // El trabajo tiene que estar en las manos de ESTE agente.
-        if (! in_array($trabajo->status, ['claimed', 'printing'], true)
-            || (int) $trabajo->agent_id !== $agentId) {
-            return $this->error("El trabajo de impresion {$id} no esta en manos de este agente.");
-        }
-
-        // Los bytes informados tienen que ser los del trabajo.
+        // LOS BYTES: el agente declara el hash de lo que escribio. Sin el, el
+        // servidor no puede distinguir "el agente que imprimio" de "un agente
+        // cualquiera de la tienda".
         $sha = $request->input('payload_sha256');
 
-        if (is_string($sha) && $sha !== '' && $sha !== $trabajo->payload_sha256) {
+        if (! is_string($sha) || trim($sha) === '') {
+            return $this->error(
+                'El resultado tiene que declarar el hash de los bytes impresos (payload_sha256): '
+                .'es lo que demuestra que el trabajo era de este agente.'
+            );
+        }
+
+        if ($sha !== $trabajo->payload_sha256) {
             return $this->error("Los bytes informados no son los del trabajo {$id}.");
         }
 
-        try {
-            // El agente INFORMA del resultado: estaba imprimiendo.
-            if ($trabajo->status === 'claimed') {
-                $this->stateMachine->markPrinting($id);
+        return $this->resolver($id, $agentId, $destino, (string) $request->input('error', ''));
+    }
+
+    /**
+     * La RESOLUCION del resultado: de quien es el trabajo y que se hace con el.
+     *
+     * El bucle tiene DOS rondas porque hay dos carreras legitimas: la
+     * entrega duplicada (dos resultados del mismo agente a la vez) y el
+     * barrido de leases (que suelta el trabajo mientras se informa). En las
+     * dos, la segunda ronda vuelve a leer el trabajo y decide con el estado
+     * NUEVO.
+     *
+     * @param  int  $id  El trabajo.
+     * @param  int  $agentId  El agente autenticado.
+     * @param  string  $destino  `printed` o `failed`.
+     * @param  string  $error  El motivo que informa el agente, si falla.
+     */
+    private function resolver(int $id, int $agentId, string $destino, string $error): JsonResponse
+    {
+        for ($ronda = 0; $ronda < 2; $ronda++) {
+            $trabajo = PrintJob::find($id);
+
+            if ($trabajo === null) {
+                return $this->error("El trabajo de impresion {$id} no existe.");
             }
 
-            if ($destino === 'printed') {
-                $this->stateMachine->markPrinted($id);
-            } else {
-                $this->stateMachine->markFailed($id, (string) $request->input('error', ''));
+            // IDEMPOTENCIA: un trabajo TERMINADO no se toca. El agente que ya
+            // informo recibe el estado actual y nada mas.
+            if (in_array($trabajo->status, ['printed', 'failed'], true)) {
+                return response()->json([
+                    'status' => 'ok',
+                    'job_status' => $trabajo->status,
+                ]);
             }
-        } catch (RuntimeException $error) {
-            return $this->error($error->getMessage());
+
+            // DE QUIEN ES EL TRABAJO: la propiedad decide, no el estado.
+            $dueno = $trabajo->agent_id === null ? null : (int) $trabajo->agent_id;
+
+            if ($dueno !== null && $dueno !== $agentId) {
+                return $this->error("El trabajo de impresion {$id} lo tiene otro agente.");
+            }
+
+            try {
+                // El trabajo NO lo tiene nadie: su lease se vencio y el barrido
+                // lo devolvio a la cola. El agente que SI imprimio lo reclama
+                // otra vez (la maquina de estados es la unica via) y lo cierra:
+                // dejarlo en la cola seria imprimirlo otra vez.
+                if ($dueno === null && $trabajo->status === 'queued') {
+                    $this->stateMachine->claim($id, $agentId, self::LEASE_SECONDS);
+
+                    $trabajo = PrintJob::find($id);
+                }
+
+                if ($trabajo !== null && $trabajo->status === 'claimed') {
+                    $this->stateMachine->markPrinting($id);
+                }
+
+                if ($destino === 'printed') {
+                    $this->stateMachine->markPrinted($id);
+                } else {
+                    $this->stateMachine->markFailed($id, $error);
+                }
+            } catch (RuntimeException $fallo) {
+                // La maquina de estados decidio que el trabajo ya no esta
+                // donde estaba. Se vuelve a leer y se decide con el estado
+                // NUEVO.
+                $actual = PrintJob::find($id);
+
+                if ($actual === null) {
+                    return $this->error("El trabajo de impresion {$id} no existe.");
+                }
+
+                // El resultado YA se aplico (una entrega duplicada): un
+                // resultado repetido es un no-op, no un error.
+                if (in_array($actual->status, ['printed', 'failed'], true)) {
+                    return response()->json([
+                        'status' => 'ok',
+                        'job_status' => $actual->status,
+                    ]);
+                }
+
+                // Ahora lo tiene OTRO agente: no se acepta.
+                if ($actual->agent_id !== null && (int) $actual->agent_id !== $agentId) {
+                    return $this->error("El trabajo de impresion {$id} lo tiene otro agente.");
+                }
+
+                // El lease se solto mientras se informaba: el trabajo volvio a
+                // la cola y sigue siendo NUESTRO. Se reintenta una vez.
+                if ($ronda === 0 && $actual->status === 'queued' && $actual->agent_id === null) {
+                    continue;
+                }
+
+                return $this->error($fallo->getMessage());
+            }
+
+            return response()->json([
+                'status' => 'ok',
+                'job_status' => $destino,
+            ]);
         }
 
-        return response()->json([
-            'status' => 'ok',
-            'job_status' => $destino,
-        ]);
+        return $this->error("El trabajo de impresion {$id} cambio mientras se informaba el resultado.");
     }
 
     /**
@@ -641,6 +800,31 @@ final class PrintAgentController extends Controller
     }
 
     /**
+     * El `agent_id` que DECLARA el cuerpo del registro, si declara alguno.
+     *
+     * Es OPCIONAL: solo lo declara el agente que ya esta registrado, y es lo
+     * que permite detectar el CONFLICTO (soy el agente {id} y mi instalacion
+     * es otra). Un `agent_id` que no es un numero no es un agente: se
+     * ignora, y el registro sigue como un registro de instalacion nueva.
+     *
+     * @return int|null El identificador declarado, o `null` si no declara.
+     */
+    private function agentIdDeclarado(Request $request): ?int
+    {
+        $declarado = $request->input('agent_id');
+
+        if ($declarado === null || $declarado === '') {
+            return null;
+        }
+
+        if (! is_numeric($declarado) || (int) $declarado <= 0) {
+            return null;
+        }
+
+        return (int) $declarado;
+    }
+
+    /**
      * La TIENDA del agente autenticado. Nunca la del cuerpo.
      */
     private function storeId(Request $request): int
@@ -672,6 +856,23 @@ final class PrintAgentController extends Controller
     private function error(string $mensaje): JsonResponse
     {
         return response()->json(['errorMsg' => $mensaje], 422);
+    }
+
+    /**
+     * El CONFLICTO: el agente dice dos cosas que no pueden ser verdad a la
+     * vez.
+     *
+     * El research (§7.1) lo responde con `409 { status: 'conflict' }`; aqui
+     * viaja con el `errorMsg` de siempre (422) y con el `status: 'conflict'`
+     * del research, para que el cliente .NET distinga este caso de los demas
+     * errores.
+     */
+    private function conflicto(string $mensaje): JsonResponse
+    {
+        return response()->json([
+            'errorMsg' => $mensaje,
+            'status' => 'conflict',
+        ], 422);
     }
 
     private function prohibido(string $mensaje): JsonResponse

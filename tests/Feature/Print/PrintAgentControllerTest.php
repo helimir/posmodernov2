@@ -141,6 +141,11 @@ test('test_el_agente_trae_trabajos_desde_la_lan_privada_y_la_tienda_se_resuelve_
 
     // 7. El RESULTADO repetido es IDEMPOTENTE: el segundo no falla y no
     //    cambia el estado.
+    //
+    //    Y EL HASH DE LOS BYTES ES OBLIGATORIO (F3-10): el `payload_sha256`
+    //    es la prueba de custodia, y sin el el servidor no puede distinguir
+    //    "el agente que imprimio" de "un agente cualquiera de la tienda". El
+    //    reenvio tambien lo declara.
     $sha = (string) DB::table('print_jobs')->where('id', $trabajoA1)->value('payload_sha256');
 
     $this->withHeaders($cabeceras)
@@ -154,6 +159,7 @@ test('test_el_agente_trae_trabajos_desde_la_lan_privada_y_la_tienda_se_resuelve_
     $this->withHeaders($cabeceras)
         ->postJson('/api/print-jobs/'.$trabajoA1.'/result', [
             'status' => 'failed',
+            'payload_sha256' => $sha,
             'error' => 'Este resultado repetido no debe cambiar nada',
         ])
         ->assertOk()

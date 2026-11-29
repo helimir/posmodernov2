@@ -65,6 +65,11 @@ export interface PrintAgentsIndexProps {
  *
  * That is why the screen asks before revoking: the token of a compromised
  * agent must not come back to life by accident.
+ *
+ * And the revocation has a SECOND DOOR: the console command
+ * `ops:print-agent-revocation`, which does the same thing with the same
+ * audit trail. The operator who revokes the agent of their own terminal keeps
+ * a way back even when this screen cannot be reached.
  */
 export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProps) {
     const { can } = usePermissions();
@@ -264,6 +269,18 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                             register again with its installation id until an operator lifts the revocation. Lifting it does NOT bring the token
                             back: the agent registers again and gets a new one.
                         </DialogDescription>
+
+                        {/*
+                          THE EXIT: the revocation has a second door. If this
+                          screen cannot be reached (the application is down,
+                          the session is gone, the store context is another
+                          one), an operator with console access lifts it from
+                          the server.
+                        */}
+                        <p className="text-muted-foreground text-sm">
+                            If you cannot lift it from here, an operator with console access can run:{' '}
+                            <code className="font-mono">php artisan ops:print-agent-revocation {store.id} {'{agent}'} --lift</code>
+                        </p>
                     </DialogHeader>
 
                     <DialogFooter>
