@@ -60,5 +60,20 @@ final readonly class CheckoutInput
         public ?FinalConsumerDocument $finalConsumerDocument = null,
         /** Quien registra la operacion. */
         public ?int $actorId = null,
+        /**
+         * EL INTERRUPTOR de emision fiscal, RESUELTO por el llamante.
+         *
+         * Es DATO de la entrada y no una consulta del dominio: el dominio no
+         * lee la configuracion del despliegue, y el interruptor lo decide la
+         * frontera (la peticion HTTP, el comando).
+         *
+         * Y LO QUE DECIDE: con el interruptor APAGADO la venta no espera
+         * ningun comprobante (no se emite nada, y una emision que no ocurre
+         * no deja trabajo pendiente); con el interruptor ENCENDIDO la venta
+         * deja escrito el MENSAJE del outbox (el borrador de su comprobante)
+         * dentro de su propia transaccion, y hay alguien que lo va a
+         * reproducir.
+         */
+        public bool $emissionEnabled = false,
     ) {}
 }

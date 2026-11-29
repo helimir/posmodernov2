@@ -11,6 +11,7 @@ use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Credit\CustomerPaymentService;
 use App\Domain\Fiscal\Contracts\ElectronicInvoiceProvider;
 use App\Domain\Fiscal\ControlNumberGenerator;
+use App\Domain\Fiscal\FiscalDocumentOutbox;
 use App\Domain\Fiscal\FiscalIssuanceCoordinator;
 use App\Domain\Fiscal\FiscalIssuanceRunner;
 use App\Domain\Fiscal\FiscalIssuanceService;
@@ -53,6 +54,10 @@ class AppServiceProvider extends ServiceProvider
                 new LedgerWriter($connection),
                 new SalePaymentStatus($connection),
                 new CustomerBalanceService($connection),
+                // El OUTBOX de la emision: el borrador del comprobante, con la
+                // MISMA conexion que el checkout, para que el mensaje se
+                // escriba dentro de la transaccion de la venta.
+                new FiscalDocumentOutbox($connection),
             );
         });
 

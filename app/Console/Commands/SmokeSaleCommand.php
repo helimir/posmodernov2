@@ -12,6 +12,7 @@ use App\Domain\Checkout\CheckoutResult;
 use App\Domain\Checkout\CheckoutService;
 use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Fiscal\ControlNumberGenerator;
+use App\Domain\Fiscal\FiscalDocumentOutbox;
 use App\Domain\Fiscal\FiscalProviderResolver;
 use App\Domain\Fiscal\NumberSeries;
 use App\Domain\Fiscal\TaxRateResolver;
@@ -235,6 +236,10 @@ class SmokeSaleCommand extends Command
                 issuedAt: $escenario['issued_at'],
                 businessDate: $escenario['business_date'],
                 actorId: $this->actor(),
+                // LA VENTA DEL COMANDO DE HUMO NO ESPERA SU COMPROBANTE: el
+                // comando NO emite (T2 no es parte de el), asi que no deja
+                // ningun borrador pendiente de que alguien lo emita.
+                emissionEnabled: false,
             ));
 
             $fallos = $this->pintar($escenario, $resultado, $loteAntes, $cantidad, $clienteId, $medioPagoId, $cuentas);
@@ -279,6 +284,9 @@ class SmokeSaleCommand extends Command
             new LedgerWriter($this->connection),
             new SalePaymentStatus($this->connection),
             new CustomerBalanceService($this->connection),
+            // El OUTBOX de la emision, con la MISMA conexion: el mensaje se
+            // escribe dentro de la transaccion de la venta.
+            new FiscalDocumentOutbox($this->connection),
         );
     }
 

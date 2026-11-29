@@ -169,7 +169,10 @@ y la respuesta lleva el estado fiscal: `issued` (con su numero de control),
 
 Un fallo de emision **no pierde la venta**: la venta queda en
 `fiscal_failed`, con su reserva intacta, y el reintento la vuelve a emitir
-sin quemar numeros:
+sin quemar numeros. Y si el proceso muere entre el commit de la venta y la
+emision, la venta queda cobrada con su comprobante **en borrador**: ese
+borrador es el mensaje del outbox (se escribe dentro de la transaccion de la
+venta), y el mismo comando lo reproduce, sin quemar numeros:
 
 ```bash
 php artisan ops:emit-fiscal               # todas las pendientes
