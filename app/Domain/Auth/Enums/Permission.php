@@ -222,6 +222,42 @@ enum Permission: string
     /** Editar una serie, un perfil o un proveedor fiscal. */
     case FiscalUpdate = 'fiscal.update';
 
+    /**
+     * Ver la CONTINGENCIA EN PAPEL: los talonarios de la tienda y su estado.
+     */
+    case ContingencyRead = 'contingency.read';
+
+    /**
+     * ABRIR un talonario de contingencia.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `contingency.register` A PROPOSITO: abrir
+     * el talonario es EMPEZAR el papel, y registrar los documentos fisicos
+     * usados es DECIR QUE SE USO. Son dos momentos distintos, con dos
+     * firmas distintas, y quien abre el papel no es quien declara al final
+     * cuanto se gasto.
+     */
+    case ContingencyOpen = 'contingency.open';
+
+    /**
+     * REGISTRAR los documentos fisicos usados en el talonario.
+     */
+    case ContingencyRegister = 'contingency.register';
+
+    /**
+     * REMITIR los PDF del talonario: al dia siguiente, y una sola vez.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `contingency.register` A PROPOSITO: quien
+     * declara lo que se uso NO es quien responde de la remision. La remision
+     * es el ACTO FISCAL (sale del sistema hacia la imprenta o la autoridad),
+     * y de eso responde el contador.
+     */
+    case ContingencyRemit = 'contingency.remit';
+
+    /**
+     * Imprimir la hoja del talonario: y reimprimirla deja constancia.
+     */
+    case ContingencyPrint = 'contingency.print';
+
     /** Ver las compras de la tienda, sus lotes y su asiento. */
     case PurchaseRead = 'purchase.read';
 
@@ -362,6 +398,11 @@ enum Permission: string
             self::FiscalRead => 'View the fiscal administration',
             self::FiscalCreate => 'Create fiscal series, profiles and providers',
             self::FiscalUpdate => 'Update fiscal series, profiles and providers',
+            self::ContingencyRead => 'View the paper contingency',
+            self::ContingencyOpen => 'Open a paper contingency form',
+            self::ContingencyRegister => 'Register the physical documents used on a contingency form',
+            self::ContingencyRemit => 'Remit the PDFs of a contingency form',
+            self::ContingencyPrint => 'Print the sheet of a contingency form',
             self::PurchaseRead => 'View the purchases',
             self::PurchaseCreate => 'Register purchases',
             self::PurchaseCancel => 'Cancel purchases',

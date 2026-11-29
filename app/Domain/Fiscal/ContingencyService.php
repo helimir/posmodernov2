@@ -19,6 +19,21 @@ use RuntimeException;
  * Al cesar la contingencia, los documentos fisicos se REGISTRAN y se remiten
  * en PDF **al dia siguiente**. Ese plazo es la conciliacion: el papel queda
  * trazado y el sistema digital conserva la verdad.
+ *
+ * REGLA que fija esta clase: *la contingencia se abre POR UNA CAUSA, y el
+ * papel se NUMERA DECLARANDO el rango que trae*.
+ *
+ *  - LA CAUSA es el conjunto CERRADO de las ocho causales tasadas
+ *    (`ContingencyCause`): el papel esta reservado, unica y exclusivamente, a
+ *    la contingencia, y la causa es lo que dice que la hubo.
+ *  - EL RANGO NO SE RESERVA: se DECLARA. El talonario viene de la imprenta
+ *    con sus numeros puestos (art. 27), y el sistema lo REGISTRA: el papel no
+ *    se reescribe por cada venta, y el sistema no reparte sus numeros. Por eso
+ *    aqui no hay ningun `UPDATE ... RETURNING`: lo que se declara no se
+ *    consume.
+ *  - LA CONCILIACION ES A D+1, y la remision es UN HECHO: un papel remitido
+ *    dos veces es un papel remitido dos veces, y la segunda remision no se
+ *    deshace.
  */
 final class ContingencyService
 {
@@ -42,13 +57,25 @@ final class ContingencyService
         int $documentTo,
         DateTimeImmutable $issuedAt,
     ): int {
+        $this->exigeRangoCoherente($controlFrom, $controlTo, $documentFrom, $documentTo);
+
+        $this->exigeRangoLibre($storeId, $controlFrom, $controlTo, $documentFrom, $documentTo);
+
         return $this->connection->table('fiscal_contingency_forms')->insertGetId([
             'store_id' => $storeId,
             'fiscal_profile_id' => $fiscalProfileId,
+            // LA CAUSA: por que se abre el talonario. El sistema no la
+            // deduce: la declara quien esta en el mostrador, porque un corte
+            // de luz no lo puede probar ningun programa.
+            'cause' => $cause->value,
             'control_from' => $controlFrom,
             'control_to' => $controlTo,
             'document_from' => $documentFrom,
             'document_to' => $documentTo,
+            // LA EVIDENCIA que el sistema VE: las ventas que el canal
+            // electronico no pudo emitir. No es el veredicto (eso lo da el
+            // auditor), es el hecho comprobable.
+            'failed_issuances_at_open' => $this->failedIssuances($storeId),
             'issued_at' => $issuedAt,
             'created_at' => now(),
             'updated_at' => now(),
@@ -57,16 +84,33 @@ final class ContingencyService
 
     /**
      * Registra los documentos fisicos usados durante la contingencia.
+     *
+     * @param  int  $documentFrom  Primer documento fisico usado.
+     * @param  int  $documentTo  Ultimo documento fisico usado.
+     * @param  int  $controlFrom  Primer Numero de Control usado.
+     * @param  int  $controlTo  Ultimo Numero de Control usado.
      */
-    public function register(int $formId, DateTimeImmutable $registeredAt): void
-    {
+    public function register(
+        int $formId,
+        DateTimeImmutable $registeredAt,
+        int $documentFrom,
+        int $documentTo,
+        int $controlFrom,
+        int $controlTo,
+    ): void {
         $form = $this->form($formId);
 
         if ($form->registered_at !== null) {
             throw new RuntimeException("El talonario {$formId} ya tiene los documentos fisicos registrados.");
         }
 
+        $this->exigeRangoUsadoDentroDelTalonario($form, $documentFrom, $documentTo, $controlFrom, $controlTo);
+
         $this->connection->table('fiscal_contingency_forms')->where('id', $formId)->update([
+            'used_document_from' => $documentFrom,
+            'used_document_to' => $documentTo,
+            'used_control_from' => $controlFrom,
+            'used_control_to' => $controlTo,
             'registered_at' => $registeredAt,
             'updated_at' => now(),
         ]);
@@ -83,6 +127,12 @@ final class ContingencyService
         if ($form->registered_at === null) {
             throw new RuntimeException(
                 "El talonario {$formId} no tiene los documentos fisicos registrados: no se puede remitir."
+            );
+        }
+
+        if ($form->pdf_remitted_at !== null) {
+            throw new RuntimeException(
+                "El talonario {$formId} ya remitio sus PDFs: una remision repetida es una remision duplicada."
             );
         }
 
@@ -112,5 +162,123 @@ final class ContingencyService
         }
 
         return $form;
+    }
+
+    /**
+     * El RANGO DECLARADO tiene que ser un rango: el final, despues del
+     * principio.
+     *
+     * Un rango invertido no es un rango: es una contradiccion, y una
+     * contradiccion que se escribe es una contradiccion que se concilia.
+     */
+    private function exigeRangoCoherente(
+        int $controlFrom,
+        int $controlTo,
+        int $documentFrom,
+        int $documentTo,
+    ): void {
+        if ($controlFrom > $controlTo) {
+            throw new RuntimeException(
+                "El rango de control del talonario esta invertido: {$controlFrom} no puede ser mayor que {$controlTo}."
+            );
+        }
+
+        if ($documentFrom > $documentTo) {
+            throw new RuntimeException(
+                "El rango de documentos del talonario esta invertido: {$documentFrom} no puede ser mayor que {$documentTo}."
+            );
+        }
+    }
+
+    /**
+     * El RANGO DECLARADO no puede pisar el de otro talonario de la tienda.
+     *
+     * REGLA que fija este metodo: *un papel no se declara dos veces*. El
+     * talonario es un documento fijo y numerado, y el mismo papel declarado en
+     * dos talonarios se contaria dos veces en la conciliacion. Y el control
+     * y el documento son DOS espacios de numeros: cada uno se compara con el
+     * suyo.
+     */
+    private function exigeRangoLibre(
+        int $storeId,
+        int $controlFrom,
+        int $controlTo,
+        int $documentFrom,
+        int $documentTo,
+    ): void {
+        $otro = $this->connection->table('fiscal_contingency_forms')
+            ->where('store_id', $storeId)
+            ->where(function ($consulta) use ($controlFrom, $controlTo, $documentFrom, $documentTo): void {
+                $consulta
+                    ->where(function ($documentos) use ($documentFrom, $documentTo): void {
+                        $documentos
+                            ->where('document_from', '<=', $documentTo)
+                            ->where('document_to', '>=', $documentFrom);
+                    })
+                    ->orWhere(function ($controles) use ($controlFrom, $controlTo): void {
+                        $controles
+                            ->where('control_from', '<=', $controlTo)
+                            ->where('control_to', '>=', $controlFrom);
+                    });
+            })
+            ->orderBy('id')
+            ->first();
+
+        if ($otro === null) {
+            return;
+        }
+
+        throw new RuntimeException(
+            "El talonario {$otro->id} de la tienda ya declara un rango que se solapa con este: "
+            .'un papel no se declara dos veces.'
+        );
+    }
+
+    /**
+     * Los DOCUMENTOS USADOS tienen que ser del talonario.
+     *
+     * REGLA que fija este metodo: *los documentos fisicos usados son los que
+     * el talonario trae*. Un documento usado fuera del rango declarado es un
+     * documento que no existe en este papel, y la conciliacion lo contaria
+     * igual.
+     */
+    private function exigeRangoUsadoDentroDelTalonario(
+        object $form,
+        int $documentFrom,
+        int $documentTo,
+        int $controlFrom,
+        int $controlTo,
+    ): void {
+        $this->exigeRangoCoherente($controlFrom, $controlTo, $documentFrom, $documentTo);
+
+        if ($documentFrom < (int) $form->document_from || $documentTo > (int) $form->document_to) {
+            throw new RuntimeException(
+                "Los documentos usados ({$documentFrom} a {$documentTo}) estan fuera del talonario "
+                ."({$form->document_from} a {$form->document_to}): no se puede usar un documento que el papel no trae."
+            );
+        }
+
+        if ($controlFrom < (int) $form->control_from || $controlTo > (int) $form->control_to) {
+            throw new RuntimeException(
+                "Los numeros de control usados ({$controlFrom} a {$controlTo}) estan fuera del talonario "
+                ."({$form->control_from} a {$form->control_to}): no se puede usar un control que el papel no trae."
+            );
+        }
+    }
+
+    /**
+     * Las VENTAS que el canal electronico no pudo emitir.
+     *
+     * REGLA que fija este metodo: *el sistema anota lo que VE, y no lo que
+     * supone*. Una venta en `fiscal_failed` es una emision que no salio, y
+     * esa es la unica evidencia que el sistema tiene de que el canal
+     * electronico fallo. No es el veredicto: el veredicto lo da el auditor.
+     */
+    private function failedIssuances(int $storeId): int
+    {
+        return (int) $this->connection->table('sales')
+            ->where('store_id', $storeId)
+            ->where('status', 'fiscal_failed')
+            ->count();
     }
 }

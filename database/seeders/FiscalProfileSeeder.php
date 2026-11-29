@@ -653,6 +653,29 @@ class FiscalProfileSeeder extends Seeder
                     'evidence_status' => 'pending_confirmation',
                     'source_ref' => 'SNAT/2026/00093 art. 8.6 (G.O. 43.484): el art. 8.6 exige el NOMBRE del receptor y no transcribe un literal para el consumidor final; la designacion la declara el perfil',
                 ],
+                [
+                    'key' => 'contingency_document_designation',
+                    'data_type' => 'string',
+                    'label' => 'Designacion del documento en el papel de contingencia',
+                    // LA DESIGNACION DEL PAPEL (art. 16.3): el comprobante en
+                    // formato talonario se emite con el numero de documento
+                    // PRECEDIDO de la palabra "contingencia". Es un LITERAL de
+                    // la providencia, y por eso vive en el perfil y no en el
+                    // codigo: el papel de otro regimen lo designara de otra
+                    // manera.
+                    //
+                    // Y EL ESTADO DE EVIDENCIA NO ES 'verified' POR UNA RAZON:
+                    // el art. 16.3 transcribe la EXIGENCIA (la palabra precede
+                    // al numero) y la palabra misma, pero el documento lo
+                    // imprime la imprenta, no el sistema. El sistema lo
+                    // declara para poder enseñar el rango tal como va en el
+                    // papel.
+                    'value' => 'contingencia',
+                    'required' => false,
+                    'applies_to' => 'contingency',
+                    'evidence_status' => 'verified',
+                    'source_ref' => 'SNAT/2024/000102 art. 16.3 (G.O. 43.032): el numero de documento del comprobante en formato talonario va precedido de la palabra "contingencia"',
+                ],
             ],
             'categorias' => [
                 [
