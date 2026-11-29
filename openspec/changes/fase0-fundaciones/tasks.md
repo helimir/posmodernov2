@@ -900,7 +900,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       snapshot de la alicuota y el Z sellado.
     - Hoy el **unico** reporte es el de stock bajo (1.5): un POS que no ensenia como va el mes no lo usa
       un dueno.
-- [ ] **F3-09** **El correlativo fiscal atomico y el outbox de la emision.** Dos huecos que el corte 1
+- [x] **F3-09** **El correlativo fiscal atomico y el outbox de la emision.** Dos huecos que el corte 1
   dejo. (a) `NumberSeries::reserve()` hace el `UPDATE ... RETURNING` y el `INSERT` de la traza en
   **dos sentencias** y el llamante decide la transaccion: en el camino fiscal la reserva se hace
   **fuera** de la transaccion, asi que un fallo posterior **quema el numero sin dejar traza**. (b) La
@@ -1193,6 +1193,24 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       operador todavia puede pulsarlo.
     - **La alarma del QR da FALSO POSITIVO** si entra un paquete con "qr" en el nombre para otro
       menester (el mensaje dice que hacer).
+    - ⚠️⚠️ **LA VENTA QUE MURIO NO TIENE TICKET IMPRESO**: el ticket se encola **despues** de T2
+      (`CheckoutPrintQueue`), asi que la venta cobrada sin comprobante se queda **sin papel**. Y el
+      reproductor **no lo encola**, porque las ventas en `fiscal_failed` ya lo tienen (encolarlo otra vez
+      les daria DOS tickets). ⚠️ **El hueco real es que el reproductor NO SABE si el ticket ya se
+      encolo**: hace falta una marca, o mirar si el trabajo existe.
+    - **UNA VENTA PENDIENTE SE VE COMO `not_emitted`** (el vocabulario fiscal es cerrado:
+      `issued | failed | not_emitted`): el operador **no ve que hay trabajo pendiente**, solo lo ven el
+      reproductor y el log.
+    - **SI EL INTERRUPTOR SE ENCIENDE TRAS UN MES APAGADO, SE EMITEN TODAS LAS VENTAS PENDIENTES**
+      (avalanchas de recibos). ⚠️ **las del interruptor apagado no**, porque no tienen borrador.
+    - **El borrador que escribe T1 y el que escribia T2 dependen de los MISMOS datos** (`sale_totals`,
+      la serie, el perfil): si alguno cambiara, divergirian (hoy son identicos, verificado).
+    - **El coordinator conserva su camino de "crear el borrador"** para las ventas que no vienen del
+      checkout (ventas directas de los tests): es un camino de reserva, no el normal.
+    - ⚠️ **EL TROCEADO DE LA SUITE ES FRAGIL**: `ChartOfAccountsLifecycleTest` y `ConcurrencyHarnessTest`
+      encuentran residuos de `audit_logs` del trozo anterior, y `Audit + Database` se cuelga. Son fallos
+      **preexistentes** (reproducidos en `main` con `git stash`), **no de esta unidad**, y **la CI los
+      pasa porque corre la suite entera**. ⚠️ **Cualquier troceado futuro los va a golpear.**
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |

@@ -2030,6 +2030,28 @@ El dominio estaba **huerfano**: `ContingencyService` y la tabla `fiscal_continge
 ### Lo que queda abierto, con nombre
 
 - El **QR como imagen** (sin dependencia nueva) · la **transmision de los PDF** y la **notificacion a la Gerencia Regional** (bloqueadas por el adaptador) · la **hoja es A4** y no sale por una termica de 80 mm · el **rango usado asume documentos consecutivos** · la **evidencia es una instantanea** · el **boton "Remit" falla el mismo dia** (la regla es D+1) · la **alarma del QR da falso positivo** si entra un paquete con "qr" en el nombre.
+### F3-09 — La reserva y su traza son una sentencia, y el borrador ES el outbox (PR #179)
+
+**EL CORRELATIVO ERA ATOMICO EN DOS SENTIDOS QUE NO LO ERAN**: `NumberSeries::reserve()` hacia el `UPDATE ... RETURNING` y el `INSERT` de la traza en **dos sentencias**, con la transaccion **delegada al llamante**. El checkout la envuelve, pero **el camino fiscal la podia llamar FUERA de transaccion** → **un fallo del `INSERT` quemaba el numero SIN dejar traza**. Se reprodujo: la serie pasaba a 101 y **no habia ninguna fila de traza** — un hueco *definitivo* en el libro de la numeracion.
+
+Ahora es **una sola sentencia** (un `WITH` de PostgreSQL), asi que **el numero y su traza no se pueden separar**. Y **no se autocommittea dentro de T1**: el rollback de la venta **devuelve el numero** (dos tests lo dicen). El precio de la atomicidad, escrito en el docblock: **fuera** de la transaccion del llamante la reserva se autocommittea y el numero se quema **CON** su traza — que es lo unico garantizable, y es mejor que un numero quemado sin traza.
+
+**EL OUTBOX ES EL BORRADOR, NO UNA TABLA NUEVA**: `fiscal_documents.status = 'draft'` **es** "una venta que espera su comprobante", y su cabecera **ya lleva el `reservation_id`** → el mensaje lleva la reserva y el reproductor la reutiliza. Una tabla aparte habria sido una **segunda verdad** del mismo hecho. **Ninguna migracion.** El mensaje se escribe **dentro de la transaccion de T1**, **despues de la reserva**, leyendo los mismos datos que T2 → si la venta se revierte, el mensaje se va con ella.
+
+**UN REPRODUCTOR, NO DOS**: `ops:emit-fiscal` (el que ya existia y ya estaba programado cada cinco minutos) selecciona los dos casos con **un solo criterio**: la emision **fallo** (la venta esta en `fiscal_failed`) y el proceso **murio** (hay borrador y la venta no esta anulada). **Dos reproductores del mismo trabajo son el mismo trabajo hecho dos veces.** Y la segunda pasada **no emite otra vez**.
+
+**EL TEST QUE REPRODUCE EL FALLO**: cobrar con el **dominio** (T1 entero) y **no emitir** es exactamente el estado en que queda la base cuando el proceso muere entre el commit y la emision. El reproductor la emite y el documento queda `issued` **con el MISMO numero** que se habia reservado, el correlativo no avanza, y hay **una sola** reserva y **una sola** asignacion de control.
+
+Sin ruta nueva, sin permiso nuevo (el reproductor es una tarea del sistema) y **sin que crezca ningun conjunto cerrado**.
+
+**Suite**: 988 tests, en verde (la CI la corrio **entera en una tirada**).
+
+### Lo que queda abierto, con nombre
+
+- ⚠️⚠️ **La venta que murio NO TIENE TICKET IMPRESO**: el ticket se encola tras T2, y el reproductor no lo encola (las de `fiscal_failed` ya lo tienen, o tendrian dos). **El hueco real: el reproductor no sabe si el ticket ya se encolo.**
+- Una venta pendiente se ve como `not_emitted` (vocabulario cerrado): el operador no ve el trabajo pendiente.
+- Si el interruptor se enciende tras un mes apagado, se emiten todas las ventas pendientes (avalanchas de recibos).
+- ⚠️ **El troceado de la suite es fragil**: dos tests encuentran residuos de `audit_logs` del trozo anterior y `Audit + Database` se cuelga. Son fallos **preexistentes** (reproducidos en `main`) y **la CI los pasa porque corre la suite entera**.
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
