@@ -12,6 +12,11 @@ use Tests\Fixtures\FiscalSeriesFixture;
  * Regla que fija: *el papel sólo es contingencia y se concilia a D+1*. El papel
  * no compite con el documento digital: abrir un talonario no emite ningún
  * documento fiscal ni consume ningún correlativo.
+ *
+ * Y LO QUE REGISTRA EL PAPEL, ADEMAS DE LA FECHA (F3-06): los documentos
+ * físicos que se usaron del talonario, con su rango de documento y su rango
+ * de control. Son los que la conciliación cuenta, y tienen que ser los que
+ * el papel trae.
  */
 uses(WithoutWrappingTransaction::class);
 
@@ -51,7 +56,14 @@ test('test_el_papel_de_contingencia_se_concilia_en_pdf_al_dia_siguiente', functi
     expect(fn () => $service->remitPdfs($formId, new DateTimeImmutable('2026-11-03 09:00:00')))
         ->toThrow(RuntimeException::class);
 
-    $service->register($formId, new DateTimeImmutable('2026-11-02 18:00:00'));
+    $service->register(
+        $formId,
+        new DateTimeImmutable('2026-11-02 18:00:00'),
+        1,
+        100,
+        1,
+        500,
+    );
 
     // 3. Y la remision va AL DIA SIGUIENTE: el mismo dia no vale.
     expect(fn () => $service->remitPdfs($formId, new DateTimeImmutable('2026-11-02 20:00:00')))

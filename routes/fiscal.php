@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ContingencyController;
 use App\Http\Controllers\FiscalAdministrationController;
 use Illuminate\Support\Facades\Route;
 
@@ -91,5 +92,52 @@ Route::middleware(['auth'])->group(function () {
             ->whereNumber('provider')
             ->middleware('permission:fiscal.update')
             ->name('api.fiscal.providers.update');
+    });
+
+    // La CONTINGENCIA EN PAPEL: el talonario, su hoja y su remision.
+    //
+    // Y ESTA RUTA ES OTRO CAMINO, NO OTRO MODO: la contingencia NO es una
+    // emision por el papel. El documento fiscal sigue siendo el digital, y el
+    // papel es un mecanismo CONCILIADO: abrir un talonario no emite ningun
+    // comprobante ni consume ningun correlativo.
+    //
+    // Y LOS PERMISOS SON DISTINTOS, uno por acto, porque los actos los hace
+    // gente distinta: el MOSTRADOR abre el talonario y registra los documentos
+    // que uso (los vio), y el CONTADOR remite los PDF al dia siguiente (de
+    // eso responde). Los dos pueden imprimir la hoja, porque la hoja es el
+    // documento de la conciliacion y la necesita quien la lleva.
+    Route::get('fiscal/contingencia', [ContingencyController::class, 'index'])
+        ->middleware('permission:contingency.read')
+        ->name('fiscal.contingencia.index');
+
+    // La HOJA del talonario: el papel que se imprime.
+    Route::get('fiscal/contingencia/{form}/papel', [ContingencyController::class, 'show'])
+        ->whereNumber('form')
+        ->middleware('permission:contingency.read')
+        ->name('fiscal.contingencia.papel');
+
+    Route::prefix('api')->group(function () {
+        // ABRIR un talonario: la causa tasada y el rango que trae.
+        Route::post('fiscal/contingencia', [ContingencyController::class, 'open'])
+            ->middleware('permission:contingency.open')
+            ->name('api.fiscal.contingencia.store');
+
+        // REGISTRAR los documentos fisicos usados: es lo que se concilia.
+        Route::post('fiscal/contingencia/{form}/registro', [ContingencyController::class, 'registrar'])
+            ->whereNumber('form')
+            ->middleware('permission:contingency.register')
+            ->name('api.fiscal.contingencia.registro');
+
+        // REMITIR los PDF: al dia siguiente, y una sola vez.
+        Route::post('fiscal/contingencia/{form}/remision', [ContingencyController::class, 'remitir'])
+            ->whereNumber('form')
+            ->middleware('permission:contingency.remit')
+            ->name('api.fiscal.contingencia.remision');
+
+        // IMPRIMIR la hoja: y reimprimirla deja constancia, con su motivo.
+        Route::post('fiscal/contingencia/{form}/impresion', [ContingencyController::class, 'imprimir'])
+            ->whereNumber('form')
+            ->middleware('permission:contingency.print')
+            ->name('api.fiscal.contingencia.impresion');
     });
 });

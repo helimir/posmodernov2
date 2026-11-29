@@ -262,6 +262,16 @@ class PermissionSeeder extends Seeder
                 Permission::InstallmentRead,
                 Permission::InstallmentCreate,
                 Permission::InstallmentCollect,
+                // Y LA CONTINGENCIA EN PAPEL: el mostrador es quien esta
+                // delante cuando el sistema electronico se cae, asi que es
+                // quien abre el talonario, quien declara los documentos
+                // fisicos que uso (los vio) y quien imprime la hoja. NO
+                // remite: la remision sale del sistema hacia la imprenta o
+                // la autoridad, y de eso responde el contador.
+                Permission::ContingencyRead,
+                Permission::ContingencyOpen,
+                Permission::ContingencyRegister,
+                Permission::ContingencyPrint,
             ],
 
             // EL CONTADOR: lee. Las ventas y los clientes en lectura, la
@@ -324,6 +334,17 @@ class PermissionSeeder extends Seeder
                 // supervisar. Lo que NO hace es cobrar una cuota: cobrar es
                 // una operacion del mostrador.
                 Permission::InstallmentRead,
+                // Y LA CONTINGENCIA EN PAPEL, EN LECTURA Y CON LA REMISION:
+                // el contador ve los talonarios de la tienda (que papel se
+                // uso y cuanto se gasto de el) porque es lo que tiene que
+                // supervisar, y REMITE los PDF: la remision es el acto
+                // fiscal, el que sale del sistema hacia la imprenta digital o
+                // hacia la autoridad, y de eso responde el contador. Lo que
+                // NO hace es abrir el talonario ni declarar los documentos
+                // fisicos usados: eso lo vio el mostrador.
+                Permission::ContingencyRead,
+                Permission::ContingencyRemit,
+                Permission::ContingencyPrint,
             ],
         ];
     }
