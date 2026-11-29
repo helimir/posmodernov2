@@ -211,6 +211,69 @@ test('test_un_rol_sin_ambito_ve_las_ventas_de_todas_las_tiendas', function () {
 });
 
 /**
+ * El SELECTOR de tienda NO cambia el ambito de las LISTAS.
+ *
+ * REGLA que fija: *el selector elige DONDE se opera, no lo que se puede
+ * LEER*. La tienda activa es de la sesion, y las listas son del ambito del
+ * rol: son dos COSAS DISTINTAS, y confundirlas dejaria al contador sin ver
+ * las ventas de las tiendas que no esta mirando en ese momento.
+ *
+ * Y POR QUE NO SE CAMBIA: el alcance de las ventas es el `StoreScope` (F3-04),
+ * y su criterio es UNO: el ambito del rol. Un rol de alcance global (el
+ * contador, el superusuario) tiene que poder ver las ventas de TODAS las
+ * tiendas, y si la lista se acotara a la tienda activa, el contador solo
+ * veria una cada vez y el alcance global dejaria de ser global.
+ */
+test('test_el_selector_de_tienda_no_cambia_el_ambito_de_las_listas', function () {
+    $escenario = multitienda_escenario();
+
+    // Un rol CON ambito en las DOS tiendas: el contador de la cadena.
+    $rol = PermissionFixture::rol('contador-dos-tiendas-'.uniqid(), [
+        Permission::SalesRead->value,
+        Permission::StoreSelect->value,
+    ]);
+
+    PermissionFixture::ambito($rol, [$escenario['tienda_a'], $escenario['tienda_b']]);
+
+    // Y la persona con vinculo por las dos, con la A primero: la tienda
+    // activa es la A.
+    $usuario = PermissionFixture::usuarioEnTiendas($rol, [
+        $escenario['tienda_a'],
+        $escenario['tienda_b'],
+    ]);
+
+    // La lista trae las ventas de las dos tiendas: el ambito del rol son las
+    // dos.
+    $this->actingAs($usuario)
+        ->get('/ventas')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->has('sales', 2)
+            ->where('active_store.id', $escenario['tienda_a'])
+            ->etc());
+
+    // El selector cambia la tienda ACTIVA.
+    $this->actingAs($usuario)
+        ->putJson('/api/tienda-activa', ['store_id' => $escenario['tienda_b']])
+        ->assertOk();
+
+    // Y la lista SIGUE siendo la misma: el ambito del rol no se ha movido.
+    $this->actingAs($usuario)
+        ->get('/ventas')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->has('sales', 2)
+            ->where('active_store.id', $escenario['tienda_b'])
+            ->where('sales', function ($ventas) use ($escenario): bool {
+                $ids = multitienda_ids($ventas);
+
+                return in_array($escenario['venta_a']->id, $ids, true)
+                    && in_array($escenario['venta_b']->id, $ids, true);
+            })
+            ->etc());
+});
+
+/**
  * El SUPERUSUARIO ve las ventas de TODAS las tiendas.
  *
  * REGLA que fija: *el superusuario ve todas las tiendas por definicion*. Su

@@ -33,7 +33,29 @@ export interface SharedData {
     name: string;
     quote: { message: string; author: string };
     auth: Auth;
+    /**
+     * The ACTIVE store: where the till is operating right now, and the stores
+     * where the user may operate.
+     *
+     * It is `null` when there is no active store: an application without a
+     * store has nowhere to charge.
+     */
+    active_store: ActiveStore | null;
     [key: string]: unknown;
+}
+
+export interface ActiveStore {
+    id: number;
+    name: string;
+    code_name: string | null;
+    /** The stores where the user may operate: the ones the selector offers. */
+    stores: StoreOption[];
+}
+
+export interface StoreOption {
+    id: number;
+    name: string;
+    code_name: string | null;
 }
 
 export interface User {

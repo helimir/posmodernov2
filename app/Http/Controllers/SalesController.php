@@ -42,6 +42,13 @@ use Inertia\Response;
  * MISMO criterio y no pueden separarse, y por eso una pantalla nueva no
  * puede olvidarse del filtro: una venta de otra tienda no existe para quien
  * pregunta, y su ficha es un 404. Ver `App\Support\Pos\StoreScope`.
+ *
+ * Y POR QUE LA LISTA ENSEÑA LA TIENDA DE CADA VENTA: el ambito del rol puede
+ * abarcar mas de una tienda (el contador y el superusuario alcanzan todas),
+ * y la tienda ACTIVA es otra cosa: es donde se esta cobrando. Sin la columna
+ * de la tienda, una lista de dos tiendas es una lista que no se puede leer.
+ * El SELECTOR de tienda (F3-11) no cambia este criterio: elige donde se
+ * opera, no lo que se puede leer.
  */
 class SalesController extends Controller
 {
@@ -71,6 +78,7 @@ class SalesController extends Controller
     {
         $ventas = Sale::query()
             ->with(['customer:id,name'])
+            ->with('store:id,name')
             ->with('total')
             ->withCount('items')
             ->orderByDesc('sale_date')
@@ -98,6 +106,13 @@ class SalesController extends Controller
                 'invoice_no' => $venta->invoice_no,
                 'sale_date' => $venta->sale_date?->format('Y-m-d'),
                 'customer' => $venta->customer?->name,
+                // La TIENDA de la venta: la lista esta acotada al AMBITO del
+                // rol, y un rol puede abarcar mas de una tienda. Sin decir de
+                // que tienda es cada venta, la lista no se puede leer.
+                'store' => [
+                    'id' => (int) $venta->store_id,
+                    'name' => (string) ($venta->store?->name ?? ''),
+                ],
                 'status' => (string) $venta->status,
                 'grand_total' => $venta->total?->grand_total,
                 // Lo APLICADO de la venta: la verdad de lo que cobro. Una

@@ -29,10 +29,18 @@ use RuntimeException;
  *
  * QUE RESUELVE, Y POR QUE:
  *
- *  - LA TIENDA ACTIVA: la primera tienda del usuario (`user_stores`) DENTRO
- *    del ambito de tiendas de su rol (`role_store_scopes`), y si el usuario
- *    no tiene ninguna, la primera tienda activa del sistema que este en ese
- *    ambito. Un rol sin ambito alcanza todas las tiendas. Ver `store()`.
+ *  - LA TIENDA ACTIVA: la que la persona ha ELEGIDO (la de la sesion, si
+ *    esta dentro de las tiendas donde puede operar), y si no ha elegido
+ *    ninguna, la primera tienda del usuario (`user_stores`) DENTRO del ambito
+ *    de tiendas de su rol (`role_store_scopes`), y si el usuario no tiene
+ *    ninguna, la primera tienda activa del sistema que este en ese ambito.
+ *    Un rol sin ambito alcanza todas las tiendas. Ver `store()`,
+ *    `activeStoreId()` y `permittedStoreIds()`.
+ *
+ *    Y EL AMBITO DEL ROL NO SE MUDA CON LA ELECCION: el selector elige DONDE
+ *    se opera, no lo que se puede LEER. El alcance de las listas y de los
+ *    reportes sigue siendo el del rol (`scopeIds()`), y el `StoreScope` de las
+ *    ventas (F3-04) sigue siendo el que acota la lectura.
  *  - LAS SERIES: la del documento y la del CONTROL de esa tienda. Las dos
  *    salen del PERFIL FISCAL de la tienda, y el perfil se RESUELVE: el que la
  *    tienda declara, o el vigente de su pais. Ver `documentSeriesId()` y
@@ -417,7 +425,7 @@ final class PosContext
      */
     private function resolveStore(): ?Store
     {
-        $storeId = $this->storeIdOfUser() ?? $this->firstActiveStoreId();
+        $storeId = $this->activeStoreId() ?? $this->firstActiveStoreId();
 
         if ($storeId === null) {
             return null;
@@ -427,7 +435,105 @@ final class PosContext
     }
 
     /**
-     * La PRIMERA tienda del usuario, entre las que estan activas.
+     * El id de la TIENDA ACTIVA: la de la SESION si el usuario puede operar
+     * en ella, y si no, la primera donde puede operar.
+     *
+     * REGLA que fija este metodo: *la tienda activa la elige la persona, y su
+     * eleccion se guarda en la SESION*. Sin eleccion, la tienda activa es la
+     * primera donde el usuario puede operar: el comportamiento de siempre.
+     *
+     * Y LA ELECCION SE COMPRUEBA, NO SE CREE: el id de la sesion solo vale si
+     * es una de las tiendas donde el usuario puede operar. Un id guardado a
+     * mano, o de una sesion de una persona que ya no opera en esa tienda, no
+     * mueve la caja de sitio.
+     *
+     * Y SIN USUARIO NO HAY SESION QUE CONSULtar: la consola no tiene tienda
+     * activa, y su tienda es la primera activa del sistema.
+     */
+    public function activeStoreId(): ?int
+    {
+        $permitidas = $this->permittedStoreIds();
+
+        if ($permitidas === []) {
+            return null;
+        }
+
+        if ($this->userId !== null) {
+            $deLaSesion = (new ActiveStore)->sessionStoreId();
+
+            if ($deLaSesion !== null && in_array($deLaSesion, $permitidas, true)) {
+                return $deLaSesion;
+            }
+        }
+
+        return $permitidas[0];
+    }
+
+    /**
+     * Las TIENDAS donde el usuario puede OPERAR.
+     *
+     * REGLA que fija este metodo: *se puede operar donde se esta vinculado Y
+     * dentro del ambito del rol*. Las dos cosas, y en ese orden: el vinculo
+     * dice dentro de cual se opera, y el ambito del rol es la frontera. Un
+     * vinculo fuera del ambito no habilita nada, y un ambito sin vinculo
+     * deja al superusuario y al contador (que no tienen vinculos) en todas
+     * las tiendas del ambito.
+     *
+     * @return list<int> Los ids de las tiendas, en el orden en que se ofrecen.
+     */
+    public function permittedStoreIds(): array
+    {
+        $vinculadas = $this->linkedStoreIds();
+
+        if ($vinculadas !== []) {
+            return $vinculadas;
+        }
+
+        return $this->activeStoreIdsInScope();
+    }
+
+    /**
+     * Las TIENDAS donde el usuario puede OPERAR, con su nombre.
+     *
+     * Y EN EL MISMO ORDEN que `permittedStoreIds()`: el orden es el del
+     * vinculo (`sort_order`), y es el orden en que el selector las ofrece.
+     *
+     * @return list<array{id: int, name: string, code_name: string|null}>
+     */
+    public function permittedStores(): array
+    {
+        $ids = $this->permittedStoreIds();
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $filas = $this->connection->table('stores')
+            ->whereIn('id', $ids)
+            ->get()
+            ->keyBy('id');
+
+        $tiendas = [];
+
+        foreach ($ids as $id) {
+            $fila = $filas->get($id);
+
+            if ($fila === null) {
+                continue;
+            }
+
+            $tiendas[] = [
+                'id' => (int) $fila->id,
+                'name' => (string) $fila->name,
+                'code_name' => $fila->code_name,
+            ];
+        }
+
+        return $tiendas;
+    }
+
+    /**
+     * Las tiendas VINCULADAS al usuario que estan dentro del ambito del rol.
      *
      * La tienda tambien tiene que estar ACTIVA: una tienda desactivada no es
      * una tienda donde se cobre.
@@ -435,11 +541,13 @@ final class PosContext
      * Y TIENE QUE ESTAR EN EL AMBITO DEL ROL: un usuario cuyo rol tiene
      * ambito en la tienda A no vende en la tienda B, ni aunque tenga el
      * vinculo. El ambito manda sobre el vinculo.
+     *
+     * @return list<int>
      */
-    private function storeIdOfUser(): ?int
+    private function linkedStoreIds(): array
     {
         if ($this->userId === null) {
-            return null;
+            return [];
         }
 
         $consulta = $this->connection->table('user_stores')
@@ -454,21 +562,24 @@ final class PosContext
             $consulta->whereIn('stores.id', $ambito);
         }
 
-        $storeId = $consulta
+        $ids = $consulta
             ->orderBy('user_stores.sort_order')
             ->orderBy('user_stores.id')
-            ->value('stores.id');
+            ->pluck('stores.id')
+            ->all();
 
-        return $storeId === null ? null : (int) $storeId;
+        return array_values(array_map('intval', $ids));
     }
 
     /**
-     * La PRIMERA tienda activa del sistema.
+     * Las tiendas ACTIVAS dentro del ambito del rol.
      *
      * Y la primera DENTRO del ambito del rol: el recurso es la tienda donde
      * se puede cobrar, y el ambito del rol dice donde se puede cobrar.
+     *
+     * @return list<int>
      */
-    private function firstActiveStoreId(): ?int
+    private function activeStoreIdsInScope(): array
     {
         $consulta = $this->connection->table('stores')
             ->where('status', true);
@@ -479,11 +590,25 @@ final class PosContext
             $consulta->whereIn('id', $ambito);
         }
 
-        $storeId = $consulta
+        $ids = $consulta
             ->orderBy('id')
-            ->value('id');
+            ->pluck('id')
+            ->all();
 
-        return $storeId === null ? null : (int) $storeId;
+        return array_values(array_map('intval', $ids));
+    }
+
+    /**
+     * La PRIMERA tienda activa del sistema.
+     *
+     * Y la primera DENTRO del ambito del rol: el recurso es la tienda donde
+     * se puede cobrar, y el ambito del rol dice donde se puede cobrar.
+     */
+    private function firstActiveStoreId(): ?int
+    {
+        $ids = $this->activeStoreIdsInScope();
+
+        return $ids === [] ? null : $ids[0];
     }
 
     /**

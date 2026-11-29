@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ActiveStoreController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BankMovementController;
 use App\Http\Controllers\CashCloseController;
@@ -338,6 +339,16 @@ Route::middleware(['auth'])->group(function () {
             ->whereNumber('customer')
             ->middleware('permission:customer.payment')
             ->name('api.clientes.cobros.store');
+
+        // El SELECTOR DE TIENDA: cambiar la TIENDA ACTIVA de la sesion.
+        //
+        // ES UNA ESCRITURA, y por eso tiene su propio permiso (`store.select`):
+        // elegir donde se opera no es lo mismo que administrar la tienda, y
+        // el mostrador que trabaja en dos tiendas tiene que poder cambiar de
+        // tienda sin poder tocarle la configuracion a ninguna de las dos.
+        Route::put('tienda-activa', [ActiveStoreController::class, 'activate'])
+            ->middleware('permission:store.select')
+            ->name('api.tienda-activa');
 
         // El SELECTOR DE CLIENTES de la caja: los clientes con ficha en la
         // tienda activa, con su saldo derivado.

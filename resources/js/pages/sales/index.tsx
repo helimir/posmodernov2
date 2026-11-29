@@ -18,6 +18,7 @@ interface SaleSummary {
     invoice_no: string | null;
     sale_date: string | null;
     customer: string | null;
+    store: { id: number; name: string };
     status: string;
     grand_total: string | null;
     applied_total: string;
@@ -68,6 +69,7 @@ export default function SalesIndex({ sales }: { sales: SaleSummary[] }) {
                                     <thead>
                                         <tr className="border-b">
                                             <th className="px-2 py-2 text-left font-medium">Number</th>
+                                            <th className="px-2 py-2 text-left font-medium">Store</th>
                                             <th className="px-2 py-2 text-left font-medium">Business date</th>
                                             <th className="px-2 py-2 text-left font-medium">Customer</th>
                                             <th className="px-2 py-2 text-left font-medium">Status</th>
@@ -89,6 +91,7 @@ export default function SalesIndex({ sales }: { sales: SaleSummary[] }) {
                                                         {sale.invoice_no ?? `#${sale.id}`}
                                                     </Link>
                                                 </td>
+                                                <td className="px-2 py-2">{sale.store?.name ?? '—'}</td>
                                                 <td className="px-2 py-2 tabular-nums">{sale.sale_date ?? '—'}</td>
                                                 <td className="px-2 py-2">{sale.customer ?? 'Walk-in customer'}</td>
                                                 <td className="px-2 py-2">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Models\Store;
+use App\Support\Audit\AuditWriter;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosContext;
 use App\Support\Store\StoreThresholds;
@@ -35,6 +36,12 @@ use RuntimeException;
  *    tiendas que no lo han pedido.
  *
  * Y LOS IMPORTES VIAJAN COMO TEXTO DECIMAL: un `float` no es un dinero.
+ *
+ * Y LA PUERTA DE LAS COLUMNAS LA ABRE UNA REGLA: *una columna tiene puerta
+ * si el sistema la LEE*. Las cuatro que lee son la zona horaria (el reloj del
+ * negocio), la impresion automatica (si el ticket se encola al cobrar) y los
+ * dos umbrales. Las demas columnas de `store_settings` no las lee nadie, y
+ * por eso NO se editan: un campo editable que no cambia nada es una trampa.
  */
 class StoreController extends Controller
 {
@@ -54,7 +61,10 @@ class StoreController extends Controller
      *  - `global_difference_reason_threshold`: el umbral GLOBAL del
      *    descuadre, el que aplica cuando la tienda no declara ninguno;
      *  - `effective_difference_reason_threshold`: el umbral del descuadre que
-     *    APLICA de verdad: el de la tienda si declara, el global si no.
+     *    APLICA de verdad: el de la tienda si declara, el global si no;
+     *  - `timezone`: la zona horaria que declara la tienda, o `null` si no
+     *    declara ninguna (y entonces manda la de la aplicacion);
+     *  - `auto_print`: si la tienda encola el ticket al cobrar.
      *
      * @return array{difference_reason_threshold: string|null, final_consumer_id_threshold: string|null}
      */
@@ -65,6 +75,8 @@ class StoreController extends Controller
         $umbrales = new StoreThresholds($this->connection);
 
         $propio = $this->umbralesPropios((int) $store->id);
+
+        $ajustes = $this->ajustesPropios((int) $store->id);
 
         return Inertia::render('settings/store', [
             'store' => [
@@ -78,16 +90,25 @@ class StoreController extends Controller
                 config('cash.difference_reason_threshold', '0.0100')
             ),
             'effective_difference_reason_threshold' => $umbrales->umbralDeDescuadre((int) $store->id),
+            'timezone' => $ajustes['timezone'],
+            'auto_print' => $ajustes['auto_print'],
         ]);
     }
 
     /**
-     * GUARDA los umbrales de la tienda.
+     * GUARDA los ajustes de la tienda.
      *
      * Y LOS IMPORTES NORMALIZADOS: lo que llega es TEXTO decimal, y lo que se
      * guarda es TEXTO decimal a la escala de la columna. Un `null` es "la
      * tienda no lo declara", y es un dato con significado, no un importe
      * vacio: vaciar el campo es volver al global.
+     *
+     * Y SOLO SE GUARDA LO QUE VIENE: una columna que no llega en la peticion
+     * se queda como estaba. Un guardado parcial no puede vaciar lo que el
+     * formulario no manda.
+     *
+     * Y EL CAMBIO SE ANOTA: cambiarle el reloj a una tienda es cambiar el dia
+     * de negocio de esa tienda, y eso necesita saber quien lo hizo.
      */
     public function update(Request $request): RedirectResponse
     {
@@ -96,19 +117,59 @@ class StoreController extends Controller
         $datos = $request->validate([
             'difference_reason_threshold' => ['nullable', 'numeric', 'decimal:0,4', 'min:0'],
             'final_consumer_id_threshold' => ['nullable', 'numeric', 'decimal:0,4', 'min:0'],
+            'timezone' => ['sometimes', 'nullable', 'string', 'timezone'],
+            'auto_print' => ['sometimes', 'boolean'],
         ]);
 
-        $descuadre = $this->importe($datos['difference_reason_threshold'] ?? null);
-        $consumidor = $this->importe($datos['final_consumer_id_threshold'] ?? null);
+        $valores = ['updated_at' => now()];
+
+        $cambios = [];
+
+        if (array_key_exists('difference_reason_threshold', $datos)) {
+            $descuadre = $this->importe($datos['difference_reason_threshold'] ?? null);
+
+            $valores['difference_reason_threshold'] = $descuadre;
+
+            $cambios['difference_reason_threshold'] = $descuadre;
+        }
+
+        if (array_key_exists('final_consumer_id_threshold', $datos)) {
+            $consumidor = $this->importe($datos['final_consumer_id_threshold'] ?? null);
+
+            $valores['final_consumer_id_threshold'] = $consumidor;
+
+            $cambios['final_consumer_id_threshold'] = $consumidor;
+        }
+
+        if (array_key_exists('timezone', $datos)) {
+            $zona = $datos['timezone'] === null ? null : trim((string) $datos['timezone']);
+
+            $valores['timezone'] = $zona === '' ? null : $zona;
+
+            $cambios['timezone'] = $valores['timezone'];
+        }
+
+        if (array_key_exists('auto_print', $datos)) {
+            $valores['auto_print'] = (bool) $datos['auto_print'];
+
+            $cambios['auto_print'] = $valores['auto_print'];
+        }
 
         DB::table('store_settings')->updateOrInsert(
             ['store_id' => (int) $store->id],
-            [
-                'difference_reason_threshold' => $descuadre,
-                'final_consumer_id_threshold' => $consumidor,
-                'updated_at' => now(),
-            ]
+            $valores
         );
+
+        if ($cambios !== []) {
+            (new AuditWriter($this->connection))->recordFor(
+                $request,
+                'store.settings_updated',
+                'store',
+                (int) $store->id,
+                $cambios,
+                (int) $store->id
+            );
+        }
 
         return to_route('store.edit');
     }
@@ -125,6 +186,26 @@ class StoreController extends Controller
         return [
             'difference_reason_threshold' => $this->texto($fila->difference_reason_threshold ?? null),
             'final_consumer_id_threshold' => $this->texto($fila->final_consumer_id_threshold ?? null),
+        ];
+    }
+
+    /**
+     * Los AJUSTES que declara la tienda, tal cual.
+     *
+     * Y LA ZONA HORARIA COMO TEXTO: es un IDENTIFICADOR de zona, no una fecha,
+     * y viaja tal cual. Y la impresion automatica como CONTRATO: un si o un
+     * no, y el `null` de la columna es "no declarado", que es lo que dice el
+     * valor por defecto de la base.
+     *
+     * @return array{timezone: string|null, auto_print: bool}
+     */
+    private function ajustesPropios(int $storeId): array
+    {
+        $fila = $this->connection->table('store_settings')->where('store_id', $storeId)->first();
+
+        return [
+            'timezone' => $this->texto($fila->timezone ?? null),
+            'auto_print' => (bool) ($fila->auto_print ?? false),
         ];
     }
 
