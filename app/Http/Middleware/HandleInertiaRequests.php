@@ -2,9 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
+use App\Support\Pos\PosContext;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Middleware;
+use RuntimeException;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -60,6 +64,47 @@ class HandleInertiaRequests extends Middleware
                 ],
                 'is_superuser' => $usuario !== null && $usuario->isSuperuser(),
             ],
+            // LA TIENDA ACTIVA y las tiendas donde el usuario puede operar.
+            //
+            // REGLA que fija esta clase: *el SELECTOR de tienda vive en los
+            // datos COMPARTIDOS*, y no en una pantalla. La tienda activa es
+            // de la sesion, asi que cualquier pagina que se sirva tiene que
+            // saber cual es: si el selector solo viviera en la pagina de
+            // ajustes, el cajero que esta en la caja no tendria donde
+            // cambiar de tienda, que es justo donde hace falta.
+            'active_store' => $usuario === null ? null : $this->activeStore($usuario),
         ]);
+    }
+
+    /**
+     * La TIENDA ACTIVA y las tiendas donde el usuario puede operar.
+     *
+     * Y ES `null` CUANDO NO HAY TIENDA ACTIVA: una aplicacion sin tienda no
+     * tiene donde cobrar, y la pantalla lo dice. Un prop vacio seria una
+     * tienda que no existe.
+     *
+     * Y LA LISTA DE TIENDAS SOLO VA PARA QUIEN PUEDE ELEGIR: el selector es
+     * una escritura con su permiso (`store.select`), y ofrecer un selector a
+     * quien no puede usarlo es ofrecer un boton que va a fallar.
+     *
+     * @return array{id: int, name: string, code_name: string|null, stores: list<array{id: int, name: string, code_name: string|null}>}|null
+     */
+    private function activeStore(User $usuario): ?array
+    {
+        $contexto = new PosContext(DB::connection(), (int) $usuario->id);
+
+        try {
+            $tienda = $contexto->store();
+        } catch (RuntimeException) {
+            // Sin tienda activa no hay selector: no hay donde cambiar.
+            return null;
+        }
+
+        return [
+            'id' => (int) $tienda->id,
+            'name' => (string) $tienda->name,
+            'code_name' => $tienda->code_name,
+            'stores' => $usuario->can('store.select') ? $contexto->permittedStores() : [],
+        ];
     }
 }

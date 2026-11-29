@@ -108,6 +108,10 @@ dataset('rutas protegidas', [
     'busqueda de productos de la caja' => ['get', '/caja/productos', 'pos.access'],
     'presupuesto de la caja' => ['post', '/caja/presupuesto', 'pos.budget'],
     'cobro de la caja' => ['post', '/caja/cobrar', 'sales.create'],
+    // El SELECTOR DE TIENDA: elegir la tienda activa de la sesion. Es una
+    // escritura con su propio permiso, y no el de la configuracion: elegir
+    // donde se opera no es administrar la tienda.
+    'el selector de tienda' => ['put', '/api/tienda-activa', 'store.select'],
     'caja del dia' => ['get', '/caja/dia', 'cash_day.read'],
     'apertura de la caja del dia' => ['post', '/caja/dia/abrir', 'cash_day.open'],
     'cierre de la caja del dia' => ['post', '/caja/dia/cerrar', 'cash_day.close'],

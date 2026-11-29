@@ -213,6 +213,17 @@ enum Permission: string
     /** Cambiar la configuracion de la tienda. */
     case StoreUpdate = 'store.update';
 
+    /**
+     * ELEGIR la TIENDA ACTIVA: la tienda donde se opera.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `store.update` A PROPOSITO: cambiar la
+     * CONFIGURACION de una tienda es de quien administra, y elegir la tienda
+     * donde se esta cobrando es de quien esta en el mostrador. Un cajero con
+     * dos tiendas tiene que poder cambiar de tienda sin poder cambiarle el
+     * reloj ni sus umbrales a ninguna de las dos.
+     */
+    case StoreSelect = 'store.select';
+
     /** Ver la administracion fiscal: las series, los perfiles y los proveedores. */
     case FiscalRead = 'fiscal.read';
 
@@ -395,6 +406,7 @@ enum Permission: string
             self::PrintingOwn => 'View your own print jobs',
             self::StoreRead => 'View the store settings',
             self::StoreUpdate => 'Change the store settings',
+            self::StoreSelect => 'Select the active store',
             self::FiscalRead => 'View the fiscal administration',
             self::FiscalCreate => 'Create fiscal series, profiles and providers',
             self::FiscalUpdate => 'Update fiscal series, profiles and providers',

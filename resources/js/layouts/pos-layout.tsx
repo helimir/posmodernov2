@@ -1,6 +1,7 @@
+import { StoreSwitcher } from '@/components/store-switcher';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { LogOut, Store } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 
 interface PosLayoutProps {
     /** El nombre de la tienda donde se cobra. */
@@ -32,7 +33,7 @@ export default function PosLayout({ storeName, businessDate, children }: PosLayo
         <div className="bg-background text-foreground flex h-dvh w-full flex-col overflow-hidden">
             <header className="bg-card flex shrink-0 items-center justify-between gap-4 border-b px-4 py-2">
                 <div className="flex items-center gap-3">
-                    <Store className="text-muted-foreground size-5" />
+                    <StoreSwitcher showName={false} />
                     <span className="text-lg font-semibold">{storeName}</span>
                     <span className="bg-muted text-muted-foreground rounded-md px-2 py-1 text-sm tabular-nums">{businessDate}</span>
                 </div>

@@ -215,6 +215,11 @@ class PermissionSeeder extends Seeder
                 Permission::DashboardRead,
                 Permission::PosAccess,
                 Permission::PosBudget,
+                // Y LA TIENDA ACTIVA: el mostrador que trabaja en dos
+                // tiendas tiene que poder cambiar de tienda, porque si no
+                // cobra siempre en la primera. NO es la configuracion de la
+                // tienda (esa no la tiene): es DONDE esta cobrando.
+                Permission::StoreSelect,
                 Permission::SalesRead,
                 Permission::SalesCreate,
                 Permission::SalesFiscalRetry,
@@ -307,6 +312,10 @@ class PermissionSeeder extends Seeder
                 Permission::ReportExport,
                 Permission::AuditRead,
                 Permission::FiscalRead,
+                // Y LA TIENDA ACTIVA: el contador vigila todas las tiendas y
+                // escribe en ellas (un gasto, un ingreso, un asiento), asi
+                // que tiene que poder elegir en cual esta operando.
+                Permission::StoreSelect,
                 // El CONTADOR ANULA lo que el mostrador registro: el gasto y
                 // el ingreso se MARCAN, no se borran, y para eso hace falta
                 // alguien que pueda deshacer lo que otro hizo. Y los LEE, para
