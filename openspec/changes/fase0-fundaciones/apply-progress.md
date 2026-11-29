@@ -2052,6 +2052,26 @@ Sin ruta nueva, sin permiso nuevo (el reproductor es una tarea del sistema) y **
 - Una venta pendiente se ve como `not_emitted` (vocabulario cerrado): el operador no ve el trabajo pendiente.
 - Si el interruptor se enciende tras un mes apagado, se emiten todas las ventas pendientes (avalanchas de recibos).
 - ⚠️ **El troceado de la suite es fragil**: dos tests encuentran residuos de `audit_logs` del trozo anterior y `Audit + Database` se cuelga. Son fallos **preexistentes** (reproducidos en `main`) y **la CI los pasa porque corre la suite entera**.
+### F3-10 — El registro del agente aísla las instalaciones, y el resultado se juzga por la custodia (PR #181)
+
+Tres huecos del canal del agente LAN.
+
+**EL REGISTRO NO ROBA EL TOKEN DE OTRO**: el `instance_id` es la **unica clave** y el nombre es una **etiqueta** (`print_agents.name` no tiene indice unico, al contrario que `print_targets`: el nombre nunca fue identidad). El mismo `instance_id` **reemplaza** la fila y el token viejo muere (el reinstalado); un `instance_id` **distinto** crea un **agente nuevo al lado** y **no toca al otro**; y un `agent_id` declarado que no cuadra responde **422 con `status:"conflict"`** sin escribir nada. El caso legitimo **esta en el repo**: "una instalacion es una fila" y el reinstalado **conserva** su `instance_id`.
+
+**EL RESULTADO SE JUZGA POR DE QUIEN ES EL TRABAJO, Y LA CUSTODIA LA DEMUESTRAN LOS BYTES**: terminado → no-op; de otro agente → 422; **mio** → se aplica; **sin dueño** (lease vencido) → **lo reclama y lo cierra** el agente que lo imprimio, porque un no-op puro lo dejaria en la cola para siempre (el agente que lo imprimio no lo reimprime) → una cola que no resuelve y un papel posiblemente duplicado. Y **`payload_sha256` pasa a OBLIGATORIO**: sin el, cualquier agente de la tienda podria cerrar un trabajo ajeno (el research lo llama "suprimir impresion"), y el servidor verifica que el agente escribio **exactamente** el payload.
+
+**LA REVOCACION ATA SOLO A SU INSTALACION Y TIENE UNA SEGUNDA PUERTA**: el nombre dejo de ser clave → una revocacion ya no secuestra a otra instalacion (hoy un agente revocado con el mismo nombre bloqueaba el registro de otro: un 403 perpetuo). Y la salida **no es solo la pantalla**: `ops:print-agent-revocation` hace lo mismo con la misma auditoria (actor = sistema), sin depender de que la app este viva, de la sesion ni del contexto de tienda. Al levantarla, el agente **vuelve solo** con un token nuevo.
+
+**El registro tambien se audita** (`print_agent.registered`, con la IP y si reemplazo): el token que moria en un re-registro **no dejaba rastro**.
+
+**Suite**: 1 014 tests, en verde (12 tests nuevos, rojo primero).
+
+### Lo que queda abierto, con nombre
+
+- ⚠️⚠️ **Carrera en el registro (un 500 real)**: dos registros simultaneos de la misma instalacion chocan con el indice unico → 500. El arreglo es un upsert atomico y **⚠️ SI ES TESTEABLE** (dos inserts seguidos). Queda con la via escrita.
+- La custodia por hash (una reimpresion tiene los mismos bytes).
+- El research dice `409` para el conflicto y la unidad usa `422`.
+- La consola es una segunda puerta con acceso al servidor.
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

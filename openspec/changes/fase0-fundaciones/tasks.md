@@ -910,7 +910,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
     - El patron de un outbox **ya existe** en este repositorio: `sms_messages` (M25).
     - El correlativo es lo que **no se puede recuperar** (SNAT/2026/00093 arts. 8.2, 21, 27): un hueco
       en la traza es un hueco **definitivo**.
-- [ ] **F3-10** **El registro del agente que no pisa el token de otro, y la idempotencia del
+- [x] **F3-10** **El registro del agente que no pisa el token de otro, y la idempotencia del
   resultado.** `PrintAgentController::register()` busca primero por `instance_id` y, si no hay fila,
   **busca por NOMBRE**: cuando la fila encontrada tiene otro `instance_id`, **la reemplaza**, y dos
   agentes con el mismo nombre en la misma tienda **se pisan** (el segundo **invalida el token del
@@ -1211,6 +1211,20 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       encuentran residuos de `audit_logs` del trozo anterior, y `Audit + Database` se cuelga. Son fallos
       **preexistentes** (reproducidos en `main` con `git stash`), **no de esta unidad**, y **la CI los
       pasa porque corre la suite entera**. ⚠️ **Cualquier troceado futuro los va a golpear.**
+    - ⚠️⚠️ **CARRERA EN EL REGISTRO DEL AGENTE (un 500 real)**: dos registros simultaneos de la
+      **misma** instalacion chocan con el indice unico `(store_id, instance_id)` → **500**. Hoy se
+      autocura con el reintento del cliente, pero **un 500 no lo arregla el backoff: lo hace peor**.
+      El arreglo es un `INSERT ... ON CONFLICT DO NOTHING` o un **upsert atomico**, y **⚠️ SI ES
+      TESTEABLE**: dos inserts seguidos en un test provocan el choque. ⚠️ **Queda como deuda con la
+      via escrita**, no como "imposible de testear".
+    - **LA CUSTODIA POR HASH**: una reimpresion tiene los **mismos bytes** → mismo hash → un agente que
+      recibio la reimpresion podria cerrar el trabajo original. Impacto bajo (es el mismo documento).
+    - **El research dice `409` para el conflicto del registro y la unidad usa `422`** (con
+      `status:"conflict"` como discriminador): es una discrepancia deliberada, pero **esta escrita**.
+    - **La consola es una SEGUNDA PUERTA** con acceso al servidor: quien tenga shell puede levantar una
+      revocacion (mismo nivel de confianza que la base).
+    - **Dos agentes con el mismo nombre** en la pantalla: los distingue el `instance_id`, que la UI
+      muestra.
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
