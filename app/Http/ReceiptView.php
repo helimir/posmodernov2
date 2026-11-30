@@ -56,7 +56,10 @@ final readonly class ReceiptView
             'denomination' => $template->denomination,
             'documentNumber' => $template->documentNumber,
             'controlNumber' => $template->controlNumber,
-            'issuedAt' => $template->issuedAt->format('d/m/Y H:i:s'),
+            // La FECHA con el formato que DECLARA el pais de la tienda, y la
+            // HORA en 24 horas: la de la pantalla es tecnica, y el reloj
+            // fiscal (el del papel) lo declara la fila.
+            'issuedAt' => $template->formats->date($template->issuedAt).' '.$template->issuedAt->format('H:i:s'),
             'total' => $template->totalAmount,
             'currency' => $template->currencyCode,
             'storeName' => $store === null ? null : (string) $store,

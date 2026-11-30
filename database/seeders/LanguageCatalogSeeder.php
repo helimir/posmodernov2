@@ -752,6 +752,445 @@ class LanguageCatalogSeeder extends Seeder
                 'El motivo se conserva con el cierre.',
             ],
             'cash.day.reopen_action' => ['Reopen cash day', 'Reabrir la caja del día'],
+
+            // ---------------------------------------------------------------
+            // EL BORDE: los mensajes que el SERVIDOR escribe al usuario.
+            //
+            // El `errorMsg` del contrato de la API es un TEXTO del catalogo:
+            // el borde no lo escribe, lo pide. Y el espacio de claves es el
+            // COMPARTIDO con el navegador: `sales.void.motivo_requerido` es
+            // la misma clave en PHP y en TSX.
+            //
+            // Y LOS NOMBRES son por MODULO, en ingles y en snake: el modulo
+            // primero (`sales`, `cash`, `print`...), y despues la accion y el
+            // motivo del rechazo.
+            // ---------------------------------------------------------------
+
+            // La TIENDA ACTIVA.
+            'store.activa.no_operable' => [
+                'The store {store} is not a store where you can operate.',
+                'La tienda {store} no es una tienda donde puedas operar.',
+            ],
+            'store.activa.no_existe' => [
+                'The store {store} does not exist any more.',
+                'La tienda {store} ya no existe.',
+            ],
+
+            // El Z SELLADO: el cierre impreso.
+            'cash.z.sin_sellar' => [
+                'This cash day has no sealed Z yet: there is no closing to print.',
+                'Esta caja del día no tiene ningún Z sellado: todavía no hay un cierre que imprimir.',
+            ],
+            'cash.z.firma_no_cuadra' => [
+                'The signature of the sealed Z does not match its content: somebody altered it and it is not printed.',
+                'La firma del Z sellado no cuadra con su contenido: alguien lo alteró y no se imprime.',
+            ],
+            'cash.z.destino_de_otra_tienda' => [
+                'The print destination does not belong to the store of the Z.',
+                'El destino de impresión no pertenece a la tienda del Z.',
+            ],
+            'cash.z.destino_no_impresora' => [
+                'The print destination does not write to a printer: the browser transport is served in the browser, not by bytes.',
+                'El destino de impresión no escribe en una impresora: el transporte browser se sirve en el navegador, no por bytes.',
+            ],
+            'cash.z.destino_sin_ancho' => [
+                'The print destination does not declare the line width: the Z cannot be composed.',
+                'El destino de impresión no declara el ancho de línea: no se puede componer el Z.',
+            ],
+            'cash.z.reimpresion_motivo_requerido' => [
+                'This Z has already been printed: printing it again needs a REASON, because the Z is the document of the closing and one has to know why it is taken out again.',
+                'Este Z ya se ha impreso: reimprimirlo necesita un MOTIVO, porque el Z es el documento del cierre y hay que saber por qué se saca otra vez.',
+            ],
+
+            // La CAJA DEL DIA.
+            'cash.day.cierre_dos_verdades' => [
+                'The closing is made BY AMOUNT or BY COUNT OF PIECES, but not by both: they are two truths and the closing can only have one.',
+                'El cierre se hace POR IMPORTE o POR CONTEO DE PIEZAS, pero no por los dos: son dos verdades y el cierre solo puede tener una.',
+            ],
+            'cash.day.sin_caja_para_cerrar' => [
+                'The store {store} has no cash register for the business date {date}: there is nothing to close.',
+                'La tienda {store} no tiene caja para la fecha de negocio {date}: no hay nada que cerrar.',
+            ],
+            'cash.day.z_no_sellado' => [
+                'The register was closed, but its Z was not sealed: the closing of the store {store} for the business date {date} has no Z.',
+                'La caja se cerró, pero su Z no se selló: el cierre de la tienda {store} para la fecha de negocio {date} no tiene Z.',
+            ],
+            'cash.day.sin_cuenta_de_efectivo' => [
+                'The store {store} has no cash account in its chart of accounts: without it the running balance of the register cannot be derived.',
+                'La tienda {store} no tiene cuenta de efectivo en su plan de cuentas: sin ella no se puede derivar el saldo en curso de la caja.',
+            ],
+            'cash.day.reapertura_motivo_requerido' => [
+                'A closing can be undone, but only with a REASON: a day reopened without a reason is a day nobody knows why it was touched.',
+                'Un cierre se puede deshacer, pero solo con un MOTIVO: un día reabierto sin motivo es un día que nadie sabe por qué se tocó.',
+            ],
+            'cash.day.sin_caja_para_reabrir' => [
+                'The store {store} has no cash register for the business date {date}: there is nothing to reopen.',
+                'La tienda {store} no tiene caja para la fecha de negocio {date}: no hay nada que reabrir.',
+            ],
+
+            // Los REPORTES.
+            'reports.reporte_no_existe' => [
+                'The report {reporte} does not exist.',
+                'El reporte {reporte} no existe.',
+            ],
+
+            // El talonario de CONTINGENCIA.
+            'fiscal.contingency.sin_regimen' => [
+                'The store {store} declares no fiscal regime: without a regime there is no form to open.',
+                'La tienda {store} no declara régimen fiscal: sin régimen no hay talonario que abrir.',
+            ],
+            'fiscal.contingency.de_otra_tienda' => [
+                'This contingency form does not belong to the active store.',
+                'Este talonario de contingencia no es de la tienda activa.',
+            ],
+            'fiscal.contingency.reimpresion_motivo_requerido' => [
+                'This sheet has already been printed: printing it again needs a REASON, because the sheet of the form is the document of the reconciliation and one has to know why it is taken out again.',
+                'Esta hoja ya se ha impreso: reimprimirla necesita un MOTIVO, porque la hoja del talonario es el documento de la conciliación y hay que saber por qué se saca otra vez.',
+            ],
+
+            // El CLIENTE y su credito.
+            'customer.documento_duplicado' => [
+                'There is already a customer with the document {document}.',
+                'Ya existe un cliente con el documento {document}.',
+            ],
+            'customer.cobro_importe_no_decimal' => [
+                'The amount of the payment is not a decimal number.',
+                'El importe del cobro no es un número decimal.',
+            ],
+            'customer.cobro_importe_no_positivo' => [
+                'The amount of the payment has to be greater than zero.',
+                'El importe del cobro tiene que ser mayor que cero.',
+            ],
+
+            // El GASTO y el INGRESO y la COMPRA: las tres anulaciones.
+            'expense.anulacion_motivo_requerido' => [
+                'An expense is cancelled with a REASON: an expense cancelled without a reason is an expense nobody knows why it was touched.',
+                'Un gasto se anula con un MOTIVO: un gasto anulado sin motivo es un gasto que nadie sabe por qué se tocó.',
+            ],
+            'income.anulacion_motivo_requerido' => [
+                'An income is cancelled with a REASON: an income cancelled without a reason is an income nobody knows why it was touched.',
+                'Un ingreso se anula con un MOTIVO: un ingreso anulado sin motivo es un ingreso que nadie sabe por qué se tocó.',
+            ],
+            'purchasing.compra_de_otra_tienda' => [
+                'The purchase {purchase} does not exist in this store.',
+                'La compra {purchase} no existe en esta tienda.',
+            ],
+            'purchasing.anulacion_motivo_requerido' => [
+                'A purchase is cancelled with a REASON: a purchase cancelled without a reason is a purchase nobody knows why it was touched.',
+                'Una compra se anula con un MOTIVO: una compra anulada sin motivo es una compra que nadie sabe por qué se tocó.',
+            ],
+
+            // La ADMINISTRACION FISCAL: las series, los perfiles y los canales.
+            'fiscal.admin.tienda_fuera_de_ambito' => [
+                'The store {store} is not in the store scope of the user: a series is only declared in a store where one can operate.',
+                'La tienda {store} no está en el ámbito de tiendas del usuario: una serie solo se declara en una tienda donde se puede operar.',
+            ],
+            'fiscal.admin.secreto_en_la_base' => [
+                'The secret of a fiscal provider is NEVER in the database: declare the PREFIX of the environment variable in «credential_env_prefix» and put the secret there. The key «{keys}» is not accepted.',
+                'El secreto de un proveedor fiscal NUNCA está en la base de datos: declara el PREFIJO de la variable de entorno en «credential_env_prefix» y pon el secreto ahí. La clave «{keys}» no se acepta.',
+            ],
+
+            // La EMISION del comprobante.
+            'fiscal.issuance.venta_anulada' => [
+                'The sale {sale} is voided: there is no document to retry.',
+                'La venta {sale} está anulada: no hay comprobante que reintentar.',
+            ],
+
+            // La IMPRESION del comprobante.
+            'fiscal.receipt.no_emitido' => [
+                'This fiscal document has not been issued yet: it cannot be printed.',
+                'Este comprobante fiscal todavía no ha sido emitido: no se puede imprimir.',
+            ],
+            'fiscal.receipt.destino_de_otra_tienda' => [
+                'The print destination does not belong to the store of the receipt.',
+                'El destino de impresión no pertenece a la tienda del comprobante.',
+            ],
+            'fiscal.receipt.destino_no_es_impresora' => [
+                'The print destination does not write to a printer: the browser transport is served in the browser, not by bytes.',
+                'El destino de impresión no escribe en una impresora: el transporte browser se sirve en el navegador, no por bytes.',
+            ],
+
+            // La ENTREGA del comprobante al cliente.
+            'fiscal.delivery.sin_comprobante' => [
+                'The sale has no fiscal document: there is nothing to deliver.',
+                'La venta no tiene comprobante fiscal: no hay nada que entregar.',
+            ],
+            'fiscal.delivery.no_entregado' => [
+                'The receipt could not be delivered.',
+                'No se pudo entregar el comprobante.',
+            ],
+
+            // La CAJA: el presupuesto, el cobro y sus lineas.
+            'pos.cobro.caja_no_abierta' => [
+                'The register of the day is not open: open it before charging. {detalle}',
+                'La caja del día no está abierta: ábrela antes de cobrar. {detalle}',
+            ],
+            'pos.presupuesto.sin_serie' => [
+                'The store {store} has no document series: without a series there is no currency nor tax rate to calculate the total.',
+                'La tienda {store} no tiene serie de documento: sin serie no hay moneda ni tasa con que calcular el total.',
+            ],
+            'pos.cobro.sin_serie' => [
+                'The store {store} has no document series: without a series there is no document number to reserve, and without a number there is no sale.',
+                'La tienda {store} no tiene serie de documento: sin serie no hay número de documento que reservar, y sin número no hay venta.',
+            ],
+            'pos.pago.credito_necesita_cliente' => [
+                'A credit payment needs a customer: a debt without a destination is not recorded.',
+                'Un pago a crédito necesita un cliente: una deuda sin destino no se registra.',
+            ],
+            'pos.linea.cantidad_no_decimal' => [
+                'The quantity of line {line} is not a decimal number.',
+                'La cantidad de la línea {line} no es un número decimal.',
+            ],
+            'pos.linea.cantidad_no_positiva' => [
+                'The quantity of line {line} has to be greater than zero.',
+                'La cantidad de la línea {line} tiene que ser mayor que cero.',
+            ],
+            'pos.linea.precio_no_decimal' => [
+                'The price of line {line} is not a decimal number.',
+                'El precio de la línea {line} no es un número decimal.',
+            ],
+            'pos.linea.precio_negativo' => [
+                'The price of line {line} cannot be negative.',
+                'El precio de la línea {line} no puede ser negativo.',
+            ],
+            'pos.pago.importe_no_decimal' => [
+                'The amount of payment {payment} is not a decimal number.',
+                'El importe del pago {payment} no es un número decimal.',
+            ],
+            'pos.pago.importe_no_positivo' => [
+                'The amount of payment {payment} has to be greater than zero.',
+                'El importe del pago {payment} tiene que ser mayor que cero.',
+            ],
+
+            // La IMPRESION: los destinos y los trabajos.
+            'print.trabajo_no_existe' => [
+                'The print job does not exist.',
+                'El trabajo de impresión no existe.',
+            ],
+            'print.tickets.sin_sesion' => [
+                'The screen of the tickets needs a user in the session.',
+                'La pantalla de los tickets necesita un usuario en la sesión.',
+            ],
+            'print.destino.de_otra_tienda' => [
+                'The print destination does not belong to the active store.',
+                'El destino de impresión no pertenece a la tienda activa.',
+            ],
+
+            // El AGENTE de impresion: su administracion y su canal.
+            'print.agent.no_existe_en_tienda' => [
+                'The agent does not exist in the active store.',
+                'El agente no existe en la tienda activa.',
+            ],
+            'print.agent.no_existe' => [
+                'The agent does not exist.',
+                'El agente no existe.',
+            ],
+            'print.agent.registro.sin_nombre' => [
+                'The agent must declare its name.',
+                'El agente debe declarar su nombre.',
+            ],
+            'print.agent.registro.sin_tienda' => [
+                'The agent must declare the store it belongs to.',
+                'El agente debe declarar la tienda a la que pertenece.',
+            ],
+            'print.agent.registro.tienda_no_existe' => [
+                'The store {store} does not exist.',
+                'La tienda {store} no existe.',
+            ],
+            'print.agent.registro.sin_secreto' => [
+                'The store {store} has no registration secret configured: run php artisan ops:print-agent-registration-secret {store}.',
+                'La tienda {store} no tiene secreto de registro configurado: ejecuta php artisan ops:print-agent-registration-secret {store}.',
+            ],
+            'print.agent.registro.secreto_no_coincide' => [
+                'The registration secret does not match the one of the store.',
+                'El secreto de registro no coincide con el de la tienda.',
+            ],
+            'print.agent.registro.sin_instance_id' => [
+                'The agent must declare its instance_id: it is what allows recognising a reinstalled terminal and killing the previous token instead of leaving two agents with the same name.',
+                'El agente debe declarar su instance_id: es lo que permite reconocer un terminal reinstalado y matar el token anterior en vez de dejar dos agentes con el mismo nombre.',
+            ],
+            'print.agent.registro.no_existe_en_tienda' => [
+                'The declared agent does not exist in this store: the registration has to start from scratch.',
+                'El agente declarado no existe en esta tienda: el registro tiene que empezar de cero.',
+            ],
+            'print.agent.registro.otra_instalacion' => [
+                'The declared installation is not the one of the agent {agent}: the server cannot decide which of the two tells the truth. Lift the revocation of the previous agent and register the agent from scratch.',
+                'La instalación declarada no es la del agente {agent}: el servidor no puede decidir cuál de las dos dice la verdad. Levanta la revocación del agente anterior y registra el agente de cero.',
+            ],
+            'print.agent.revocado' => [
+                'The agent is revoked: the revocation of the agent {agent} has to be lifted before registering it again.',
+                'El agente está revocado: hay que levantar la revocación del agente {agent} antes de volver a registrarlo.',
+            ],
+            'print.agent.esta_revocado' => [
+                'The agent is revoked.',
+                'El agente está revocado.',
+            ],
+            'print.agent.estado_invalido' => [
+                'The state «{state}» is not valid: the agent reports «printed» or «failed».',
+                'El estado «{state}» no es válido: el agente informa «printed» o «failed».',
+            ],
+            'print.agent.trabajo_no_existe_en_tienda' => [
+                'The print job {job} does not exist in this store.',
+                'El trabajo de impresión {job} no existe en esta tienda.',
+            ],
+            'print.agent.trabajo_no_existe' => [
+                'The print job {job} does not exist.',
+                'El trabajo de impresión {job} no existe.',
+            ],
+            'print.agent.sin_hash' => [
+                'The result has to declare the hash of the printed bytes (payload_sha256): it is what proves that the job was this agent’s.',
+                'El resultado tiene que declarar el hash de los bytes impresos (payload_sha256): es lo que demuestra que el trabajo era de este agente.',
+            ],
+            'print.agent.bytes_distintos' => [
+                'The reported bytes are not the ones of the job {job}.',
+                'Los bytes informados no son los del trabajo {job}.',
+            ],
+            'print.agent.trabajo_de_otro_agente' => [
+                'The print job {job} belongs to another agent.',
+                'El trabajo de impresión {job} lo tiene otro agente.',
+            ],
+            'print.agent.trabajo_cambio' => [
+                'The print job {job} changed while its result was being reported.',
+                'El trabajo de impresión {job} cambió mientras se informaba el resultado.',
+            ],
+            'print.agent.token_no_coincide' => [
+                'The current token does not match the token of the header.',
+                'El token actual no coincide con el token de la cabecera.',
+            ],
+            'print.agent.canal_deshabilitado' => [
+                'The LAN agent channel is disabled.',
+                'El canal del agente LAN está deshabilitado.',
+            ],
+            'print.agent.sin_token' => [
+                'The agent does not present its token.',
+                'El agente no presenta su token.',
+            ],
+            'print.agent.cabecera_sin_identificar' => [
+                'The X-Agent-Id header does not identify an agent.',
+                'La cabecera X-Agent-Id no identifica a un agente.',
+            ],
+            'print.agent.token_invalido' => [
+                'The token of the agent is not valid.',
+                'El token del agente no es válido.',
+            ],
+            'print.agent.desactivado' => [
+                'The agent is deactivated.',
+                'El agente está desactivado.',
+            ],
+            'print.agent.agent_id_no_coincide' => [
+                'The agent_id of the body does not match the authenticated agent.',
+                'El agent_id del cuerpo no coincide con el agente autenticado.',
+            ],
+            'print.agent.instance_id_no_coincide' => [
+                'The instance_id of the body does not match the authenticated agent.',
+                'El instance_id del cuerpo no coincide con el agente autenticado.',
+            ],
+            'print.agent.tls_requerido' => [
+                'The agent channel requires TLS: the token travels in the Authorization header and the job carries fiscal data. Publish the endpoint of the agent over HTTPS; if the TLS ends in a proxy, enable PRINT_TRUST_FORWARDED_PROTO=true. Only in a LAN that does not leave the store can PRINT_REQUIRE_TLS be lowered.',
+                'El canal del agente exige TLS: el token viaja en la cabecera Authorization y el trabajo lleva datos fiscales. Publica el endpoint del agente por HTTPS; si el TLS termina en un proxy, activa PRINT_TRUST_FORWARDED_PROTO=true. Solo en una LAN que no sale de la tienda puedes bajar PRINT_REQUIRE_TLS=false.',
+            ],
+
+            // Los ROLES y sus permisos.
+            'role.superusuario_matriz_no_editable' => [
+                'The superuser role always has every permission: its matrix cannot be edited.',
+                'El rol de superusuario siempre tiene todos los permisos: su matriz no se puede editar.',
+            ],
+            'role.ambito_global_no_reducible' => [
+                'This role has a global scope: its scope is all the stores, and it cannot be narrowed.',
+                'Este rol tiene un ámbito global: su ámbito son todas las tiendas, y no se puede reducir.',
+            ],
+
+            // La ANULACION de una venta.
+            'sales.void.ya_anulada' => [
+                'The sale {sale} is already voided: it is not voided twice.',
+                'La venta {sale} ya está anulada: no se anula dos veces.',
+            ],
+            'sales.void.motivo_requerido' => [
+                'A sale is voided with a REASON: a sale voided without a reason is a sale nobody knows why it was touched.',
+                'Una venta se anula con un MOTIVO: una venta anulada sin motivo es una venta que nadie sabe por qué se tocó.',
+            ],
+            'sales.void.comprobante_sin_serie' => [
+                'The document {document} has no series: it cannot be voided.',
+                'El comprobante {document} no tiene serie: no se puede anular.',
+            ],
+            'sales.void.nota_no_existe' => [
+                'The credit note {note} does not exist.',
+                'La nota de crédito {note} no existe.',
+            ],
+            'sales.void.dia_cerrado' => [
+                'The business date {date} of the store {store} is CLOSED: a sale of a closed day cannot be voided without reopening it. Reopen the day with its reason (the sealed Z stays in the history) and try again.',
+                'El día de negocio {date} de la tienda {store} está CERRADO: una venta de un día cerrado no se anula sin reabrirlo. Reabre el día con su motivo (el Z sellado se queda en el historial) y vuelve a intentarlo.',
+            ],
+
+            // La SOLICITUD de anulacion.
+            'sales.returns.venta_de_otra_tienda' => [
+                'The sale {sale} does not exist in this store.',
+                'La venta {sale} no existe en esta tienda.',
+            ],
+            'sales.void_request.motivo_requerido' => [
+                'A sale is asked to be voided with a REASON: a request without a reason is a request nobody knows why it was made.',
+                'Una venta se pide para anular con un MOTIVO: una solicitud sin motivo es una solicitud que nadie sabe por qué se hizo.',
+            ],
+            'sales.void_request.venta_anulada' => [
+                'The sale {sale} is already voided: there is nothing to ask for.',
+                'La venta {sale} ya está anulada: no hay nada que pedir.',
+            ],
+            'sales.void_request.ya_pendiente' => [
+                'The sale {sale} already has a pending void request: it cannot be asked for twice.',
+                'La venta {sale} ya tiene una solicitud de anulación pendiente: no se puede pedir dos veces.',
+            ],
+            'sales.void_request.rechazo_motivo_requerido' => [
+                'A request is rejected with a REASON: a rejection without a reason tells whoever asked for nothing.',
+                'Una solicitud se rechaza con un MOTIVO: un rechazo sin motivo no le dice nada a quien la pidió.',
+            ],
+            'sales.void_request.rechazo_venta_anulada' => [
+                'The sale {sale} is already voided: there is nothing to reject.',
+                'La venta {sale} ya está anulada: no hay nada que rechazar.',
+            ],
+            'sales.void_request.rechazo_sin_pendiente' => [
+                'The sale {sale} has no pending void request: there is nothing to reject.',
+                'La venta {sale} no tiene ninguna solicitud de anulación pendiente: no hay nada que rechazar.',
+            ],
+            'sales.void_request.rechazo_no_pendiente' => [
+                'The void request of the sale {sale} is not pending any more: it is not rejected twice.',
+                'La solicitud de anulación de la venta {sale} ya no está pendiente: no se rechaza dos veces.',
+            ],
+            'sales.void_request.cancelacion_motivo_requerido' => [
+                'A request is cancelled with a REASON: a request that is withdrawn without an explanation does not say why it is withdrawn.',
+                'Una solicitud se cancela con un MOTIVO: una petición que se retira sin explicación no dice por qué se retira.',
+            ],
+            'sales.void_request.cancelacion_sin_pendiente' => [
+                'The sale {sale} has no pending void request: there is nothing to cancel.',
+                'La venta {sale} no tiene ninguna solicitud de anulación pendiente: no hay nada que cancelar.',
+            ],
+            'sales.void_request.cancelacion_no_es_tuya' => [
+                'The void request of the sale {sale} is not yours: only whoever asked for it can withdraw it.',
+                'La solicitud de anulación de la venta {sale} no es tuya: solo quien la pidió puede retirar su petición.',
+            ],
+            'sales.void_request.cancelacion_no_pendiente' => [
+                'The void request of the sale {sale} is not pending any more: it is not cancelled twice.',
+                'La solicitud de anulación de la venta {sale} ya no está pendiente: no se cancela dos veces.',
+            ],
+
+            // Las PERSONAS y su rol.
+            'user.rol_no_existe' => [
+                'The role {role} does not exist.',
+                'El rol {role} no existe.',
+            ],
+            'user.no_te_quitas_tu_superusuario' => [
+                'You cannot take away your own superuser role: without it nobody can assign it again or administer the users.',
+                'No puedes quitarte tu propio rol de superusuario: sin él no se puede volver a asignar ni administrar a los usuarios.',
+            ],
+
+            // La PUERTA: la sesion y los permisos.
+            'auth.sin_sesion' => [
+                'There is no open session: this screen needs a user with permission.',
+                'No hay sesión abierta: esta pantalla necesita un usuario con permiso.',
+            ],
+            'auth.sin_permiso' => [
+                'Your role does not have the permission {permissions}.',
+                'Tu rol no tiene el permiso {permissions}.',
+            ],
         ];
     }
 }

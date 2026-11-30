@@ -8,6 +8,7 @@ use App\Domain\Fiscal\ContingencyService;
 use App\Domain\Fiscal\Enums\ContingencyCause;
 use App\Domain\Fiscal\StoreFiscalProfileResolver;
 use App\Models\Store;
+use App\Support\I18n\TranslationCatalog;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -169,7 +170,9 @@ class ContingencyController extends StoreContextController
 
             if ($profileId === null) {
                 throw new RuntimeException(
-                    "La tienda {$tienda->id} no declara regimen fiscal: sin regimen no hay talonario que abrir."
+                    app(TranslationCatalog::class)->trans('fiscal.contingency.sin_regimen', [
+                        'store' => (int) $tienda->id,
+                    ])
                 );
             }
 
@@ -308,9 +311,7 @@ class ContingencyController extends StoreContextController
 
         if ($esReimpresion && $motivo === '') {
             return response()->json([
-                'errorMsg' => 'Esta hoja ya se ha impreso: reimprimirla necesita un MOTIVO, '
-                    .'porque la hoja del talonario es el documento de la conciliacion '
-                    .'y hay que saber por que se saca otra vez.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('fiscal.contingency.reimpresion_motivo_requerido'),
             ], 422);
         }
 
@@ -513,7 +514,7 @@ class ContingencyController extends StoreContextController
         abort_if(
             (int) $fila->store_id !== (int) $tienda->id,
             404,
-            'Este talonario de contingencia no es de la tienda activa.'
+            app(TranslationCatalog::class)->trans('fiscal.contingency.de_otra_tienda')
         );
 
         return $fila;

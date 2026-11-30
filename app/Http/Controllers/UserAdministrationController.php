@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -88,7 +89,9 @@ class UserAdministrationController extends Controller
 
         if ($roleId !== null && $rol === null) {
             return response()->json([
-                'errorMsg' => 'El rol '.$roleId.' no existe.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('user.rol_no_existe', [
+                    'role' => $roleId,
+                ]),
             ], 422);
         }
 
@@ -101,8 +104,7 @@ class UserAdministrationController extends Controller
             && (int) $request->user()?->id === (int) $user->id
             && ! $this->esSuperusuario($rol)) {
             return response()->json([
-                'errorMsg' => 'No puedes quitarte tu propio rol de superusuario: sin el no se puede '
-                    .'volver a asignar ni administrar a los usuarios.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('user.no_te_quitas_tu_superusuario'),
             ], 422);
         }
 

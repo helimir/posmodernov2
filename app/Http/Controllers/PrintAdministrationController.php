@@ -12,6 +12,7 @@ use App\Print\PrintProfiles;
 use App\Print\PrintTargetData;
 use App\Print\PrintTargetRegistry;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -272,7 +273,7 @@ class PrintAdministrationController extends Controller
 
         if ((int) $target->store_id !== (int) $tienda->id) {
             return response()->json([
-                'errorMsg' => 'El destino de impresion no pertenece a la tienda activa.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('print.destino.de_otra_tienda'),
             ], 422);
         }
 
@@ -314,7 +315,7 @@ class PrintAdministrationController extends Controller
 
         if ((int) $target->store_id !== (int) $tienda->id) {
             return response()->json([
-                'errorMsg' => 'El destino de impresion no pertenece a la tienda activa.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('print.destino.de_otra_tienda'),
             ], 422);
         }
 

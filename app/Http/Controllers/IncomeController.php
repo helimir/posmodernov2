@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Accounting\IncomeService;
 use App\Domain\Accounting\TreasuryAccounts;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -154,8 +155,7 @@ class IncomeController extends CashFlowController
 
         if ($motivo === '') {
             return response()->json([
-                'errorMsg' => 'Un ingreso se anula con un MOTIVO: un ingreso anulado sin motivo es un ingreso '
-                    .'que nadie sabe por que se toco.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('income.anulacion_motivo_requerido'),
             ], 422);
         }
 

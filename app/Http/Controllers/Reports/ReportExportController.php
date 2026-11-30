@@ -11,6 +11,7 @@ use App\Domain\Reports\ReportScope;
 use App\Domain\Reports\SalesReport;
 use App\Domain\Reports\ValuedInventoryReport;
 use App\Domain\Reports\VatByRateReport;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Reports\CsvWriter;
 use Illuminate\Http\Request;
 use RuntimeException;
@@ -109,7 +110,9 @@ class ReportExportController extends ReportController
             'inventario' => $this->inventario($ambito),
             'arqueo' => $this->arqueo($ambito, $periodo),
             'z' => $this->z($ambito, $periodo),
-            default => throw new RuntimeException("El reporte '{$reporte}' no existe."),
+            default => throw new RuntimeException(app(TranslationCatalog::class)->trans('reports.reporte_no_existe', [
+                'reporte' => $reporte,
+            ])),
         };
     }
 

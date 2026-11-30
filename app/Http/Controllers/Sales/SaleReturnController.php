@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Sales;
 
 use App\Domain\Sales\SaleReturnService;
 use App\Http\Controllers\StoreContextController;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -199,7 +200,9 @@ class SaleReturnController extends StoreContextController
             return;
         }
 
-        throw new RuntimeException("La venta {$saleId} no existe en esta tienda.");
+        throw new RuntimeException(app(TranslationCatalog::class)->trans('sales.returns.venta_de_otra_tienda', [
+            'sale' => $saleId,
+        ]));
     }
 
     /**

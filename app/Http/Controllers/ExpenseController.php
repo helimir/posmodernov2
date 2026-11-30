@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Accounting\ExpenseService;
 use App\Domain\Accounting\TreasuryAccounts;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -169,8 +170,7 @@ class ExpenseController extends CashFlowController
 
         if ($motivo === '') {
             return response()->json([
-                'errorMsg' => 'Un gasto se anula con un MOTIVO: un gasto anulado sin motivo es un gasto '
-                    .'que nadie sabe por que se toco.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('expense.anulacion_motivo_requerido'),
             ], 422);
         }
 

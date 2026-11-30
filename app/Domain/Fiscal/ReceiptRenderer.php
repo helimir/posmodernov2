@@ -33,11 +33,13 @@ final class ReceiptRenderer
         // perfil.
         $html .= '<h1 class="receipt__denomination">'.$this->escape($template->denomination).'</h1>';
 
-        // Fecha y hora: la fecha en DDMMAAAA y la hora en HH.MM.SS con
-        // a.m/p.m.
+        // La FECHA y la HORA, con el formato que DECLARA el pais de la
+        // tienda (`number_formats`): el renderer no escribe el formato, lo
+        // lee. La fecha son ocho DIGITOS (los que la providencia pide) y la
+        // hora lleva su marcador a.m/p.m cuando la fila lo declara.
         $html .= '<p class="receipt__datetime">'
-            .$template->issuedAt->format('d/m/Y')
-            .' '.$this->clock($template->issuedAt)
+            .$template->formats->date($template->issuedAt)
+            .' '.$template->formats->clock($template->issuedAt)
             .'</p>';
 
         // El numero de documento y el de control: el MISMO en todas las
@@ -127,17 +129,6 @@ final class ReceiptRenderer
         }
 
         return $html.'</section>';
-    }
-
-    /**
-     * La hora en HH.MM.SS con a.m/p.m.
-     */
-    private function clock(\DateTimeImmutable $issuedAt): string
-    {
-        $hour = (int) $issuedAt->format('G');
-        $meridiem = $hour < 12 ? 'a.m' : 'p.m';
-
-        return $issuedAt->format('h.i.s').' '.$meridiem;
     }
 
     /**

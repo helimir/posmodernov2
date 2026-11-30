@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\I18n\TranslationCatalog;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,10 +32,7 @@ final class PrintAgentRequireTls
     {
         if ($this->exigeTls() && ! $this->esSegura($request)) {
             return $this->prohibido(
-                'El canal del agente exige TLS: el token viaja en la cabecera Authorization '
-                .'y el trabajo lleva datos fiscales. Publica el endpoint del agente por HTTPS; '
-                .'si el TLS termina en un proxy, activa PRINT_TRUST_FORWARDED_PROTO=true. '
-                .'Solo en una LAN que no sale de la tienda puedes bajar PRINT_REQUIRE_TLS=false.'
+                app(TranslationCatalog::class)->trans('print.agent.tls_requerido')
             );
         }
 

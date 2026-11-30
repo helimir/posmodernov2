@@ -10,6 +10,7 @@ use App\Models\PrintTarget;
 use App\Print\CashClosePrintPayload;
 use App\Print\PrintJobDispatcher;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -56,12 +57,12 @@ class CashCloseController extends Controller
 
         $z = $this->closes->current($contexto['store_id'], $contexto['business_date']);
 
-        abort_if($z === null, 404, 'Esta caja del dia no tiene ningun Z sellado: todavia no hay un cierre que imprimir.');
+        abort_if($z === null, 404, app(TranslationCatalog::class)->trans('cash.z.sin_sellar'));
 
         abort_if(
             ! CashClose::verify($z),
             409,
-            'La firma del Z sellado no cuadra con su contenido: alguien lo altero y no se imprime.'
+            app(TranslationCatalog::class)->trans('cash.z.firma_no_cuadra')
         );
 
         $plantilla = $this->plantilla($z, $contexto);
@@ -101,13 +102,13 @@ class CashCloseController extends Controller
 
         if ($z === null) {
             return response()->json([
-                'errorMsg' => 'Esta caja del dia no tiene ningun Z sellado: todavia no hay un cierre que imprimir.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.z.sin_sellar'),
             ], 422);
         }
 
         if (! CashClose::verify($z)) {
             return response()->json([
-                'errorMsg' => 'La firma del Z sellado no cuadra con su contenido: alguien lo altero y no se imprime.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.z.firma_no_cuadra'),
             ], 422);
         }
 
@@ -115,14 +116,13 @@ class CashCloseController extends Controller
 
         if ($destino === null) {
             return response()->json([
-                'errorMsg' => 'El destino de impresion no pertenece a la tienda del Z.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.z.destino_de_otra_tienda'),
             ], 422);
         }
 
         if (! in_array((string) $destino->transport, PrintTarget::TRANSPORTES_FISICOS, true)) {
             return response()->json([
-                'errorMsg' => 'El destino de impresion no escribe en una impresora: '
-                    .'el transporte browser se sirve en el navegador, no por bytes.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.z.destino_no_impresora'),
             ], 422);
         }
 
@@ -130,7 +130,7 @@ class CashCloseController extends Controller
 
         if ($ancho === null) {
             return response()->json([
-                'errorMsg' => 'El destino de impresion no declara el ancho de linea: no se puede componer el Z.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.z.destino_sin_ancho'),
             ], 422);
         }
 
@@ -143,8 +143,7 @@ class CashCloseController extends Controller
 
         if ($esReimpresion && $motivo === '') {
             return response()->json([
-                'errorMsg' => 'Este Z ya se ha impreso: reimprimirlo necesita un MOTIVO, '
-                    .'porque el Z es el documento del cierre y hay que saber por que se saca otra vez.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.z.reimpresion_motivo_requerido'),
             ], 422);
         }
 

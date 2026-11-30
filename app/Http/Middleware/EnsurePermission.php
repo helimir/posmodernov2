@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\I18n\TranslationCatalog;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -63,7 +64,7 @@ final class EnsurePermission
     private function sinSesion(): JsonResponse
     {
         return response()->json([
-            'errorMsg' => 'No hay sesion abierta: esta pantalla necesita un usuario con permiso.',
+            'errorMsg' => app(TranslationCatalog::class)->trans('auth.sin_sesion'),
         ], 401);
     }
 
@@ -74,11 +75,17 @@ final class EnsurePermission
      * recibe la pagina de error: una pantalla de Inertia no sabe leer un
      * JSON, y un API si.
      *
+     * Y LA LISTA DE PERMISOS va como un UNICO parametro, unida de forma
+     * neutra: la frase que la une ("ni el permiso") es COPY, y el copy vive
+     * en el catalogo, no en el codigo.
+     *
      * @param  list<string>  $permissions
      */
     private function prohibido(Request $request, array $permissions): Response
     {
-        $mensaje = 'Tu rol no tiene el permiso '.implode(' ni el permiso ', $permissions).'.';
+        $mensaje = app(TranslationCatalog::class)->trans('auth.sin_permiso', [
+            'permissions' => implode(', ', $permissions),
+        ]);
 
         if ($request->expectsJson()) {
             return response()->json(['errorMsg' => $mensaje], 403);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Store;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\ActiveStore;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
@@ -56,7 +57,9 @@ class ActiveStoreController extends Controller
 
         if (! in_array($storeId, $contexto->permittedStoreIds(), true)) {
             return response()->json([
-                'errorMsg' => 'La tienda '.$storeId.' no es una tienda donde puedas operar.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('store.activa.no_operable', [
+                    'store' => $storeId,
+                ]),
             ], 422);
         }
 
@@ -68,7 +71,9 @@ class ActiveStoreController extends Controller
 
         if ($tienda === null) {
             return response()->json([
-                'errorMsg' => 'La tienda '.$storeId.' ya no existe.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('store.activa.no_existe', [
+                    'store' => $storeId,
+                ]),
             ], 422);
         }
 

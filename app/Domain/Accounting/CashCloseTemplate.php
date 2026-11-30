@@ -2,6 +2,8 @@
 
 namespace App\Domain\Accounting;
 
+use App\Support\Format\NumberFormats;
+use App\Support\Format\StoreNumberFormats;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -25,6 +27,10 @@ use Illuminate\Support\Carbon;
  * cajero conto son las del Z sellado. El CATALOGO (el valor de cada pieza) es
  * DATO de la tienda, y se consulta para NOMBRAR las piezas: no se recalcula
  * nada, se lee lo que se sello y se le pone el nombre que le corresponde.
+ *
+ * Y LA FECHA DEL Z es la que DECLARA el pais de la tienda, pero SU RELOJ es
+ * de 24 HORAS: el Z es un INFORME INTERNO, no un documento fiscal, y su
+ * reloj lo declara el Z. El formato fiscal no lo cambia.
  */
 final readonly class CashCloseTemplate
 {
@@ -58,6 +64,11 @@ final readonly class CashCloseTemplate
         public ?string $closedAt,
         public string $contentHash,
         public bool $verified,
+        public NumberFormats $formats = new NumberFormats(
+            NumberFormats::FALLBACK_DATE,
+            NumberFormats::FALLBACK_TIME,
+            true,
+        ),
     ) {}
 
     /**
@@ -77,6 +88,10 @@ final readonly class CashCloseTemplate
         string $currencyCode,
         int $decimals,
     ): self {
+        // Los FORMATOS: los del PAIS de la tienda. La FECHA del Z sale de
+        // ellos; su RELOJ es de 24 horas, y lo declara el Z.
+        $formatos = (new StoreNumberFormats($connection))->forStore((int) $fila->store_id);
+
         return new self(
             id: (int) $fila->id,
             storeId: (int) $fila->store_id,
@@ -100,11 +115,12 @@ final readonly class CashCloseTemplate
             denominations: self::denominaciones($connection, (int) $fila->store_id, $fila->counted_pieces ?? null),
             closeReason: self::texto($fila->close_reason ?? null),
             closedByName: self::nombreDe($connection, $fila->closed_by ?? null),
-            closedAt: self::instante($fila->closed_at ?? null),
+            closedAt: self::instante($fila->closed_at ?? null, $formatos),
             contentHash: (string) $fila->content_hash,
             // LA FIRMA: si el hash no cuadra, alguien altero un Z sellado, y
             // eso se dice antes de imprimirlo.
             verified: CashClose::verify($fila),
+            formats: $formatos,
         );
     }
 
@@ -273,14 +289,20 @@ final readonly class CashCloseTemplate
 
     /**
      * El INSTANTE del cierre, como lo enseña el papel.
+     *
+     * REGLA que fija este metodo: *la FECHA es la que declara el pais de la
+     * tienda, y la HORA es de 24 HORAS*. El Z es un informe INTERNO: su
+     * reloj lo declara el Z, y el formato fiscal no lo cambia.
      */
-    private static function instante(mixed $closedAt): ?string
+    private static function instante(mixed $closedAt, NumberFormats $formatos): ?string
     {
         if ($closedAt === null) {
             return null;
         }
 
-        return (string) Carbon::parse((string) $closedAt)->format('d/m/Y H:i');
+        $instante = Carbon::parse((string) $closedAt);
+
+        return $formatos->date($instante).' '.$instante->format('H:i');
     }
 
     /**

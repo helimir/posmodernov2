@@ -58,10 +58,11 @@ final class ContingencyFormRenderer
             ))
             .'</p>';
 
-        // LA FECHA en que se abrio el talonario.
+        // LA FECHA en que se abrio el talonario, con el formato que DECLARA
+        // el pais de la tienda.
         $html .= '<p class="contingency-form__issued">'
             .'<span class="contingency-form__label">Opened</span> '
-            .$this->escape($template->issuedAt->format('d/m/Y'))
+            .$this->escape($template->formats->date($template->issuedAt))
             .'</p>';
 
         // EL ESTADO del talonario: donde esta en su ciclo.
@@ -77,14 +78,14 @@ final class ContingencyFormRenderer
         if ($template->registeredAt !== null) {
             $html .= '<p class="contingency-form__registered">'
                 .'<span class="contingency-form__label">Physical documents registered</span> '
-                .$this->escape($template->registeredAt->format('d/m/Y'))
+                .$this->escape($template->formats->date($template->registeredAt))
                 .'</p>';
         }
 
         if ($template->pdfRemittedAt !== null) {
             $html .= '<p class="contingency-form__remitted">'
                 .'<span class="contingency-form__label">PDFs remitted</span> '
-                .$this->escape($template->pdfRemittedAt->format('d/m/Y'))
+                .$this->escape($template->formats->date($template->pdfRemittedAt))
                 .'</p>';
         }
 

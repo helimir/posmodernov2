@@ -122,6 +122,23 @@ class TaxonomySeeder extends Seeder
      * Un FORMATO NUMERICO por pais: la fecha, la hora y el formato del
      * correlativo.
      *
+     * LA FECHA Y LA HORA son el FORMATO QUE EL CODIGO APLICA: un formato de
+     * `date()` (`d/m/Y`, `h.i.s`), no un patron de presentacion
+     * (`DD/MM/YYYY`). Un patron hay que interpretarlo, y quien lo
+     * interpretara seria el codigo: dos campos que significan lo mismo, dos
+     * verdades. El papel imprime lo que la fila dice, sin interpretarlo.
+     *
+     * Y LA HORA DE 12 HORAS CON SU MARCADOR a.m/p.m es el COMPORTAMIENTO
+     * ACTUAL, y la fila lo declara para que se vea: la providencia escribe
+     * `HH.MM.SS` (24 horas) y con a.m/p.m, y ese texto es ambiguo. La fila
+     * es ahora la PALANCA que lo resuelve, y la palanca es UN cambio
+     * (basta cambiar `h.i.s` por `H:i:s`: el marcador sigue al formato y se
+     * va con el), pero la regla es FISCAL y la decide el mantenedor con el
+     * PSCE, no esta unidad.
+     *
+     * Y EL `am_pm` NO SE PISA al sembrar: es el ESTILO del marcador, y lo
+     * que declara una mano se respeta. La fila lo escribe al INSERTAR.
+     *
      * El `document_id_format` se deja a NULL a proposito: el formato oficial
      * del identificador fiscal de cada pais (RIF, RUT, RFC, NIT, RUC) no esta
      * transcrito, y un patron inventado validaria documentos mal formados.
@@ -151,7 +168,9 @@ class TaxonomySeeder extends Seeder
         DB::table('number_formats')->upsert(
             $formatos,
             ['country_id'],
-            ['date_format', 'time_format', 'am_pm', 'invoice_number_format', 'phone_format', 'document_id_format', 'updated_at']
+            // El `am_pm` NO se pisa: es el ESTILO del marcador, y lo que
+            // declara una mano se respeta. La fila lo escribe al INSERTAR.
+            ['date_format', 'time_format', 'invoice_number_format', 'phone_format', 'document_id_format', 'updated_at']
         );
     }
 
@@ -187,8 +206,8 @@ class TaxonomySeeder extends Seeder
                 'timezone' => 'America/Caracas',
                 'moneda' => 'VES',
                 'phone_format' => '+58',
-                'date_format' => 'DD/MM/YYYY',
-                'time_format' => 'HH:mm:ss',
+                'date_format' => 'd/m/Y',
+                'time_format' => 'h.i.s',
                 // El correlativo del emisor lleva delante la palabra "serie"
                 // (art. 20), asi que el formato la incluye.
                 'invoice_number_format' => 'serie-00000000',
@@ -200,8 +219,8 @@ class TaxonomySeeder extends Seeder
                 'timezone' => 'America/Santiago',
                 'moneda' => 'CLP',
                 'phone_format' => '+56',
-                'date_format' => 'DD/MM/YYYY',
-                'time_format' => 'HH:mm:ss',
+                'date_format' => 'd/m/Y',
+                'time_format' => 'h.i.s',
                 'invoice_number_format' => '000000000',
             ],
             [
@@ -211,8 +230,8 @@ class TaxonomySeeder extends Seeder
                 'timezone' => 'America/Mexico_City',
                 'moneda' => 'MXN',
                 'phone_format' => '+52',
-                'date_format' => 'DD/MM/YYYY',
-                'time_format' => 'HH:mm:ss',
+                'date_format' => 'd/m/Y',
+                'time_format' => 'h.i.s',
                 'invoice_number_format' => '000000000',
             ],
             [
@@ -222,8 +241,8 @@ class TaxonomySeeder extends Seeder
                 'timezone' => 'America/Bogota',
                 'moneda' => 'COP',
                 'phone_format' => '+57',
-                'date_format' => 'DD/MM/YYYY',
-                'time_format' => 'HH:mm:ss',
+                'date_format' => 'd/m/Y',
+                'time_format' => 'h.i.s',
                 'invoice_number_format' => '000000000',
             ],
             [
@@ -233,8 +252,8 @@ class TaxonomySeeder extends Seeder
                 'timezone' => 'America/Panama',
                 'moneda' => 'PAB',
                 'phone_format' => '+507',
-                'date_format' => 'DD/MM/YYYY',
-                'time_format' => 'HH:mm:ss',
+                'date_format' => 'd/m/Y',
+                'time_format' => 'h.i.s',
                 'invoice_number_format' => '000000000',
             ],
         ];

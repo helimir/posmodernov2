@@ -6,6 +6,7 @@ use App\Models\PrintJob;
 use App\Models\Store;
 use App\Print\PrintJobReprinter;
 use App\Print\PrintJobStateMachine;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -175,7 +176,7 @@ class PrintJobQueueController extends Controller
         $trabajo = PrintJob::query()->where('store_id', $storeId)->find($id);
 
         if ($trabajo === null) {
-            abort(404, 'El trabajo de impresion no existe.');
+            abort(404, app(TranslationCatalog::class)->trans('print.trabajo_no_existe'));
         }
 
         return $trabajo;

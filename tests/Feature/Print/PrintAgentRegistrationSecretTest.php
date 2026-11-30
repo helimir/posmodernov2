@@ -1,5 +1,6 @@
 <?php
 
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PrintFixture;
@@ -23,6 +24,9 @@ use Tests\Fixtures\PrintFixture;
  * mostrar.
  */
 test('test_el_registro_de_un_agente_exige_el_secreto_de_la_tienda', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     // El canal LAN esta ENCENDIDO: el interruptor es la puerta maestra y el
     // secreto es la segunda capa.
     config(['print.lan_agent_enabled' => true]);

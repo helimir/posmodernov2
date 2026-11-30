@@ -3,6 +3,8 @@
 namespace App\Domain\Fiscal;
 
 use App\Domain\Fiscal\Enums\ContingencyCause;
+use App\Support\Format\NumberFormats;
+use App\Support\Format\StoreNumberFormats;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use RuntimeException;
@@ -62,6 +64,11 @@ final readonly class ContingencyFormTemplate
         public ?DateTimeImmutable $pdfRemittedAt,
         public ?string $documentDesignation,
         public ?int $failedIssuancesAtOpen,
+        public NumberFormats $formats = new NumberFormats(
+            NumberFormats::FALLBACK_DATE,
+            NumberFormats::FALLBACK_TIME,
+            true,
+        ),
     ) {}
 
     /**
@@ -116,6 +123,9 @@ final readonly class ContingencyFormTemplate
             failedIssuancesAtOpen: $form->failed_issuances_at_open === null
                 ? null
                 : (int) $form->failed_issuances_at_open,
+            // Los FORMATOS: los del PAIS de la tienda. El renderer los lee
+            // de aqui, y no los escribe: el formato es un DATO.
+            formats: (new StoreNumberFormats($connection))->forStore((int) $form->store_id),
         );
     }
 

@@ -8,6 +8,7 @@ use App\Models\PrintTarget;
 use App\Print\PrintJobDispatcher;
 use App\Print\ReceiptPrintPayload;
 use App\Support\Fiscal\StoreAccess;
+use App\Support\I18n\TranslationCatalog;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -73,14 +74,13 @@ final class ReceiptController extends Controller
 
         if ($target === null || (int) $target->store_id !== (int) $document->store_id) {
             return response()->json([
-                'errorMsg' => 'El destino de impresion no pertenece a la tienda del comprobante.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('fiscal.receipt.destino_de_otra_tienda'),
             ], 422);
         }
 
         if (! in_array((string) $target->transport, PrintTarget::TRANSPORTES_FISICOS, true)) {
             return response()->json([
-                'errorMsg' => 'El destino de impresion no escribe en una impresora: '
-                    .'el transporte browser se sirve en el navegador, no por bytes.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('fiscal.receipt.destino_no_es_impresora'),
             ], 422);
         }
 
@@ -127,7 +127,7 @@ final class ReceiptController extends Controller
         abort_if(
             (string) $document->status !== 'issued',
             409,
-            'Este comprobante fiscal todavia no ha sido emitido: no se puede imprimir.'
+            app(TranslationCatalog::class)->trans('fiscal.receipt.no_emitido')
         );
 
         return $document;

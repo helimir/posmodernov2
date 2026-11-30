@@ -2,6 +2,8 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Support\Format\NumberFormats;
+use App\Support\Format\StoreNumberFormats;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\Connection;
@@ -30,6 +32,11 @@ use RuntimeException;
  * se confunden: el contenido del QR fiscal viaja al payload ESC/POS, y un
  * destino sin soporte de QR rechaza el ticket entero, asi que el QR de
  * consulta SOLO se imprime cuando el destino lo admite.
+ *
+ * Y LOS FORMATOS DE LA FECHA Y DE LA HORA viajan en la plantilla: son el
+ * DATO que declara el PAIS de la tienda (`number_formats`), y el renderer
+ * los lee. Un renderer con el formato a pelo es un renderer con un fork por
+ * pais, y el comprobante fiscal no se puede bifurcar.
  */
 final readonly class ReceiptTemplate
 {
@@ -57,6 +64,11 @@ final readonly class ReceiptTemplate
         public ?string $provisionReference,
         public ?string $qrContent = null,
         public ?string $consultationUrl = null,
+        public NumberFormats $formats = new NumberFormats(
+            NumberFormats::FALLBACK_DATE,
+            NumberFormats::FALLBACK_TIME,
+            true,
+        ),
     ) {}
 
     /**
@@ -171,6 +183,9 @@ final readonly class ReceiptTemplate
             // `ReceiptPrintPayload`), porque un destino sin soporte de QR
             // rechazaria el ticket entero.
             consultationUrl: $document->qr_url === null ? null : (string) $document->qr_url,
+            // LOS FORMATOS: los del PAIS de la tienda. El renderer los lee
+            // de aqui, y no los escribe: el formato es un DATO.
+            formats: (new StoreNumberFormats($connection))->forStore((int) $document->store_id),
         );
     }
 
