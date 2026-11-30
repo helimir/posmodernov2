@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\PrintAgent;
 use App\Print\PrintAgentToken;
+use App\Support\I18n\TranslationCatalog;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -42,30 +43,30 @@ final class PrintAgentAuthenticate
         $token = $request->bearerToken();
 
         if ($token === null || $token === '') {
-            return $this->noAutorizado('El agente no presenta su token.');
+            return $this->noAutorizado(app(TranslationCatalog::class)->trans('print.agent.sin_token'));
         }
 
         // La CABECERA dice QUE agente es. El token dice SI es el.
         $agentId = trim((string) $request->header('X-Agent-Id', ''));
 
         if ($agentId === '' || ! ctype_digit($agentId)) {
-            return $this->prohibido('La cabecera X-Agent-Id no identifica a un agente.');
+            return $this->prohibido(app(TranslationCatalog::class)->trans('print.agent.cabecera_sin_identificar'));
         }
 
         $agente = PrintAgent::query()->find((int) $agentId);
 
         if ($agente === null) {
-            return $this->noAutorizado('El token del agente no es valido.');
+            return $this->noAutorizado(app(TranslationCatalog::class)->trans('print.agent.token_invalido'));
         }
 
         // La REVOCACION es DEFINITIVA: ni el token ni la ventana de gracia la
         // levantan. Solo la levanta un operador.
         if ($agente->revoked_at !== null) {
-            return $this->noAutorizado('El agente esta revocado.');
+            return $this->noAutorizado(app(TranslationCatalog::class)->trans('print.agent.revocado'));
         }
 
         if (! $agente->is_active) {
-            return $this->noAutorizado('El agente esta desactivado.');
+            return $this->noAutorizado(app(TranslationCatalog::class)->trans('print.agent.desactivado'));
         }
 
         // El token: el VIGENTE, o el ANTERIOR dentro de su ventana de gracia.
@@ -84,7 +85,7 @@ final class PrintAgentAuthenticate
         }
 
         if (! $valido) {
-            return $this->noAutorizado('El token del agente no es valido.');
+            return $this->noAutorizado(app(TranslationCatalog::class)->trans('print.agent.token_invalido'));
         }
 
         // El `agent_id` del cuerpo (design §C.3) tampoco puede contradecir al
@@ -92,7 +93,7 @@ final class PrintAgentAuthenticate
         $agentIdDelCuerpo = $request->input('agent_id');
 
         if ($agentIdDelCuerpo !== null && (int) $agentIdDelCuerpo !== (int) $agente->id) {
-            return $this->prohibido('El agent_id del cuerpo no coincide con el agente autenticado.');
+            return $this->prohibido(app(TranslationCatalog::class)->trans('print.agent.agent_id_no_coincide'));
         }
 
         // El `instance_id` del cuerpo es la identidad de la INSTALACION: si
@@ -101,7 +102,7 @@ final class PrintAgentAuthenticate
         $instanceIdDelCuerpo = trim((string) $request->input('instance_id', ''));
 
         if ($instanceIdDelCuerpo !== '' && $instanceIdDelCuerpo !== (string) $agente->instance_id) {
-            return $this->prohibido('El instance_id del cuerpo no coincide con el agente autenticado.');
+            return $this->prohibido(app(TranslationCatalog::class)->trans('print.agent.instance_id_no_coincide'));
         }
 
         // La TIENDA sale del AGENTE. Un `store_id` en el cuerpo se ignora.

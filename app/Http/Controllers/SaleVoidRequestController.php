@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Models\User;
 use App\Support\Audit\AuditWriter;
 use App\Support\Fiscal\StoreAccess;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
 use Illuminate\Database\QueryException;
@@ -109,8 +110,7 @@ class SaleVoidRequestController extends Controller
 
         if ($motivo === '') {
             return response()->json([
-                'errorMsg' => 'Una venta se pide para anular con un MOTIVO: '
-                    .'una solicitud sin motivo es una solicitud que nadie sabe por que se hizo.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.motivo_requerido'),
             ], 422);
         }
 
@@ -129,7 +129,9 @@ class SaleVoidRequestController extends Controller
         // HECHO, y un hecho no se vuelve a pedir.
         if ((string) $venta->status === 'cancelled') {
             return response()->json([
-                'errorMsg' => 'La venta '.$sale.' ya esta anulada: no hay nada que pedir.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.venta_anulada', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 
@@ -141,8 +143,9 @@ class SaleVoidRequestController extends Controller
         // segunda vez, y la peticion anterior se queda en el historial.
         if ($this->requests->pending($sale) !== null) {
             return response()->json([
-                'errorMsg' => 'La venta '.$sale.' ya tiene una solicitud de anulacion pendiente: '
-                    .'no se puede pedir dos veces.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.ya_pendiente', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 
@@ -169,8 +172,9 @@ class SaleVoidRequestController extends Controller
             // que no se pide dos veces.
             if ($this->esViolacionDeUnicidad($fallo)) {
                 return response()->json([
-                    'errorMsg' => 'La venta '.$sale.' ya tiene una solicitud de anulacion pendiente: '
-                        .'no se puede pedir dos veces.',
+                    'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.ya_pendiente', [
+                        'sale' => $sale,
+                    ]),
                 ], 422);
             }
 
@@ -232,8 +236,7 @@ class SaleVoidRequestController extends Controller
 
         if ($motivo === '') {
             return response()->json([
-                'errorMsg' => 'Una solicitud se rechaza con un MOTIVO: '
-                    .'un rechazo sin motivo no le dice nada a quien la pidio.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.rechazo_motivo_requerido'),
             ], 422);
         }
 
@@ -250,7 +253,9 @@ class SaleVoidRequestController extends Controller
         // HECHO, y la peticion ya no espera respuesta.
         if ((string) $venta->status === 'cancelled') {
             return response()->json([
-                'errorMsg' => 'La venta '.$sale.' ya esta anulada: no hay nada que rechazar.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.rechazo_venta_anulada', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 
@@ -258,8 +263,9 @@ class SaleVoidRequestController extends Controller
 
         if ($solicitud === null) {
             return response()->json([
-                'errorMsg' => 'La venta '.$sale.' no tiene ninguna solicitud de anulacion pendiente: '
-                    .'no hay nada que rechazar.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.rechazo_sin_pendiente', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 
@@ -282,8 +288,9 @@ class SaleVoidRequestController extends Controller
 
         if ($afectadas === 0) {
             return response()->json([
-                'errorMsg' => 'La solicitud de anulacion de la venta '.$sale.' ya no esta pendiente: '
-                    .'no se rechaza dos veces.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.rechazo_no_pendiente', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 
@@ -352,8 +359,7 @@ class SaleVoidRequestController extends Controller
 
         if ($motivo === '') {
             return response()->json([
-                'errorMsg' => 'Una solicitud se cancela con un MOTIVO: '
-                    .'una peticion que se retira sin explicacion no dice por que se retira.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.cancelacion_motivo_requerido'),
             ], 422);
         }
 
@@ -370,8 +376,9 @@ class SaleVoidRequestController extends Controller
 
         if ($solicitud === null) {
             return response()->json([
-                'errorMsg' => 'La venta '.$sale.' no tiene ninguna solicitud de anulacion pendiente: '
-                    .'no hay nada que cancelar.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.cancelacion_sin_pendiente', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 
@@ -380,8 +387,9 @@ class SaleVoidRequestController extends Controller
         // SOLO QUIEN PIDIO: la peticion es de quien la pidio.
         if ($solicitud->requested_by === null || (int) $solicitud->requested_by !== (int) $actorId) {
             return response()->json([
-                'errorMsg' => 'La solicitud de anulacion de la venta '.$sale.' no es tuya: '
-                    .'solo quien la pidio puede retirar su peticion.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.cancelacion_no_es_tuya', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 
@@ -401,8 +409,9 @@ class SaleVoidRequestController extends Controller
 
         if ($afectadas === 0) {
             return response()->json([
-                'errorMsg' => 'La solicitud de anulacion de la venta '.$sale.' ya no esta pendiente: '
-                    .'no se cancela dos veces.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void_request.cancelacion_no_pendiente', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 

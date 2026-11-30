@@ -2,6 +2,8 @@
 
 use App\Domain\Auth\Enums\Permission;
 use App\Models\User;
+use App\Support\I18n\TranslationCatalog;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PermissionFixture;
@@ -252,6 +254,9 @@ test('test_registrar_y_remitir_los_pdfs_del_talonario_deja_constancia_en_la_audi
 });
 
 test('test_imprimir_la_hoja_por_segunda_vez_pide_un_motivo_y_deja_constancia', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     $escenario = PosFixture::escenario();
 
     $operador = operador_de_contingencia($escenario['store_id']);
@@ -270,7 +275,12 @@ test('test_imprimir_la_hoja_por_segunda_vez_pide_un_motivo_y_deja_constancia', f
 
     $sinMotivo->assertStatus(422);
 
-    expect((string) $sinMotivo->json('errorMsg'))->toContain('MOTIVO');
+    // El MENSAJE sale del CATALOGO (F3-13b): el texto sigue al idioma
+    // activo, y por eso la prueba compara con el texto del catalogo y no
+    // con una palabra: el copy es DATO.
+    expect((string) $sinMotivo->json('errorMsg'))
+        ->toBe(app(TranslationCatalog::class)->trans('fiscal.contingency.reimpresion_motivo_requerido'))
+        ->not->toBe('fiscal.contingency.reimpresion_motivo_requerido');
 
     $this->actingAs($operador)
         ->postJson('/api/fiscal/contingencia/'.$talonario['id'].'/impresion', [

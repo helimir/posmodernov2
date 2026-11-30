@@ -2,6 +2,8 @@
 
 use App\Domain\Auth\Enums\Permission;
 use App\Models\Role;
+use App\Support\I18n\TranslationCatalog;
+use Database\Seeders\LanguageCatalogSeeder;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PermissionFixture;
@@ -75,6 +77,9 @@ function tienda_de_al_lado_del_ambito(int $profileId, ?int $countryId): int
  * no se acota, y no que el servidor le ha rehusado por sorpresa.
  */
 test('test_un_rol_de_alcance_global_no_tiene_ambito_y_no_se_le_puede_acotar', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     $escenario = PosFixture::escenario();
 
     PermissionFixture::catalogo();
@@ -98,11 +103,13 @@ test('test_un_rol_de_alcance_global_no_tiene_ambito_y_no_se_le_puede_acotar', fu
 
         $respuesta->assertStatus(422);
 
-        // 3. Y EL MOTIVO ESTA EN EL 422: el rechazo dice POR QUE.
+        // 3. Y EL MOTIVO ESTA EN EL 422: el rechazo dice POR QUE. Y el
+        //    mensaje sale del CATALOGO (F3-13b): el texto sigue al idioma
+        //    activo, y por eso la prueba compara con el texto del catalogo.
         $motivo = (string) $respuesta->json('errorMsg');
 
-        expect($motivo)->not->toBe('El rechazo no dice por que se recusa el ambito.')
-            ->and(strtolower($motivo))->toContain('global scope');
+        expect($motivo)->toBe(app(TranslationCatalog::class)->trans('role.ambito_global_no_reducible'))
+            ->and($motivo)->not->toBe('role.ambito_global_no_reducible');
 
         // 4. Y el ambito SIGUE VACIO: el rechazo no acota nada.
         expect(DB::table('role_store_scopes')->where('role_id', $rol->id)->count())->toBe(

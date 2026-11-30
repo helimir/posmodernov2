@@ -13,6 +13,7 @@ use App\Domain\Fiscal\NumberSeries;
 use App\Domain\Sales\SaleVoidRequests;
 use App\Support\Audit\AuditWriter;
 use App\Support\Fiscal\StoreAccess;
+use App\Support\I18n\TranslationCatalog;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Contracts\Container\Container;
@@ -139,7 +140,9 @@ final class SaleVoidController extends Controller
         //    segundo reintegro en el libro del cliente.
         if ((string) $venta->status === 'cancelled') {
             return response()->json([
-                'errorMsg' => 'La venta '.$sale.' ya esta anulada: no se anula dos veces.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void.ya_anulada', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 
@@ -162,8 +165,7 @@ final class SaleVoidController extends Controller
 
         if ($motivo === '') {
             return response()->json([
-                'errorMsg' => 'Una venta se anula con un MOTIVO: '
-                    .'una venta anulada sin motivo es una venta que nadie sabe por que se toco.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void.motivo_requerido'),
             ], 422);
         }
 
@@ -175,10 +177,10 @@ final class SaleVoidController extends Controller
         //    reabrir, en vez de reabrir por su cuenta.
         if ($this->diaCerrado($venta)) {
             return response()->json([
-                'errorMsg' => 'El dia de negocio '.(string) $venta->sale_date.' de la tienda '
-                    .(int) $venta->store_id.' esta CERRADO: una venta de un dia cerrado no se anula sin '
-                    .'reabrirlo. Reabre el dia con su motivo (el Z sellado se queda en el historial) '
-                    .'y vuelve a intentarlo.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('sales.void.dia_cerrado', [
+                    'date' => (string) $venta->sale_date,
+                    'store' => (int) $venta->store_id,
+                ]),
             ], 422);
         }
 

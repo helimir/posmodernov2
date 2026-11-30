@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\I18n\TranslationCatalog;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\CreditFixture;
 use Tests\Fixtures\PermissionFixture;
@@ -410,6 +412,9 @@ test('test_la_anulacion_de_una_venta_con_solicitud_pendiente_usa_el_motivo_de_qu
  * historial).
  */
 test('test_la_anulacion_de_una_venta_de_un_dia_cerrado_falla_y_exige_reabrir_el_dia', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     $contexto = VoidRequestFixture::escenario();
 
     $venta = VoidRequestFixture::venta($contexto['store_id'], 'SOL-0007');
@@ -427,10 +432,14 @@ test('test_la_anulacion_de_una_venta_de_un_dia_cerrado_falla_y_exige_reabrir_el_
         ->assertJsonStructure(['errorMsg']);
 
     // Y el mensaje dice QUE PASA y QUE HAY QUE HACER: el dia esta cerrado y
-    // hay que reabrirlo.
+    // hay que reabrirlo. Y sale del CATALOGO (F3-13b): el texto sigue al
+    // idioma activo, y por eso la prueba compara con el texto del catalogo.
     expect((string) $respuesta->json('errorMsg'))
-        ->toContain('CERRADO')
-        ->toContain('reabrir');
+        ->toBe(app(TranslationCatalog::class)->trans('sales.void.dia_cerrado', [
+            'date' => substr((string) $venta->sale_date, 0, 10),
+            'store' => (int) $venta->store_id,
+        ]))
+        ->and((string) $respuesta->json('errorMsg'))->not->toBe('sales.void.dia_cerrado');
 
     // 1. La venta NO se toco: no esta anulada a medias.
     expect((string) DB::table('sales')->where('id', $venta->id)->value('status'))->toBe('paid');

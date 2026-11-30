@@ -17,6 +17,7 @@ use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Print\CheckoutPrintQueue;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosBudget;
 use App\Support\Pos\PosCatalog;
@@ -218,8 +219,9 @@ class PosController extends Controller
 
         if ($documentSeriesId === null) {
             return response()->json([
-                'errorMsg' => 'La tienda '.$store->id.' no tiene serie de documento: '
-                    .'sin serie no hay moneda ni tasa con que calcular el total.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('pos.presupuesto.sin_serie', [
+                    'store' => (int) $store->id,
+                ]),
             ], 422);
         }
 
@@ -315,8 +317,9 @@ class PosController extends Controller
 
         if ($documentSeriesId === null) {
             return response()->json([
-                'errorMsg' => 'La tienda '.$store->id.' no tiene serie de documento: '
-                    .'sin serie no hay numero de documento que reservar, y sin numero no hay venta.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('pos.cobro.sin_serie', [
+                    'store' => (int) $store->id,
+                ]),
             ], 422);
         }
 
@@ -638,7 +641,7 @@ class PosController extends Controller
 
         foreach ($pagos as $pago) {
             if ($pago->paymentMethodType === PaymentMethod::TYPE_CREDIT) {
-                return 'Un pago a credito necesita un cliente: una deuda sin destino no se registra.';
+                return app(TranslationCatalog::class)->trans('pos.pago.credito_necesita_cliente');
             }
         }
 
@@ -894,21 +897,29 @@ class PosController extends Controller
             try {
                 $cantidad = PosAmount::decimal($linea['quantity'] ?? null);
             } catch (RuntimeException) {
-                return 'La cantidad de la linea '.($indice + 1).' no es un numero decimal.';
+                return app(TranslationCatalog::class)->trans('pos.linea.cantidad_no_decimal', [
+                    'line' => $indice + 1,
+                ]);
             }
 
             if ($cantidad->isZero() || $cantidad->isNegative()) {
-                return 'La cantidad de la linea '.($indice + 1).' tiene que ser mayor que cero.';
+                return app(TranslationCatalog::class)->trans('pos.linea.cantidad_no_positiva', [
+                    'line' => $indice + 1,
+                ]);
             }
 
             try {
                 $precio = PosAmount::decimal($linea['unit_price'] ?? null);
             } catch (RuntimeException) {
-                return 'El precio de la linea '.($indice + 1).' no es un numero decimal.';
+                return app(TranslationCatalog::class)->trans('pos.linea.precio_no_decimal', [
+                    'line' => $indice + 1,
+                ]);
             }
 
             if ($precio->isNegative()) {
-                return 'El precio de la linea '.($indice + 1).' no puede ser negativo.';
+                return app(TranslationCatalog::class)->trans('pos.linea.precio_negativo', [
+                    'line' => $indice + 1,
+                ]);
             }
         }
 
@@ -920,11 +931,15 @@ class PosController extends Controller
             try {
                 $importe = PosAmount::decimal($pago['amount'] ?? null);
             } catch (RuntimeException) {
-                return 'El importe del pago '.($indice + 1).' no es un numero decimal.';
+                return app(TranslationCatalog::class)->trans('pos.pago.importe_no_decimal', [
+                    'payment' => $indice + 1,
+                ]);
             }
 
             if ($importe->isZero() || $importe->isNegative()) {
-                return 'El importe del pago '.($indice + 1).' tiene que ser mayor que cero.';
+                return app(TranslationCatalog::class)->trans('pos.pago.importe_no_positivo', [
+                    'payment' => $indice + 1,
+                ]);
             }
         }
 

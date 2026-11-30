@@ -4,6 +4,8 @@ use App\Domain\Auth\Enums\Permission;
 use App\Models\Role;
 use App\Models\Store;
 use App\Models\User;
+use App\Support\I18n\TranslationCatalog;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PermissionFixture;
@@ -577,6 +579,9 @@ test('test_el_proveedor_creado_aparece_en_el_listado_con_su_perfil_y_su_canal', 
  * cofre de copias.
  */
 test('test_el_proveedor_no_acepta_una_contrasena_porque_el_secreto_vive_en_el_entorno', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     $escenario = PosFixture::escenario();
 
     $admin = admin_fiscal($escenario['store_id']);
@@ -594,7 +599,13 @@ test('test_el_proveedor_no_acepta_una_contrasena_porque_el_secreto_vive_en_el_en
 
     $mensaje = (string) $respuesta->json('errorMsg');
 
-    expect($mensaje)->toContain('password')
+    // El MENSAJE sale del CATALOGO (F3-13b): el texto sigue al idioma
+    // activo. Y el mensaje NOMBRA el campo y la clave que se rechazan, que
+    // son identificadores y no se traducen.
+    expect($mensaje)->toBe(app(TranslationCatalog::class)->trans('fiscal.admin.secreto_en_la_base', [
+        'keys' => 'password',
+    ]))
+        ->and($mensaje)->toContain('password')
         ->and($mensaje)->toContain('credential_env_prefix');
 
     // Y no se ha creado el proveedor.
@@ -805,6 +816,9 @@ test('test_los_cambios_fiscales_quedan_auditados', function () {
  * ambito y el alta se rechaza fuera de el.
  */
 test('test_una_serie_no_se_declara_en_una_tienda_fuera_del_ambito', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     $escenario = PosFixture::escenario();
 
     PermissionFixture::catalogo();
@@ -829,7 +843,12 @@ test('test_una_serie_no_se_declara_en_una_tienda_fuera_del_ambito', function () 
 
     $respuesta->assertStatus(422);
 
-    expect((string) $respuesta->json('errorMsg'))->toContain('ambito');
+    // El MENSAJE sale del CATALOGO (F3-13b): el texto sigue al idioma
+    // activo, y por eso la prueba compara con el texto del catalogo.
+    expect((string) $respuesta->json('errorMsg'))
+        ->toBe(app(TranslationCatalog::class)->trans('fiscal.admin.tienda_fuera_de_ambito', [
+            'store' => (int) $otra->id,
+        ]));
 
     expect(DB::table('fiscal_series')->where('store_id', (int) $otra->id)->count())->toBe(0);
 

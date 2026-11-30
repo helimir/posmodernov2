@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Store;
 use App\Print\PrintAgentDirectory;
 use App\Print\PrintAgentRevocation;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -95,7 +96,7 @@ final class PrintAgentAdministrationController extends Controller
 
         if ($agente === null) {
             return response()->json([
-                'errorMsg' => 'El agente no existe en la tienda activa.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('print.agent.no_existe_en_tienda'),
             ], 422);
         }
 
@@ -134,7 +135,7 @@ final class PrintAgentAdministrationController extends Controller
 
         if ($agente === null) {
             return response()->json([
-                'errorMsg' => 'El agente no existe en la tienda activa.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('print.agent.no_existe_en_tienda'),
             ], 422);
         }
 

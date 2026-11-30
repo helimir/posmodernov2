@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Fiscal\ReceiptDelivery;
 use App\Domain\Fiscal\ValueObjects\DeliveryOutcome;
 use App\Models\Sale;
+use App\Support\I18n\TranslationCatalog;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -43,7 +44,7 @@ final class ReceiptDeliveryController extends Controller
 
         if ($documentId === null) {
             return response()->json([
-                'errorMsg' => 'La venta no tiene comprobante fiscal: no hay nada que entregar.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('fiscal.delivery.sin_comprobante'),
             ], 422);
         }
 
@@ -51,7 +52,7 @@ final class ReceiptDeliveryController extends Controller
 
         if ($outcome->status !== DeliveryOutcome::ENCOLADO) {
             return response()->json([
-                'errorMsg' => $outcome->message ?? 'No se pudo entregar el comprobante.',
+                'errorMsg' => $outcome->message ?? app(TranslationCatalog::class)->trans('fiscal.delivery.no_entregado'),
             ], 422);
         }
 

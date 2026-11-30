@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Purchasing;
 use App\Domain\Purchasing\PurchaseService;
 use App\Domain\Purchasing\SupplierService;
 use App\Http\Controllers\StoreContextController;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -182,8 +183,7 @@ class PurchaseController extends StoreContextController
 
         if ($motivo === '') {
             return response()->json([
-                'errorMsg' => 'Una compra se anula con un MOTIVO: una compra anulada sin motivo es una compra '
-                    .'que nadie sabe por que se toco.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('purchasing.anulacion_motivo_requerido'),
             ], 422);
         }
 

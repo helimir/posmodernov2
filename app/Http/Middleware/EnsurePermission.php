@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\I18n\TranslationCatalog;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,6 +37,12 @@ use Symfony\Component\HttpFoundation\Response;
 final class EnsurePermission
 {
     /**
+     * El SEPARADOR de los permisos del mensaje: el mensaje los enumera, y el
+     * separador es tecnico, no copy.
+     */
+    private const SEPARADOR_DE_PERMISOS = ' ni el permiso ';
+
+    /**
      * @param  Closure(Request): Response  $next
      * @param  string  ...$permissions  Los permisos que conceden el paso: basta
      *                                  con uno.
@@ -63,7 +70,7 @@ final class EnsurePermission
     private function sinSesion(): JsonResponse
     {
         return response()->json([
-            'errorMsg' => 'No hay sesion abierta: esta pantalla necesita un usuario con permiso.',
+            'errorMsg' => app(TranslationCatalog::class)->trans('auth.sin_sesion'),
         ], 401);
     }
 
@@ -78,7 +85,9 @@ final class EnsurePermission
      */
     private function prohibido(Request $request, array $permissions): Response
     {
-        $mensaje = 'Tu rol no tiene el permiso '.implode(' ni el permiso ', $permissions).'.';
+        $mensaje = app(TranslationCatalog::class)->trans('auth.sin_permiso', [
+            'permissions' => implode(self::SEPARADOR_DE_PERMISOS, $permissions),
+        ]);
 
         if ($request->expectsJson()) {
             return response()->json(['errorMsg' => $mensaje], 403);

@@ -2,6 +2,8 @@
 
 use App\Domain\Auth\Enums\Permission;
 use App\Models\User;
+use App\Support\I18n\TranslationCatalog;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PermissionFixture;
 use Tests\Fixtures\PosFixture;
@@ -154,6 +156,9 @@ test('test_el_token_en_claro_no_se_persiste_en_ninguna_fila', function () {
  * revocacion se levante a mano.
  */
 test('test_un_agente_revocado_no_autentica_y_solo_un_operador_lo_puede_levantar', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     config(['print.lan_agent_enabled' => true]);
 
     $escenario = PosFixture::escenario();
@@ -203,7 +208,13 @@ test('test_un_agente_revocado_no_autentica_y_solo_un_operador_lo_puede_levantar'
 
     $reRegistro->assertForbidden();
 
-    expect((string) $reRegistro->json('errorMsg'))->toContain('revocado');
+    // El MENSAJE sale del CATALOGO (F3-13b): el texto sigue al idioma
+    // activo, y por eso la prueba compara con el texto del catalogo.
+    expect((string) $reRegistro->json('errorMsg'))
+        ->toBe(app(TranslationCatalog::class)->trans('print.agent.revocado', [
+            'agent' => $agente['agent_id'],
+        ]))
+        ->and((string) $reRegistro->json('errorMsg'))->not->toBe('print.agent.revocado');
 
     // 6. El operador LEVANTA la revocacion, y queda auditado tambien.
     $this->actingAs($operador)
@@ -284,6 +295,9 @@ test('test_un_registro_con_un_instance_id_existente_reemplaza_la_fila_y_el_token
  * F2-09 — un registro SIN `instance_id` se rechaza, con un mensaje util.
  */
 test('test_un_registro_sin_instance_id_se_rechaza_con_un_mensaje_util', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     config(['print.lan_agent_enabled' => true]);
 
     $tienda = PrintFixture::contexto();
@@ -296,7 +310,12 @@ test('test_un_registro_sin_instance_id_se_rechaza_con_un_mensaje_util', function
 
     $respuesta->assertStatus(422);
 
-    expect((string) $respuesta->json('errorMsg'))->toContain('instance_id');
+    // El MENSAJE sale del CATALOGO (F3-13b): el texto sigue al idioma
+    // activo. Y el mensaje NOMBRA el `instance_id`, que es un identificador
+    // y no se traduce.
+    expect((string) $respuesta->json('errorMsg'))
+        ->toBe(app(TranslationCatalog::class)->trans('print.agent.registro.sin_instance_id'))
+        ->and((string) $respuesta->json('errorMsg'))->toContain('instance_id');
 
     // Y no se registra NINGUN agente.
     expect(DB::table('print_agents')->where('store_id', $tienda['store_id'])->count())->toBe(0);
@@ -355,6 +374,9 @@ test('test_la_ventana_de_gracia_respeta_la_fecha', function () {
  * Y el rechazo lo dice: el mensaje dice COMO resolverlo.
  */
 test('test_con_tls_exigido_una_peticion_sin_tls_se_rechaza_antes_de_mirar_el_token', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     config(['print.lan_agent_enabled' => true, 'print.require_tls' => true]);
 
     // El ENTORNO decide: fuera de `local` y de `testing`, el TLS se exige.
@@ -368,9 +390,12 @@ test('test_con_tls_exigido_una_peticion_sin_tls_se_rechaza_antes_de_mirar_el_tok
 
     $mensaje = (string) $respuesta->json('errorMsg');
 
-    expect($mensaje)->toContain('TLS')
-        ->and($mensaje)->toContain('PRINT_REQUIRE_TLS')
-        ->and($mensaje)->not->toContain('token del agente no es valido');
+    // El MENSAJE sale del CATALOGO (F3-13b): el texto sigue al idioma
+    // activo. Y el mensaje NOMBRA las variables del interruptor, que son
+    // identificadores y no se traducen.
+    expect($mensaje)->toBe(app(TranslationCatalog::class)->trans('print.agent.tls_requerido'))
+        ->and($mensaje)->toContain('TLS')
+        ->and($mensaje)->toContain('PRINT_REQUIRE_TLS');
 
     // Y el REGISTRO tambien: ahi es donde el token se ENTREGA en claro.
     $this->postJson('/api/print-agents/register', [

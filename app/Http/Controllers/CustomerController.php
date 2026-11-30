@@ -7,6 +7,7 @@ use App\Domain\Credit\CustomerPaymentService;
 use App\Models\Customer;
 use App\Models\Store;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosContext;
 use Brick\Math\BigDecimal;
@@ -192,7 +193,9 @@ class CustomerController extends Controller
 
             if ($existe) {
                 return response()->json([
-                    'errorMsg' => 'Ya existe un cliente con el documento '.$documento.'.',
+                    'errorMsg' => app(TranslationCatalog::class)->trans('customer.documento_duplicado', [
+                        'document' => $documento,
+                    ]),
                 ], 422);
             }
         }
@@ -285,7 +288,9 @@ class CustomerController extends Controller
 
             if ($existe) {
                 return response()->json([
-                    'errorMsg' => 'Ya existe un cliente con el documento '.$documento.'.',
+                    'errorMsg' => app(TranslationCatalog::class)->trans('customer.documento_duplicado', [
+                        'document' => $documento,
+                    ]),
                 ], 422);
             }
         }
@@ -883,11 +888,11 @@ class CustomerController extends Controller
         try {
             $importe = BigDecimal::of(trim((string) $datos['amount']));
         } catch (Throwable) {
-            return 'El importe del cobro no es un numero decimal.';
+            return app(TranslationCatalog::class)->trans('customer.cobro_importe_no_decimal');
         }
 
         if (! $importe->isGreaterThan(BigDecimal::zero())) {
-            return 'El importe del cobro tiene que ser mayor que cero.';
+            return app(TranslationCatalog::class)->trans('customer.cobro_importe_no_positivo');
         }
 
         return null;

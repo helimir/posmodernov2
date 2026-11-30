@@ -6,6 +6,7 @@ use App\Domain\Auth\Enums\Permission;
 use App\Models\Role;
 use App\Models\Store;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -126,7 +127,7 @@ class RoleAdministrationController extends Controller
 
         if ($this->esSuperusuario($role)) {
             return response()->json([
-                'errorMsg' => 'The superuser role always has every permission: its matrix cannot be edited.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('role.superusuario_matriz_no_editable'),
             ], 422);
         }
 
@@ -196,7 +197,7 @@ class RoleAdministrationController extends Controller
             );
 
             return response()->json([
-                'errorMsg' => 'This role has a global scope: its scope is all the stores, and it cannot be narrowed.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('role.ambito_global_no_reducible'),
             ], 422);
         }
 

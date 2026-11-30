@@ -9,6 +9,7 @@ use App\Print\PrintAgentRegistrationSecret;
 use App\Print\PrintAgentToken;
 use App\Print\PrintJobStateMachine;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -128,11 +129,11 @@ final class PrintAgentController extends Controller
         $instanceId = trim((string) $request->input('instance_id', ''));
 
         if ($name === '') {
-            return $this->error('El agente debe declarar su nombre.');
+            return $this->error(app(TranslationCatalog::class)->trans('print.agent.registro.sin_nombre'));
         }
 
         if (! is_numeric($storeId) || (int) $storeId <= 0) {
-            return $this->error('El agente debe declarar la tienda a la que pertenece.');
+            return $this->error(app(TranslationCatalog::class)->trans('print.agent.registro.sin_tienda'));
         }
 
         $storeId = (int) $storeId;
@@ -140,7 +141,9 @@ final class PrintAgentController extends Controller
         $tienda = $this->connection->table('stores')->where('id', $storeId)->first();
 
         if ($tienda === null) {
-            return $this->error("La tienda {$storeId} no existe.");
+            return $this->error(app(TranslationCatalog::class)->trans('print.agent.registro.tienda_no_existe', [
+                'store' => $storeId,
+            ]));
         }
 
         // La SEGUNDA CAPA: el registro exige el secreto de SU tienda. Sin
@@ -148,24 +151,23 @@ final class PrintAgentController extends Controller
         // mensaje dice como configurarlo.
         if ($tienda->print_agent_registration_secret === null) {
             return $this->prohibido(
-                "La tienda {$storeId} no tiene secreto de registro configurado: "
-                ."ejecuta php artisan ops:print-agent-registration-secret {$storeId}."
+                app(TranslationCatalog::class)->trans('print.agent.registro.sin_secreto', [
+                    'store' => $storeId,
+                ])
             );
         }
 
         $secreto = trim((string) $request->header('X-Registration-Secret', ''));
 
         if (! $this->secrets->coincide($secreto, (string) $tienda->print_agent_registration_secret)) {
-            return $this->prohibido('El secreto de registro no coincide con el de la tienda.');
+            return $this->prohibido(app(TranslationCatalog::class)->trans('print.agent.registro.secreto_no_coincide'));
         }
 
         // El `instance_id` se exige DESPUES del secreto: primero se sabe quien
         // pregunta, y despues se le dice que tiene que declarar quien es.
         if ($instanceId === '') {
             return $this->error(
-                'El agente debe declarar su instance_id: es lo que permite reconocer un '
-                .'terminal reinstalado y matar el token anterior en vez de dejar dos agentes '
-                .'con el mismo nombre.'
+                app(TranslationCatalog::class)->trans('print.agent.registro.sin_instance_id')
             );
         }
 
@@ -189,15 +191,15 @@ final class PrintAgentController extends Controller
 
             if ($previo === null) {
                 return $this->conflicto(
-                    'El agente declarado no existe en esta tienda: el registro tiene que empezar de cero.'
+                    app(TranslationCatalog::class)->trans('print.agent.registro.no_existe_en_tienda')
                 );
             }
 
             if ((string) $previo->instance_id !== $instanceId) {
                 return $this->conflicto(
-                    'La instalacion declarada no es la del agente '.$declarado.': el servidor no puede '
-                    .'decidir cual de las dos dice la verdad. Levanta la revocacion del agente anterior '
-                    .'y registra el agente de cero.'
+                    app(TranslationCatalog::class)->trans('print.agent.registro.otra_instalacion', [
+                        'agent' => $declarado,
+                    ])
                 );
             }
         }
@@ -206,8 +208,9 @@ final class PrintAgentController extends Controller
         // a registrar con su `instance_id` hasta que un operador la levante.
         if ($agente !== null && $agente->revoked_at !== null) {
             return $this->prohibido(
-                'El agente esta revocado: hay que levantar la revocacion del agente '
-                .$agente->id.' antes de volver a registrarlo.'
+                app(TranslationCatalog::class)->trans('print.agent.revocado', [
+                    'agent' => (int) $agente->id,
+                ])
             );
         }
 
@@ -315,7 +318,7 @@ final class PrintAgentController extends Controller
         $agente = PrintAgent::query()->find($agentId);
 
         if ($agente === null) {
-            return $this->error('El agente no existe.');
+            return $this->error(app(TranslationCatalog::class)->trans('print.agent.no_existe'));
         }
 
         // El INVENTARIO y las CAPACIDADES solo se guardan si el agente los
@@ -454,13 +457,17 @@ final class PrintAgentController extends Controller
         };
 
         if ($destino === null) {
-            return $this->error("El estado «{$estado}» no es valido: el agente informa «printed» o «failed».");
+            return $this->error(app(TranslationCatalog::class)->trans('print.agent.estado_invalido', [
+                'state' => $estado,
+            ]));
         }
 
         $trabajo = PrintJob::find($id);
 
         if ($trabajo === null || (int) $trabajo->store_id !== $storeId) {
-            return $this->error("El trabajo de impresion {$id} no existe en esta tienda.");
+            return $this->error(app(TranslationCatalog::class)->trans('print.agent.trabajo_no_existe_en_tienda', [
+                'job' => $id,
+            ]));
         }
 
         // LOS BYTES: el agente declara el hash de lo que escribio. Sin el, el
@@ -470,13 +477,14 @@ final class PrintAgentController extends Controller
 
         if (! is_string($sha) || trim($sha) === '') {
             return $this->error(
-                'El resultado tiene que declarar el hash de los bytes impresos (payload_sha256): '
-                .'es lo que demuestra que el trabajo era de este agente.'
+                app(TranslationCatalog::class)->trans('print.agent.sin_hash')
             );
         }
 
         if ($sha !== $trabajo->payload_sha256) {
-            return $this->error("Los bytes informados no son los del trabajo {$id}.");
+            return $this->error(app(TranslationCatalog::class)->trans('print.agent.bytes_distintos', [
+                'job' => $id,
+            ]));
         }
 
         return $this->resolver($id, $agentId, $destino, (string) $request->input('error', ''));
@@ -502,7 +510,9 @@ final class PrintAgentController extends Controller
             $trabajo = PrintJob::find($id);
 
             if ($trabajo === null) {
-                return $this->error("El trabajo de impresion {$id} no existe.");
+                return $this->error(app(TranslationCatalog::class)->trans('print.agent.trabajo_no_existe', [
+                    'job' => $id,
+                ]));
             }
 
             // IDEMPOTENCIA: un trabajo TERMINADO no se toca. El agente que ya
@@ -518,7 +528,9 @@ final class PrintAgentController extends Controller
             $dueno = $trabajo->agent_id === null ? null : (int) $trabajo->agent_id;
 
             if ($dueno !== null && $dueno !== $agentId) {
-                return $this->error("El trabajo de impresion {$id} lo tiene otro agente.");
+                return $this->error(app(TranslationCatalog::class)->trans('print.agent.trabajo_de_otro_agente', [
+                    'job' => $id,
+                ]));
             }
 
             try {
@@ -548,7 +560,9 @@ final class PrintAgentController extends Controller
                 $actual = PrintJob::find($id);
 
                 if ($actual === null) {
-                    return $this->error("El trabajo de impresion {$id} no existe.");
+                    return $this->error(app(TranslationCatalog::class)->trans('print.agent.trabajo_no_existe', [
+                        'job' => $id,
+                    ]));
                 }
 
                 // El resultado YA se aplico (una entrega duplicada): un
@@ -562,7 +576,9 @@ final class PrintAgentController extends Controller
 
                 // Ahora lo tiene OTRO agente: no se acepta.
                 if ($actual->agent_id !== null && (int) $actual->agent_id !== $agentId) {
-                    return $this->error("El trabajo de impresion {$id} lo tiene otro agente.");
+                    return $this->error(app(TranslationCatalog::class)->trans('print.agent.trabajo_de_otro_agente', [
+                        'job' => $id,
+                    ]));
                 }
 
                 // El lease se solto mientras se informaba: el trabajo volvio a
@@ -580,7 +596,9 @@ final class PrintAgentController extends Controller
             ]);
         }
 
-        return $this->error("El trabajo de impresion {$id} cambio mientras se informaba el resultado.");
+        return $this->error(app(TranslationCatalog::class)->trans('print.agent.trabajo_cambio', [
+            'job' => $id,
+        ]));
     }
 
     /**
@@ -607,14 +625,14 @@ final class PrintAgentController extends Controller
             $bearer = (string) $request->bearerToken();
 
             if (! hash_equals($actual, $bearer)) {
-                return $this->prohibido('El token actual no coincide con el token de la cabecera.');
+                return $this->prohibido(app(TranslationCatalog::class)->trans('print.agent.token_no_coincide'));
             }
         }
 
         $agente = PrintAgent::query()->find($agentId);
 
         if ($agente === null) {
-            return $this->error('El agente no existe.');
+            return $this->error(app(TranslationCatalog::class)->trans('print.agent.no_existe'));
         }
 
         $token = $this->nuevoToken();
@@ -850,7 +868,7 @@ final class PrintAgentController extends Controller
             return null;
         }
 
-        return $this->prohibido('El canal del agente LAN esta deshabilitado.');
+        return $this->prohibido(app(TranslationCatalog::class)->trans('print.agent.canal_deshabilitado'));
     }
 
     private function error(string $mensaje): JsonResponse

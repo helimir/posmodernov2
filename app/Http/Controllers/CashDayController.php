@@ -10,6 +10,7 @@ use App\Models\CashRegister;
 use App\Models\PrintTarget;
 use App\Models\User;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosContext;
 use App\Support\Store\StoreThresholds;
@@ -199,8 +200,7 @@ class CashDayController extends Controller
         // UNA SOLA VERDAD: el importe o el conteo de piezas.
         if ($conteo !== null && $importe !== null) {
             return response()->json([
-                'errorMsg' => 'El cierre se hace POR IMPORTE o POR CONTEO DE PIEZAS, pero no por los dos: '
-                    .'son dos verdades y el cierre solo puede tener una.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.day.cierre_dos_verdades'),
             ], 422);
         }
 
@@ -230,8 +230,10 @@ class CashDayController extends Controller
 
         if ($caja === null) {
             return response()->json([
-                'errorMsg' => 'La tienda '.$store->id.' no tiene caja para la fecha de negocio '
-                    .$fecha->format('Y-m-d').': no hay nada que cerrar.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.day.sin_caja_para_cerrar', [
+                    'store' => (int) $store->id,
+                    'date' => $fecha->format('Y-m-d'),
+                ]),
             ], 422);
         }
 
@@ -292,8 +294,10 @@ class CashDayController extends Controller
             // El cierre sin Z no deberia pasar: el Z se sella en la misma
             // transaccion del cierre. Si no esta, se dice.
             return response()->json([
-                'errorMsg' => 'La caja se cerro, pero su Z no se sello: el cierre de la tienda '
-                    .$store->id.' para la fecha de negocio '.$fecha->format('Y-m-d').' no tiene Z.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.day.z_no_sellado', [
+                    'store' => (int) $store->id,
+                    'date' => $fecha->format('Y-m-d'),
+                ]),
             ], 500);
         }
 
@@ -327,8 +331,7 @@ class CashDayController extends Controller
 
         if ($motivo === '') {
             return response()->json([
-                'errorMsg' => 'Un cierre se puede deshacer, pero solo con un MOTIVO: '
-                    .'un dia reabierto sin motivo es un dia que nadie sabe por que se toco.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.day.reapertura_motivo_requerido'),
             ], 422);
         }
 
@@ -348,8 +351,10 @@ class CashDayController extends Controller
 
         if ($caja === null) {
             return response()->json([
-                'errorMsg' => 'La tienda '.$store->id.' no tiene caja para la fecha de negocio '
-                    .$fecha->format('Y-m-d').': no hay nada que reabrir.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('cash.day.sin_caja_para_reabrir', [
+                    'store' => (int) $store->id,
+                    'date' => $fecha->format('Y-m-d'),
+                ]),
             ], 422);
         }
 

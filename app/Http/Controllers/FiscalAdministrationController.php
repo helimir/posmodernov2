@@ -15,6 +15,7 @@ use App\Models\FiscalProfile;
 use App\Models\FiscalProvider;
 use App\Models\FiscalSeries;
 use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -1337,8 +1338,9 @@ class FiscalAdministrationController extends Controller
             return null;
         }
 
-        return "La tienda {$storeId} no esta en el ambito de tiendas del usuario: "
-            .'una serie solo se declara en una tienda donde se puede operar.';
+        return app(TranslationCatalog::class)->trans('fiscal.admin.tienda_fuera_de_ambito', [
+            'store' => $storeId,
+        ]);
     }
 
     /**
@@ -1356,9 +1358,9 @@ class FiscalAdministrationController extends Controller
             return null;
         }
 
-        return 'El secreto de un proveedor fiscal NUNCA esta en la base de datos: declare el PREFIJO de la '
-            .'variable de entorno en «credential_env_prefix» y ponga el secreto ahi. La clave «'
-            .implode('», «', $rechazadas).'» no se acepta.';
+        return app(TranslationCatalog::class)->trans('fiscal.admin.secreto_en_la_base', [
+            'keys' => implode('», «', $rechazadas),
+        ]);
     }
 
     /**

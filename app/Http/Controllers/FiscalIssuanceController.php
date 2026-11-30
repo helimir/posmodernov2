@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Fiscal\FiscalIssuanceRunner;
 use App\Domain\Fiscal\ValueObjects\FiscalIssuanceOutcome;
 use App\Support\Fiscal\StoreAccess;
+use App\Support\I18n\TranslationCatalog;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,7 +61,9 @@ final class FiscalIssuanceController extends Controller
         // un comprobante que la autoridad ya tiene por anulado.
         if ((string) $model->status === 'cancelled') {
             return response()->json([
-                'errorMsg' => 'La venta '.$sale.' esta anulada: no hay comprobante que reintentar.',
+                'errorMsg' => app(TranslationCatalog::class)->trans('fiscal.issuance.venta_anulada', [
+                    'sale' => $sale,
+                ]),
             ], 422);
         }
 
