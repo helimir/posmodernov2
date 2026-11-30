@@ -229,32 +229,21 @@ test('test_el_comprobante_renderizado_incluye_la_mencion_de_conformidad', functi
 });
 
 /**
- * F2-02 — el comprobante NO lleva el QR FISCAL del perfil, ni con el token
- * inexistente ni con el token vacio.
+ * F2-02 — el comprobante NO lleva QR ni con el token inexistente ni con el
+ * token vacio.
  *
  * REGLA que fija: *el QR no es requisito legal de la providencia*, asi que el
  * perfil NO declara sus tokens. Y "el token no existe" y "el token esta
- * vacio" significan lo MISMO: SIN QR FISCAL.
+ * vacio" significan LO MISMO: SIN QR.
  *
  * El caso del token VACIO no es un caso teorico: mañana alguien puede sembrar
  * la fila con el valor vacio, y el QR no puede salir distinto.
- *
- * Y EL QR QUE LLEVA EL COMPROBANTE AHORA ES OTRO (F3-12): el de la CONSULTA
- * PUBLICA, que es del EMISOR (la direccion donde el cliente consulta su
- * comprobante) y no lo declara el perfil. El QR fiscal (el que compone el
- * canal con los tokens del perfil) sigue sin existir: lo que el perfil no
- * declara no se inventa, y lo que el emisor escribe en el QR del documento no
- * lo pisa el perfil.
  */
-test('test_el_comprobante_no_lleva_el_qr_fiscal_del_perfil_ni_con_el_token_inexistente_ni_con_el_token_vacio', function () {
-    // 1. El token NO EXISTE: el documento NO lleva los tokens del perfil.
+test('test_el_comprobante_no_lleva_qr_ni_con_el_token_inexistente_ni_con_el_token_vacio', function () {
+    // 1. El token NO EXISTE: el documento emitido no lleva QR.
     $documentId = ($this->cobrar)();
 
-    $contenido = (string) DB::table('fiscal_documents')->where('id', $documentId)->value('qr_content');
-
-    expect($contenido)->not->toContain('document_number=')
-        ->and($contenido)->not->toContain('control_number=')
-        ->and($contenido)->toContain('/comprobante/');
+    expect(DB::table('fiscal_documents')->where('id', $documentId)->value('qr_content'))->toBeNull();
 
     // 2. El token EXISTE y esta VACIO: el MISMO resultado.
     DB::table('fiscal_profile_fields')->insert([
@@ -273,12 +262,44 @@ test('test_el_comprobante_no_lleva_el_qr_fiscal_del_perfil_ni_con_el_token_inexi
 
     $otroDocumentId = ($this->cobrar)();
 
-    $otroContenido = (string) DB::table('fiscal_documents')->where('id', $otroDocumentId)->value('qr_content');
+    expect(DB::table('fiscal_documents')->where('id', $otroDocumentId)->value('qr_content'))->toBeNull()
+        ->and(ReceiptTemplate::fromDocument(DB::connection(), $otroDocumentId)->qrContent)->toBeNull();
+});
 
-    expect($otroContenido)->not->toContain('document_number=')
-        ->and($otroContenido)->toContain('/comprobante/')
-        ->and((string) ReceiptTemplate::fromDocument(DB::connection(), $otroDocumentId)->qrContent)
-        ->toContain('/comprobante/');
+/**
+ * F3-12 — la URL de la CONSULTA PUBLICA no va en `qr_content`.
+ *
+ * REGLA que fija: *la URL de la consulta publica NO es el QR del
+ * comprobante*. `qr_content` es el QR FISCAL: el que compone el canal con
+ * los tokens que declara el perfil, y su contenido viaja al payload ESC/POS.
+ *
+ * Y POR QUE NO PUEDE IR AHI: el `EscposRenderer` RECHAZA el ticket de un
+ * destino sin soporte de QR, asi que un comprobante con la URL en
+ * `qr_content` dejaria de IMPRIMIR en cualquier termica sin QR: la venta se
+ * cobraría y no saldria papel. El QR de consulta es OPCIONAL, y lo decide el
+ * DESTINO (ver `ReceiptPrintPayload`).
+ *
+ * Y LA URL DE LA CONSULTA va en `qr_url`: esa es su sede, y ahi no la
+ * confunde nadie con el QR fiscal.
+ */
+test('test_la_url_de_la_consulta_publica_no_va_en_el_qr_del_comprobante', function () {
+    $documentId = ($this->cobrar)();
+
+    $documento = DB::table('fiscal_documents')->where('id', $documentId)->first();
+
+    // 1. El QR FISCAL sigue siendo nulo: el perfil no declara sus tokens.
+    expect($documento->qr_content)->toBeNull();
+
+    // 2. Y la URL de la consulta esta en `qr_url`, que es su sede.
+    expect((string) $documento->qr_url)->toContain('/comprobante/')
+        ->and((string) $documento->qr_url)->toContain((string) $documento->public_token);
+
+    // 3. Y LA PLANTILLA EXPONE LAS DOS COSAS: el QR fiscal (nulo) y la URL
+    //    de la consulta.
+    $plantilla = ReceiptTemplate::fromDocument(DB::connection(), $documentId);
+
+    expect($plantilla->qrContent)->toBeNull()
+        ->and($plantilla->consultationUrl)->toBe((string) $documento->qr_url);
 });
 
 /**

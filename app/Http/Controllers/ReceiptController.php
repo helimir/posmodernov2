@@ -90,7 +90,10 @@ final class ReceiptController extends Controller
             $jobId = $this->dispatcher->dispatch(
                 (int) $document->store_id,
                 (int) $target->id,
-                ReceiptPrintPayload::fromTemplate($template),
+                // El QR del ticket lo decide el DESTINO: el fiscal si el
+                // perfil lo declara, y la URL de la consulta solo si esa
+                // impresora sabe hacer QR y la URL cabe en su limite.
+                ReceiptPrintPayload::fromTemplate($template, $target),
                 $request->user()?->id,
             );
         } catch (RuntimeException $fallo) {

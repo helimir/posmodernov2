@@ -24,34 +24,30 @@ use Throwable;
  * confirmacion de entrega, y un acuse que la da sin saberlo es una mentira.
  *
  * Y EL RECLAMO DEL ACUSE ES ATOMICO: el trabajo que consigue pasar el acuse
- * de `pending` a `sending` es el que envia, y los demas no hacen nada. Dos
- * trabajos del mismo acuse (el automatico y el reenvio) no pueden mandar el
- * mismo correo dos veces.
+ * a `sending` es el que envia, y los demas no hacen nada. Dos trabajos del
+ * mismo acuse (el automatico y el reenvio) no pueden mandar el mismo correo
+ * dos veces.
  *
  * Y UN FALLO NO SE PROPAGA: el motivo queda escrito en el acuse, y el
  * reproductor (`ops:deliver-receipts`) lo recoge como trabajo pendiente. Un
  * fallo que se relanza cinco veces no arregla un transporte caido, y ademas
  * deja el acuse en `sending`, que ya no es un estado que el reproductor sepa
  * leer.
- */
-final class DeliverReceipt implements ShouldQueue
+ *
+ * Y EL TRABAJO VA A LA COLA POR DEFECTO, como los trabajos de impresion: el
+ * trabajador documentado (`php artisan queue:listen`) escucha la cola por
+ * defecto, y una cola con nombre propio que nadie escucha es una cola
+ * donde las entregas NO SE ENVIAN NUNCA.
+ */ final class DeliverReceipt implements ShouldQueue
 {
     use Dispatchable;
     use InteractsWithQueue;
     use Queueable;
     use SerializesModels;
 
-    /**
-     * La COLA de la entrega: la suya propia, para que el correo no compita
-     * con los trabajos de la tienda.
-     */
-    private const COLA = 'receipts';
-
     public function __construct(
         public readonly int $deliveryId,
-    ) {
-        $this->queue = self::COLA;
-    }
+    ) {}
 
     /**
      * Envia el comprobante y deja el acuse.
@@ -93,13 +89,14 @@ final class DeliverReceipt implements ShouldQueue
                 currencyCode: $plantilla->currencyCode,
                 consultationUrl: $tokens->url($token),
             ));
+
+            // El ACUSE va DENTRO del `try`: si el `markSent` fallara, el
+            // `catch` lo dejaria en `failed` (y el reproductor lo volveria a
+            // intentar) en vez de dejarlo en `sending` para siempre.
+            $delivery->markSent($this->deliveryId);
         } catch (Throwable $fallo) {
             $delivery->markFailed($this->deliveryId, $fallo->getMessage());
-
-            return;
         }
-
-        $delivery->markSent($this->deliveryId);
     }
 
     /**

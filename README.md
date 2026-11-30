@@ -200,3 +200,10 @@ Ambas exigen sesion (`auth`). Con la lista vacia, la pagina sugiere el comando.
 - `npm ci && npm run build` en el despliegue (el manifiesto se regenera).
 - La base de datos **migrada y sembrada**: `php artisan migrate --seed`.
 - Usuarios reales y el `APP_KEY` del entorno.
+- Un **trabajador de la cola** (`php artisan queue:work`): sin el, el correo
+  del comprobante al cliente y el reintento de impresion se encolan y no se
+  ejecutan. La cola es la **por defecto**, que es la que escucha ese
+  comando.
+- El **planificador** (`php artisan schedule:run`, cada minuto): es lo que
+  ejecuta los comandos `ops:*` (el lease de impresion, la emision fiscal y
+  la entrega de los comprobantes).

@@ -38,6 +38,14 @@ use RuntimeException;
  * acepto) y NUNCA `delivered`, porque no hay confirmacion de entrega. La
  * columna `delivered_at` queda en `null` siempre, y el `CHECK` del esquema lo
  * prohibe.
+ *
+ * Y EL ACUSE TIENE LEASE, COMO LOS TRABAJOS DE IMPRESION: si el proceso muere
+ * entre el reclamo y el envio, el lease caduca y el acuse vuelve a estar
+ * disponible. Sin lease, un `sending` es un callejon sin salida.
+ *
+ * Y LOS INTENTOS TIENEN TOPE: un acuse que falla una y otra vez no se
+ * reintenta PARA SIEMPRE. Al tope, el acuse queda `dead`: no se reintenta y
+ * no se pierde en silencio, queda escrito y a la vista.
  */
 final readonly class ReceiptDelivery
 {
@@ -69,6 +77,32 @@ final readonly class ReceiptDelivery
      * El TRANSPORTE rechazo el envio, y el motivo quedo escrito.
      */
     public const ESTADO_FAILED = 'failed';
+
+    /**
+     * Se AGOTARON los intentos: el acuse no se reintenta y no se pierde en
+     * silencio.
+     */
+    public const ESTADO_MUERTO = 'dead';
+
+    /**
+     * El TOPE de intentos AUTOMATICOS de una entrega.
+     *
+     * Y ES UN TOPE, NO UN INFINITO: sin el, un transporte caido reintentaria
+     * cada cinco minutos, para siempre. Al tope el acuse queda `dead`, con su
+     * motivo, y el reenvio es un ACTO HUMANO (el que decide si el cliente lo
+     * recibe otra vez).
+     */
+    public const MAX_INTENTOS = 5;
+
+    /**
+     * El PLAZO del lease: mientras expira, un trabajo tiene el acuse.
+     *
+     * Y SON CINCO MINUTOS: es lo que tarda un envio de correo, y es lo que
+     * tarda el reproductor en volver a mirar. Un lease mas corto haria que un
+     * envio lento se duplicara; uno mas largo dejaria un acuse `sending` mas
+     * tiempo sin poder reintentarse.
+     */
+    public const LEASE_SEGUNDOS = 300;
 
     public function __construct(
         private Connection $connection,
@@ -115,19 +149,12 @@ final readonly class ReceiptDelivery
             return DeliveryOutcome::yaEnviado(
                 $recipient->channel,
                 $recipient->address,
-                (int) $acuse->id
+                (int) $acuse->id,
+                'El comprobante ya se entrego antes: no se vuelve a enviar solo.'
             );
         }
 
-        if ((string) $acuse->status === self::ESTADO_SENDING) {
-            return DeliveryOutcome::enCurso(
-                $recipient->channel,
-                $recipient->address,
-                (int) $acuse->id
-            );
-        }
-
-        return $this->encola($acuse, $recipient);
+        return $this->encola($acuse, $recipient, false);
     }
 
     /**
@@ -167,39 +194,41 @@ final readonly class ReceiptDelivery
 
         $acuse = $this->acuse($documento, $recipient);
 
-        // Una entrega EN CURSO no se vuelve a encolar: el trabajo que la tiene
-        // esta enviando, y encolarlo otra vez seria mandar el mismo correo
-        // dos veces.
-        if ((string) $acuse->status === self::ESTADO_SENDING) {
-            return DeliveryOutcome::enCurso(
-                $recipient->channel,
-                $recipient->address,
-                (int) $acuse->id
-            );
-        }
-
-        return $this->encola($acuse, $recipient);
+        return $this->encola($acuse, $recipient, true);
     }
 
     /**
      * RECLAMA el acuse para enviarlo.
      *
-     * Y EL RECLAMO ES ATOMICO: el estado pasa de `pending` a `sending` en una
-     * sola sentencia, y solo la que lo cambia envia. Dos trabajos del mismo
-     * acuse (el automatico y el reenvio, o dos pasadas del reproductor) no
-     * pueden mandar el mismo correo dos veces.
+     * Y EL RECLAMO ES ATOMICO: el estado pasa a `sending` en una sola
+     * sentencia, y solo la que lo cambia envia. Dos trabajos del mismo acuse
+     * (el automatico y el reenvio, o dos pasadas del reproductor) no pueden
+     * mandar el mismo correo dos veces.
      *
-     * Y DEVUELVE `null` cuando el acuse no se puede reclamar: ya se envio,
-     * o ya lo tiene otro trabajo.
+     * Y RECLAMA TAMBIEN EL ACUSE CUYO LEASE CADUCO: si el proceso murio en
+     * pleno envio, el acuse se queda en `sending` con el lease vencido, y
+     * sin este reclamo seria un callejon sin salida.
+     *
+     * Y DEVUELVE `null` cuando el acuse no se puede reclamar: ya se envio, o
+     * ya lo tiene otro trabajo con su lease en vigor.
      */
     public function claim(int $deliveryId): ?object
     {
         $reclamado = $this->connection->table('fiscal_document_deliveries')
             ->where('id', $deliveryId)
-            ->where('status', self::ESTADO_PENDIENTE)
+            ->where(function ($consulta): void {
+                $consulta->where('status', self::ESTADO_PENDIENTE)
+                    ->orWhere(function ($consulta): void {
+                        $consulta->where('status', self::ESTADO_SENDING)
+                            ->whereNotNull('lease_expires_at')
+                            ->where('lease_expires_at', '<', now());
+                    });
+            })
             ->update([
                 'status' => self::ESTADO_SENDING,
                 'attempts' => $this->connection->raw('attempts + 1'),
+                // El LEASE: mientras expira, este trabajo tiene el acuse.
+                'lease_expires_at' => now()->addSeconds(self::LEASE_SEGUNDOS),
                 'updated_at' => now(),
             ]);
 
@@ -238,6 +267,8 @@ final readonly class ReceiptDelivery
                 'sent_at' => $instante,
                 'failed_at' => null,
                 'failure_reason' => null,
+                // El lease se cae: el acuse ya no lo tiene nadie.
+                'lease_expires_at' => null,
                 'updated_at' => now(),
             ]);
 
@@ -245,23 +276,60 @@ final readonly class ReceiptDelivery
             channel: (string) $acuse->channel,
             address: (string) $acuse->address,
             status: new ProviderStatus(self::ESTADO_SENT, null, false),
-            deliveredAt: $instante,
+            sentAt: $instante,
+            // Y LA ENTREDA REAL NO SE CONFIRMA: no hay quien la confirme, asi
+            // que el instante de la entrega es `null` y no se inventa.
+            deliveredAt: null,
         );
     }
 
     /**
      * El ACUSE del fallo: el transporte no lo acepto, y el motivo queda.
+     *
+     * Y AL TOPE DE INTENTOS EL ACUSE QUEDA MUERTO: no se reintenta mas (el
+     * reproductor lo saltaria) y no se pierde en silencio, queda escrito con
+     * su motivo. El reenvio a mano es la unica salida, y es un acto de quien
+     * esta en el mostrador.
      */
     public function markFailed(int $deliveryId, string $reason): void
     {
+        $acuse = $this->connection->table('fiscal_document_deliveries')
+            ->where('id', $deliveryId)
+            ->first();
+
+        if ($acuse === null) {
+            throw new RuntimeException("El acuse de entrega {$deliveryId} no existe.");
+        }
+
+        $motivo = $reason === ''
+            ? 'El transporte no acepto el envio y no dijo por que.'
+            : $reason;
+
+        $intentos = (int) $acuse->attempts;
+
+        if ($intentos >= self::MAX_INTENTOS) {
+            $this->connection->table('fiscal_document_deliveries')
+                ->where('id', $deliveryId)
+                ->update([
+                    'status' => self::ESTADO_MUERTO,
+                    'failed_at' => now(),
+                    'failure_reason' => 'Se agotaron los '.$intentos.' intentos de entrega. '
+                        .'Ultimo motivo: '.$motivo
+                        .'. El comprobante no llego al cliente: reenvialo a mano.',
+                    'lease_expires_at' => null,
+                    'updated_at' => now(),
+                ]);
+
+            return;
+        }
+
         $this->connection->table('fiscal_document_deliveries')
             ->where('id', $deliveryId)
             ->update([
                 'status' => self::ESTADO_FAILED,
                 'failed_at' => now(),
-                'failure_reason' => $reason === ''
-                    ? 'El transporte no acepto el envio y no dijo por que.'
-                    : $reason,
+                'failure_reason' => $motivo,
+                'lease_expires_at' => null,
                 'updated_at' => now(),
             ]);
     }
@@ -291,6 +359,21 @@ final readonly class ReceiptDelivery
             channel: self::CANAL_CORREO,
             address: trim($correo),
         );
+    }
+
+    /**
+     * El ACUSE tal como esta AHORA, para quien lo consulta.
+     *
+     * Y ES LA FORMA DE VER UN ACUSE MUERTO: el estado `dead` con su motivo
+     * dice que se agotaron los intentos y que el comprobante no llego al
+     * cliente. Un acuse que se muere en silencio es un comprobante que se
+     * pierde en silencio.
+     */
+    public function acuseDe(int $deliveryId): ?object
+    {
+        return $this->connection->table('fiscal_document_deliveries')
+            ->where('id', $deliveryId)
+            ->first();
     }
 
     /**
@@ -352,22 +435,69 @@ final readonly class ReceiptDelivery
     /**
      * Pone el acuse EN ESPERA y encola el trabajo que lo envia.
      *
-     * Y EL ACUSE VUELVE A `pending` incluso si ya estaba enviado: el reenvio
-     * es un intento mas del mismo acuse, y el `sent_at` anterior se limpia
-     * para que el estado del acuse sea el del intento que esta en curso.
+     * Y EL `UPDATE` ESTA GUARDADO POR EL ESTADO DE ORIGEN: un acuse ya
+     * entregado o ya en curso NO se re-arma, y en ese caso NO se despacha
+     * nada. Sin la guarda, un `UPDATE` a pelo re-armaba un acuse `sent` y
+     * mandaba el mismo correo dos veces.
+     *
+     * Y LA GUARDA TIENE DOS PUERTAS, porque las dos decisiones son distintas:
+     *
+     *  - la entrega AUTOMATICA solo re-arma lo que esta PENDIENTE o lo que
+     *    FALLO (o lo que tiene el lease CADUCADO): lo que ya se entrego no se
+     *    vuelve a enviar solo;
+     *  - el REENVIO re-arma tambien lo que ya se entrego (el cliente dice que
+     *    no le llego) y lo que quedo MUERTO (el reenvio es la salida del
+     *    tope de intentos). Pero NO lo que esta EN CURSO: ese ya se esta
+     *    mandando.
+     *
+     * @param  bool  $reenvio  `true` cuando es el ACTO EXPLICITO de quien lo
+     *                         pide, y `false` cuando es la entrega
+     *                         automatica.
      */
-    private function encola(object $acuse, DeliveryRecipient $recipient): DeliveryOutcome
+    private function encola(object $acuse, DeliveryRecipient $recipient, bool $reenvio): DeliveryOutcome
     {
-        $this->connection->table('fiscal_document_deliveries')
+        $origenes = $reenvio
+            ? [
+                self::ESTADO_PENDIENTE,
+                self::ESTADO_FAILED,
+                self::ESTADO_MUERTO,
+                self::ESTADO_SENT,
+            ]
+            : [
+                self::ESTADO_PENDIENTE,
+                self::ESTADO_FAILED,
+            ];
+
+        $actualizadas = $this->connection->table('fiscal_document_deliveries')
             ->where('id', (int) $acuse->id)
+            ->where(function ($consulta) use ($origenes): void {
+                $consulta->whereIn('status', $origenes)
+                    ->orWhere(function ($consulta): void {
+                        // El acuse EN CURSO cuyo LEASE CADUCO: el proceso
+                        // murio en pleno envio y lo vuelve a recoger el
+                        // reproductor.
+                        $consulta->where('status', self::ESTADO_SENDING)
+                            ->whereNotNull('lease_expires_at')
+                            ->where('lease_expires_at', '<', now());
+                    });
+            })
             ->update([
                 'status' => self::ESTADO_PENDIENTE,
                 'address' => $recipient->address,
                 'sent_at' => null,
                 'failed_at' => null,
                 'failure_reason' => null,
+                'lease_expires_at' => null,
                 'updated_at' => now(),
             ]);
+
+        if ($actualizadas === 0) {
+            // El acuse cambio de estado entre la lectura y el `UPDATE`: otro
+            // proceso lo tiene, o ya se entrego. NO se re-arma y NO se
+            // despacha: el cliente no puede recibir el mismo correo dos
+            // veces.
+            return $this->enCurso($acuse, $recipient);
+        }
 
         $this->bus->dispatch(new DeliverReceipt((int) $acuse->id));
 
@@ -375,6 +505,44 @@ final readonly class ReceiptDelivery
             $recipient->channel,
             $recipient->address,
             (int) $acuse->id
+        );
+    }
+
+    /**
+     * Lo que pasa cuando el acuse NO se puede re-armar.
+     *
+     * Y EL MOTIVO ES EL REAL: un acuse `sent` no esta "en curso", y un acuse
+     * `dead` no se reintenta. Decir "en curso" para los dos seria mentirle
+     * a quien esta en el mostrador.
+     */
+    private function enCurso(object $acuse, DeliveryRecipient $recipient): DeliveryOutcome
+    {
+        $estado = (string) $this->connection->table('fiscal_document_deliveries')
+            ->where('id', (int) $acuse->id)
+            ->value('status');
+
+        if ($estado === self::ESTADO_SENT) {
+            return DeliveryOutcome::yaEnviado(
+                $recipient->channel,
+                $recipient->address,
+                (int) $acuse->id,
+                'El comprobante ya se entrego antes: no se vuelve a enviar solo.'
+            );
+        }
+
+        if ($estado === self::ESTADO_MUERTO) {
+            return DeliveryOutcome::sinEntrega(
+                DeliveryOutcome::MUERTO,
+                'Se agotaron los intentos de entrega de este comprobante: no se reintenta solo. '
+                .'Reenvialo a mano.'
+            );
+        }
+
+        return DeliveryOutcome::enCurso(
+            $recipient->channel,
+            $recipient->address,
+            (int) $acuse->id,
+            'La entrega ya esta en curso: el correo se esta enviando ahora mismo.'
         );
     }
 

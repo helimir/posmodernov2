@@ -130,6 +130,49 @@ test('test_reenviar_el_comprobante_con_el_permiso_lo_vuelve_a_enviar', function 
 });
 
 /**
+ * F3-12 — un reenvio que topa con una entrega EN CURSO falla con el motivo
+ * REAL.
+ *
+ * REGLA que fija: *un 422 dice POR QUE*. Un motivo generico ("no se pudo
+ * entregar el comprobante") no le dice al mostrador que el correo ya esta
+ * saliendo: el motivo es el estado real del acuse.
+ */
+test('test_reenviar_mientras_la_entrega_esta_en_curso_falla_con_el_motivo_real', function () {
+    $rol = PermissionFixture::rol('entregador-en-curso', ['sales.read', 'receipt.read', 'receipt.deliver']);
+
+    $entregador = PermissionFixture::usuario($rol, $this->escenario['store_id']);
+
+    $venta = venta_con_comprobante($this->escenario['store_id'], (int) $this->cliente->id);
+
+    // El acuse esta EN CURSO: un trabajo lo tiene, con su lease en vigor.
+    DB::table('fiscal_document_deliveries')->insert([
+        'fiscal_document_id' => $venta['document_id'],
+        'channel' => 'email',
+        'address' => 'cliente@comprobante.test',
+        'status' => 'sending',
+        'attempts' => 1,
+        'lease_expires_at' => now()->addMinutes(5),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $respuesta = $this->actingAs($entregador)
+        ->postJson('/ventas/'.$venta['sale_id'].'/comprobante/entrega', []);
+
+    $respuesta->assertStatus(422)->assertJsonStructure(['errorMsg']);
+
+    // 1. El motivo dice que la entrega esta EN CURSO.
+    expect((string) $respuesta->json('errorMsg'))->toContain('curso');
+
+    // 2. Y no se ha enviado nada: el correo ya esta saliendo.
+    Mail::assertNothingSent();
+
+    expect(DB::table('fiscal_document_deliveries')
+        ->where('fiscal_document_id', $venta['document_id'])
+        ->value('status'))->toBe('sending');
+});
+
+/**
  * F3-12 — reenviar un comprobante SIN CORREO falla con un 422 que lo dice.
  *
  * REGLA que fija: *un fallo 422 con `{"errorMsg": ...}`*. No hay destino, y

@@ -1,14 +1,8 @@
 <?php
 
 use App\Domain\Fiscal\PublicReceiptToken;
-use App\Domain\Fiscal\ReceiptTemplate;
-use App\Models\PrintTarget;
-use App\Print\EscposRenderer;
-use App\Print\ReceiptPrintPayload;
-use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
-use Tests\Fixtures\PrintFixture;
 use Tests\Fixtures\ReceiptFixture;
 
 /**
@@ -121,44 +115,36 @@ test('test_el_token_publico_es_opaco_y_distinto_en_cada_comprobante', function (
 });
 
 /**
- * F3-12 — el QR del comprobante es la URL de la consulta publica, y CABE en
- * el destino de impresion.
+ * F3-12 — la URL de la consulta publica es CORTA, ABSOLUTA y sin parametros.
  *
- * REGLA que fija: *el QR del papel lleva a la consulta del comprobante*. El
- * `EscposRenderer` RECHAZA el ticket cuyo QR no cabe en el destino (F2-07), y
- * un ticket rechazado es una venta sin papel: por eso el contenido del QR es
- * una URL CORTA y sin parametros, no un comprobante entero.
+ * REGLA que fija: *el contenido del QR cabe en el destino*. El
+ * `EscposRenderer` RECHAZA el ticket cuyo QR no cabe en el limite del
+ * destino, y un ticket rechazado es una venta sin papel: por eso la URL es
+ * una direccion corta y sin parametros, y no el comprobante entero.
+ *
+ * Y LA URL DE LA CONSULTA NO ES EL QR DEL COMPROBANTE: el QR fiscal (el que
+ * declara el perfil) viaja al payload ESC/POS, y un destino sin soporte de
+ * QR rechazaria el ticket entero. El QR de consulta lo decide el DESTINO
+ * (ver `ReceiptQrByDestinationTest`).
  */
-test('test_el_qr_del_comprobante_es_la_url_de_la_consulta_y_cabe_en_el_destino', function () {
+test('test_la_url_de_la_consulta_publica_es_absoluta_y_sin_parametros', function () {
     $documentId = ReceiptFixture::documento($this->escenario['store_id']);
 
     $token = $this->tokens->ensure($documentId);
 
     $documento = DB::table('fiscal_documents')->where('id', $documentId)->first();
 
-    // 1. El QR del documento es la URL ABSOLUTA de la consulta.
-    expect((string) $documento->qr_content)->toBe('https://tienda.test/comprobante/'.$token)
-        ->and((string) $documento->qr_url)->toBe('https://tienda.test/comprobante/'.$token);
+    $url = (string) $documento->qr_url;
 
-    // 2. Y el TICKET lo lleva: el mismo modelo de plantilla alimenta a los
-    //    dos renderizadores.
-    $plantilla = ReceiptTemplate::fromDocument(app(Connection::class), $documentId);
+    // 1. Es ABSOLUTA, y lleva el token del documento.
+    expect($url)->toBe('https://tienda.test/comprobante/'.$token)
+        ->and($url)->toStartWith('https://');
 
-    expect($plantilla->qrContent)->toBe((string) $documento->qr_content);
+    // 2. Y SIN PARAMETROS: un parametro que no viaja no se puede escanear.
+    expect($url)->not->toContain('?')
+        ->and($url)->not->toContain('&');
 
-    // 3. Y el ESC/POS lo ACEPTA: el contenido cabe en el limite del destino.
-    $destino = PrintFixture::destino($this->escenario['store_id']);
-
-    $objetivo = PrintTarget::find($destino['target_id']);
-
-    $payload = ReceiptPrintPayload::fromTemplate($plantilla);
-
-    expect((string) $payload->qrContent)->toBe((string) $documento->qr_content)
-        ->and(strlen((string) $payload->qrContent))
-        ->toBeLessThanOrEqual((int) $objetivo->max_qr_payload_bytes);
-
-    // 4. Y el renderer NO lo rechaza: el ticket se compone.
-    $bytes = app(EscposRenderer::class)->render($objetivo, $payload);
-
-    expect($bytes->bytes)->not->toBe('');
+    // 3. Y el QR FISCAL no se ha tocado: es nulo, porque el perfil no
+    //    declara sus tokens.
+    expect($documento->qr_content)->toBeNull();
 });

@@ -123,9 +123,23 @@ function documentoParaElTicket(): array
 test('test_del_comprobante_sale_un_ticket_con_el_mismo_numero_de_control_y_el_mismo_total', function () {
     $escenario = documentoParaElTicket();
 
+    $target = PrintTarget::create([
+        'printer_id' => Printer::create([
+            'code' => 'TKT-'.strtoupper(substr(md5(uniqid('', true)), 0, 10)),
+            'name' => 'Impresora del ticket',
+        ])->id,
+        'store_id' => $escenario['store_id'],
+        'name' => 'Destino del comprobante',
+        'transport' => 'lan_agent',
+        'endpoint' => 'tcp://192.168.1.69:9100',
+        'printer_profile' => 'default',
+        'char_per_line' => 42,
+        'supports_qr' => true,
+    ]);
+
     $template = ReceiptTemplate::fromDocument(DB::connection(), $escenario['document_id']);
 
-    $payload = ReceiptPrintPayload::fromTemplate($template);
+    $payload = ReceiptPrintPayload::fromTemplate($template, $target);
 
     // 1. El TITULO es la denominacion del comprobante.
     expect($payload->title)->toBe($template->denomination);
@@ -177,7 +191,7 @@ test('test_el_ticket_del_comprobante_se_puede_encolar_a_un_destino_de_impresion'
     $jobId = app(PrintJobDispatcher::class)->dispatch(
         $escenario['store_id'],
         (int) $target->id,
-        ReceiptPrintPayload::fromTemplate($template),
+        ReceiptPrintPayload::fromTemplate($template, $target),
     );
 
     // 1. El trabajo existe, en la cola, con sus bytes congelados.
@@ -233,7 +247,7 @@ test('test_un_destino_que_no_admite_el_qr_falla_con_un_error_util', function () 
         app(PrintJobDispatcher::class)->dispatch(
             $escenario['store_id'],
             (int) $target->id,
-            ReceiptPrintPayload::fromTemplate($template),
+            ReceiptPrintPayload::fromTemplate($template, $target),
         );
     } catch (RuntimeException $error) {
         $mensaje = $error->getMessage();

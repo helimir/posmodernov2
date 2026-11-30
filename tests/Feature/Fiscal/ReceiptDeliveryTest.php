@@ -221,6 +221,127 @@ test('test_un_fallo_de_la_entrega_no_falla_la_emision', function () {
 });
 
 /**
+ * F3-12 — un acuse EN CURSO no se re-arma y no se despacha.
+ *
+ * REGLA que fija: *el mismo comprobante no se manda dos veces*. Un `UPDATE` a
+ * pelo re-armaba un acuse que ya estaba en vuelo, y el cliente recibia el
+ * mismo correo dos veces. El `UPDATE` esta guardado por el estado de origen,
+ * y si no afecta a ninguna fila NO se despacha nada.
+ */
+test('test_un_acuse_en_curso_no_se_re_arma_y_no_se_despacha', function () {
+    $documentId = ReceiptFixture::documento($this->escenario['store_id'], (int) $this->cliente->id);
+
+    // El acuse esta EN CURSO: un trabajo lo tiene, con su lease en vigor.
+    $acuseId = DB::table('fiscal_document_deliveries')->insertGetId([
+        'fiscal_document_id' => $documentId,
+        'channel' => 'email',
+        'address' => 'cliente@comprobante.test',
+        'status' => 'sending',
+        'attempts' => 1,
+        'lease_expires_at' => now()->addMinutes(5),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $resultado = app(ReceiptDelivery::class)->schedule($documentId);
+
+    // 1. El resultado dice que esta EN CURSO, y por que.
+    expect($resultado->status)->toBe('in_flight')
+        ->and($resultado->message)->not->toBeNull()
+        ->and($resultado->message)->not->toBe('');
+
+    // 2. Y el acuse NO se ha re-armado: sigue en curso, con su lease.
+    $acuse = DB::table('fiscal_document_deliveries')->where('id', $acuseId)->first();
+
+    expect((string) $acuse->status)->toBe('sending')
+        ->and((int) $acuse->attempts)->toBe(1);
+
+    // 3. Y NO se ha enviado ningun correo.
+    Mail::assertNothingSent();
+});
+
+/**
+ * F3-12 — un acuse con el LEASE CADUCADO se vuelve a entregar.
+ *
+ * REGLA que fija: *un acuse en `sending` no es un callejon sin salida*. Si
+ * el proceso muere entre el reclamo y el envio, el lease caduca y el
+ * reproductor lo recoge: sin lease, ese comprobante se perdia para siempre.
+ */
+test('test_un_acuse_con_el_lease_caducado_se_vuelve_a_entregar', function () {
+    $documentId = ReceiptFixture::documento($this->escenario['store_id'], (int) $this->cliente->id);
+
+    // El proceso murio EN PLENO ENVIO: el acuse quedo en `sending` y su lease
+    // caduco.
+    $acuseId = DB::table('fiscal_document_deliveries')->insertGetId([
+        'fiscal_document_id' => $documentId,
+        'channel' => 'email',
+        'address' => 'cliente@comprobante.test',
+        'status' => 'sending',
+        'attempts' => 1,
+        'lease_expires_at' => now()->subMinute(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    // 1. El reproductor lo recoge: el acuse no estaba entregado.
+    $this->artisan('ops:deliver-receipts')->assertSuccessful();
+
+    // 2. Y el correo sale: el acuse queda enviado.
+    Mail::assertSent(ReceiptDeliveryMail::class, 1);
+
+    $acuse = DB::table('fiscal_document_deliveries')->where('id', $acuseId)->first();
+
+    expect((string) $acuse->status)->toBe('sent')
+        ->and((int) $acuse->attempts)->toBe(2);
+});
+
+/**
+ * F3-12 — un acuse que agota los intentos queda MUERTO, y no se reintenta.
+ *
+ * REGLA que fija: *los intentos tienen TOPE*. Sin el, un transporte caido
+ * reintentaria cada cinco minutos, para siempre. Al tope el acuse queda
+ * `dead`: no se reintenta y no se pierde en silencio, queda escrito con su
+ * motivo.
+ */
+test('test_un_acuse_que_agota_los_intentos_queda_muerto_y_el_reproductor_no_lo_reintenta', function () {
+    $documentId = ReceiptFixture::documento($this->escenario['store_id'], (int) $this->cliente->id);
+
+    // El acuse ha llegado al TOPE de intentos.
+    $acuseId = DB::table('fiscal_document_deliveries')->insertGetId([
+        'fiscal_document_id' => $documentId,
+        'channel' => 'email',
+        'address' => 'cliente@comprobante.test',
+        'status' => 'sending',
+        'attempts' => ReceiptDelivery::MAX_INTENTOS,
+        'lease_expires_at' => now()->addMinutes(5),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $delivery = app(ReceiptDelivery::class);
+
+    // 1. El fallo, con los intentos al tope, deja el acuse MUERTO.
+    $delivery->markFailed($acuseId, 'El transporte no acepto el envio.');
+
+    $acuse = DB::table('fiscal_document_deliveries')->where('id', $acuseId)->first();
+
+    expect((string) $acuse->status)->toBe('dead')
+        ->and((string) $acuse->failure_reason)->toContain('intentos')
+        ->and($acuse->failed_at)->not->toBeNull();
+
+    // 2. Y el reproductor NO lo reintenta: un acuse muerto no se toca.
+    $this->artisan('ops:deliver-receipts')->assertSuccessful();
+
+    $acuse = DB::table('fiscal_document_deliveries')->where('id', $acuseId)->first();
+
+    expect((string) $acuse->status)->toBe('dead')
+        ->and((int) $acuse->attempts)->toBe(ReceiptDelivery::MAX_INTENTOS);
+
+    // 3. Y no se ha enviado ningun correo.
+    Mail::assertNothingSent();
+});
+
+/**
  * F3-12 — el correo lleva el enlace de consulta y los datos del comprobante, y
  * NO lleva adjunto.
  *

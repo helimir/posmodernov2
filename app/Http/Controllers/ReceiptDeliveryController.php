@@ -55,12 +55,24 @@ final class ReceiptDeliveryController extends Controller
             ], 422);
         }
 
+        // Y EL ACUSE, con su estado y sus intentos: es lo que dice si el
+        // comprobante llego (o si se agotaron los intentos y no llego).
+        $acuse = $outcome->deliveryId === null
+            ? null
+            : $this->delivery->acuseDe($outcome->deliveryId);
+
         return response()->json([
             'delivery' => [
                 'status' => $outcome->status,
                 'channel' => $outcome->channel,
                 'address' => $outcome->address,
                 'document_id' => (int) $documentId,
+                'message' => $outcome->message,
+                'ack' => $acuse === null ? null : [
+                    'status' => (string) $acuse->status,
+                    'attempts' => (int) $acuse->attempts,
+                    'failure_reason' => $acuse->failure_reason === null ? null : (string) $acuse->failure_reason,
+                ],
             ],
         ]);
     }

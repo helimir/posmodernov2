@@ -19,22 +19,22 @@ use Illuminate\Database\Query\Builder;
  * UNO: los comprobantes EMITIDOS cuya entrega no esta ACUSADA, y con un
  * destinatario al que escribir.
  *
- * LOS TRES CASOS QUE SON TRABAJO PENDIENTE:
+ * LOS CUATRO CASOS QUE SON TRABAJO PENDIENTE:
  *
  *  - NO HAY ACUSE: el proceso murio entre la emision y el envio. El
  *    comprobante salio, el cliente no recibio nada, y no habia nada que lo
  *    recordara: el correo se perdio en silencio;
  *  - el acuse esta PENDIENTE: la entrega se decidio y el trabajo no llego a
  *    enviarse (la cola estaba parada, o el proceso murio antes de encolarlo);
- *  - el acuse esta FALLIDO: el transporte no lo acepto.
+ *  - el acuse esta FALLIDO: el transporte no lo acepto. Se reintenta, mientras
+ *    no se agoten los intentos;
+ *  - el acuse esta EN CURSO con el LEASE CADUCADO: el proceso murio en pleno
+ *    envio, y el lease es lo que evita que ese acuse sea un callejon sin
+ *    salida.
  *
  * Y LO QUE NO ES TRABAJO PENDIENTE: un acuse `sent` (el comprobante ya se
- * entrego, y la segunda pasada NO vuelve a enviar) ni un acuse `sending` (un
- * trabajo lo tiene y esta enviando).
- *
- * Y EL INTERRUPTOR: con el interruptor apagado no se entrega nada. El
- * interruptor de la ENTREGA es propio, y NO es el de la emision: apagar la
- * emision no apaga la entrega de un comprobante que ya esta emitido.
+ * entrego, y la segunda pasada NO vuelve a enviar) ni un acuse `dead` (se
+ * agotaron los intentos: no se reintenta solo, y no se pierde en silencio).
  */
 class DeliverReceiptsCommand extends Command
 {
@@ -71,6 +71,11 @@ class DeliverReceiptsCommand extends Command
             ? $this->pendientes($connection)
             : $this->unDocumento($connection, (int) $documentId);
 
+        // Y LOS ACUSES MUERTOS SE DICEN: se agotaron los intentos, no se
+        // reintentan, y el comprobante no llego al cliente. Callarse seria
+        // perderlos en silencio.
+        $this->diceLosMuertos($connection);
+
         if ($documentos === []) {
             $this->info('No hay comprobantes pendientes de entrega.');
 
@@ -83,8 +88,11 @@ class DeliverReceiptsCommand extends Command
             $outcome = $delivery->schedule($id);
 
             if ($outcome->status === DeliveryOutcome::ENCOLADO) {
+                // DICE LO QUE PASO: ENCOLADO, no entregado. El transporte
+                // todavia no ha dicho nada, y un "entregado" aqui seria
+                // mentira.
                 $this->info(sprintf(
-                    'Comprobante #%d: entregado a %s.',
+                    'Comprobante #%d: encolado para %s (el transporte lo acepta cuando lo tome el proceso de la cola).',
                     $id,
                     $outcome->address ?? '-'
                 ));
@@ -93,13 +101,15 @@ class DeliverReceiptsCommand extends Command
             }
 
             if (in_array($outcome->status, [DeliveryOutcome::YA_ENVIADO, DeliveryOutcome::EN_CURSO], true)) {
+                $this->line(sprintf('Comprobante #%d: %s', $id, $outcome->message ?? 'nada que hacer.'));
+
                 continue;
             }
 
             $fallos++;
 
             $this->warn(sprintf(
-                'Comprobante #%d: no se entrego — %s',
+                'Comprobante #%d: no se encolo — %s',
                 $id,
                 $outcome->message ?? 'motivo desconocido.'
             ));
@@ -150,9 +160,10 @@ class DeliverReceiptsCommand extends Command
      * La CONSULTA de lo pendiente: UN solo criterio, para que los dos caminos
      * (en lote y de un comprobante) no puedan divergir.
      *
-     * Y LOS TRES CASOS SON LOS MISMOS QUE EN EL DOCTORBLOCK: no hay acuse, el
-     * acuse esta pendiente o el acuse fallo. Un acuse `sent` no se repite, y
-     * un acuse `sending` no se toca (un trabajo lo tiene).
+     * Y LOS CUATRO CASOS SON LOS MISMOS QUE EN EL DOCTORBLOCK: no hay acuse, el
+     * acuse esta pendiente, el acuse fallo o el acuse esta en curso con el
+     * lease caducado. Un acuse `sent` no se repite, y un acuse `dead` no se
+     * toca (sus intentos se agotaron).
      *
      * Y EL DESTINATARIO: sin correo no hay entrega, y un comprobante sin
      * destinatario no es trabajo pendiente de nadie.
@@ -173,7 +184,45 @@ class DeliverReceiptsCommand extends Command
                     ->orWhereIn('fiscal_document_deliveries.status', [
                         ReceiptDelivery::ESTADO_PENDIENTE,
                         ReceiptDelivery::ESTADO_FAILED,
-                    ]);
+                    ])
+                    ->orWhere(function (Builder $consulta): void {
+                        // El acuse EN CURSO cuyo LEASE CADUCO: el proceso
+                        // murio en pleno envio.
+                        $consulta->where('fiscal_document_deliveries.status', ReceiptDelivery::ESTADO_SENDING)
+                            ->whereNotNull('fiscal_document_deliveries.lease_expires_at')
+                            ->where('fiscal_document_deliveries.lease_expires_at', '<', now());
+                    });
             });
+    }
+
+    /**
+     * DICE los acuses MUERTOS: los que agotaron sus intentos.
+     *
+     * Y NO SE REINTENTAN: el tope de intentos es el tope, y pasarse de el
+     * seria un bucle infinito contra un transporte caido. Pero NO SE PIERDEN
+     * EN SILENCIO: el operador los ve, con su motivo.
+     */
+    private function diceLosMuertos(Connection $connection): void
+    {
+        $muertos = $connection->table('fiscal_document_deliveries')
+            ->where('channel', ReceiptDelivery::CANAL_CORREO)
+            ->where('status', ReceiptDelivery::ESTADO_MUERTO)
+            ->orderBy('id')
+            ->get(['fiscal_document_id', 'address', 'attempts', 'failure_reason']);
+
+        if ($muertos->isEmpty()) {
+            return;
+        }
+
+        $this->warn('LOS ACUSES MUERTOS (se agotaron los intentos y NO se reintentan):');
+
+        foreach ($muertos as $muerto) {
+            $this->warn(sprintf(
+                '  Comprobante #%d a %s: %s',
+                (int) $muerto->fiscal_document_id,
+                (string) $muerto->address,
+                (string) $muerto->failure_reason
+            ));
+        }
     }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Mail\ReceiptDeliveryMail;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\Fixtures\PosFixture;
@@ -84,6 +85,25 @@ test('test_la_segunda_pasada_del_reproductor_no_vuelve_a_enviar', function () {
         ->first();
 
     expect((int) $acuse->attempts)->toBe(1);
+});
+
+/**
+ * F3-12 — el reproductor DICE que encolo, no que entrego.
+ *
+ * REGLA que fija: *el comando dice lo que paso*. Encolar un correo no es
+ * entregarlo: el transporte todavia no ha dicho nada, y un "entregado" en la
+ * salida del comando seria una mentira que nadie podria comprobar.
+ */
+test('test_el_reproductor_dice_que_encolo_y_no_que_entrego', function () {
+    ReceiptFixture::documento($this->escenario['store_id'], (int) $this->cliente->id);
+
+    $codigo = Artisan::call('ops:deliver-receipts');
+
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(0)
+        ->and($salida)->toContain('encolado')
+        ->and($salida)->not->toContain('entregado');
 });
 
 /**

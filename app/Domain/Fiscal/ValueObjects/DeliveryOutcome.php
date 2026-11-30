@@ -6,9 +6,13 @@ namespace App\Domain\Fiscal\ValueObjects;
  * El RESULTADO de decidir una entrega del comprobante.
  *
  * REGLA que fija este objeto: *un resultado que no describe ninguna entrega
- * es peor que un error*. Por eso el resultado dice SI se ha entregado, si no
- * habia destinatario, o si el comprobante todavia no estaba emitido: nunca
- * un "hecho" que no ocurrio.
+ * es peor que un error*. Por eso el resultado dice SI se ha encolado, si no
+ * habia destinatario, o si el comprobante todavia no estaba emitido: nunca un
+ * "hecho" que no ocurrio.
+ *
+ * Y TODO RESULTADO LLEVA SU MOTIVO: quien lo lee (el mostrador, el
+ * reproductor) tiene que saber POR QUE no se envio el correo, y "no se pudo
+ * entregar" no es un motivo.
  *
  * Y LOS ESTADOS SON GENERICOS: el canal los decide el transporte, y el
  * `sent` de la base de datos es el mismo `sent` que dice aqui.
@@ -16,7 +20,7 @@ namespace App\Domain\Fiscal\ValueObjects;
 final readonly class DeliveryOutcome
 {
     /**
-     * La entrega esta DECIDIDA y encolada: el acuse va a `sent`.
+     * La entrega esta ENCOLADA: el acuse va a `sent`.
      */
     public const ENCOLADO = 'scheduled';
 
@@ -31,6 +35,11 @@ final readonly class DeliveryOutcome
     public const YA_ENVIADO = 'already_sent';
 
     /**
+     * La entrega esta EN CURSO: un trabajo la tiene y esta enviando.
+     */
+    public const EN_CURSO = 'in_flight';
+
+    /**
      * El comprobante NO ESTA EMITIDO: un borrador no se entrega.
      */
     public const NO_EMITIDO = 'not_issued';
@@ -41,9 +50,9 @@ final readonly class DeliveryOutcome
     public const APAGADO = 'disabled';
 
     /**
-     * La entrega esta EN CURSO: un trabajo la tiene y esta enviando.
+     * Se AGOTARON los intentos: el acuse quedo muerto y no se reintenta.
      */
-    public const EN_CURSO = 'in_flight';
+    public const MUERTO = 'dead';
 
     public function __construct(
         public string $status,
@@ -71,32 +80,35 @@ final readonly class DeliveryOutcome
             channel: $channel,
             address: $address,
             deliveryId: $deliveryId,
+            message: 'El correo queda encolado: el transporte lo acepta en cuanto lo toma el trabajador.',
         );
     }
 
     /**
      * El resultado de una entrega que YA estaba hecha.
      */
-    public static function yaEnviado(string $channel, string $address, int $deliveryId): self
+    public static function yaEnviado(string $channel, string $address, int $deliveryId, string $message): self
     {
         return new self(
             status: self::YA_ENVIADO,
             channel: $channel,
             address: $address,
             deliveryId: $deliveryId,
+            message: $message,
         );
     }
 
     /**
      * El resultado de una entrega que YA esta en camino.
      */
-    public static function enCurso(string $channel, string $address, int $deliveryId): self
+    public static function enCurso(string $channel, string $address, int $deliveryId, string $message): self
     {
         return new self(
             status: self::EN_CURSO,
             channel: $channel,
             address: $address,
             deliveryId: $deliveryId,
+            message: $message,
         );
     }
 }

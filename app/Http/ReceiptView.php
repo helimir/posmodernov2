@@ -47,9 +47,12 @@ final readonly class ReceiptView
 
         return [
             'html' => $this->renderer->render($template),
-            // El QR viaja si el documento lo trae: es opcional por canal, y
-            // un QR que no existe no se inventa.
-            'qr' => $template->qrContent,
+            // El QR QUE DECLARA EL COMPROBANTE: el fiscal si el perfil lo
+            // declara, y si no la direccion de la consulta publica. El
+            // navegador no tiene el limite del destino, asi que muestra el
+            // que el comprobante declara (el papel lo imprime solo si su
+            // impresora sabe hacerlo).
+            'qr' => $template->qrContent ?? $template->consultationUrl,
             'denomination' => $template->denomination,
             'documentNumber' => $template->documentNumber,
             'controlNumber' => $template->controlNumber,

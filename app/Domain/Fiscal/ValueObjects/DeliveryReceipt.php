@@ -7,11 +7,15 @@ use DateTimeImmutable;
 /**
  * Acuse de la entrega del comprobante al destinatario.
  *
- * Y EL `deliveredAt` ES EL INSTANTE DEL ACUSE, no una confirmacion de
- * entrega: no la hay (el transporte por defecto es el registro), asi que el
- * estado que lleva es `sent` (lo que el transporte acepto) y nunca
- * `delivered`. Por eso la columna `delivered_at` de la base de datos queda
- * en `null`, y el `CHECK` del esquema lo prohibe.
+ * Y EL `sentAt` ES EL INSTANTE EN QUE EL TRANSPORTE ACEPTO EL ENVIO, y el
+ * `deliveredAt` es la entrega REAL: no la hay. El transporte por defecto es el
+ * registro, y nadie confirma que el correo llegara, asi que `deliveredAt` es
+ * `null` y la columna `delivered_at` de la base de datos tambien (su `CHECK`
+ * lo prohibe).
+ *
+ * Y POR QUE EL `deliveredAt` ES NULLABLE Y NO OBLIGATORIO: un objeto que
+ * obliga a rellenar el instante de una entrega que nadie ha confirmado
+ * obliga a MENTIR. Nullable es la forma honesta de decir "no lo se".
  */
 final readonly class DeliveryReceipt
 {
@@ -19,6 +23,7 @@ final readonly class DeliveryReceipt
         public string $channel,
         public string $address,
         public ProviderStatus $status,
-        public DateTimeImmutable $deliveredAt,
+        public DateTimeImmutable $sentAt,
+        public ?DateTimeImmutable $deliveredAt = null,
     ) {}
 }

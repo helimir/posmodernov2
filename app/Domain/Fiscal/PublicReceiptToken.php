@@ -31,6 +31,11 @@ use Illuminate\Database\Connection;
  * Y LA URL ES ABSOLUTA, con `config('app.url')`: el QR del papel lleva una
  * direccion completa, y una direccion relativa no se puede escanear desde un
  * papel.
+ *
+ * Y LA URL VA EN `qr_url`, NO EN `qr_content`: `qr_content` es el QR FISCAL
+ * (el que declara el perfil) y su contenido viaja al payload ESC/POS, donde
+ * un destino sin soporte de QR rechaza el ticket entero. El QR de consulta
+ * es OPCIONAL y lo decide el destino (ver `ReceiptPrintPayload`).
  */
 final readonly class PublicReceiptToken
 {
@@ -75,9 +80,18 @@ final readonly class PublicReceiptToken
             })
             ->update([
                 'public_token' => $nuevo,
-                // La URL ABSOLUTA de la consulta, y lo que el QR codifica.
+                // LA URL ABSOLUTA de la consulta, y SOLO ESO.
+                //
+                // Y `qr_content` NO SE TOCA: ese campo es el QR FISCAL (el
+                // que declara el perfil), y su contenido viaja al payload
+                // ESC/POS. Poner aqui la URL de la consulta haria que TODOS
+                // los comprobantes llevaran QR, y un destino sin soporte de
+                // QR (una termica de 80 mm, el caso normal) rechazaria el
+                // ticket entero: la venta se cobraria y no saldria papel.
+                //
+                // El QR DE CONSULTA es OPCIONAL, y lo decide el DESTINO (ver
+                // `ReceiptPrintPayload`).
                 'qr_url' => $this->url($nuevo),
-                'qr_content' => $this->url($nuevo),
                 'updated_at' => now(),
             ]);
 
