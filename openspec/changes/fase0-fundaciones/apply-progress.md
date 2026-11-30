@@ -2098,6 +2098,39 @@ El permiso es **`store.select`**, no `store.update`: **elegir DONDE SE OPERA no 
 - El prop compartido cuesta 2 consultas por pagina.
 - Si en el futuro las listas deben seguir a la tienda activa, el cambio esta escrito en los dos sitios **y rompe** un test y un docblock.
 - La sesion es una: dos pestanas en tiendas distintas, no.
+### F3-12 — El comprobante llega al cliente, y el papel no depende del QR (PR #185)
+
+La entrega del comprobante al cliente: por **correo** y por **consulta publica** (el QR), con su **acuse**. Y la confusion mas cara del plan era una mentira: la entrega **NO dependia del adaptador del Portal**, depende de **donde se hospeda el comprobante**, y eso es decision nuestra. El adaptador sigue bloqueado; la entrega no.
+
+**LA ENTREGA ES DEL EMISOR, NO DEL CANAL FISCAL**: `LocalPrinterProvider::deliver()` **SIGUE LANZANDO** (su docblock dice ahora quien entrega) y se reutilizan los VOs `DeliveryRecipient`/`DeliveryReceipt`/`ProviderStatus`. El canal local entrega el PAPEL (por `print_jobs`); el emisor entrega el DIGITAL.
+
+**EL COMPROBANTE DIGITAL NO ES UN PDF EN DISCO**: se sirve el MISMO `ReceiptTemplate` que el ticket, en HTML (el precedente es de F3-08: "el PDF" es imprimir desde el navegador). Cero dependencias nuevas.
+
+**LA CONSULTA PUBLICA ES UN TOKEN OPACO POR DOCUMENTO** (32 bytes aleatorios), no una URL firmada: una URL firmada caduca, y un comprobante que caduca es un comprobante que ya no se puede consultar (art. 18.9/18.10). El token vive en `fiscal_documents.public_token` y la URL en `qr_url`; la ruta `GET /comprobante/{token}` va SIN `auth` y SIN permiso, con `throttle`, y un token desconocido o un documento no emitido dan el **mismo 404**.
+
+**LA REVISION ENCONTRO UN BLOQUEANTE QUE ERA MIO**: el primer contrato puso la URL de consulta en `qr_content`, y ese campo es el que viaja al payload ESC/POS → `EscposRenderer::verificarQr()` **LANZA** si el destino no declara `supports_qr` → el 100 % de los comprobantes llevaba QR → **una impresora termica SIN QR (el caso normal) DEJABA DE IMPRIMIR**: la venta se cobraba y no salia papel. El arreglo: **el QR DE CONSULTA ES OPCIONAL, el QR FISCAL NO**. `qr_content` vuelve a ser el QR que declara el perfil (la regla de F2-02 queda **restaurada**, no esquivada: el test recupera su nombre y sus dos casos), la URL vive en `qr_url`, y el QR del ticket se decide **donde se conoce el DESTINO**: el fiscal si lo hay (obligatorio: si no cabe, el renderer rechaza el ticket, que es lo correcto), y si no hay fiscal, la URL solo si el destino sabe hacer QR **y** la URL cabe en su limite.
+
+**EL ACUSE ES UNA FILA POR DOCUMENTO Y CANAL, Y NO SE PUEDE RE-ARMAR**: el reclamo es atomico (`pending → sending`), el `UPDATE` que reencola esta **guardado por el estado de origen** (un `sent`/`sending` no se rearma y **no se despacha**: no hay segundo correo al cliente), y un `sending` **vencido** (lease de 5 minutos, como `print_jobs`) se vuelve a entregar: sin lease, el acuse era un callejon sin salida. El tope de intentos (5) deja el acuse **muerto y visible**, no reintentado en silencio.
+
+**LA ENTREGA NO PUEDE FALLAR LA EMISION**: un fallo de la cola marcaba la venta `fiscal_failed` (mentira: el comprobante ya habia salido). El fallo no se propaga y el comprobante queda SIN ACUSE, que es justo lo que recoge `ops:deliver-receipts`.
+
+**EL CORREO NO DICE `delivered`**: dice `sent` (aceptado por el transporte) y nunca `delivered` sin confirmacion real (el mailer por defecto es `log`). Y va a la **cola por DEFECTO**: una cola con nombre propio que nadie escucha es una cola donde las entregas no se envian nunca.
+
+**Suite**: 1 053 tests, en verde. La CI los corrio entera en **6m30s**; en local la suite tarda **66 minutos**, y esa es la puerta de la unidad, no un cronometro: la suite completa es de la CI y en local basta la focalizada.
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **El lease cambia la entrega de "a lo mas una vez" a "al menos una vez"**: si el `markSent()` falla **despues** de que el correo salio, el acuse queda en `failed` y el reproductor lo reintenta → el cliente puede recibir el mismo comprobante dos veces. Y un trabajo que tarde mas de 5 minutos en enviar puede re-armarse mientras sigue vivo. Es el cambio clasico de un lease, y el codigo lo asume, pero **nadie escribio el riesgo de duplicado**.
+- **El token de consulta se guarda EN CLARO** (`fiscal_documents.public_token`): es el credencial publico del enlace (como `password_reset_tokens.token`), pero una copia de la base expone los enlaces de consulta de todos los comprobantes de todos los clientes.
+- **La URL se acuña con el `APP_URL` del momento y se congela**: si el host o el subdirectorio cambian, el papel ya impreso y los correos ya enviados quedan apuntando al host viejo, y no hay re-emision.
+- **El reenvio a mano de un acuse muerto NO reinicia `attempts`**: consume uno de los intentos ya gastados → un `dead` re-armado tiene **un** intento, no cinco.
+- **El acuse NO se ve en la UI**: el endpoint del reenvio devuelve `status`, `attempts` y `failure_reason`, pero la ficha de la venta los ignora: un acuse `dead` solo se ve en la salida de `ops:deliver-receipts`.
+- **La pagina publica abre sesion** (grupo `web`): cada consulta anonima crea una cookie y una fila de sesion.
+- **La entrega NO se audita** en `audit_logs`: ni el reenvio ni el fallo de la cola quedan en la auditoria de negocio (hueco consciente, como el reintento y la reimpresion).
+- **El correo NO lleva adjunto** (no hay motor de PDF) y **no llega al consumidor final**, que no tiene correo.
+- **El interruptor `FISCAL_DELIVERY_ENABLED` nace ENCENDIDO**, al reves que los otros tres: la entrega no es un canal fiscal y **un comprobante ya emitido tiene que llegar igual aunque la emision se apague**. Es una desviacion de la convencion del repo y se revisa con una variable de entorno, sin desplegar.
+- **`receipt.deliver` va solo al cajero y al superusuario**: ni el contador ni el administrador de tienda lo tienen ("el contador no entrega nada, supervisa"). **Decision de negocio**, no tecnica.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
@@ -2110,7 +2143,7 @@ El permiso es **`store.select`**, no `store.update`: **elegir DONDE SE OPERA no 
 
 ### Siguiente
 
-**EL CORTE 1 ESTA CERRADO**: las 14 unidades de la Fase 2 (F2-01 a F2-14) estan hechas, cada una en su PR, con su suite en verde. Y **la Fase 3 esta PLANIFICADA** (no hecha): 13 unidades (F3-01 a F3-13) en `exploration-fase3.md` y en la seccion "Fase 3" del `tasks.md`. La primera es **F3-01, las series y los perfiles fiscales en la UI**: hoy solo hay seeders, y **un cliente nuevo no puede tener una serie creada sin tocar la base de datos**. Y hay tres deudas **deDecision** que son del mantenedor, no del codigo: el **corte con el legacy** (que tiene fecha pero no dia), el **agente LAN en .NET** (fuera del corte 1, porque es otro lenguaje) y el **adaptador del Portal del SENIAT** (bloqueado por el Manual Tecnico del art. 41 y la API: no se escribe ni una linea antes de tenerlos en la mano).
+**EL CORTE 1 ESTA CERRADO**: las 14 unidades de la Fase 2 (F2-01 a F2-14) estan hechas, cada una en su PR, con su suite en verde. Y **la Fase 3 va 12 de 14**: F3-01 a F3-12 estan hechas, cada una en su PR, con su suite en verde. Las dos que quedan son **F3-13 (la i18n)** y **F3-14 (el corte con el legacy)**, y **F3-14 necesita al mantenedor presente**: no es codigo, es el checklist de los cuatro saldos que hay que certificar, la guia de la ventana de solo lectura del legacy, el aviso al cliente y al contador, y el apagado del `sync.php` del legacy el mismo dia que se enciende el servicio nuevo, nunca antes. Y hay tres deudas **deDecision** que son del mantenedor, no del codigo: el **corte con el legacy** (que tiene fecha pero no dia), el **agente LAN en .NET** (fuera del corte 1, porque es otro lenguaje) y el **adaptador del Portal del SENIAT** (bloqueado por el Manual Tecnico del art. 41 y la API: no se escribe ni una linea antes de tenerlos en la mano).
 
 La **Fase 2**, planificada el 2026-11-12. La exploracion esta en **`exploration-fase2.md`** y las unidades en `tasks.md` §"Fase 2".
 

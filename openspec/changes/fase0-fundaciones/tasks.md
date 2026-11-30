@@ -787,6 +787,16 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       quien sabe si el ticket salio.
 ### Lo que NO entra en este corte (y por que)
 
+    - ⚠️ **EL LEASE CAMBIA LA ENTREGA DE "A LO MAS UNA VEZ" A "AL MENOS UNA VEZ"**: si el `markSent()` falla **despues** de que el correo salio, el acuse queda en `failed` y el reproductor lo reintenta → el cliente puede recibir el mismo comprobante dos veces. Y un trabajo que tarde mas de 5 minutos en enviar puede re-armarse mientras sigue vivo. El codigo lo asume, pero **nadie escribio el riesgo de duplicado**.
+    - **El token de consulta se guarda EN CLARO** (`fiscal_documents.public_token`): es el credencial publico del enlace (como `password_reset_tokens.token`), pero una copia de la base expone los enlaces de consulta de todos los comprobantes de todos los clientes.
+    - **La URL se acuña con el `APP_URL` del momento y se congela**: si el host o el subdirectorio cambian, el papel ya impreso y los correos ya enviados quedan apuntando al host viejo, y no hay re-emision.
+    - **El reenvio a mano de un acuse muerto NO reinicia `attempts`**: un `dead` re-armado tiene **un** intento, no cinco.
+    - **El acuse NO se ve en la UI**: la ficha de la venta ignora el `status`, los `attempts` y el `failure_reason` que devuelve el reenvio → un acuse `dead` solo se ve en la salida de `ops:deliver-receipts`.
+    - **La pagina publica abre sesion** (grupo `web`): cada consulta anonima crea una cookie y una fila de sesion.
+    - **La entrega NO se audita** en `audit_logs`: ni el reenvio ni el fallo de la cola quedan en la auditoria de negocio (hueco consciente, como el reintento y la reimpresion).
+    - **El correo NO lleva adjunto** (no hay motor de PDF) y **no llega al consumidor final**, que no tiene correo.
+    - **El interruptor `FISCAL_DELIVERY_ENABLED` nace ENCENDIDO**, al reves que los otros tres: la entrega no es un canal fiscal y **un comprobante ya emitido tiene que llegar igual aunque la emision se apague**. Desviacion de la convencion del repo, revisable con una variable de entorno.
+    - **`receipt.deliver` va solo al cajero y al superusuario** ("el contador no entrega nada, supervisa"): **decision de negocio**, no tecnica.
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41 (O1)** y la **API del SENIAT (O4)**. El Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
@@ -930,7 +940,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       elegir no es una tienda**.
     - `auto_print` ya decide si el ticket se encola: se lee de una fila que el operador **no puede
       corregir**.
-- [ ] **F3-12** **La entrega del comprobante al cliente.** El contrato ya tiene `deliver()` y los
+- [x] **F3-12** **La entrega del comprobante al cliente.** El contrato ya tiene `deliver()` y los
   modelos de destino (`DeliveryRecipient`) y de acuse (`DeliveryReceipt`); el proveedor local **lanza**.
   Dep: 1.8, F2-05
     - **Ojo: la entrega por correo o por consulta publica NO depende del adaptador del Portal**:
