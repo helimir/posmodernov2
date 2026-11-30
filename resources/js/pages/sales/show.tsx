@@ -249,6 +249,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
     const { can } = usePermissions();
     const [retrying, setRetrying] = useState(false);
     const [printing, setPrinting] = useState(false);
+    const [delivering, setDelivering] = useState(false);
     const [fiscalError, setFiscalError] = useState<string | null>(null);
     const [voidOpen, setVoidOpen] = useState(false);
     const [voidReason, setVoidReason] = useState('');
@@ -466,6 +467,29 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
         }
     };
 
+    /**
+     * The DELIVERY of the receipt to the customer: the mail goes out again
+     * with the link to the public consultation.
+     *
+     * It is an ACT with its own permission (`receipt.deliver`): seeing the
+     * receipt is not sending it. And the server says why when it refuses:
+     * a customer without an email has nowhere to receive it.
+     */
+    const deliverReceipt = async () => {
+        setDelivering(true);
+        setFiscalError(null);
+
+        try {
+            await postJson(`/ventas/${sale.id}/comprobante/entrega`, {});
+
+            router.reload();
+        } catch (fallo) {
+            setFiscalError((fallo as Error).message);
+        } finally {
+            setDelivering(false);
+        }
+    };
+
     const breadcrumbs: BreadcrumbItem[] = [
         {
             title: 'Sales',
@@ -626,6 +650,20 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                                         {printing ? 'Queueing…' : `Print to ${target.name}`}
                                     </Button>
                                 ))}
+
+                            {/*
+                              The DELIVERY to the customer: the mail with the
+                              link to the public consultation.
+
+                              It is an ACT with its own permission: seeing the
+                              receipt is not sending it. And it only appears
+                              when there IS a receipt to send.
+                            */}
+                            {sale.fiscal.receipt_url && can('receipt.deliver') && (
+                                <Button variant="outline" onClick={deliverReceipt} disabled={delivering}>
+                                    {delivering ? 'Sending…' : 'Send receipt to the customer'}
+                                </Button>
+                            )}
                         </div>
                     </CardContent>
                 </Card>

@@ -23,6 +23,13 @@ use RuntimeException;
  * EL COMPROBANTE TIENE QUE ESTAR COMPLETO: un comprobante sin emisor, sin
  * receptor y sin lineas no es un comprobante. Por eso la plantilla trae las
  * PARTES (las escribe `FiscalDocumentParties`) y las LINEAS de la venta.
+ *
+ * Y LOS DOS QR: el FISCAL (`qrContent`), que declara el perfil y es
+ * OBLIGATORIO cuando existe, y la CONSULTA PUBLICA (`consultationUrl`), que
+ * es la direccion donde el cliente mira su comprobante. No son lo mismo, y no
+ * se confunden: el contenido del QR fiscal viaja al payload ESC/POS, y un
+ * destino sin soporte de QR rechaza el ticket entero, asi que el QR de
+ * consulta SOLO se imprime cuando el destino lo admite.
  */
 final readonly class ReceiptTemplate
 {
@@ -49,6 +56,7 @@ final readonly class ReceiptTemplate
         public ?string $printerTaxId,
         public ?string $provisionReference,
         public ?string $qrContent = null,
+        public ?string $consultationUrl = null,
     ) {}
 
     /**
@@ -153,9 +161,16 @@ final readonly class ReceiptTemplate
             printerName: null,
             printerTaxId: $control === null ? null : $control->printer_tax_id,
             provisionReference: self::token($connection, $profileId, 'provision_reference'),
-            // El QR es OPCIONAL por canal: si el documento no lo trae, el
-            // comprobante no lleva ninguno.
+            // EL QR FISCAL es el del canal: el que compone con los tokens que
+            // declara el perfil. Si el perfil no los declara, es NULO (no una
+            // cadena vacia), y el comprobante no lleva QR.
             qrContent: $document->qr_content === null ? null : (string) $document->qr_content,
+            // Y LA CONSULTA PUBLICA es otra cosa: la direccion donde el
+            // cliente consulta su comprobante. NO es el QR fiscal, y no se
+            // imprime siempre: lo decide el DESTINO (ver
+            // `ReceiptPrintPayload`), porque un destino sin soporte de QR
+            // rechazaria el ticket entero.
+            consultationUrl: $document->qr_url === null ? null : (string) $document->qr_url,
         );
     }
 

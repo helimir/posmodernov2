@@ -67,6 +67,17 @@ enum Permission: string
     /** Encolar el comprobante para imprimirlo. */
     case ReceiptPrint = 'receipt.print';
 
+    /**
+     * ENTREGAR el comprobante al cliente: el correo o su reenvio.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `receipt.read` A PROPOSITO: *ver el
+     * comprobante no es enviarlo*. Quien puede abrir el comprobante no puede,
+     * por el hecho de abrirlo, mandarlo por correo a un cliente: entregar es
+     * un ACTO (sale del sistema hacia el cliente), y verlo es mirar una
+     * pantalla.
+     */
+    case ReceiptDeliver = 'receipt.deliver';
+
     /** Ver la caja del dia. */
     case CashDayRead = 'cash_day.read';
 
@@ -365,6 +376,7 @@ enum Permission: string
             self::SalesVoidRequest => 'Request the void of a sale',
             self::ReceiptRead => 'View receipts',
             self::ReceiptPrint => 'Print receipts',
+            self::ReceiptDeliver => 'Deliver the receipt to the customer',
             self::CashDayRead => 'View the cash day',
             self::CashDayOpen => 'Open the cash day',
             self::CashDayClose => 'Close the cash day',

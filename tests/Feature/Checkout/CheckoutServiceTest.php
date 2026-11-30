@@ -10,6 +10,7 @@ use App\Domain\Fiscal\ControlNumberGenerator;
 use App\Domain\Fiscal\Enums\ProviderKind;
 use App\Domain\Fiscal\FiscalDocumentOutbox;
 use App\Domain\Fiscal\NumberSeries;
+use App\Domain\Fiscal\PublicReceiptToken;
 use App\Domain\Fiscal\TaxRateResolver;
 use App\Domain\Inventory\LotConsumer;
 use App\Domain\Inventory\StockInvariant;
@@ -236,7 +237,9 @@ function servicioCheckout(): CheckoutService
         new LedgerWriter($connection),
         new SalePaymentStatus($connection),
         new CustomerBalanceService($connection),
-        new FiscalDocumentOutbox($connection),
+        // El TOKEN PUBLICO (F3-12) se acuña con el borrador, en la misma
+        // transaccion de la venta.
+        new FiscalDocumentOutbox($connection, new PublicReceiptToken($connection)),
     );
 }
 

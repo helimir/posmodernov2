@@ -2,6 +2,8 @@
 
 use App\Domain\Fiscal\FiscalIssuanceCoordinator;
 use App\Domain\Fiscal\FiscalIssuanceService;
+use App\Domain\Fiscal\PublicReceiptToken;
+use App\Domain\Fiscal\ReceiptDelivery;
 use App\Domain\Sales\SalePaymentStatus;
 use App\Models\Country;
 use App\Models\Currency;
@@ -11,6 +13,7 @@ use App\Models\FiscalProvider;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\TaxCategory;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\WithoutWrappingTransaction;
 use Tests\Fixtures\FakeInvoiceProvider;
@@ -259,6 +262,11 @@ function servicioEmision(FakeInvoiceProvider $provider): FiscalIssuanceCoordinat
         $connection,
         new FiscalIssuanceService($connection, $provider),
         new SalePaymentStatus($connection),
+        // La ENTREGA del comprobante al cliente (F3-12): se dispara cuando
+        // el documento se emite. En este escenario el cliente no tiene
+        // correo, asi que no hay entrega que hacer.
+        new ReceiptDelivery($connection, app(Dispatcher::class)),
+        new PublicReceiptToken($connection),
     );
 }
 

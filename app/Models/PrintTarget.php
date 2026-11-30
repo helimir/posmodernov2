@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Un DESTINO de impresión: una impresora concreta en una tienda concreta.
@@ -68,5 +70,38 @@ class PrintTarget extends Model
     public function store(): BelongsTo
     {
         return $this->belongsTo(Store::class, 'store_id');
+    }
+
+    /**
+     * LAS CAPACIDADES del destino, leidas de la BASE.
+     *
+     * Y DE LA BASE, NO DEL MODELO EN MEMORIA: la configuracion del destino es
+     * DATO CONGELADO (el `EscposRenderer` la lee de ahi, y no del modelo, que
+     * pudo cambiar), y un modelo recien creado NO trae los valores por
+     * defecto de las columnas. Un destino recien creado que "no declara" el
+     * limite del QR no es un destino sin limite: es un destino con el
+     * defecto.
+     *
+     * Y LAS DOS CAPACIDADES QUE EL TICKET NECESITA: si la impresora sabe
+     * hacer QR, y cuanto cabe en el payload del QR.
+     *
+     * @return array{supports_qr: bool, max_qr_payload_bytes: int}
+     *
+     * @throws RuntimeException Si el destino no existe.
+     */
+    public static function capacidades(int $targetId): array
+    {
+        $fila = DB::table('print_targets')->where('id', $targetId)->first();
+
+        if ($fila === null) {
+            throw new RuntimeException("El destino de impresion {$targetId} no existe.");
+        }
+
+        return [
+            // PostgreSQL devuelve el booleano como `bool`; se acepta tambien
+            // la forma textual por si el driver cambia.
+            'supports_qr' => in_array($fila->supports_qr, [true, 1, '1', 't', 'true'], true),
+            'max_qr_payload_bytes' => (int) $fila->max_qr_payload_bytes,
+        ];
     }
 }

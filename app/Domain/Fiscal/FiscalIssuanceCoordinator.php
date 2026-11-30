@@ -59,6 +59,8 @@ final readonly class FiscalIssuanceCoordinator
         private Connection $connection,
         private FiscalIssuanceService $issuance,
         private SalePaymentStatus $paymentStatus,
+        private ReceiptDelivery $delivery,
+        private PublicReceiptToken $tokens,
     ) {
         $this->parties = new FiscalDocumentParties($connection);
     }
@@ -87,6 +89,13 @@ final readonly class FiscalIssuanceCoordinator
         //    se crea uno nuevo. El borrador y su enlace con la venta van en
         //    la MISMA transaccion: o existen los dos, o ninguno.
         $documentId = $this->document($saleId, $sale, $reservation, $series, $profile, $totals, $customerId);
+
+        // 2.b EL TOKEN PUBLICO del comprobante: la puerta por la que el
+        //      cliente consulta su comprobante, y lo que codifica el QR del
+        //      papel. Se acuña AQUI, con el documento, porque el papel se
+        //      encola DESPUES de la emision: un token acuñado al final
+        //      podria no coincidir con el que va impreso en el papel.
+        $this->tokens->ensure($documentId);
 
         // 3. EL DESGLOSE DE IMPUESTOS del documento. Es IDEMPOTENTE: un
         //    intento anterior ya lo pudo escribir, y un documento no lleva
@@ -135,6 +144,24 @@ final readonly class FiscalIssuanceCoordinator
         // 8. El exito. El estado de pago se RECALCULA desde los pagos,
         //    porque `fiscal_failed` habia pisado el estado anterior.
         $this->settle($saleId);
+
+        // 8.b LA ENTREGA AL CLIENTE. Aqui, y no en el cobro: un borrador no
+        //      es un comprobante, y un borrador no se entrega. La entrega se
+        //      dispara CUANDO EL DOCUMENTO SE EMITE, que es cuando el
+        //      comprobante existe como tal.
+        //
+        //      Y LA ENTREGA NO PUEDE FALLAR LA EMISION: la venta ya esta
+        //      cobrada y el comprobante ya esta emitido. Si la entrega falla
+        //      (la cola esta caida, la base no responde), el fallo NO se
+        //      propaga: el comprobante quedo SIN ACUSE, y el reproductor
+        //      (`ops:deliver-receipts`) lo encuentra y lo entrega despues.
+        //      Un fallo de la entrega NO es un fallo de la emision, y decir
+        //      lo contrario seria mentir en la auditoria.
+        try {
+            $this->delivery->schedule($documentId);
+        } catch (Throwable $fallo) {
+            // El fallo de la entrega se lo lleva el reproductor.
+        }
 
         return $documentId;
     }

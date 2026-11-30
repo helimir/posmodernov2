@@ -148,10 +148,13 @@ final class FakeInvoiceProvider implements ElectronicInvoiceProvider
     {
         $this->record('deliver');
 
+        // El canal CONFIRMA la entrega: por eso el acuse trae los dos
+        // instantes y no solo el del envio.
         return new DeliveryReceipt(
             $recipient->channel,
             $recipient->address,
             new ProviderStatus('delivered', null, true),
+            $this->now(),
             $this->now(),
         );
     }

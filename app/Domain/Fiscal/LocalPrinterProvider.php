@@ -47,9 +47,9 @@ use RuntimeException;
  *  - NO inventa un QR. Un QR mal hecho es PEOR que ningun QR: si el perfil
  *    no declara los tokens, el contenido del QR es NULO (no una cadena
  *    vacia), y el documento lo dice con ese nulo;
- *  - NO entrega el comprobante. La entrega la hace el agente de impresion
- *    (`print_jobs`), y un acuse de entrega mentiria sobre lo que hizo este
- *    canal.
+ *  - NO entrega el comprobante. La entrega la hace el EMISOR (el correo al
+ *    cliente y la consulta publica con el QR), no este canal: un acuse de
+ *    entrega de este canal mentiria sobre lo que hizo.
  */
 final class LocalPrinterProvider implements ElectronicInvoiceProvider
 {
@@ -193,14 +193,14 @@ final class LocalPrinterProvider implements ElectronicInvoiceProvider
     /**
      * La ENTREGA del comprobante al destinatario.
      *
-     * Este canal NO entrega: la entrega la hace el agente de impresion
-     * (`print_jobs`). Un acuse de entrega que no describe ninguna entrega
-     * seria peor que un error que dice lo que pasa.
+     * Este canal NO entrega: la entrega la hace el EMISOR (el correo al
+     * cliente y la consulta publica con el QR). Un acuse de entrega que no
+     * describe ninguna entrega seria peor que un error que dice lo que pasa.
      */
     public function deliver(FiscalDocumentData $document, DeliveryRecipient $recipient): DeliveryReceipt
     {
         throw new RuntimeException(
-            'El canal fiscal local no entrega el comprobante: la entrega la hace el agente de impresion.'
+            'El canal fiscal local no entrega el comprobante: la entrega la hace el emisor.'
         );
     }
 

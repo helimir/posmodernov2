@@ -175,7 +175,9 @@
         <div class="toolbar">
             <button type="button" onclick="window.print()">Print</button>
 
-            <a href="{{ url('/ventas') }}">Back to sales</a>
+            @if ($backToSales ?? true)
+                <a href="{{ url('/ventas') }}">Back to sales</a>
+            @endif
 
             <span class="receipt__qr-label">
                 {{ $denomination }} {{ $documentNumber }}

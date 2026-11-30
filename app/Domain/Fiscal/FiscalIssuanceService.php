@@ -67,6 +67,14 @@ final class FiscalIssuanceService
                 'native_status_code' => $data->status,
                 'authority_reference' => $data->authorityReference,
                 'authority_reference_scheme' => $data->authorityReferenceScheme,
+                // EL QR FISCAL es el del canal: el que compone con los tokens
+                // que declara el perfil. Si el perfil no los declara, es NULO
+                // (no una cadena vacia), y el documento no lleva QR.
+                //
+                // Y NO es la URL de la consulta publica: esa vive en
+                // `qr_url`, y su contenido en el ticket lo decide el
+                // DESTINO (un destino sin soporte de QR no puede llevar un QR
+                // obligatorio, y el comprobante tiene que salir igual).
                 'qr_content' => $data->qrContent,
                 'issued_at' => now(),
                 'updated_at' => now(),

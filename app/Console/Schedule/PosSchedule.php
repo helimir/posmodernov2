@@ -72,6 +72,18 @@ final class PosSchedule
             ->everyFiveMinutes()
             ->withoutOverlapping();
 
+        // La REPRODUCCION de la ENTREGA de los comprobantes, cada cinco
+        // minutos.
+        //
+        // Y ES SEGURA: solo trabaja con lo que esta PENDIENTE (los
+        // comprobantes emitidos sin acuse de entrega, y los que quedaron sin
+        // enviar o fallaron), y un comprobante ya entregado NO se vuelve a
+        // enviar. Es el mismo patron que `ops:emit-fiscal`: un solo
+        // reproductor para un solo trabajo.
+        $schedule->command('ops:deliver-receipts')
+            ->everyFiveMinutes()
+            ->withoutOverlapping();
+
         // El BACKUP, cada noche.
         $schedule->command('ops:backup')
             ->dailyAt('02:00')

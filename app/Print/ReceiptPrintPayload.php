@@ -3,6 +3,7 @@
 namespace App\Print;
 
 use App\Domain\Fiscal\ReceiptTemplate;
+use App\Models\PrintTarget;
 
 /**
  * El PUENTE entre el modelo fiscal y el modelo del ticket.
@@ -12,8 +13,8 @@ use App\Domain\Fiscal\ReceiptTemplate;
  * las partes, las lineas, los impuestos, los tokens del perfil) y
  * `PrintPayload` es el modelo del TICKET (las lineas de texto con su estilo
  * y, si lo hay, el QR). Sin este puente eran dos modelos sin conexion, y un
- * ticket con un numero y un comprobante con otro es el defecto que la
- * unidad 1.7 acabo de arreglar: no se puede reintroducir por otro lado.
+ * ticket con un numero y un comprobante con otro es el defecto que la unidad
+ * 1.7 acabo de arreglar, y no se puede reintroducir por otro lado.
  *
  * EL CONTENIDO ES EL DEL COMPROBANTE: el ticket lleva el MISMO numero de
  * documento, el MISMO numero de control, el mismo total y el mismo QR. Lo
@@ -23,13 +24,23 @@ use App\Domain\Fiscal\ReceiptTemplate;
  * comprobante en otro papel, y un ticket que llama "Total" a lo que el
  * comprobante llama "Total" y "Base" a lo que el comprobante llama "Base" es
  * el mismo documento.
+ *
+ * Y EL QR DEL TICKET SE DECIDE AQUI, DONDE SE CONOCE EL DESTINO: el QR FISCAL
+ * (el que declara el perfil) es OBLIGATORIO, y el QR DE CONSULTA (la
+ * direccion donde el cliente mira su comprobante) es OPCIONAL. La razon es
+ * que el contenido del QR viaja al payload ESC/POS, y el renderer RECHAZA el
+ * ticket de un destino sin soporte de QR: un QR que no se puede imprimir NO
+ * puede ser la razon de que no salga el papel.
  */
 final class ReceiptPrintPayload
 {
     /**
      * El TICKET del comprobante fiscal.
+     *
+     * @param  PrintTarget  $target  El DESTINO: el unico que sabe si su
+     *                               impresora hace QR y cuanto cabe en el.
      */
-    public static function fromTemplate(ReceiptTemplate $template): PrintPayload
+    public static function fromTemplate(ReceiptTemplate $template, PrintTarget $target): PrintPayload
     {
         $lineas = [];
 
@@ -100,11 +111,56 @@ final class ReceiptPrintPayload
 
         return new PrintPayload(
             lines: $lineas,
-            // El QR viaja si el documento lo trae: es opcional por canal, y un
-            // QR inventado es peor que ningun QR.
-            qrContent: $template->qrContent,
+            qrContent: self::qrDelTicket($template, $target),
             title: $template->denomination,
         );
+    }
+
+    /**
+     * EL QR DEL TICKET, segun lo que el DESTINO puede hacer.
+     *
+     * Y EL QR FISCAL ES OBLIGATORIO: si el perfil lo declara, el ticket lo
+     * lleva, y si no cabe en el destino el renderer RECHAZA el ticket (que es
+     * lo correcto: un ticket con el QR recortado es un comprobante falso).
+     *
+     * Y EL QR DE CONSULTA ES OPCIONAL: la URL de la consulta publica solo se
+     * imprime si el destino SABE hacer QR y si la URL CABE en su limite. Un
+     * destino sin soporte de QR es el caso normal (una termica de 80 mm), y
+     * ahi el comprobante sale IGUAL, sin QR.
+     *
+     * Y NINGUNO DE LOS DOS ES OBLIGATORIO CUANDO NO EXISTE: un comprobante
+     * sin QR es un comprobante completo.
+     */
+    private static function qrDelTicket(ReceiptTemplate $template, PrintTarget $target): ?string
+    {
+        $fiscal = $template->qrContent;
+
+        if ($fiscal !== null && $fiscal !== '') {
+            return $fiscal;
+        }
+
+        // LAS CAPACIDADES se leen de la BASE, que es donde esta la
+        // configuracion CONGELADA del destino (y donde la lee el renderer):
+        // un modelo en memoria puede no traer los valores por defecto de las
+        // columnas, y decidir con esos seria decidir distinto que el
+        // renderer.
+        $capacidades = PrintTarget::capacidades((int) $target->getKey());
+
+        if (! $capacidades['supports_qr']) {
+            return null;
+        }
+
+        $url = $template->consultationUrl;
+
+        if ($url === null || $url === '') {
+            return null;
+        }
+
+        if (strlen($url) > $capacidades['max_qr_payload_bytes']) {
+            return null;
+        }
+
+        return $url;
     }
 
     /**

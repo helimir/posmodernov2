@@ -15,6 +15,7 @@ use App\Domain\Fiscal\ControlNumberGenerator;
 use App\Domain\Fiscal\FiscalDocumentOutbox;
 use App\Domain\Fiscal\FiscalProviderResolver;
 use App\Domain\Fiscal\NumberSeries;
+use App\Domain\Fiscal\PublicReceiptToken;
 use App\Domain\Fiscal\TaxRateResolver;
 use App\Domain\Inventory\LotConsumer;
 use App\Domain\Inventory\StockInvariant;
@@ -285,8 +286,10 @@ class SmokeSaleCommand extends Command
             new SalePaymentStatus($this->connection),
             new CustomerBalanceService($this->connection),
             // El OUTBOX de la emision, con la MISMA conexion: el mensaje se
-            // escribe dentro de la transaccion de la venta.
-            new FiscalDocumentOutbox($this->connection),
+            // escribe dentro de la transaccion de la venta. Y con el TOKEN
+            // PUBLICO (F3-12): se acuña con el borrador, en esa misma
+            // transaccion.
+            new FiscalDocumentOutbox($this->connection, new PublicReceiptToken($this->connection)),
         );
     }
 

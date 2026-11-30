@@ -135,7 +135,10 @@ final readonly class CheckoutPrintQueue
             $jobId = $this->dispatcher->dispatch(
                 $storeId,
                 (int) $destinos[0]->id,
-                ReceiptPrintPayload::fromTemplate($template),
+                // El QR del ticket lo decide el DESTINO: el fiscal si el
+                // perfil lo declara, y la URL de la consulta solo si esa
+                // impresora sabe hacer QR y la URL cabe en su limite.
+                ReceiptPrintPayload::fromTemplate($template, $destinos[0]),
                 $actorId
             );
         } catch (Throwable $fallo) {
@@ -172,11 +175,15 @@ final readonly class CheckoutPrintQueue
     /**
      * Los DESTINOS ACTIVOS de la tienda, los que escriben bytes.
      *
-     * @return list<object>
+     * Y son MODELOS, no filas: el QR del ticket lo decide el destino (si su
+     * impresora sabe hacer QR, y cuanto cabe en el), y el modelo trae esas
+     * dos columnas ya tipadas.
+     *
+     * @return list<PrintTarget>
      */
     private function destinosActivos(int $storeId): array
     {
-        return $this->connection->table('print_targets')
+        return PrintTarget::query()
             ->where('store_id', $storeId)
             ->where('is_active', true)
             ->whereIn('transport', PrintTarget::TRANSPORTES_FISICOS)
