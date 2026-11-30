@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslator } from '@/lib/i18n';
 
 /**
  * A PENDING request to void a sale, as the backend hands it over.
@@ -48,45 +49,42 @@ export interface VoidRequestsProps {
  * for anything.
  */
 export default function VoidRequests({ requests, store }: VoidRequestsProps) {
+    const t = useTranslator();
+
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Void requests',
+            title: t('sales.void_requests.title'),
             href: '/ventas/solicitudes-anulacion',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Void requests" />
+            <Head title={t('sales.void_requests.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Pending void requests of {store.name}</CardTitle>
-                        <CardDescription className="mt-1.5">
-                            The sales that the cashier asked to void, with the reason they wrote. The void itself is
-                            done from the sale, with its credit note and its number in the series.
-                        </CardDescription>
+                        <CardTitle className="text-base">{t('sales.void_requests.pending_of', { store: store.name })}</CardTitle>
+                        <CardDescription className="mt-1.5">{t('sales.void_requests.description')}</CardDescription>
                     </CardHeader>
 
                     <CardContent>
                         {requests.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">
-                                There is no pending void request in this store.
-                            </p>
+                            <p className="text-muted-foreground text-sm">{t('sales.void_requests.empty')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Sale</th>
-                                            <th className="px-2 py-2 text-left font-medium">Date</th>
-                                            <th className="px-2 py-2 text-left font-medium">Customer</th>
-                                            <th className="px-2 py-2 text-right font-medium">Total</th>
-                                            <th className="px-2 py-2 text-left font-medium">Requested by</th>
-                                            <th className="px-2 py-2 text-left font-medium">Requested at</th>
-                                            <th className="px-2 py-2 text-left font-medium">Reason</th>
-                                            <th className="px-2 py-2 text-right font-medium">Sale</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.sale')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.date')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.customer')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.total')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.show.requested_by')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.show.requested_at')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.reason')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.sale')}</th>
                                         </tr>
                                     </thead>
 
@@ -97,7 +95,7 @@ export default function VoidRequests({ requests, store }: VoidRequestsProps) {
                                                     {request.invoice_no ?? `#${request.sale_id}`}
                                                 </td>
                                                 <td className="px-2 py-2 whitespace-nowrap">{request.sale_date ?? '—'}</td>
-                                                <td className="px-2 py-2">{request.customer ?? 'Walk-in customer'}</td>
+                                                <td className="px-2 py-2">{request.customer ?? t('common.walk_in_customer')}</td>
                                                 <td className="px-2 py-2 text-right tabular-nums">
                                                     {request.grand_total ?? '—'}
                                                 </td>
@@ -106,7 +104,7 @@ export default function VoidRequests({ requests, store }: VoidRequestsProps) {
                                                 <td className="px-2 py-2">{request.reason ?? '—'}</td>
                                                 <td className="px-2 py-2 text-right">
                                                     <Button asChild variant="outline" size="sm">
-                                                        <Link href={`/ventas/${request.sale_id}`}>Open</Link>
+                                                        <Link href={`/ventas/${request.sale_id}`}>{t('sales.void_requests.open')}</Link>
                                                     </Button>
                                                 </td>
                                             </tr>
@@ -120,24 +118,19 @@ export default function VoidRequests({ requests, store }: VoidRequestsProps) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">What a void does</CardTitle>
+                        <CardTitle className="text-base">{t('sales.void_requests.what_title')}</CardTitle>
                     </CardHeader>
 
                     <CardContent>
                         <ul className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
-                            <li>
-                                The invoice is voided and a credit note is issued with its own number in the same series.
-                            </li>
-                            <li>The merchandise is NOT returned to the stock: that is another operation.</li>
-                            <li>The money stays in the drawer: a voided sale is still cash of the day.</li>
-                            <li>
-                                A sale of a CLOSED business day cannot be voided: the day has to be reopened first, with its
-                                own reason.
-                            </li>
+                            <li>{t('sales.void_requests.what_invoice')}</li>
+                            <li>{t('sales.void_requests.what_goods')}</li>
+                            <li>{t('sales.void_requests.what_money')}</li>
+                            <li>{t('sales.void_requests.what_day')}</li>
                         </ul>
 
                         <Badge variant="outline" className="mt-3">
-                            The reason of the request is the reason of the void
+                            {t('sales.void_requests.badge')}
                         </Badge>
                     </CardContent>
                 </Card>

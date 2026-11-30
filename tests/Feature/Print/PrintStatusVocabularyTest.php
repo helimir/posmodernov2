@@ -162,8 +162,12 @@ test('test_la_caja_enseña_el_estado_del_ticket_y_no_se_lo_traga', function () {
     expect($contenido)->toContain('print: PrintQueueStatus');
 
     // 2. Y la pantalla lo ENSEÑA: el estado, con su etiqueta y su color.
+    //
+    // La etiqueta sale del CATALOGO (F3-13a), asi que la llamada lleva el
+    // traductor delante: lo que se comprueba es que la pantalla enseña el
+    // estado, no con que firma llama.
     expect($contenido)->toContain('sale.print.status')
-        ->and($contenido)->toContain('printLabel(sale.print.status)')
+        ->and($contenido)->toContain('printLabel(sale.print.status')
         ->and($contenido)->toContain('printVariant(sale.print.status)');
 
     // 3. Y cuando NO se encolo, ensena el MOTIVO: no se traga el motivo.

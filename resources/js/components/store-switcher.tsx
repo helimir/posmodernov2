@@ -8,6 +8,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { type SharedData } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import { Check, ChevronDown, Store } from 'lucide-react';
@@ -30,6 +31,7 @@ import { useState } from 'react';
  */
 export function StoreSwitcher({ showName = true, className = '' }: { showName?: boolean; className?: string }) {
     const { active_store: activeStore } = usePage<SharedData>().props;
+    const t = useTranslator();
 
     const [error, setError] = useState<string | null>(null);
     const [switching, setSwitching] = useState(false);
@@ -53,7 +55,7 @@ export function StoreSwitcher({ showName = true, className = '' }: { showName?: 
             // page talking about the previous store.
             router.reload();
         } catch (failure) {
-            setError(failure instanceof Error ? failure.message : 'The store could not be changed.');
+            setError(failure instanceof Error ? failure.message : t('common.store_switch_error'));
         } finally {
             setSwitching(false);
         }
@@ -79,7 +81,7 @@ export function StoreSwitcher({ showName = true, className = '' }: { showName?: 
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                    <DropdownMenuLabel>Active store</DropdownMenuLabel>
+                    <DropdownMenuLabel>{t('common.active_store')}</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     {stores.map((store) => (
                         <DropdownMenuItem key={store.id} onClick={() => activate(store.id)}>

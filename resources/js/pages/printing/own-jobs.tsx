@@ -4,6 +4,7 @@ import { Head } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslator } from '@/lib/i18n';
 import { printJobLabel, printJobVariant } from '@/lib/print';
 
 /**
@@ -47,6 +48,7 @@ export interface OwnPrintJobsProps {
  * front of them.
  */
 export default function OwnPrintJobs({ jobs, store }: OwnPrintJobsProps) {
+    const t = useTranslator();
     const breadcrumbs: BreadcrumbItem[] = [
         {
             title: 'My tickets',
@@ -89,7 +91,7 @@ export default function OwnPrintJobs({ jobs, store }: OwnPrintJobsProps) {
                                             <tr key={job.id} className="border-b last:border-0">
                                                 <td className="px-2 py-2 font-mono">#{job.id}</td>
                                                 <td className="px-2 py-2">
-                                                    <Badge variant={printJobVariant(job.status)}>{printJobLabel(job.status)}</Badge>
+                                                    <Badge variant={printJobVariant(job.status)}>{printJobLabel(job.status, t)}</Badge>
                                                 </td>
                                                 <td className="px-2 py-2">{job.target_name}</td>
                                                 <td className="px-2 py-2 whitespace-nowrap">{job.created_at ?? '—'}</td>

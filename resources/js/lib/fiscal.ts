@@ -1,3 +1,5 @@
+import { type Translate } from '@/lib/i18n';
+
 /**
  * The FISCAL STATUS of a sale, as the screens see it.
  *
@@ -27,15 +29,18 @@ export interface FiscalStatus {
 
 /**
  * The LABEL of the fiscal status, in the language of the interface.
+ *
+ * The TEXT comes from the catalogue: the status is the domain's, the label is
+ * the catalogue's.
  */
-export function fiscalLabel(status: string): string {
+export function fiscalLabel(status: string, t: Translate): string {
     switch (status) {
         case 'issued':
-            return 'Issued';
+            return t('common.fiscal.issued');
         case 'failed':
-            return 'Failed';
+            return t('common.fiscal.failed');
         case 'not_emitted':
-            return 'Not issued';
+            return t('common.fiscal.not_emitted');
         default:
             return status;
     }

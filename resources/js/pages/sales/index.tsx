@@ -5,13 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { type FiscalStatus, fiscalLabel, fiscalVariant } from '@/lib/fiscal';
-
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Sales',
-        href: '/ventas',
-    },
-];
+import { useTranslator } from '@/lib/i18n';
 
 interface SaleSummary {
     id: number;
@@ -48,35 +42,44 @@ function statusVariant(status: string): 'default' | 'secondary' | 'destructive' 
 }
 
 export default function SalesIndex({ sales }: { sales: SaleSummary[] }) {
+    const t = useTranslator();
+
+    const breadcrumbs: BreadcrumbItem[] = [
+        {
+            title: t('sales.list.title'),
+            href: '/ventas',
+        },
+    ];
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Sales" />
+            <Head title={t('sales.list.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader>
-                        <CardTitle>Sales</CardTitle>
+                        <CardTitle>{t('sales.list.title')}</CardTitle>
                     </CardHeader>
 
                     <CardContent>
                         {sales.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There are no sales yet. Run <code>php artisan ops:smoke-sale</code> to make one.
+                                {t('sales.list.empty')} <code>php artisan ops:smoke-sale</code> {t('sales.list.empty_command')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Number</th>
-                                            <th className="px-2 py-2 text-left font-medium">Store</th>
-                                            <th className="px-2 py-2 text-left font-medium">Business date</th>
-                                            <th className="px-2 py-2 text-left font-medium">Customer</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-left font-medium">Fiscal</th>
-                                            <th className="px-2 py-2 text-right font-medium">Lines</th>
-                                            <th className="px-2 py-2 text-right font-medium">Total</th>
-                                            <th className="px-2 py-2 text-right font-medium">Applied</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.list.number')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.list.store')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.list.business_date')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.list.customer')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.list.status')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.list.fiscal')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('sales.list.lines')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('sales.list.total')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('sales.list.applied')}</th>
                                         </tr>
                                     </thead>
 
@@ -93,7 +96,7 @@ export default function SalesIndex({ sales }: { sales: SaleSummary[] }) {
                                                 </td>
                                                 <td className="px-2 py-2">{sale.store?.name ?? '—'}</td>
                                                 <td className="px-2 py-2 tabular-nums">{sale.sale_date ?? '—'}</td>
-                                                <td className="px-2 py-2">{sale.customer ?? 'Walk-in customer'}</td>
+                                                <td className="px-2 py-2">{sale.customer ?? t('common.walk_in_customer')}</td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={statusVariant(sale.status)}>{sale.status}</Badge>
                                                 </td>
@@ -114,8 +117,8 @@ export default function SalesIndex({ sales }: { sales: SaleSummary[] }) {
                                                         }
                                                     >
                                                         {sale.status === 'cancelled'
-                                                            ? 'Voided'
-                                                            : fiscalLabel(sale.fiscal.status)}
+                                                            ? t('common.voided')
+                                                            : fiscalLabel(sale.fiscal.status, t)}
                                                     </Badge>
 
                                                     {sale.fiscal.control_number && (

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { getJson, postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { usePermissions } from '@/lib/permissions';
 import { Plus } from 'lucide-react';
@@ -69,6 +70,7 @@ export interface SaleReturnsProps {
  */
 export default function SaleReturns({ returns, sales, currency, business_date, store }: SaleReturnsProps) {
     const { can } = usePermissions();
+    const t = useTranslator();
     const [error, setError] = useState<string | null>(null);
     const [warning, setWarning] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -96,7 +98,7 @@ export default function SaleReturns({ returns, sales, currency, business_date, s
             setLines(respuesta.lines);
             setQuantities({});
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The sale could not be read.');
+            setError(fallo instanceof Error ? fallo.message : t('sales.returns.read_error'));
         }
     };
 
@@ -126,7 +128,7 @@ export default function SaleReturns({ returns, sales, currency, business_date, s
             setWarning(respuesta.warning);
             router.reload({ only: ['returns'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The return could not be created.');
+            setError(fallo instanceof Error ? fallo.message : t('sales.returns.create_error'));
         } finally {
             setSaving(false);
         }
@@ -134,14 +136,14 @@ export default function SaleReturns({ returns, sales, currency, business_date, s
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Returns',
+            title: t('sales.returns.title'),
             href: '/ventas/devoluciones',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Returns" />
+            <Head title={t('sales.returns.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -164,14 +166,14 @@ export default function SaleReturns({ returns, sales, currency, business_date, s
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {returns.length} {returns.length === 1 ? 'return' : 'returns'}
-                                <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
+                                {returns.length === 1
+                                    ? t('sales.returns.count_one', { count: returns.length })
+                                    : t('sales.returns.count_many', { count: returns.length })}
+                                <span className="text-muted-foreground ml-2 text-sm font-normal">
+                                    {t('sales.returns.in_store', { store: store.name })}
+                                </span>
                             </CardTitle>
-                            <CardDescription className="mt-1.5">
-                                Business date {business_date}. This is NOT the void of a sale: the void leaves the
-                                goods where they are, and here the goods come back, to the very lot they came from.
-                                The customer book is compensated with a return of its own type.
-                            </CardDescription>
+                            <CardDescription className="mt-1.5">{t('sales.returns.description', { date: business_date })}</CardDescription>
                         </div>
 
                         {can('sale_return.create') && (
@@ -187,24 +189,24 @@ export default function SaleReturns({ returns, sales, currency, business_date, s
                                 }}
                             >
                                 <Plus />
-                                New return
+                                {t('sales.returns.new')}
                             </Button>
                         )}
                     </CardHeader>
 
                     <CardContent>
                         {returns.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">There is no return yet.</p>
+                            <p className="text-muted-foreground text-sm">{t('sales.returns.empty')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Date</th>
-                                            <th className="px-2 py-2 text-left font-medium">Sale</th>
-                                            <th className="px-2 py-2 text-left font-medium">Product</th>
-                                            <th className="px-2 py-2 text-right font-medium">Quantity</th>
-                                            <th className="px-2 py-2 text-right font-medium">Total</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.date')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.sale')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.product')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.quantity')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.total')}</th>
                                         </tr>
                                     </thead>
 
@@ -243,20 +245,16 @@ export default function SaleReturns({ returns, sales, currency, business_date, s
             >
                 <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>New return</DialogTitle>
-                        <DialogDescription>
-                            The merchandise goes back to the lot it came from, and the customer book is compensated
-                            with a return of its own type. If the customer ends up with a credit, the store owes it:
-                            that credit is a liability.
-                        </DialogDescription>
+                        <DialogTitle>{t('sales.returns.new')}</DialogTitle>
+                        <DialogDescription>{t('sales.returns.dialog_body')}</DialogDescription>
                     </DialogHeader>
 
                     <div className="grid gap-3">
                         <div className="grid gap-2">
-                            <Label htmlFor="return-sale">Sale</Label>
+                            <Label htmlFor="return-sale">{t('common.sale')}</Label>
                             <Select value={saleId} onValueChange={(value) => loadLines(value)}>
-                                <SelectTrigger id="return-sale" aria-label="Sale of the return">
-                                    <SelectValue placeholder="Sale" />
+                                <SelectTrigger id="return-sale" aria-label={t('sales.returns.sale_aria')}>
+                                    <SelectValue placeholder={t('sales.returns.sale_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {sales.map((venta) => (
@@ -276,11 +274,11 @@ export default function SaleReturns({ returns, sales, currency, business_date, s
                                             <span className="text-sm font-medium">
                                                 {linea.product_code} · {linea.product_name}
                                             </span>
-                                            <Badge variant="secondary">{linea.available} left</Badge>
+                                            <Badge variant="secondary">{t('sales.returns.left', { amount: linea.available })}</Badge>
                                         </div>
 
                                         <div className="grid gap-2">
-                                            <Label htmlFor={`return-quantity-${linea.id}`}>Quantity to return</Label>
+                                            <Label htmlFor={`return-quantity-${linea.id}`}>{t('sales.returns.quantity')}</Label>
                                             <Input
                                                 id={`return-quantity-${linea.id}`}
                                                 value={quantities[linea.id] ?? ''}
@@ -298,10 +296,10 @@ export default function SaleReturns({ returns, sales, currency, business_date, s
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCreating(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={createReturn}>
-                            Register the return
+                            {t('sales.returns.register')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

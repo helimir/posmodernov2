@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { type Translate, useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { type PosCurrency, addAmount, compareAmounts, formatAmount, formatPlainAmount, multiplyAmount, subtractAmount } from '@/lib/pos';
 import { printJobLabel, printJobVariant } from '@/lib/print';
@@ -245,22 +246,24 @@ export interface CashDayProps {
  * The catalog stores it in the language of the data (`billete`, `moneda`);
  * the cashier reads `Bill` and `Coin`.
  */
-function kindLabel(kind: string): string {
-    return kind === 'moneda' ? 'Coin' : 'Bill';
+function kindLabel(kind: string, t: Translate): string {
+    return kind === 'moneda' ? t('cash.day.coin') : t('cash.day.bill');
 }
 
 /**
  * The DIFFERENCE of a piece, in words: "2 bills of 50 extra".
  */
-function differenceLabel(difference: CashDayCountDifference, currency: PosCurrency): string {
-    const label = kindLabel(difference.kind);
+function differenceLabel(difference: CashDayCountDifference, currency: PosCurrency, t: Translate): string {
     const pieces = Math.abs(difference.delta);
-    const piece = `${pieces} ${pieces === 1 ? label.toLowerCase() : `${label.toLowerCase()}s`} of ${formatPlainAmount(
-        difference.value,
-        currency,
-    )}`;
+    const singular = difference.kind === 'moneda' ? t('cash.day.kind_coin_one') : t('cash.day.kind_bill_one');
+    const plural = difference.kind === 'moneda' ? t('cash.day.kind_coin_many') : t('cash.day.kind_bill_many');
+    const piece = t('cash.day.pieces', {
+        count: pieces,
+        kind: pieces === 1 ? singular : plural,
+        value: formatPlainAmount(difference.value, currency),
+    });
 
-    return difference.delta > 0 ? `${piece} extra` : `${piece} missing`;
+    return difference.delta > 0 ? t('cash.day.pieces_extra', { pieces: piece }) : t('cash.day.pieces_missing', { pieces: piece });
 }
 
 /**
@@ -307,6 +310,7 @@ export default function CashDay({
     print_targets,
 }: CashDayProps) {
     const { can } = usePermissions();
+    const t = useTranslator();
     const [openingBalance, setOpeningBalance] = useState('0.0000');
     const [countedBalance, setCountedBalance] = useState('');
     const [piezas, setPiezas] = useState<Record<string, number>>({});
@@ -503,40 +507,37 @@ export default function CashDay({
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Cash day',
+            title: t('cash.day.title'),
             href: '/caja/dia',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Cash day" />
+            <Head title={t('cash.day.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader className="flex-row items-center justify-between gap-3">
                         <CardTitle>
-                            Cash day
+                            {t('cash.day.title')}
                             <span className="text-muted-foreground ml-2 text-sm font-normal">
                                 {business_date} · {store.name}
                             </span>
                         </CardTitle>
 
-                        {state === 'open' && <Badge>Open</Badge>}
-                        {state === 'closed' && <Badge variant="secondary">Closed</Badge>}
-                        {state === 'not_opened' && <Badge variant="outline">Not opened</Badge>}
+                        {state === 'open' && <Badge>{t('cash.day.open')}</Badge>}
+                        {state === 'closed' && <Badge variant="secondary">{t('cash.day.closed')}</Badge>}
+                        {state === 'not_opened' && <Badge variant="outline">{t('cash.day.not_opened')}</Badge>}
                     </CardHeader>
 
                     {state === 'not_opened' && (
                         <CardContent>
-                            <p className="text-muted-foreground mb-4 text-sm">
-                                There is no cash register for this business day. Count the money in the drawer and open it:
-                                without an open register nothing can be charged.
-                            </p>
+                            <p className="text-muted-foreground mb-4 text-sm">{t('cash.day.not_opened_body')}</p>
 
                             <form onSubmit={abrir} className="flex flex-col gap-4 sm:flex-row sm:items-end">
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="opening_balance">Opening balance</Label>
+                                    <Label htmlFor="opening_balance">{t('cash.day.opening_balance')}</Label>
                                     <Input
                                         id="opening_balance"
                                         value={openingBalance}
@@ -545,12 +546,12 @@ export default function CashDay({
                                         placeholder="0.0000"
                                         required
                                     />
-                                    <p className="text-muted-foreground text-xs">The money counted by hand in the drawer.</p>
+                                    <p className="text-muted-foreground text-xs">{t('cash.day.note_counted')}</p>
                                 </div>
 
                                 {can('cash_day.open') && (
                                     <Button type="submit" disabled={saving}>
-                                        {saving ? 'Opening…' : 'Open cash register'}
+                                        {saving ? t('common.opening') : t('cash.day.open_register')}
                                     </Button>
                                 )}
                             </form>
@@ -560,24 +561,24 @@ export default function CashDay({
                     {state === 'open' && (
                         <CardContent className="grid gap-6 sm:grid-cols-3">
                             <Figure
-                                label="Opening balance"
+                                label={t('cash.day.opening_balance')}
                                 value={opening_balance}
                                 currency={currency}
-                                note="The money counted by hand in the drawer."
+                                note={t('cash.day.note_counted')}
                             />
 
                             <Figure
-                                label="Running balance"
+                                label={t('cash.day.running_balance')}
                                 value={running_balance}
                                 currency={currency}
-                                note="The book: the entries of this business day, the opening one included."
+                                note={t('cash.day.note_running')}
                             />
 
                             <Figure
-                                label="Expected"
+                                label={t('cash.day.expected')}
                                 value={expected_balance}
                                 currency={currency}
-                                note="The running balance: the opening balance is already in the book."
+                                note={t('cash.day.note_expected')}
                             />
                         </CardContent>
                     )}
@@ -585,36 +586,38 @@ export default function CashDay({
                     {state === 'closed' && (
                         <CardContent className="grid gap-6 sm:grid-cols-5">
                             <Figure
-                                label="Opening balance"
+                                label={t('cash.day.opening_balance')}
                                 value={opening_balance}
                                 currency={currency}
-                                note="The money counted by hand in the drawer."
+                                note={t('cash.day.note_counted')}
                             />
 
                             <Figure
-                                label="Running balance"
+                                label={t('cash.day.running_balance')}
                                 value={running_balance}
                                 currency={currency}
-                                note="The book right now: the opening one included."
+                                note={t('cash.day.note_running')}
                             />
 
                             <Figure
-                                label="Expected"
+                                label={t('cash.day.expected')}
                                 value={expected_balance}
                                 currency={currency}
-                                note="The running balance: the opening balance is already in the book."
+                                note={t('cash.day.note_expected')}
                             />
 
-                            <Figure label="Counted" value={counted_balance ?? '0.0000'} currency={currency} />
+                            <Figure label={t('cash.day.counted')} value={counted_balance ?? '0.0000'} currency={currency} />
 
                             <div className="space-y-1">
-                                <p className="text-muted-foreground text-xs">Difference</p>
+                                <p className="text-muted-foreground text-xs">{t('cash.day.difference')}</p>
                                 <p className="text-xl font-semibold tabular-nums">
                                     {counted_balance === null ? '—' : formatAmount(difference ?? '0.0000', currency)}
                                 </p>
-                                {descuadre === true && <Badge variant="secondary">Balanced</Badge>}
+                                {descuadre === true && <Badge variant="secondary">{t('cash.day.balanced')}</Badge>}
                                 {descuadre === false && (
-                                    <Badge variant="destructive">{sobra ? 'Over by' : 'Short by'} {absoluto}</Badge>
+                                    <Badge variant="destructive">
+                                        {sobra ? t('cash.day.over_by') : t('cash.day.short_by')} {absoluto}
+                                    </Badge>
                                 )}
                             </div>
                         </CardContent>
@@ -624,56 +627,53 @@ export default function CashDay({
                 {z !== null && (
                     <Card>
                         <CardHeader className="flex-row items-center justify-between gap-3">
-                            <CardTitle className="text-base">Sealed closing (Z)</CardTitle>
+                            <CardTitle className="text-base">{t('cash.day.z_title')}</CardTitle>
                             {z.verified ? (
-                                <Badge variant="secondary">Sealed</Badge>
+                                <Badge variant="secondary">{t('cash.day.sealed')}</Badge>
                             ) : (
-                                <Badge variant="destructive">Signature does not match</Badge>
+                                <Badge variant="destructive">{t('cash.day.signature_mismatch')}</Badge>
                             )}
                         </CardHeader>
 
                         <CardContent className="space-y-6">
                             {z.verified === false && (
-                                <p className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-sm">
-                                    The signature of this Z does not match its content: somebody altered a sealed closing. Its
-                                    figures cannot be trusted.
-                                </p>
+                                <p className="bg-destructive/10 text-destructive rounded-md px-3 py-2 text-sm">{t('cash.day.z_altered')}</p>
                             )}
 
                             <div className="grid gap-6 sm:grid-cols-4">
-                                <Figure label="Subtotal" value={z.subtotal} currency={currency} />
+                                <Figure label={t('common.subtotal')} value={z.subtotal} currency={currency} />
 
-                                <Figure label="Tax" value={z.tax_total} currency={currency} />
+                                <Figure label={t('common.tax')} value={z.tax_total} currency={currency} />
 
-                                <Figure label="Total" value={z.grand_total} currency={currency} />
+                                <Figure label={t('common.total')} value={z.grand_total} currency={currency} />
 
                                 <div className="space-y-1">
-                                    <p className="text-muted-foreground text-xs">Sales</p>
+                                    <p className="text-muted-foreground text-xs">{t('cash.day.sales')}</p>
                                     <p className="text-xl font-semibold tabular-nums">{z.sales_count}</p>
                                 </div>
                             </div>
 
                             <div className="grid gap-6 sm:grid-cols-3">
-                                <Figure label="Expected" value={z.expected_balance} currency={currency} />
+                                <Figure label={t('cash.day.expected')} value={z.expected_balance} currency={currency} />
 
-                                <Figure label="Counted" value={z.counted_balance} currency={currency} />
+                                <Figure label={t('cash.day.counted')} value={z.counted_balance} currency={currency} />
 
-                                <Figure label="Difference" value={z.difference} currency={currency} />
+                                <Figure label={t('cash.day.difference')} value={z.difference} currency={currency} />
                             </div>
 
                             <dl className="grid gap-4 text-sm sm:grid-cols-2">
                                 <div className="space-y-1">
-                                    <dt className="text-muted-foreground text-xs">Closed by</dt>
+                                    <dt className="text-muted-foreground text-xs">{t('cash.day.closed_by')}</dt>
                                     <dd className="font-medium">{z.closed_by?.name ?? '—'}</dd>
                                 </div>
 
                                 <div className="space-y-1">
-                                    <dt className="text-muted-foreground text-xs">Closed at</dt>
+                                    <dt className="text-muted-foreground text-xs">{t('cash.day.closed_at')}</dt>
                                     <dd className="font-medium">{z.closed_at ?? '—'}</dd>
                                 </div>
 
                                 <div className="space-y-1">
-                                    <dt className="text-muted-foreground text-xs">Documents</dt>
+                                    <dt className="text-muted-foreground text-xs">{t('cash.day.documents')}</dt>
                                     <dd className="font-medium">
                                         {z.first_document_number ?? '—'}
                                         {z.last_document_number !== null && z.last_document_number !== z.first_document_number
@@ -683,7 +683,7 @@ export default function CashDay({
                                 </div>
 
                                 <div className="space-y-1">
-                                    <dt className="text-muted-foreground text-xs">Controls</dt>
+                                    <dt className="text-muted-foreground text-xs">{t('cash.day.controls')}</dt>
                                     <dd className="font-medium">
                                         {z.first_control_number ?? '—'}
                                         {z.last_control_number !== null && z.last_control_number !== z.first_control_number
@@ -693,13 +693,13 @@ export default function CashDay({
                                 </div>
 
                                 <div className="space-y-1 sm:col-span-2">
-                                    <dt className="text-muted-foreground text-xs">Signature</dt>
+                                    <dt className="text-muted-foreground text-xs">{t('cash.day.signature')}</dt>
                                     <dd className="font-mono text-xs break-all">{z.content_hash}</dd>
                                 </div>
 
                                 {z.close_reason !== null && (
                                     <div className="space-y-1 sm:col-span-2">
-                                        <dt className="text-muted-foreground text-xs">Reason</dt>
+                                        <dt className="text-muted-foreground text-xs">{t('common.reason')}</dt>
                                         <dd className="font-medium">{z.close_reason}</dd>
                                     </div>
                                 )}
@@ -710,9 +710,9 @@ export default function CashDay({
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="px-2 py-2 text-left font-medium">Payment method</th>
-                                                <th className="px-2 py-2 text-left font-medium">Type</th>
-                                                <th className="px-2 py-2 text-right font-medium">Amount</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.payment_method')}</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.type')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.total')}</th>
                                             </tr>
                                         </thead>
 
@@ -733,7 +733,9 @@ export default function CashDay({
 
                             {reabiertas.length > 0 && (
                                 <p className="text-muted-foreground text-xs">
-                                    This day was reopened {reabiertas.length} time(s): the closures below keep the reason.
+                                    {reabiertas.length === 1
+                                        ? t('cash.day.reopened_one', { count: reabiertas.length })
+                                        : t('cash.day.reopened_many', { count: reabiertas.length })}
                                 </p>
                             )}
 
@@ -747,7 +749,7 @@ export default function CashDay({
                                     <div className="flex flex-wrap gap-2">
                                         <Button asChild variant="outline">
                                             <a href="/caja/dia/z" target="_blank" rel="noreferrer">
-                                                View the Z
+                                                {t('cash.day.view_z')}
                                             </a>
                                         </Button>
 
@@ -758,7 +760,7 @@ export default function CashDay({
                                                 onClick={() => imprimirZ(target.id)}
                                                 disabled={printingZ}
                                             >
-                                                {printingZ ? 'Queueing…' : `Print the Z to ${target.name}`}
+                                                {printingZ ? t('common.queueing') : t('cash.day.print_z', { name: target.name })}
                                             </Button>
                                         ))}
                                     </div>
@@ -766,14 +768,15 @@ export default function CashDay({
                                     {z.print_count > 0 && (
                                         <div className="space-y-2">
                                             <p className="text-muted-foreground text-xs">
-                                                This Z has been printed {z.print_count} time(s). Printing it again needs a
-                                                reason: the Z is the document of the closing.
+                                                {z.print_count === 1
+                                                    ? t('cash.day.print_count_one', { count: z.print_count })
+                                                    : t('cash.day.print_count_many', { count: z.print_count })}
                                             </p>
 
                                             <Input
                                                 value={printReason}
                                                 onChange={(event) => setPrintReason(event.target.value)}
-                                                placeholder="Reason for the reprint"
+                                                placeholder={t('cash.day.reprint_reason')}
                                             />
                                         </div>
                                     )}
@@ -795,11 +798,11 @@ export default function CashDay({
                                     <table className="w-full text-xs">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="px-2 py-1 text-left font-medium">Job</th>
-                                                <th className="px-2 py-1 text-left font-medium">Status</th>
-                                                <th className="px-2 py-1 text-left font-medium">Destination</th>
-                                                <th className="px-2 py-1 text-right font-medium">Attempts</th>
-                                                <th className="px-2 py-1 text-left font-medium">Failure</th>
+                                                <th className="px-2 py-1 text-left font-medium">{t('cash.day.job')}</th>
+                                                <th className="px-2 py-1 text-left font-medium">{t('common.status')}</th>
+                                                <th className="px-2 py-1 text-left font-medium">{t('cash.day.destination')}</th>
+                                                <th className="px-2 py-1 text-right font-medium">{t('cash.day.attempts')}</th>
+                                                <th className="px-2 py-1 text-left font-medium">{t('cash.day.failure')}</th>
                                             </tr>
                                         </thead>
 
@@ -808,7 +811,7 @@ export default function CashDay({
                                                 <tr key={job.id} className="border-b last:border-0">
                                                     <td className="px-2 py-1 font-mono">#{job.id}</td>
                                                     <td className="px-2 py-1">
-                                                        <Badge variant={printJobVariant(job.status)}>{printJobLabel(job.status)}</Badge>
+                                                        <Badge variant={printJobVariant(job.status)}>{printJobLabel(job.status, t)}</Badge>
                                                     </td>
                                                     <td className="px-2 py-1">{job.target_name}</td>
                                                     <td className="px-2 py-1 text-right tabular-nums">{job.attempts}</td>
@@ -826,7 +829,7 @@ export default function CashDay({
                 {z_history.length > 0 && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Closings of this day</CardTitle>
+                            <CardTitle className="text-base">{t('cash.day.closings_title')}</CardTitle>
                         </CardHeader>
 
                         <CardContent className="space-y-3">
@@ -834,33 +837,33 @@ export default function CashDay({
                                 <div key={cierre.id} className="rounded-md border px-3 py-2 text-sm">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <p className="font-medium">
-                                            Closed by {cierre.closed_by?.name ?? '—'} · {cierre.closed_at ?? '—'}
+                                            {t('cash.day.closed_entry', { name: cierre.closed_by?.name ?? '—' })} · {cierre.closed_at ?? '—'}
                                         </p>
 
                                         {cierre.reopened_at === null ? (
-                                            <Badge variant="secondary">In force</Badge>
+                                            <Badge variant="secondary">{t('cash.day.in_force')}</Badge>
                                         ) : (
-                                            <Badge variant="outline">Reopened</Badge>
+                                            <Badge variant="outline">{t('cash.day.reopened')}</Badge>
                                         )}
                                     </div>
 
                                     <p className="text-muted-foreground text-xs">
-                                        Expected {formatAmount(cierre.expected_balance, currency)} · Counted{' '}
-                                        {formatAmount(cierre.counted_balance, currency)} · Difference{' '}
-                                        {formatAmount(cierre.difference, currency)}
+                                        {t('cash.day.figures', {
+                                            expected: formatAmount(cierre.expected_balance, currency),
+                                            counted: formatAmount(cierre.counted_balance, currency),
+                                            difference: formatAmount(cierre.difference, currency),
+                                        })}
                                     </p>
 
                                     {cierre.reopened_at !== null && (
                                         <p className="text-muted-foreground text-xs">
-                                            Reopened by {cierre.reopened_by?.name ?? '—'} · {cierre.reopened_at} ·{' '}
+                                            {t('cash.day.reopened_entry', { name: cierre.reopened_by?.name ?? '—' })} · {cierre.reopened_at} ·{' '}
                                             {cierre.reopen_reason ?? '—'}
                                         </p>
                                     )}
 
                                     {cierre.verified === false && (
-                                        <p className="text-destructive text-xs">
-                                            The signature of this closing does not match its content: somebody altered it.
-                                        </p>
+                                        <p className="text-destructive text-xs">{t('cash.day.closing_altered')}</p>
                                     )}
                                 </div>
                             ))}
@@ -871,20 +874,20 @@ export default function CashDay({
                 {(state !== 'not_opened' || payments.length > 0) && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">What entered the register</CardTitle>
+                            <CardTitle className="text-base">{t('cash.day.entered_title')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             {payments.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">Nothing has entered the register yet.</p>
+                                <p className="text-muted-foreground text-sm">{t('cash.day.entered_empty')}</p>
                             ) : (
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="px-2 py-2 text-left font-medium">Payment method</th>
-                                                <th className="px-2 py-2 text-left font-medium">Type</th>
-                                                <th className="px-2 py-2 text-right font-medium">Amount</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.payment_method')}</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.type')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.total')}</th>
                                             </tr>
                                         </thead>
 
@@ -896,7 +899,7 @@ export default function CashDay({
                                                         {payment.type}
                                                         {!payment.is_cash && (
                                                             <Badge variant="outline" className="ml-2">
-                                                                Not cash
+                                                                {t('cash.day.not_cash')}
                                                             </Badge>
                                                         )}
                                                     </td>
@@ -908,7 +911,7 @@ export default function CashDay({
                                         <tfoot>
                                             <tr className="border-t">
                                                 <td className="px-2 py-2 font-medium" colSpan={2}>
-                                                    Cash of the register
+                                                    {t('cash.day.cash_of_register')}
                                                 </td>
                                                 <td className="px-2 py-2 text-right font-semibold tabular-nums">{formatAmount(cash_total, currency)}</td>
                                             </tr>
@@ -923,8 +926,8 @@ export default function CashDay({
                 {hayCatalogo && (
                     <Card>
                         <CardHeader className="flex-row items-center justify-between gap-3">
-                            <CardTitle className="text-base">Cash count by denomination</CardTitle>
-                            <Badge variant="outline">{count.denominations.length} denominations</Badge>
+                            <CardTitle className="text-base">{t('cash.day.count_title')}</CardTitle>
+                            <Badge variant="outline">{t('cash.day.denominations', { count: count.denominations.length })}</Badge>
                         </CardHeader>
 
                         <CardContent className="space-y-4">
@@ -938,11 +941,11 @@ export default function CashDay({
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Denomination</th>
-                                            <th className="px-2 py-2 text-left font-medium">Kind</th>
-                                            <th className="px-2 py-2 text-right font-medium">Expected</th>
-                                            <th className="px-2 py-2 text-right font-medium">Counted</th>
-                                            <th className="px-2 py-2 text-right font-medium">Difference</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('cash.day.denomination')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('cash.day.kind')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('cash.day.expected')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('cash.day.counted')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('cash.day.difference')}</th>
                                         </tr>
                                     </thead>
 
@@ -958,7 +961,7 @@ export default function CashDay({
                                                         {formatPlainAmount(denomination.value, currency)}
                                                     </td>
 
-                                                    <td className="px-2 py-2">{kindLabel(denomination.kind)}</td>
+                                                    <td className="px-2 py-2">{kindLabel(denomination.kind, t)}</td>
 
                                                     <td className="px-2 py-2 text-right tabular-nums">{esperado}</td>
 
@@ -972,7 +975,9 @@ export default function CashDay({
                                                                 value={contado === 0 ? '' : String(contado)}
                                                                 onChange={(event) => contar(denomination.id, event.target.value)}
                                                                 className="w-24 text-right"
-                                                                aria-label={`Counted pieces of ${formatPlainAmount(denomination.value, currency)}`}
+                                                                aria-label={t('cash.day.counted_pieces', {
+                                                                    value: formatPlainAmount(denomination.value, currency),
+                                                                })}
                                                             />
                                                         ) : hayConteo ? (
                                                             <span className="tabular-nums">{contado}</span>
@@ -1002,7 +1007,7 @@ export default function CashDay({
                                     <tfoot>
                                         <tr className="border-t">
                                             <td className="px-2 py-2 font-medium" colSpan={2}>
-                                                Total amount
+                                                {t('cash.day.total_amount')}
                                             </td>
 
                                             <td className="px-2 py-2 text-right font-semibold tabular-nums">
@@ -1024,7 +1029,7 @@ export default function CashDay({
                             {count.differences.length > 0 && (
                                 <ul className="text-muted-foreground space-y-1 text-sm">
                                     {count.differences.map((piece) => (
-                                        <li key={piece.id}>{differenceLabel(piece, currency)}</li>
+                                        <li key={piece.id}>{differenceLabel(piece, currency, t)}</li>
                                     ))}
                                 </ul>
                             )}
@@ -1035,23 +1040,22 @@ export default function CashDay({
                 {state === 'open' && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Close the cash register</CardTitle>
+                            <CardTitle className="text-base">{t('cash.day.close_title')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             <form onSubmit={cerrar} className="flex flex-col gap-4 sm:flex-row sm:items-end">
                                 {hayCatalogo ? (
                                     <div className="space-y-1.5">
-                                        <Label>Counted total</Label>
+                                        <Label>{t('cash.day.counted_total')}</Label>
                                         <p className="text-xl font-semibold tabular-nums">{formatAmount(totalContado, currency)}</p>
                                         <p className="text-muted-foreground text-xs">
-                                            The system adds up the pieces you counted. Expected:{' '}
-                                            {formatAmount(expected_balance, currency)}.
+                                            {t('cash.day.counted_total_note', { amount: formatAmount(expected_balance, currency) })}
                                         </p>
                                     </div>
                                 ) : (
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="closing_balance">Counted balance</Label>
+                                        <Label htmlFor="closing_balance">{t('cash.day.counted_balance')}</Label>
                                         <Input
                                             id="closing_balance"
                                             value={countedBalance}
@@ -1061,31 +1065,30 @@ export default function CashDay({
                                             required
                                         />
                                         <p className="text-muted-foreground text-xs">
-                                            The money counted by hand. Expected: {formatAmount(expected_balance, currency)}.
+                                            {t('cash.day.counted_balance_note', { amount: formatAmount(expected_balance, currency) })}
                                         </p>
                                     </div>
                                 )}
 
                                 {exigeMotivo && (
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="close_reason">Reason</Label>
+                                        <Label htmlFor="close_reason">{t('common.reason')}</Label>
                                         <Input
                                             id="close_reason"
                                             value={motivo}
                                             onChange={(event) => setMotivo(event.target.value)}
-                                            placeholder="Why is the register off?"
+                                            placeholder={t('cash.day.close_reason_placeholder')}
                                             required
                                         />
                                         <p className="text-muted-foreground text-xs">
-                                            The difference is {formatAmount(diferencia, currency)}: a difference over the threshold
-                                            has to be explained.
+                                            {t('cash.day.close_reason_note', { amount: formatAmount(diferencia, currency) })}
                                         </p>
                                     </div>
                                 )}
 
                                 {can('cash_day.close') && (
                                     <Button type="submit" disabled={saving}>
-                                        {saving ? 'Closing…' : 'Close cash register'}
+                                        {saving ? t('common.closing') : t('cash.day.close_register')}
                                     </Button>
                                 )}
                             </form>
@@ -1096,17 +1099,17 @@ export default function CashDay({
                 {state === 'closed' && register !== null && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Who was responsible</CardTitle>
+                            <CardTitle className="text-base">{t('cash.day.responsible_title')}</CardTitle>
                         </CardHeader>
 
                         <CardContent className="grid gap-6 sm:grid-cols-2">
                             <div className="space-y-1">
-                                <p className="text-muted-foreground text-xs">Opened by</p>
+                                <p className="text-muted-foreground text-xs">{t('cash.day.opened_by')}</p>
                                 <p className="text-sm font-medium">{register.opened_by?.name ?? '—'}</p>
                             </div>
 
                             <div className="space-y-1">
-                                <p className="text-muted-foreground text-xs">Closed by</p>
+                                <p className="text-muted-foreground text-xs">{t('cash.day.closed_by')}</p>
                                 <p className="text-sm font-medium">{register.closed_by?.name ?? '—'}</p>
                             </div>
                         </CardContent>
@@ -1116,30 +1119,27 @@ export default function CashDay({
                 {state === 'closed' && can('cash_day.reopen') && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Reopen the cash day</CardTitle>
+                            <CardTitle className="text-base">{t('cash.day.reopen_title')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
-                            <p className="text-muted-foreground mb-4 text-sm">
-                                Reopening undoes the sealed closing and needs a reason. The previous Z stays in the history,
-                                marked. Correcting a sale of a closed day requires reopening the day first.
-                            </p>
+                            <p className="text-muted-foreground mb-4 text-sm">{t('cash.day.reopen_body')}</p>
 
                             <form onSubmit={reabrir} className="flex flex-col gap-4 sm:flex-row sm:items-end">
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="reopen_reason">Reason</Label>
+                                    <Label htmlFor="reopen_reason">{t('common.reason')}</Label>
                                     <Input
                                         id="reopen_reason"
                                         value={reopenReason}
                                         onChange={(event) => setReopenReason(event.target.value)}
-                                        placeholder="Why is this day reopened?"
+                                        placeholder={t('cash.day.reopen_reason_placeholder')}
                                         required
                                     />
-                                    <p className="text-muted-foreground text-xs">The reason is kept with the closing.</p>
+                                    <p className="text-muted-foreground text-xs">{t('cash.day.reopen_reason_note')}</p>
                                 </div>
 
                                 <Button type="submit" disabled={saving}>
-                                    {saving ? 'Reopening…' : 'Reopen cash day'}
+                                    {saving ? t('common.reopening') : t('cash.day.reopen_action')}
                                 </Button>
                             </form>
                         </CardContent>
