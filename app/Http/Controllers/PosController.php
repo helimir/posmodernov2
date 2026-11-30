@@ -498,7 +498,9 @@ class PosController extends Controller
             $this->registers->registerFor($storeId, $context->businessDate());
         } catch (RuntimeException $fallo) {
             throw new RuntimeException(
-                'La caja del dia no esta abierta: abrala antes de cobrar. '.$fallo->getMessage(),
+                app(TranslationCatalog::class)->trans('pos.cobro.caja_no_abierta', [
+                    'detalle' => $fallo->getMessage(),
+                ]),
                 0,
                 $fallo
             );

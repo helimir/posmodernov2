@@ -605,6 +605,7 @@ test('test_el_proveedor_no_acepta_una_contrasena_porque_el_secreto_vive_en_el_en
     expect($mensaje)->toBe(app(TranslationCatalog::class)->trans('fiscal.admin.secreto_en_la_base', [
         'keys' => 'password',
     ]))
+        ->and($mensaje)->not->toBe('fiscal.admin.secreto_en_la_base')
         ->and($mensaje)->toContain('password')
         ->and($mensaje)->toContain('credential_env_prefix');
 
@@ -848,7 +849,8 @@ test('test_una_serie_no_se_declara_en_una_tienda_fuera_del_ambito', function () 
     expect((string) $respuesta->json('errorMsg'))
         ->toBe(app(TranslationCatalog::class)->trans('fiscal.admin.tienda_fuera_de_ambito', [
             'store' => (int) $otra->id,
-        ]));
+        ]))
+        ->and((string) $respuesta->json('errorMsg'))->not->toBe('fiscal.admin.tienda_fuera_de_ambito');
 
     expect(DB::table('fiscal_series')->where('store_id', (int) $otra->id)->count())->toBe(0);
 

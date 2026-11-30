@@ -127,7 +127,7 @@ final class ReceiptController extends Controller
         abort_if(
             (string) $document->status !== 'issued',
             409,
-            'Este comprobante fiscal todavia no ha sido emitido: no se puede imprimir.'
+            app(TranslationCatalog::class)->trans('fiscal.receipt.no_emitido')
         );
 
         return $document;

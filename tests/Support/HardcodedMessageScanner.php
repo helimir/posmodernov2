@@ -17,18 +17,25 @@ namespace Tests\Support;
  * catalogo en la DIRECCION que el escaner de claves no cubre: el de los
  * mensajes que NO LLEGAN al catalogo.
  *
- * QUE ESCANEA, en `app/Http/**` (el BORDE: los controladores y el
- * middleware):
+ * Y QUE ESCANEA, en `app/Http/**` (el BORDE: los controladores y el
+ * middleware). El BORDE escribe un mensaje de MUCHAS formas, y una regla
+ * que solo mira una no certifica nada:
  *
- *  - `errorMsg-a-pelo`: el valor de `'errorMsg' =>` es un literal. El
- *    mensaje tiene que salir de una variable, y esa variable tiene que
- *    venir del catalogo o del dominio.
- *
- *  - `mensaje-a-pelo`: un PRODUCTOR de mensajes (un metodo que devuelve o
- *    recibe el texto que se escribe al usuario) recibe o devuelve un
- *    literal. Los productores son un CONJUNTO CERRADO, y esta en el
- *    escaner: un metodo que devuelve un texto de dato (un nombre, un
- *    codigo, una fecha) no es un productor, y no se confunde con uno.
+ *  - `errorMsg-a-pelo`: el valor de `'errorMsg' =>` es un literal.
+ *  - `abort-a-pelo`: el segundo argumento de `abort(...)` es un literal.
+ *  - `abort_if-a-pelo`: el tercer argumento de `abort_if(...)` es un
+ *    literal (el primero es la condicion y el segundo el estado).
+ *  - `throw-a-pelo`: el primer argumento de `new <Excepcion>(...)` en un
+ *    `throw` es un literal.
+ *  - `message-a-pelo`: el valor de `['message' => ...]` o de
+ *    `['error' => ...]` es un literal.
+ *  - `heredoc-a-pelo`: el mensaje va en un HEREDOC (que el tokenizador ve
+ *    como otra cosa, y por eso hay que mirarlo aparte).
+ *  - `productor-a-pelo`: un PRODUCTOR de mensajes (un metodo que devuelve o
+ *    recibe el texto que se escribe al usuario) devuelve un literal. Los
+ *    productores son un CONJUNTO CERRADO, y esta en el escaner: un metodo
+ *    que devuelve un texto de dato (un nombre, un codigo, una fecha) no es
+ *    un productor, y no se confunde con uno.
  *
  * Y EL CONJUNTO CERRADO tiene una EXCEPCION deliberada: `exigeLaCajaAbierta`
  * NO es un productor, porque su texto viaja como el fallo de una excepcion
@@ -40,7 +47,8 @@ namespace Tests\Support;
  * docblock no es un mensaje en el codigo. El tokenizador si.
  *
  * Y ES UN ESCANER, NO UNA LISTA: no lleva el codigo dentro. Y NO ES VACIO:
- * lleva un fixture con un mensaje a pelo, y la prueba comprueba que lo ve.
+ * lleva un fixture con una forma de cada tipo, y la prueba comprueba que las
+ * ve todas.
  */
 final class HardcodedMessageScanner
 {
@@ -67,6 +75,13 @@ final class HardcodedMessageScanner
         'exigeSinSecreto',
         'creditoSinCliente',
     ];
+
+    /**
+     * Las CLAVES de un arreglo que llevan el texto que ve el usuario.
+     *
+     * @var list<string>
+     */
+    private const CLAVES_DE_MENSAJE = ['errorMsg', 'message', 'error'];
 
     /**
      * La raiz del proyecto: se deduce del propio fichero.
@@ -96,106 +111,8 @@ final class HardcodedMessageScanner
         $hallazgos = [];
 
         foreach (self::ficheros($directorio) as $fichero) {
-            foreach (self::hallazgosDe((string) file_get_contents($fichero), self::ruta($fichero)) as $hallazgo) {
+            foreach (self::hallazgosDe(self::tokens((string) file_get_contents($fichero)), self::ruta($fichero)) as $hallazgo) {
                 $hallazgos[] = $hallazgo;
-            }
-        }
-
-        return $hallazgos;
-    }
-
-    /**
-     * Los HALLAZGOS de un fichero.
-     *
-     * @return list<array{tipo: string, ruta: string, linea: int, texto: string}>
-     */
-    private static function hallazgosDe(string $codigo, string $ruta): array
-    {
-        $hallazgos = [];
-        $tokens = self::tokens($codigo);
-
-        $metodo = null;
-        $productor = false;
-        $profundidad = 0;
-        $profundidadDelMetodo = 0;
-
-        foreach ($tokens as $indice => $token) {
-            [$id, $texto, $linea] = $token;
-
-            // 1. El METODO en curso: el que se declara con `function`.
-            if ($id === T_FUNCTION) {
-                $nombre = self::nombreDe($tokens, $indice + 1);
-
-                if ($nombre !== null) {
-                    $metodo = $nombre;
-                    $productor = in_array($nombre, self::PRODUCTORES, true);
-                    $profundidadDelMetodo = $profundidad;
-                }
-            }
-
-            // 2. El `errorMsg` con un LITERAL: se reconoce el `=>` que sigue
-            //    a la clave.
-            if ($id === T_DOUBLE_ARROW && self::esLaClave($tokens, $indice - 1, 'errorMsg')) {
-                $valor = self::literalDe($tokens, $indice + 1);
-
-                if ($valor !== null) {
-                    $hallazgos[] = [
-                        'tipo' => 'errorMsg-a-pelo',
-                        'ruta' => $ruta,
-                        'linea' => $linea,
-                        'texto' => $valor,
-                    ];
-                }
-            }
-
-            // 3. La llamada a un PRODUCTOR con un literal: `$this->error('...')`.
-            if ($id === T_STRING && in_array($texto, self::PRODUCTORES, true)) {
-                $anterior = self::tokenEn($tokens, $indice - 1, -1);
-
-                // Un `Log::error(...)` NO es un mensaje: es un log.
-                $esLlamadaEstatica = $anterior !== null && $anterior[0] === T_DOUBLE_COLON;
-
-                $siguiente = $tokens[$indice + 1] ?? null;
-
-                if (! $esLlamadaEstatica && $siguiente !== null && $siguiente[1] === '(') {
-                    $literal = self::literalDe($tokens, $indice + 2);
-
-                    if ($literal !== null) {
-                        $hallazgos[] = [
-                            'tipo' => 'mensaje-a-pelo',
-                            'ruta' => $ruta,
-                            'linea' => $linea,
-                            'texto' => $literal,
-                        ];
-                    }
-                }
-            }
-
-            // 4. El LITERAL con PALABRAS dentro de un PRODUCTOR: el mensaje se
-            //    escribe en el sitio que lo produce, no en el catalogo.
-            if ($productor && ($id === T_CONSTANT_ENCAPSED_STRING || $id === T_ENCAPSED_AND_WHITESPACE)) {
-                if (self::tienePalabras($texto)) {
-                    $hallazgos[] = [
-                        'tipo' => 'mensaje-a-pelo',
-                        'ruta' => $ruta,
-                        'linea' => $linea,
-                        'texto' => trim($texto),
-                    ];
-                }
-            }
-
-            // 5. El fin del METODO: la llave que cierra su cuerpo.
-            if ($texto === '{') {
-                $profundidad++;
-            }
-
-            if ($texto === '}') {
-                $profundidad--;
-
-                if ($metodo !== null && $profundidad <= $profundidadDelMetodo) {
-                    $metodo = null;
-                    $productor = false;
-                }
             }
         }
 
@@ -221,6 +138,281 @@ final class HardcodedMessageScanner
 
         return $mensaje."\n".'El copy es DATO: el mensaje del servidor sale del catalogo '
             .'(o del dominio, que es su deuda), y nunca de un literal del codigo.';
+    }
+
+    /**
+     * Los HALLAZGOS de un fichero.
+     *
+     * @param  list<array{0: int, 1: string, 2: int}>  $tokens
+     * @return list<array{tipo: string, ruta: string, linea: int, texto: string}>
+     */
+    private static function hallazgosDe(array $tokens, string $ruta): array
+    {
+        $hallazgos = [];
+
+        $metodo = null;
+        $productor = false;
+        $profundidad = 0;
+        $profundidadDelMetodo = 0;
+
+        foreach ($tokens as $indice => $token) {
+            [$id, $texto, $linea] = $token;
+
+            // 1. El METODO en curso: el que se declara con `function`.
+            if ($id === T_FUNCTION) {
+                $nombre = self::nombreDe($tokens, $indice + 1);
+
+                if ($nombre !== null) {
+                    $metodo = $nombre;
+                    $productor = in_array($nombre, self::PRODUCTORES, true);
+                    $profundidadDelMetodo = $profundidad;
+                }
+            }
+
+            // 2. El LITERAL de una CLAVE de mensaje: `'errorMsg' => ...`,
+            //    `['message' => ...]`, `['error' => ...]`.
+            if ($id === T_DOUBLE_ARROW) {
+                $clave = self::claveDe($tokens, $indice - 1);
+
+                if ($clave !== null && in_array($clave, self::CLAVES_DE_MENSAJE, true)) {
+                    $literal = self::literalDe($tokens, $indice + 1);
+
+                    if ($literal !== null && self::tienePalabras($literal)) {
+                        $hallazgos[] = [
+                            'tipo' => $clave.'-a-pelo',
+                            'ruta' => $ruta,
+                            'linea' => $linea,
+                            'texto' => $literal,
+                        ];
+                    }
+                }
+            }
+
+            // 3. Las LLAMADAS que llevan el texto: `abort(...)`,
+            //    `abort_if(...)`, `throw new <Excepcion>(...)` y los
+            //    PRODUCTORES.
+            if ($id === T_STRING) {
+                $hallazgo = self::mensajeDeLaLlamada($tokens, $indice, $ruta);
+
+                if ($hallazgo !== null) {
+                    $hallazgos[] = $hallazgo;
+                }
+            }
+
+            // 4. El HEREDOC: el mensaje va en un, y el tokenizador lo ve
+            //    como otra cosa.
+            if ($id === T_START_HEREDOC) {
+                $literal = self::literalDelHeredoc($tokens, $indice);
+
+                if ($literal !== null) {
+                    $hallazgos[] = [
+                        'tipo' => 'heredoc-a-pelo',
+                        'ruta' => $ruta,
+                        'linea' => $linea,
+                        'texto' => $literal,
+                    ];
+                }
+            }
+
+            // 5. El LITERAL con PALABRAS dentro de un PRODUCTOR: el mensaje
+            //    se escribe en el sitio que lo produce, no en el catalogo.
+            if ($productor && ($id === T_CONSTANT_ENCAPSED_STRING || $id === T_ENCAPSED_AND_WHITESPACE)) {
+                if (self::tienePalabras($texto)) {
+                    $hallazgos[] = [
+                        'tipo' => 'productor-a-pelo',
+                        'ruta' => $ruta,
+                        'linea' => $linea,
+                        'texto' => trim($texto),
+                    ];
+                }
+            }
+
+            // 6. El fin del METODO: la llave que cierra su cuerpo.
+            if ($texto === '{') {
+                $profundidad++;
+            }
+
+            if ($texto === '}') {
+                $profundidad--;
+
+                if ($metodo !== null && $profundidad <= $profundidadDelMetodo) {
+                    $metodo = null;
+                    $productor = false;
+                }
+            }
+        }
+
+        return $hallazgos;
+    }
+
+    /**
+     * El MENSAJE de una LLAMADA, si lo lleva.
+     *
+     * @param  list<array{0: int, 1: string, 2: int}>  $tokens
+     * @return array{tipo: string, ruta: string, linea: int, texto: string}|null
+     */
+    private static function mensajeDeLaLlamada(array $tokens, int $indice, string $ruta): ?array
+    {
+        $nombre = $tokens[$indice][1];
+
+        $siguiente = self::tokenEn($tokens, $indice + 1, 1);
+
+        if ($siguiente === null || $siguiente[1] !== '(') {
+            return null;
+        }
+
+        $argumentos = self::argumentos($tokens, self::indiceDe($tokens, $indice + 1, 1));
+
+        // `abort($codigo, $mensaje)`: el mensaje es el SEGUNDO.
+        if ($nombre === 'abort') {
+            return self::hallazgoDeArgumento($argumentos, 1, 'abort-a-pelo', $tokens, $ruta, $indice);
+        }
+
+        // `abort_if($condicion, $codigo, $mensaje)`: el mensaje es el TERCERO.
+        if ($nombre === 'abort_if') {
+            return self::hallazgoDeArgumento($argumentos, 2, 'abort_if-a-pelo', $tokens, $ruta, $indice);
+        }
+
+        // `throw new <Excepcion>($mensaje)`: el mensaje es el PRIMERO, y la
+        // excepcion es la que se lanza.
+        if (self::esUnaExcepcionLanzada($tokens, $indice)) {
+            return self::hallazgoDeArgumento($argumentos, 0, 'throw-a-pelo', $tokens, $ruta, $indice);
+        }
+
+        // Un PRODUCTOR: el mensaje es su primer argumento.
+        if (in_array($nombre, self::PRODUCTORES, true) && ! self::esUnaLlamadaEstatica($tokens, $indice)) {
+            return self::hallazgoDeArgumento($argumentos, 0, 'productor-a-pelo', $tokens, $ruta, $indice);
+        }
+
+        return null;
+    }
+
+    /**
+     * El hallazgo de un ARGUMENTO, si el argumento lleva un literal con
+     * palabras.
+     *
+     * @param  list<list<int>>  $argumentos
+     * @param  list<array{0: int, 1: string, 2: int}>  $tokens
+     * @return array{tipo: string, ruta: string, linea: int, texto: string}|null
+     */
+    private static function hallazgoDeArgumento(
+        array $argumentos,
+        int $posicion,
+        string $tipo,
+        array $tokens,
+        string $ruta,
+        int $indice
+    ): ?array {
+        $argumento = $argumentos[$posicion] ?? null;
+
+        if ($argumento === null) {
+            return null;
+        }
+
+        foreach ($argumento as $i) {
+            [$id, $texto] = $tokens[$i];
+
+            if (($id === T_CONSTANT_ENCAPSED_STRING || $id === T_ENCAPSED_AND_WHITESPACE)
+                && self::tienePalabras($texto)) {
+                return [
+                    'tipo' => $tipo,
+                    'ruta' => $ruta,
+                    'linea' => $tokens[$indice][2],
+                    'texto' => trim($texto),
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * ¿Este `new` es la excepcion que se LANZA?
+     *
+     * @param  list<array{0: int, 1: string, 2: int}>  $tokens
+     */
+    private static function esUnaExcepcionLanzada(array $tokens, int $indice): bool
+    {
+        $delNuevo = self::indiceDe($tokens, $indice - 1, -1);
+
+        if ($delNuevo >= count($tokens) || $tokens[$delNuevo][0] !== T_NEW) {
+            return false;
+        }
+
+        $delThrow = self::indiceDe($tokens, $delNuevo - 1, -1);
+
+        return $delThrow < count($tokens) && $tokens[$delThrow][0] === T_THROW;
+    }
+
+    /**
+     * Los ARGUMENTOS de una llamada: los indices de sus tokens, agrupados
+     * por el ARGUMENTO al que pertenecen.
+     *
+     * @param  list<array{0: int, 1: string, 2: int}>  $tokens
+     * @return list<list<int>>
+     */
+    private static function argumentos(array $tokens, int $indiceDeParentesis): array
+    {
+        $argumentos = [];
+        $actual = [];
+        $profundidad = 0;
+
+        for ($i = $indiceDeParentesis + 1; $i < count($tokens); $i++) {
+            [$id, $texto] = $tokens[$i];
+
+            if ($id === -1) {
+                if ($texto === '(' || $texto === '[' || $texto === '{') {
+                    $profundidad++;
+                }
+
+                if ($texto === ')' || $texto === ']' || $texto === '}') {
+                    if ($profundidad === 0) {
+                        break;
+                    }
+
+                    $profundidad--;
+                }
+
+                if ($texto === ',' && $profundidad === 0) {
+                    $argumentos[] = $actual;
+                    $actual = [];
+
+                    continue;
+                }
+            }
+
+            $actual[] = $i;
+        }
+
+        if ($actual !== []) {
+            $argumentos[] = $actual;
+        }
+
+        return $argumentos;
+    }
+
+    /**
+     * El LITERAL de un HEREDOC: su texto.
+     *
+     * @param  list<array{0: int, 1: string, 2: int}>  $tokens
+     */
+    private static function literalDelHeredoc(array $tokens, int $indice): ?string
+    {
+        $texto = '';
+
+        for ($i = $indice + 1; $i < count($tokens); $i++) {
+            [$id, $contenido] = $tokens[$i];
+
+            if ($id === T_END_HEREDOC) {
+                break;
+            }
+
+            if ($id === T_ENCAPSED_AND_WHITESPACE) {
+                $texto .= $contenido;
+            }
+        }
+
+        return self::tienePalabras($texto) ? trim($texto) : null;
     }
 
     /**
@@ -282,19 +474,19 @@ final class HardcodedMessageScanner
     }
 
     /**
-     * ¿Es este token la clave que se busca?
+     * La CLAVE de un arreglo: el literal que esta antes del `=>`.
      *
      * @param  list<array{0: int, 1: string, 2: int}>  $tokens
      */
-    private static function esLaClave(array $tokens, int $indice, string $clave): bool
+    private static function claveDe(array $tokens, int $indice): ?string
     {
         $token = self::tokenEn($tokens, $indice, -1);
 
         if ($token === null || $token[0] !== T_CONSTANT_ENCAPSED_STRING) {
-            return false;
+            return null;
         }
 
-        return trim($token[1], "'\"") === $clave;
+        return trim($token[1], "'\"");
     }
 
     /**
@@ -315,6 +507,38 @@ final class HardcodedMessageScanner
         }
 
         return trim($token[1], "'\"");
+    }
+
+    /**
+     * El INDICE del token que hay a una distancia dada, saltando los
+     * espacios.
+     *
+     * @param  list<array{0: int, 1: string, 2: int}>  $tokens
+     */
+    private static function indiceDe(array $tokens, int $indice, int $paso): int
+    {
+        while (isset($tokens[$indice])) {
+            if ($tokens[$indice][0] !== T_WHITESPACE) {
+                return $indice;
+            }
+
+            $indice += $paso;
+        }
+
+        return $indice;
+    }
+
+    /**
+     * ¿La llamada es ESTATICA (`Log::error(...)`)? Un log no es un mensaje al
+     * usuario: es la traza del servidor.
+     *
+     * @param  list<array{0: int, 1: string, 2: int}>  $tokens
+     */
+    private static function esUnaLlamadaEstatica(array $tokens, int $indice): bool
+    {
+        $anterior = self::tokenEn($tokens, $indice - 1, -1);
+
+        return $anterior !== null && $anterior[0] === T_DOUBLE_COLON;
     }
 
     /**

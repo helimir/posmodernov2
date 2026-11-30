@@ -863,8 +863,9 @@ class CashDayController extends Controller
 
         if ($cuenta === null || trim($cuenta) === '') {
             throw new RuntimeException(
-                'La tienda '.$contexto->store()->id.' no tiene cuenta de efectivo en su plan de cuentas: '
-                .'sin ella no se puede derivar el saldo en curso de la caja.'
+                app(TranslationCatalog::class)->trans('cash.day.sin_cuenta_de_efectivo', [
+                    'store' => (int) $contexto->store()->id,
+                ])
             );
         }
 

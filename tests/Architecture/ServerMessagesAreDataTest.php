@@ -16,9 +16,14 @@ use Tests\Support\HardcodedMessageScanner;
  * las dos direcciones de las claves; este ata la DIRECCION que aquel no
  * cubre: el mensaje que NO LLEGA al catalogo.
  *
+ * Y EL ESCANER TIENE QUE VER TODAS LAS FORMAS: el borde escribe un mensaje
+ * de muchas maneras (`errorMsg`, `abort`, `abort_if`, un `throw`, una clave
+ * `message`, una clave `error` y un heredoc), y una regla que solo mira una
+ * deja pasar el mensaje por la forma que nadie miraba.
+ *
  * Y EL ESCANER NO ES VACIO: el fixture `tests/Fixtures/ServerMessageFixture`
- * lleva, a proposito, un `errorMsg` escrito a mano, y este test comprueba
- * que el escaner lo ve. Sin esa prueba, un escaner roto pasaria en verde.
+ * lleva, a proposito, un caso de CADA forma, y este test comprueba que las
+ * ve todas. Sin esa prueba, un escaner roto pasaria en verde.
  *
  * Y EL BORDE ES `app/Http/**`: los controladores y el middleware. El
  * DOMINIO queda fuera, y es la DEUDA con nombre: el dominio lanza
@@ -32,17 +37,27 @@ test('test_el_mensaje_del_borde_no_vive_en_el_codigo_sino_en_el_catalogo', funct
 
     expect($hallazgos)->toBeEmpty(HardcodedMessageScanner::mensajeDeFallo($hallazgos));
 
-    // 2. Y EL ESCANER NO ES VACIO: el fixture con un mensaje a mano SE
-    //    DETECTA, con su tipo y su texto. Sin esto, un escaner que no
-    //    escanea pasaria en verde.
-    $delFixture = HardcodedMessageScanner::hallazgos(base_path('tests/Fixtures'));
-
-    $detectados = array_values(array_filter(
-        $delFixture,
+    // 2. Y EL ESCANER NO ES VACIO: el fixture lleva un caso de CADA forma, y
+    //    el escaner las ve todas. Sin esto, un escaner que no escanea (o que
+    //    escanea una sola forma) pasaria en verde.
+    $delFixture = array_values(array_filter(
+        HardcodedMessageScanner::hallazgos(base_path('tests/Fixtures')),
         static fn (array $hallazgo): bool => str_ends_with($hallazgo['ruta'], 'tests/Fixtures/ServerMessageFixture.php')
     ));
 
-    expect($detectados)->not->toBeEmpty('El escaner no encuentra nada: no escanea.')
-        ->and($detectados[0]['tipo'])->toBe('errorMsg-a-pelo')
-        ->and($detectados[0]['texto'])->toContain('escrito en el codigo');
+    $tipos = array_values(array_unique(array_map(
+        static fn (array $hallazgo): string => $hallazgo['tipo'],
+        $delFixture
+    )));
+
+    expect($delFixture)->not->toBeEmpty('El escaner no encuentra nada: no escanea.')
+        ->and($tipos)->toContain(
+            'errorMsg-a-pelo',
+            'abort-a-pelo',
+            'abort_if-a-pelo',
+            'throw-a-pelo',
+            'message-a-pelo',
+            'error-a-pelo',
+            'heredoc-a-pelo'
+        );
 });

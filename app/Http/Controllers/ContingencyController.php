@@ -170,7 +170,9 @@ class ContingencyController extends StoreContextController
 
             if ($profileId === null) {
                 throw new RuntimeException(
-                    "La tienda {$tienda->id} no declara regimen fiscal: sin regimen no hay talonario que abrir."
+                    app(TranslationCatalog::class)->trans('fiscal.contingency.sin_regimen', [
+                        'store' => (int) $tienda->id,
+                    ])
                 );
             }
 
@@ -512,7 +514,7 @@ class ContingencyController extends StoreContextController
         abort_if(
             (int) $fila->store_id !== (int) $tienda->id,
             404,
-            'Este talonario de contingencia no es de la tienda activa.'
+            app(TranslationCatalog::class)->trans('fiscal.contingency.de_otra_tienda')
         );
 
         return $fila;

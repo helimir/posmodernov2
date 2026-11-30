@@ -57,12 +57,12 @@ class CashCloseController extends Controller
 
         $z = $this->closes->current($contexto['store_id'], $contexto['business_date']);
 
-        abort_if($z === null, 404, 'Esta caja del dia no tiene ningun Z sellado: todavia no hay un cierre que imprimir.');
+        abort_if($z === null, 404, app(TranslationCatalog::class)->trans('cash.z.sin_sellar'));
 
         abort_if(
             ! CashClose::verify($z),
             409,
-            'La firma del Z sellado no cuadra con su contenido: alguien lo altero y no se imprime.'
+            app(TranslationCatalog::class)->trans('cash.z.firma_no_cuadra')
         );
 
         $plantilla = $this->plantilla($z, $contexto);

@@ -300,7 +300,9 @@ class PurchaseController extends StoreContextController
             return;
         }
 
-        throw new RuntimeException("La compra {$purchaseId} no existe en esta tienda.");
+        throw new RuntimeException(app(TranslationCatalog::class)->trans('purchasing.compra_de_otra_tienda', [
+            'purchase' => $purchaseId,
+        ]));
     }
 
     /**

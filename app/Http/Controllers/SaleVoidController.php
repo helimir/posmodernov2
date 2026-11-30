@@ -231,7 +231,9 @@ final class SaleVoidController extends Controller
                 if ($emitido) {
                     if ($documento->series_id === null) {
                         throw new RuntimeException(
-                            "El comprobante {$documento->id} no tiene serie: no se puede anular."
+                            app(TranslationCatalog::class)->trans('sales.void.comprobante_sin_serie', [
+                                'document' => (int) $documento->id,
+                            ])
                         );
                     }
 
@@ -442,7 +444,9 @@ final class SaleVoidController extends Controller
         $nota = $this->connection->table('fiscal_documents')->where('id', $notaId)->first();
 
         if ($nota === null) {
-            throw new RuntimeException("La nota de credito {$notaId} no existe.");
+            throw new RuntimeException(app(TranslationCatalog::class)->trans('sales.void.nota_no_existe', [
+                'note' => $notaId,
+            ]));
         }
 
         $prefijo = null;

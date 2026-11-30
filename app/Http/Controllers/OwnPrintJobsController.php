@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Store;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -90,7 +91,11 @@ class OwnPrintJobsController extends Controller
     {
         $actorId = $request->user()?->id;
 
-        abort_if($actorId === null, 403, 'La pantalla de los tickets necesita un usuario en la sesion.');
+        abort_if(
+            $actorId === null,
+            403,
+            app(TranslationCatalog::class)->trans('print.tickets.sin_sesion')
+        );
 
         return (int) $actorId;
     }

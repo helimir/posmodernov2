@@ -815,6 +815,10 @@ class LanguageCatalogSeeder extends Seeder
                 'The register was closed, but its Z was not sealed: the closing of the store {store} for the business date {date} has no Z.',
                 'La caja se cerró, pero su Z no se selló: el cierre de la tienda {store} para la fecha de negocio {date} no tiene Z.',
             ],
+            'cash.day.sin_cuenta_de_efectivo' => [
+                'The store {store} has no cash account in its chart of accounts: without it the running balance of the register cannot be derived.',
+                'La tienda {store} no tiene cuenta de efectivo en su plan de cuentas: sin ella no se puede derivar el saldo en curso de la caja.',
+            ],
             'cash.day.reapertura_motivo_requerido' => [
                 'A closing can be undone, but only with a REASON: a day reopened without a reason is a day nobody knows why it was touched.',
                 'Un cierre se puede deshacer, pero solo con un MOTIVO: un día reabierto sin motivo es un día que nadie sabe por qué se tocó.',
@@ -824,7 +828,21 @@ class LanguageCatalogSeeder extends Seeder
                 'La tienda {store} no tiene caja para la fecha de negocio {date}: no hay nada que reabrir.',
             ],
 
+            // Los REPORTES.
+            'reports.reporte_no_existe' => [
+                'The report {reporte} does not exist.',
+                'El reporte {reporte} no existe.',
+            ],
+
             // El talonario de CONTINGENCIA.
+            'fiscal.contingency.sin_regimen' => [
+                'The store {store} declares no fiscal regime: without a regime there is no form to open.',
+                'La tienda {store} no declara régimen fiscal: sin régimen no hay talonario que abrir.',
+            ],
+            'fiscal.contingency.de_otra_tienda' => [
+                'This contingency form does not belong to the active store.',
+                'Este talonario de contingencia no es de la tienda activa.',
+            ],
             'fiscal.contingency.reimpresion_motivo_requerido' => [
                 'This sheet has already been printed: printing it again needs a REASON, because the sheet of the form is the document of the reconciliation and one has to know why it is taken out again.',
                 'Esta hoja ya se ha impreso: reimprimirla necesita un MOTIVO, porque la hoja del talonario es el documento de la conciliación y hay que saber por qué se saca otra vez.',
@@ -853,6 +871,10 @@ class LanguageCatalogSeeder extends Seeder
                 'An income is cancelled with a REASON: an income cancelled without a reason is an income nobody knows why it was touched.',
                 'Un ingreso se anula con un MOTIVO: un ingreso anulado sin motivo es un ingreso que nadie sabe por qué se tocó.',
             ],
+            'purchasing.compra_de_otra_tienda' => [
+                'The purchase {purchase} does not exist in this store.',
+                'La compra {purchase} no existe en esta tienda.',
+            ],
             'purchasing.anulacion_motivo_requerido' => [
                 'A purchase is cancelled with a REASON: a purchase cancelled without a reason is a purchase nobody knows why it was touched.',
                 'Una compra se anula con un MOTIVO: una compra anulada sin motivo es una compra que nadie sabe por qué se tocó.',
@@ -875,6 +897,10 @@ class LanguageCatalogSeeder extends Seeder
             ],
 
             // La IMPRESION del comprobante.
+            'fiscal.receipt.no_emitido' => [
+                'This fiscal document has not been issued yet: it cannot be printed.',
+                'Este comprobante fiscal todavía no ha sido emitido: no se puede imprimir.',
+            ],
             'fiscal.receipt.destino_de_otra_tienda' => [
                 'The print destination does not belong to the store of the receipt.',
                 'El destino de impresión no pertenece a la tienda del comprobante.',
@@ -895,6 +921,10 @@ class LanguageCatalogSeeder extends Seeder
             ],
 
             // La CAJA: el presupuesto, el cobro y sus lineas.
+            'pos.cobro.caja_no_abierta' => [
+                'The register of the day is not open: open it before charging. {detalle}',
+                'La caja del día no está abierta: ábrela antes de cobrar. {detalle}',
+            ],
             'pos.presupuesto.sin_serie' => [
                 'The store {store} has no document series: without a series there is no currency nor tax rate to calculate the total.',
                 'La tienda {store} no tiene serie de documento: sin serie no hay moneda ni tasa con que calcular el total.',
@@ -932,7 +962,15 @@ class LanguageCatalogSeeder extends Seeder
                 'El importe del pago {payment} tiene que ser mayor que cero.',
             ],
 
-            // La IMPRESION: los destinos.
+            // La IMPRESION: los destinos y los trabajos.
+            'print.trabajo_no_existe' => [
+                'The print job does not exist.',
+                'El trabajo de impresión no existe.',
+            ],
+            'print.tickets.sin_sesion' => [
+                'The screen of the tickets needs a user in the session.',
+                'La pantalla de los tickets necesita un usuario en la sesión.',
+            ],
             'print.destino.de_otra_tienda' => [
                 'The print destination does not belong to the active store.',
                 'El destino de impresión no pertenece a la tienda activa.',
@@ -1071,12 +1109,24 @@ class LanguageCatalogSeeder extends Seeder
                 'A sale is voided with a REASON: a sale voided without a reason is a sale nobody knows why it was touched.',
                 'Una venta se anula con un MOTIVO: una venta anulada sin motivo es una venta que nadie sabe por qué se tocó.',
             ],
+            'sales.void.comprobante_sin_serie' => [
+                'The document {document} has no series: it cannot be voided.',
+                'El comprobante {document} no tiene serie: no se puede anular.',
+            ],
+            'sales.void.nota_no_existe' => [
+                'The credit note {note} does not exist.',
+                'La nota de crédito {note} no existe.',
+            ],
             'sales.void.dia_cerrado' => [
                 'The business date {date} of the store {store} is CLOSED: a sale of a closed day cannot be voided without reopening it. Reopen the day with its reason (the sealed Z stays in the history) and try again.',
                 'El día de negocio {date} de la tienda {store} está CERRADO: una venta de un día cerrado no se anula sin reabrirlo. Reabre el día con su motivo (el Z sellado se queda en el historial) y vuelve a intentarlo.',
             ],
 
             // La SOLICITUD de anulacion.
+            'sales.returns.venta_de_otra_tienda' => [
+                'The sale {sale} does not exist in this store.',
+                'La venta {sale} no existe en esta tienda.',
+            ],
             'sales.void_request.motivo_requerido' => [
                 'A sale is asked to be voided with a REASON: a request without a reason is a request nobody knows why it was made.',
                 'Una venta se pide para anular con un MOTIVO: una solicitud sin motivo es una solicitud que nadie sabe por qué se hizo.',

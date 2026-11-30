@@ -315,6 +315,7 @@ test('test_un_registro_sin_instance_id_se_rechaza_con_un_mensaje_util', function
     // y no se traduce.
     expect((string) $respuesta->json('errorMsg'))
         ->toBe(app(TranslationCatalog::class)->trans('print.agent.registro.sin_instance_id'))
+        ->and((string) $respuesta->json('errorMsg'))->not->toBe('print.agent.registro.sin_instance_id')
         ->and((string) $respuesta->json('errorMsg'))->toContain('instance_id');
 
     // Y no se registra NINGUN agente.
@@ -394,6 +395,7 @@ test('test_con_tls_exigido_una_peticion_sin_tls_se_rechaza_antes_de_mirar_el_tok
     // activo. Y el mensaje NOMBRA las variables del interruptor, que son
     // identificadores y no se traducen.
     expect($mensaje)->toBe(app(TranslationCatalog::class)->trans('print.agent.tls_requerido'))
+        ->and($mensaje)->not->toBe('print.agent.tls_requerido')
         ->and($mensaje)->toContain('TLS')
         ->and($mensaje)->toContain('PRINT_REQUIRE_TLS');
 

@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\I18n\TranslationCatalog;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
 
@@ -49,6 +51,9 @@ function caja_cobro_pedido(array $escenario): array
  * ninguna venta: la transaccion revierte entera.
  */
 test('test_el_cobro_sin_caja_abierta_falla_con_422_y_no_deja_venta', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     $escenario = PosFixture::escenario();
     $usuario = PosFixture::usuarioSinCaja($escenario['store_id']);
 
@@ -58,8 +63,14 @@ test('test_el_cobro_sin_caja_abierta_falla_con_422_y_no_deja_venta', function ()
     $respuesta->assertStatus(422)
         ->assertJsonStructure(['errorMsg']);
 
-    // El mensaje DICE que la caja del dia no esta abierta.
-    expect($respuesta->json('errorMsg'))->toContain('caja del dia no esta abierta');
+    // El mensaje DICE que la caja del dia no esta abierta. Y sale del
+    // CATALOGO (F3-13b): el texto sigue al idioma activo, y por eso la
+    // prueba compara con el texto del catalogo y no con una palabra.
+    $mensaje = (string) $respuesta->json('errorMsg');
+    $frase = trim(app(TranslationCatalog::class)->trans('pos.cobro.caja_no_abierta', ['detalle' => '']));
+
+    expect($mensaje)->toContain($frase)
+        ->and($mensaje)->not->toBe('pos.cobro.caja_no_abierta');
 
     // Y no queda NADA de la venta: ni cabecera, ni lineas, ni totales, ni
     // pagos, ni asiento, ni cambio de stock, ni numero quemado.
@@ -77,6 +88,9 @@ test('test_el_cobro_sin_caja_abierta_falla_con_422_y_no_deja_venta', function ()
  * movimientos.
  */
 test('test_el_cobro_con_la_caja_cerrada_falla_igual', function () {
+    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
+    $this->seed(LanguageCatalogSeeder::class);
+
     $escenario = PosFixture::escenario();
     $usuario = PosFixture::usuarioSinCaja($escenario['store_id']);
 
@@ -94,7 +108,11 @@ test('test_el_cobro_con_la_caja_cerrada_falla_igual', function () {
     $respuesta->assertStatus(422)
         ->assertJsonStructure(['errorMsg']);
 
-    expect($respuesta->json('errorMsg'))->toContain('caja del dia no esta abierta');
+    $mensaje = (string) $respuesta->json('errorMsg');
+    $frase = trim(app(TranslationCatalog::class)->trans('pos.cobro.caja_no_abierta', ['detalle' => '']));
+
+    expect($mensaje)->toContain($frase)
+        ->and($mensaje)->not->toBe('pos.cobro.caja_no_abierta');
 
     // Y tampoco queda venta: ni cabecera, ni pagos, ni **asiento de la
     // VENTA**. El asiento de APERTURA si esta, y es lo correcto: la caja se
