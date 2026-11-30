@@ -83,11 +83,14 @@ class RecordingInvoiceProvider implements ElectronicInvoiceProvider
     {
         $this->calls[] = 'deliver';
 
+        // El canal CONFIRMA la entrega, asi que el acuse trae los dos
+        // instantes: cuando lo acepto el transporte y cuando lo entrego.
         return new DeliveryReceipt(
             $recipient->channel,
             $recipient->address,
             new ProviderStatus('delivered'),
             new DateTimeImmutable('2027-04-19T11:05:00+00:00'),
+            new DateTimeImmutable('2027-04-19T11:05:03+00:00'),
         );
     }
 }

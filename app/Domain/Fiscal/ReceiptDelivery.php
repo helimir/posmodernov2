@@ -314,7 +314,7 @@ final readonly class ReceiptDelivery
                     'status' => self::ESTADO_MUERTO,
                     'failed_at' => now(),
                     'failure_reason' => 'Se agotaron los '.$intentos.' intentos de entrega. '
-                        .'Ultimo motivo: '.$motivo
+                        .'Ultimo motivo: '.rtrim($motivo, '.')
                         .'. El comprobante no llego al cliente: reenvialo a mano.',
                     'lease_expires_at' => null,
                     'updated_at' => now(),
