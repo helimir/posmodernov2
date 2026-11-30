@@ -12,8 +12,10 @@ use App\Models\PrintTarget;
 use App\Models\Store;
 use App\Print\ReceiptPrintPayload;
 use App\Support\Format\NumberFormats;
+use Database\Seeders\TaxonomySeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\WithoutWrappingTransaction;
+use Tests\Fixtures\PosFixture;
 
 /**
  * F3-13b - El FORMATO de la fecha y de la hora es DATO, no una constante.
@@ -254,34 +256,137 @@ test('test_sin_fila_de_formatos_el_papel_imprime_el_comportamiento_actual', func
     // Y el respaldo esta escrito, no escondido.
     expect(NumberFormats::fallback()->dateFormat)->toBe('d/m/Y')
         ->and(NumberFormats::fallback()->timeFormat)->toBe('h.i.s')
-        ->and(NumberFormats::fallback()->meridiem)->toBeTrue();
+        ->and(NumberFormats::fallback()->meridiem)->toBeNull();
 });
 
 /**
- * F3-13b - El `am_pm` DECIDE si el marcador se imprime, y `null` es el
- * COMPORTAMIENTO ACTUAL.
+ * F3-13b - El `am_pm` DECLARA EL ESTILO del marcador, y el marcador SIGUE AL
+ * FORMATO.
  *
- * REGLA que fija: *`am_pm` null significa "no declarado", y el respaldo es
- * imprimirlo*. Una cadena vacia significa "declarado, y sin marcador".
+ * REGLA que fija: *el marcador es del reloj, y el reloj lo declara el
+ * formato*. Un formato de 12 horas (`h`, `g`) lleva su marcador a.m/p.m, y
+ * uno de 24 horas (`H`, `G`) NO. Asi la palanca es UN cambio y no dos: el
+ * estado intermedio (24 horas con la fila sin declarar el estilo) deja de
+ * imprimir `15:30:45 a.m`.
+ *
+ * Y EL ESTILO lo declara la columna: `a.m` produce `a.m`/`p.m`, `AM/PM`
+ * produce `AM`/`PM`, y sin declarar sale el estilo por defecto (el
+ * comportamiento actual).
  */
-test('test_el_am_pm_declara_si_el_marcador_se_imprime_y_null_es_el_comportamiento_actual', function () {
-    // 1. `null`: NO declarado, y el respaldo lo imprime.
+test('test_el_am_pm_declara_el_estilo_del_marcador_y_el_marcador_sigue_al_formato', function () {
+    // 1. SIN declarar: el estilo por DEFECTO (el comportamiento actual).
     $sinDeclarar = NumberFormats::fromRow('d/m/Y', 'h.i.s', null);
 
-    expect($sinDeclarar->meridiem)->toBeTrue()
-        ->and($sinDeclarar->clock(new DateTimeImmutable('2026-11-04 15:30:45')))->toBe('03.30.45 p.m');
+    expect($sinDeclarar->marcador(new DateTimeImmutable('2026-11-04 15:30:45')))->toBe('p.m')
+        ->and($sinDeclarar->marcador(new DateTimeImmutable('2026-11-04 09:05:00')))->toBe('a.m');
 
-    // 2. Una cadena VACIA: declarado, y SIN marcador.
-    $sinMarcador = NumberFormats::fromRow('Y-m-d', 'H:i:s', '');
+    // 2. Un estilo DECLARADO: `AM/PM`.
+    $enMayusculas = NumberFormats::fromRow('d/m/Y', 'h.i.s', 'AM/PM');
 
-    expect($sinMarcador->meridiem)->toBeFalse()
-        ->and($sinMarcador->clock(new DateTimeImmutable('2026-11-04 15:30:45')))->toBe('15:30:45');
+    expect($enMayusculas->marcador(new DateTimeImmutable('2026-11-04 15:30:45')))->toBe('PM')
+        ->and($enMayusculas->marcador(new DateTimeImmutable('2026-11-04 09:05:00')))->toBe('AM')
+        ->and($enMayusculas->clock(new DateTimeImmutable('2026-11-04 09:05:00')))->toBe('09.05.00 AM');
 
-    // 3. Y con TEXTO: declarado, y el marcador se imprime.
-    $conMarcador = NumberFormats::fromRow('d/m/Y', 'h.i.s', 'a.m/p.m');
+    // 3. Y EL MARCADOR SIGUE AL FORMATO: un reloj de 24 HORAS no lleva
+    //    marcador, ni siquiera con el estilo declarado.
+    $veinticuatro = NumberFormats::fromRow('Y-m-d', 'H:i:s', null);
 
-    expect($conMarcador->meridiem)->toBeTrue()
-        ->and($conMarcador->clock(new DateTimeImmutable('2026-11-04 09:05:00')))->toBe('09.05.00 a.m');
+    expect($veinticuatro->llevaMarcador())->toBeFalse()
+        ->and($veinticuatro->clock(new DateTimeImmutable('2026-11-04 15:30:45')))->toBe('15:30:45');
+
+    // 4. Y el estado INTERMEDIO (24 horas con el estilo declarado) tampoco lo
+    //    imprime: la palanca es UN cambio.
+    $veinticuatroConEstilo = NumberFormats::fromRow('Y-m-d', 'H:i:s', 'AM/PM');
+
+    expect($veinticuatroConEstilo->clock(new DateTimeImmutable('2026-11-04 15:30:45')))->toBe('15:30:45');
+
+    // 5. Y un reloj de 12 HORAS lo lleva, con el estilo que se declare.
+    $doceHoras = NumberFormats::fromRow('d/m/Y', 'h.i.s', null);
+
+    expect($doceHoras->llevaMarcador())->toBeTrue()
+        ->and($doceHoras->clock(new DateTimeImmutable('2026-11-04 15:30:45')))->toBe('03.30.45 p.m');
+});
+
+/**
+ * F3-13b - El seeder NO borra el `am_pm` que alguien puso a mano.
+ *
+ * REGLA que fija: *el estilo del marcador es de la fila, y la fila es de
+ * quien la escribe*. El `upsert` siembra el formato y el correlativo, pero el
+ * `am_pm` se escribe al INSERTAR: un `am_pm` puesto a mano (el unico modo de
+ * mover el reloj del papel) no lo borra una siembra.
+ */
+test('test_el_seeder_no_borra_el_estilo_del_marcador_que_alguien_puso_a_mano', function () {
+    (new TaxonomySeeder)->run();
+
+    $pais = (int) DB::table('countries')->where('iso_code', 'VE')->value('id');
+
+    DB::table('number_formats')->where('country_id', $pais)->update(['am_pm' => 'AM/PM']);
+
+    // Y el seeder otra vez, que es idempotente.
+    (new TaxonomySeeder)->run();
+
+    expect(DB::table('number_formats')->where('country_id', $pais)->value('am_pm'))->toBe('AM/PM');
+});
+
+/**
+ * F3-13b - LA FILA SEMBRADA ES LA SEDE DEL FORMATO FISCAL, Y NADIE LA FIJA.
+ *
+ * REGLA que fija: *la fila del pais declara el formato que el codigo
+ * APLICA*, y el papel lo lee. Con el patron de presentacion viejo
+ * (`DD/MM/YYYY`), el papel imprimiria `WedWed/NovNov/2026202620262026`: el
+ * formato se leia como un `date()` y la fila decia otra cosa.
+ *
+ * Y EL PAPEL DE UNA TIENDA CON PAIS usa la fila, no el respaldo: por eso la
+ * prueba hace la tienda de Venezuela (que es la que siembran los
+ * sembradores) y no una tienda sin pais.
+ */
+test('test_la_fila_sembrada_del_pais_es_la_sede_del_formato_del_papel', function () {
+    $escenario = PosFixture::escenario();
+
+    (new TaxonomySeeder)->run();
+
+    $pais = (int) DB::table('countries')->where('iso_code', 'VE')->value('id');
+    $fila = DB::table('number_formats')->where('country_id', $pais)->first();
+
+    // 1. Los VALORES de la fila son los que el CODIGO APLICA: un formato de
+    //    `date()`, no un patron de presentacion.
+    expect($fila->date_format)->toBe('d/m/Y')
+        ->and($fila->time_format)->toBe('h.i.s');
+
+    // 2. Y la tienda de demostracion es de VENEZUELA: su pais es el que
+    //    declara el formato.
+    $storeId = (int) $escenario['store_id'];
+
+    expect((int) DB::table('stores')->where('id', $storeId)->value('country_id'))->toBe($pais);
+
+    // El reloj del papel es el del NEGOCIO: en esta prueba, el de UTC.
+    DB::table('store_settings')->where('store_id', $storeId)->update(['timezone' => 'UTC']);
+
+    $profileId = (int) DB::table('stores')->where('id', $storeId)->value('fiscal_profile_id');
+
+    $documentId = DB::table('fiscal_documents')->insertGetId([
+        'fiscal_profile_id' => $profileId,
+        'store_id' => $storeId,
+        'document_type' => 'invoice',
+        'status' => 'issued',
+        'number' => 4242,
+        'issue_date' => '2026-11-04',
+        'issued_at' => '2026-11-04 15:12:04+00',
+        'currency_id' => DB::table('fiscal_profiles')->where('id', $profileId)->value('default_currency_id'),
+        'subtotal' => '50.0000',
+        'tax_total' => '8.0000',
+        'total_amount' => '58.0000',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $html = (new ReceiptRenderer)->render(ReceiptTemplate::fromDocument(DB::connection(), $documentId));
+
+    // 3. Y el PAPEL imprime la fila: la fecha de ocho DIGITOS y la hora con
+    //    su marcador a.m/p.m.
+    expect($html)->toContain('04/11/2026')
+        ->and($html)->toContain('03.12.04 p.m')
+        ->and($html)->not->toContain('NovNov');
 });
 
 /**

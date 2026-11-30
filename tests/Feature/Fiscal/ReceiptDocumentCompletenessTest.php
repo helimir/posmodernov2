@@ -105,6 +105,20 @@ function escenarioComprobante(array $opciones = []): array
     $store = Store::create([
         'name' => 'Tienda de la emision',
         'address' => 'Calle 1, Caracas',
+        // La tienda DECLARA su pais: el formato del papel sale de la fila de
+        // ese pais, y una tienda sin pais imprimiria el respaldo.
+        'country_id' => $country->id,
+    ]);
+
+    // La FILA del formato: el papel de esta tienda lo lee, y no el respaldo.
+    DB::table('number_formats')->insert([
+        'country_id' => $country->id,
+        'date_format' => 'd/m/Y',
+        'time_format' => 'h.i.s',
+        'am_pm' => null,
+        'invoice_number_format' => '000-00000000',
+        'created_at' => now(),
+        'updated_at' => now(),
     ]);
 
     // La ZONA HORARIA de la tienda: el reloj del comprobante es el del

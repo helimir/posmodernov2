@@ -131,9 +131,13 @@ class TaxonomySeeder extends Seeder
      * Y LA HORA DE 12 HORAS CON SU MARCADOR a.m/p.m es el COMPORTAMIENTO
      * ACTUAL, y la fila lo declara para que se vea: la providencia escribe
      * `HH.MM.SS` (24 horas) y con a.m/p.m, y ese texto es ambiguo. La fila
-     * es ahora la PALANCA que lo resuelve (basta cambiar `h.i.s` por `H:i:s`
-     * y vaciar `am_pm`), pero la regla es FISCAL y la decide el mantenedor
-     * con el PSCE, no esta unidad.
+     * es ahora la PALANCA que lo resuelve, y la palanca es UN cambio
+     * (basta cambiar `h.i.s` por `H:i:s`: el marcador sigue al formato y se
+     * va con el), pero la regla es FISCAL y la decide el mantenedor con el
+     * PSCE, no esta unidad.
+     *
+     * Y EL `am_pm` NO SE PISA al sembrar: es el ESTILO del marcador, y lo
+     * que declara una mano se respeta. La fila lo escribe al INSERTAR.
      *
      * El `document_id_format` se deja a NULL a proposito: el formato oficial
      * del identificador fiscal de cada pais (RIF, RUT, RFC, NIT, RUC) no esta
@@ -164,7 +168,9 @@ class TaxonomySeeder extends Seeder
         DB::table('number_formats')->upsert(
             $formatos,
             ['country_id'],
-            ['date_format', 'time_format', 'am_pm', 'invoice_number_format', 'phone_format', 'document_id_format', 'updated_at']
+            // El `am_pm` NO se pisa: es el ESTILO del marcador, y lo que
+            // declara una mano se respeta. La fila lo escribe al INSERTAR.
+            ['date_format', 'time_format', 'invoice_number_format', 'phone_format', 'document_id_format', 'updated_at']
         );
     }
 

@@ -20,16 +20,23 @@ use DateTimeInterface;
  * Y EL VALOR DE LA FILA es el FORMATO QUE EL CODIGO APLICA: un formato de
  * `date()` (`d/m/Y`), no un patron de presentacion (`DD/MM/YYYY`). Un patron
  * de presentacion hay que interpretarlo, y quien lo interpretara seria el
- * codigo: dosCampos que signifique lo mismo, dos verdades.
+ * codigo: dos campos que signifique lo mismo, dos verdades.
  *
  * Y EL RESPALDO ESTA ESCRITO, NO ESCONDIDO: si la fila no declara formato,
  * el papel imprime `d/m/Y` y `h.i.s` con su marcador a.m/p.m, que es lo que
  * imprimia antes. El respaldo es el COMPORTAMIENTO ACTUAL, y esta en el
  * codigo, a proposito, en estas constantes.
  *
- * Y EL `am_pm` DECIDE SI EL MARCADOR SE IMPRIME: `null` significa "no
- * declarado", y el respaldo es el comportamiento actual (se imprime). Una
- * cadena VACIA significa "declarado, y sin marcador".
+ * Y EL MARCADOR SIGUE AL FORMATO: un reloj de 12 HORAS (un formato con `h`
+ * o con `g`) lleva su marcador a.m/p.m, y un reloj de 24 HORAS (un formato
+ * con `H` o con `G`) NO. Asi la palanca es UN cambio y no dos: cambiar el
+ * `time_format` a `H:i:s` quita el marcador, y el estado intermedio
+ * (`H:i:s` con la fila sin declarar el marcador) deja de imprimir
+ * `15:30:45 a.m`.
+ *
+ * Y EL `am_pm` DECLARA EL ESTILO del marcador (`a.m` -> `a.m`/`p.m`,
+ * `AM/PM` -> `AM`/`PM`; sin declarar, el estilo por defecto), NO si se
+ * imprime: eso lo decide el formato.
  */
 final readonly class NumberFormats
 {
@@ -45,14 +52,33 @@ final readonly class NumberFormats
     public const FALLBACK_TIME = 'h.i.s';
 
     /**
+     * El ESTILO POR DEFECTO del marcador: el comportamiento actual.
+     */
+    public const ESTILO_POR_DEFECTO = 'a.m';
+
+    /**
+     * Los ESTILOS que la fila puede declarar: el estilo, y los dos
+     * marcadores que produce (el de la manana y el de la tarde).
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const ESTILOS = [
+        'a.m' => ['a.m', 'p.m'],
+        'AM/PM' => ['AM', 'PM'],
+    ];
+
+    /**
      * @param  string  $dateFormat  El formato de `date()` de la fecha.
      * @param  string  $timeFormat  El formato de `date()` de la hora.
-     * @param  bool  $meridiem  Si el reloj lleva el marcador a.m/p.m.
+     * @param  string|null  $meridiem  El ESTILO del marcador que declara
+     *                                 la fila. `null` es "no declarado", y
+     *                                 el estilo por defecto es el de
+     *                                 siempre.
      */
     public function __construct(
         public string $dateFormat,
         public string $timeFormat,
-        public bool $meridiem,
+        public ?string $meridiem = null,
     ) {}
 
     /**
@@ -64,7 +90,7 @@ final readonly class NumberFormats
      */
     public static function fallback(): self
     {
-        return new self(self::FALLBACK_DATE, self::FALLBACK_TIME, true);
+        return new self(self::FALLBACK_DATE, self::FALLBACK_TIME, null);
     }
 
     /**
@@ -77,20 +103,17 @@ final readonly class NumberFormats
      *
      * @param  string|null  $dateFormat  El `date_format` de la fila.
      * @param  string|null  $timeFormat  El `time_format` de la fila.
-     * @param  string|null  $amPm  El `am_pm` de la fila: `null` es "no
-     *                             declarado" (y el respaldo lo
-     *                             imprime), y la cadena vacia es
-     *                             "declarado, y sin marcador".
+     * @param  string|null  $amPm  El `am_pm` de la fila: el ESTILO del
+     *                             marcador. `null` (o vacio) es "no
+     *                             declarado", y el estilo por defecto
+     *                             es el de siempre.
      */
     public static function fromRow(?string $dateFormat, ?string $timeFormat, ?string $amPm): self
     {
         return new self(
             dateFormat: self::oElRespaldo($dateFormat, self::FALLBACK_DATE),
             timeFormat: self::oElRespaldo($timeFormat, self::FALLBACK_TIME),
-            // El marcador: `null` significa "NO DECLARADO", y el respaldo es
-            // el comportamiento actual (que lo imprime). Una cadena VACIA
-            // significa "declarado, y sin marcador".
-            meridiem: $amPm !== '',
+            meridiem: self::oElEstiloPorDefecto($amPm),
         );
     }
 
@@ -103,18 +126,56 @@ final readonly class NumberFormats
     }
 
     /**
-     * La HORA con el formato de la fila, y con su marcador a.m/p.m cuando la
-     * fila lo declara (o cuando no declara nada: el respaldo lo imprime).
+     * La HORA con el formato de la fila, y con su marcador a.m/p.m cuando el
+     * RELOJ es de 12 horas.
      */
     public function clock(DateTimeInterface $instant): string
     {
         $hora = $instant->format($this->timeFormat);
 
-        if (! $this->meridiem) {
+        if (! $this->llevaMarcador()) {
             return $hora;
         }
 
-        return $hora.' '.((int) $instant->format('G') < 12 ? 'a.m' : 'p.m');
+        return $hora.' '.$this->marcador($instant);
+    }
+
+    /**
+     * ¿El reloj lleva marcador?
+     *
+     * REGLA que fija este metodo: *el marcador sigue al FORMATO*. Un formato
+     * de 12 horas (`h`, `g`) lleva marcador; uno de 24 horas (`H`, `G`) no.
+     */
+    public function llevaMarcador(): bool
+    {
+        return self::esRelojDeDoceHoras($this->timeFormat);
+    }
+
+    /**
+     * El MARCADOR de este instante, con el ESTILO que declara la fila.
+     */
+    public function marcador(DateTimeInterface $instant): string
+    {
+        $estilo = self::ESTILOS[$this->meridiem ?? self::ESTILO_POR_DEFECTO]
+            ?? self::ESTILOS[self::ESTILO_POR_DEFECTO];
+
+        return (int) $instant->format('G') < 12 ? $estilo[0] : $estilo[1];
+    }
+
+    /**
+     * ¿El formato declara un reloj de DOCE horas?
+     *
+     * `h` y `g` son de 12 horas; `H` y `G` son de 24. Un formato con los dos
+     * es de 24 (el reloj de 24 horas gana): un papel con las dos horas
+     * writing dos veces es un papel que no dice la hora.
+     */
+    private static function esRelojDeDoceHoras(string $formato): bool
+    {
+        if (str_contains($formato, 'H') || str_contains($formato, 'G')) {
+            return false;
+        }
+
+        return str_contains($formato, 'h') || str_contains($formato, 'g');
     }
 
     /**
@@ -129,5 +190,19 @@ final readonly class NumberFormats
         $valor = trim($declarado);
 
         return $valor === '' ? $respaldo : $valor;
+    }
+
+    /**
+     * El ESTILO declarado, o el por defecto.
+     */
+    private static function oElEstiloPorDefecto(?string $declarado): ?string
+    {
+        if ($declarado === null) {
+            return null;
+        }
+
+        $valor = trim($declarado);
+
+        return $valor === '' ? null : $valor;
     }
 }
