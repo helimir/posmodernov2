@@ -2,6 +2,7 @@
 
 use App\Domain\Fiscal\ReceiptDelivery;
 use App\Mail\ReceiptDeliveryMail;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\Fixtures\PosFixture;
@@ -145,6 +146,78 @@ test('test_un_borrador_no_se_entrega', function () {
             ->count())->toBe(0);
 
     Mail::assertNothingSent();
+});
+
+/**
+ * F3-12 — un fallo de la entrega NO es un fallo de la emision.
+ *
+ * REGLA que fija: *la venta cobrada no se pierde por un correo que no sale*.
+ * El comprobante ya esta emitido y su control ya esta asignado: si la
+ * entrega falla (la cola esta caida), el fallo NO se propaga a la emision,
+ * porque la emision fue correcta. Y el comprobante queda SIN ACUSE, que es
+ * exactamente lo que el reproductor recoge.
+ */
+test('test_un_fallo_de_la_entrega_no_falla_la_emision', function () {
+    // El BUS que falla: la cola esta caida.
+    $busCaido = new class implements Dispatcher
+    {
+        public function dispatch($command)
+        {
+            throw new RuntimeException('La cola esta caida.');
+        }
+
+        public function dispatchSync($command, $handler = null)
+        {
+            return $this->dispatch($command);
+        }
+
+        public function dispatchNow($command, $handler = null)
+        {
+            return $this->dispatch($command);
+        }
+
+        public function hasCommandHandler($command)
+        {
+            return true;
+        }
+
+        public function getCommandHandler($command)
+        {
+            return null;
+        }
+
+        public function pipeThrough(array $pipes)
+        {
+            return $this;
+        }
+
+        public function map(array $map)
+        {
+            return $this;
+        }
+    };
+
+    app()->instance(Dispatcher::class, $busCaido);
+
+    $respuesta = $this->actingAs($this->usuario)
+        ->postJson('/caja/cobrar', pedido_con_cliente($this->escenario, (int) $this->cliente->id));
+
+    // 1. La emision SALIO: el comprobante esta emitido y la venta cobrada.
+    $respuesta->assertCreated()->assertJsonPath('fiscal.status', 'issued');
+
+    $documentId = (int) $respuesta->json('fiscal.document_id');
+
+    expect(DB::table('fiscal_documents')->where('id', $documentId)->value('status'))->toBe('issued')
+        ->and(DB::table('sales')->where('fiscal_document_id', $documentId)->value('status'))->not->toBe('fiscal_failed');
+
+    // 2. Y la entrega quedo PENDIENTE: sin acuse, que es lo que el
+    //    reproductor recoge.
+    $acuse = DB::table('fiscal_document_deliveries')
+        ->where('fiscal_document_id', $documentId)
+        ->first();
+
+    expect($acuse)->not->toBeNull()
+        ->and((string) $acuse->status)->toBe('pending');
 });
 
 /**

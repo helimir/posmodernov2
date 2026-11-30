@@ -150,9 +150,18 @@ final readonly class FiscalIssuanceCoordinator
         //      dispara CUANDO EL DOCUMENTO SE EMITE, que es cuando el
         //      comprobante existe como tal.
         //
-        //      Y NO ES UN ACTO QUE PUEDA FALLAR LA EMISION: si el cliente no
-        //      tiene correo, no hay entrega, y la venta ya esta cobrada.
-        $this->delivery->schedule($documentId);
+        //      Y LA ENTREGA NO PUEDE FALLAR LA EMISION: la venta ya esta
+        //      cobrada y el comprobante ya esta emitido. Si la entrega falla
+        //      (la cola esta caida, la base no responde), el fallo NO se
+        //      propaga: el comprobante quedo SIN ACUSE, y el reproductor
+        //      (`ops:deliver-receipts`) lo encuentra y lo entrega despues.
+        //      Un fallo de la entrega NO es un fallo de la emision, y decir
+        //      lo contrario seria mentir en la auditoria.
+        try {
+            $this->delivery->schedule($documentId);
+        } catch (Throwable $fallo) {
+            // El fallo de la entrega se lo lleva el reproductor.
+        }
 
         return $documentId;
     }
