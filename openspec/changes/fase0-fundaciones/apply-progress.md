@@ -2131,6 +2131,33 @@ La entrega del comprobante al cliente: por **correo** y por **consulta publica**
 - **El interruptor `FISCAL_DELIVERY_ENABLED` nace ENCENDIDO**, al reves que los otros tres: la entrega no es un canal fiscal y **un comprobante ya emitido tiene que llegar igual aunque la emision se apague**. Es una desviacion de la convencion del repo y se revisa con una variable de entorno, sin desplegar.
 - **`receipt.deliver` va solo al cajero y al superusuario**: ni el contador ni el administrador de tienda lo tienen ("el contador no entrega nada, supervisa"). **Decision de negocio**, no tecnica.
 
+### F3-13a — El catálogo es la base, y el idioma es de quien esta delante de la pantalla (PR #187)
+
+La i18n del v2 empieza por el MOSTRADOR: el motor y las pantallas de la caja, las ventas y la caja del dia. El resto (el backoffice, los `errorMsg` de los controladores y los formatos de fecha de `number_formats`) es **F3-13b**.
+
+**EL CATALOGO ES LA BASE, NO UN DIRECTORIO DE `lang/`**: `languages` y `language_translations` (M25) existian y no se sembraban ni se consultaban; el repo **no tiene** `lang/`, y `__('auth.failed')` del login mostraba **la clave en crudo** (un defecto vivo). El motor es **un servicio propio**, no el `__()` de Laravel: ese parte la clave en grupo e item, y aqui no hay ficheros que partir.
+
+**EL IDIOMA ACTIVO ES DE QUIEN ESTA DELANTE DE LA PANTALLA**: `user_settings.language` → `languages.slug`; si no hay, `config('app.locale')`; y el anonimo, el por defecto. Cambiarlo es del usuario (su perfil), sin permiso nuevo, como la apariencia.
+
+**LA CADENA DE RESPALDO ES EL IDIOMA ACTIVO, LUEGO LA FUENTE DEL CATALOGO, Y POR ULTIMO LA CLAVE**: `i18n.fallback_locale` (el ingles, la fuente) y **NO** `app.fallback_locale`: el respaldo del catalogo es una decision del modulo, no del `.env` de cada maquina. La clave visible y nunca vacia: una clave sin fila no es un error (`lang_value` es nullable, como en el legacy).
+
+**EL FRONTEND RECIBE UN IDIOMA, NO DOS**: el catalogo viaja como prop compartida de Inertia (`i18n`) con el respaldo **ya resuelto**, y un `t()` con interpolacion `{nombre}`.
+
+**EL COPY ES DATO, Y POR ESO NECESITA UN ESCANER**: cuando el copy pasa de codigo a dato, **nada lo ata** — si el seeder pierde `common.print.queued`, la caja enseña `common.print.queued` y **la suite sigue en VERDE**. El escaner ata el catalogo y el codigo en **las dos direcciones** (toda clave usada esta sembrada, toda clave sembrada la pide alguien) y ademas detecta la **clave calculada** (`t(variable)`), que se escapaba del escaner. Es un escaner, no una lista: crece solo cuando F3-13b extraiga mas pantallas. Y **no es vacio**: lleva un fixture con una clave ausente y una clave muerta, y el test comprueba que las ve en las dos direcciones.
+
+**LO QUE LA REVISION ENCONTRO**: al mover el copy a dato, el test de la cadena de respaldo **no fijaba la regla que enunciaba** (forzaba `app.locale` e `i18n.fallback_locale` al mismo valor, asi que no podia distinguir un motor correcto de uno que usara `app.locale`). Ahora los separa en las dos direcciones, y un motor con el respaldo equivocado **falla**. Y el interruptor del idioma se tragaba el fallo de la escritura (un `try/finally` sin `catch` dejaba la pantalla con el idioma viejo y sin un solo mensaje).
+
+**Suite**: 1 061 tests, en verde (la CI los corrio entera; en local la suite tarda 42-66 minutos, y por eso la de aqui es la focalizada).
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **El catalogo entero viaja en cada pagina** (331 claves, 18 798 B de JSON, 5 132 B gzip por peticion): el contrato pide un idioma, no un filtrado por pagina.
+- 🟡 **La cache queda vieja si alguien escribe en `language_translations` por SQL** (un `tinker`, una migracion futura): TTL de 3600 s y ningun aviso. `write()` es la unica via de escritura de la app, pero no la unica de la base.
+- 🟡 **`cache_prefix`, `fallback_locale` y `cache_ttl` no estan en `.env.example`**: la maquina no los declara y no se ven.
+- 🟡 **La interpolacion con `null` no es simetrica**: en TS sale `"null"`, en PHP una cadena vacia. Hoy no es alcanzable (el tipo TS no admite `null`).
+- 🟡 **No hay administracion del catalogo**: hoy solo se cambia sembrando. No estaba en el alcance de F3-13 (que es sembrar y consultar).
+- 🔴 **F3-13b**: el login (sus etiquetas), los 38 titulos de la barra lateral, los ajustes, los `errorMsg` de los 151 controladores, los formatos de fecha del renderer (`number_formats`) y el escaner de literales que cierra la red de copy a pelo.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

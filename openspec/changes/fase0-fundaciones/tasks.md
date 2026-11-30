@@ -955,6 +955,13 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       extraccion) y porque el esquema **ya esta pagado**: el coste es el trabajo, no las tablas.
     - `number_formats` es el sitio donde deberia vivir el formato de fecha y de numero que el renderer
       hoy escribe a pelo (`d/m/Y`, `h.i.s`).
+    - **F3-13a (PR #187, fusionada)**: el motor (el **catalogo es la base** y lo resuelve un
+      servicio propio, el idioma activo es el del **usuario**, la prop `i18n` y el `t()`) y las
+      pantallas del **MOSTRADOR** (POS, ventas, caja del dia), con el **escaner que ata el
+      catalogo y el codigo** en las dos direcciones: cuando el copy pasa de codigo a dato, nada
+      lo ata, y una clave sembrada que se pierde se ve en la pantalla sin que la suite se entere.
+      **F3-13b queda**: el backoffice, los `errorMsg` de los controladores, los formatos de fecha
+      de `number_formats` y el escaner de literales que cierra la red.
 
 ### Lo que NO entra en este corte (y por que)
 
