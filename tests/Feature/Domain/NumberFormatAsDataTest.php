@@ -33,8 +33,11 @@ test('test_el_formato_del_correlativo_es_un_dato_sembrado_y_no_una_constante_de_
     ]);
     $format = NumberFormat::create([
         'country_id' => $country->id,
-        'date_format' => 'DD/MM/YYYY',
-        'time_format' => 'HH.MM.SS',
+        // El formato es el que el CODIGO APLICA (un formato de `date()`), no
+        // un patron de presentacion: un patron hay que interpretarlo, y
+        // quien lo interpretara seria el codigo.
+        'date_format' => 'd/m/Y',
+        'time_format' => 'h.i.s',
         'invoice_number_format' => '000-00000000',
     ]);
 

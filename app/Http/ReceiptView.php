@@ -56,7 +56,7 @@ final readonly class ReceiptView
             'denomination' => $template->denomination,
             'documentNumber' => $template->documentNumber,
             'controlNumber' => $template->controlNumber,
-            'issuedAt' => $template->issuedAt->format('d/m/Y H:i:s'),
+            'issuedAt' => $template->formats->date($template->issuedAt).' '.$template->issuedAt->format('H:i:s'),
             'total' => $template->totalAmount,
             'currency' => $template->currencyCode,
             'storeName' => $store === null ? null : (string) $store,

@@ -44,9 +44,10 @@ final class ReceiptPrintPayload
     {
         $lineas = [];
 
-        // 1. La fecha y la hora, en el formato del comprobante: DDMMAAAA y
-        //    HH.MM.SS con a.m/p.m.
-        $lineas[] = ['text' => $template->issuedAt->format('d/m/Y').' '.self::reloj($template)];
+        // 1. La fecha y la hora, en el formato que DECLARA el pais de la
+        //    tienda: el ticket es el comprobante en otro papel, y los dos
+        //    enseñan la misma fecha con el mismo formato.
+        $lineas[] = ['text' => $template->formats->date($template->issuedAt).' '.$template->formats->clock($template->issuedAt)];
 
         // 2. El numero de documento y el de control: los MISMOS que lleva el
         //    comprobante.
@@ -161,16 +162,6 @@ final class ReceiptPrintPayload
         }
 
         return $url;
-    }
-
-    /**
-     * La HORA en HH.MM.SS con a.m/p.m, como en el comprobante.
-     */
-    private static function reloj(ReceiptTemplate $template): string
-    {
-        $hora = (int) $template->issuedAt->format('G');
-
-        return $template->issuedAt->format('h.i.s').' '.($hora < 12 ? 'a.m' : 'p.m');
     }
 
     /**
