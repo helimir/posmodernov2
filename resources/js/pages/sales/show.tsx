@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
 import { type FiscalStatus, fiscalLabel, fiscalVariant } from '@/lib/fiscal';
+import { type Translate, useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { useState } from 'react';
 
@@ -181,16 +182,16 @@ function statusVariant(status: string): 'default' | 'secondary' | 'destructive' 
  * The states are the ones of the domain (`pending`, `rejected`, `cancelled`
  * and `done`, which is not a state of the request but the voided sale).
  */
-function requestStatusLabel(status: string): string {
+function requestStatusLabel(status: string, t: Translate): string {
     switch (status) {
         case 'pending':
-            return 'Pending';
+            return t('common.pending');
         case 'rejected':
-            return 'Rejected';
+            return t('common.rejected');
         case 'cancelled':
-            return 'Cancelled';
+            return t('common.cancelled');
         case 'done':
-            return 'Voided';
+            return t('common.voided');
         default:
             return status;
     }
@@ -217,20 +218,20 @@ function requestStatusVariant(status: string): 'default' | 'secondary' | 'destru
  *
  * A pending request has no outcome yet: it is waiting.
  */
-function requestOutcome(request: SaleVoidRequest): string {
+function requestOutcome(request: SaleVoidRequest, t: Translate): string {
     if (request.status === 'rejected') {
-        return request.rejection_reason ?? 'Rejected';
+        return request.rejection_reason ?? t('common.rejected');
     }
 
     if (request.status === 'cancelled') {
-        return request.cancellation_reason ?? 'Cancelled';
+        return request.cancellation_reason ?? t('common.cancelled');
     }
 
     if (request.status === 'done') {
-        return 'The sale was voided';
+        return t('sales.show.outcome_voided');
     }
 
-    return 'Waiting';
+    return t('sales.show.outcome_waiting');
 }
 
 /**
@@ -247,6 +248,7 @@ function Field({ label, value }: { label: string; value: string }) {
 
 export default function SaleShow({ sale }: { sale: SaleDetail }) {
     const { can } = usePermissions();
+    const t = useTranslator();
     const [retrying, setRetrying] = useState(false);
     const [printing, setPrinting] = useState(false);
     const [delivering, setDelivering] = useState(false);
@@ -287,7 +289,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
      * the void block tells the rest.
      */
     const anulada = sale.void !== null;
-    const etiquetaFiscal = anulada ? 'Voided' : fiscalLabel(sale.fiscal.status);
+    const etiquetaFiscal = anulada ? t('common.voided') : fiscalLabel(sale.fiscal.status, t);
     const colorFiscal = anulada ? 'destructive' : fiscalVariant(sale.fiscal.status);
 
     /**
@@ -492,34 +494,34 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Sales',
+            title: t('sales.list.title'),
             href: '/ventas',
         },
         {
-            title: sale.invoice_no ?? `Sale #${sale.id}`,
+            title: sale.invoice_no ?? t('sales.show.title', { id: sale.id }),
             href: `/ventas/${sale.id}`,
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={sale.invoice_no ?? `Sale #${sale.id}`} />
+            <Head title={sale.invoice_no ?? t('sales.show.title', { id: sale.id })} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader>
                         <CardTitle className="flex items-center gap-3">
-                            {sale.invoice_no ?? `Sale #${sale.id}`}
+                            {sale.invoice_no ?? t('sales.show.title', { id: sale.id })}
                             <Badge variant={statusVariant(sale.status)}>{sale.status}</Badge>
                         </CardTitle>
                     </CardHeader>
 
                     <CardContent>
                         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            <Field label="Business date" value={sale.sale_date ?? '—'} />
-                            <Field label="Customer" value={sale.customer ?? 'Walk-in customer'} />
-                            <Field label="Store" value={sale.store ?? '—'} />
-                            <Field label="Created at" value={sale.created_at ?? '—'} />
+                            <Field label={t('sales.show.business_date')} value={sale.sale_date ?? '—'} />
+                            <Field label={t('sales.show.customer')} value={sale.customer ?? t('common.walk_in_customer')} />
+                            <Field label={t('sales.show.store')} value={sale.store ?? '—'} />
+                            <Field label={t('sales.show.created_at')} value={sale.created_at ?? '—'} />
                         </dl>
 
                         {/*
@@ -529,12 +531,14 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                         */}
                         {sale.payment_summary.matches_total === false && (
                             <Alert variant="destructive" className="mt-4">
-                                <AlertTitle>Payments do not match the sale total</AlertTitle>
+                                <AlertTitle>{t('sales.show.mismatch_title')}</AlertTitle>
                                 <AlertDescription>
-                                    Applied {sale.payment_summary.applied_total} against a sale total of{' '}
-                                    {sale.payment_summary.total}
+                                    {t('sales.show.mismatch', {
+                                        applied: sale.payment_summary.applied_total,
+                                        total: sale.payment_summary.total ?? '—',
+                                    })}
                                     {absoluto !== null && (
-                                        <> — {sobra ? 'over by' : 'short by'} {absoluto}.</>
+                                        <> — {sobra ? t('sales.show.over_by') : t('sales.show.short_by')} {absoluto}.</>
                                     )}
                                 </AlertDescription>
                             </Alert>
@@ -563,31 +567,31 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                                         href="/ventas/solicitudes-anulacion"
                                         className="text-sm underline underline-offset-4"
                                     >
-                                        Pending void requests
+                                        {t('sales.show.pending_requests')}
                                     </Link>
                                 )}
 
                                 {can('sales.void_request') && solicitudPendiente === null && (
                                     <Button variant="outline" onClick={() => setRequestOpen(true)}>
-                                        Request the void
+                                        {t('sales.show.request_void')}
                                     </Button>
                                 )}
 
                                 {can('sales.void') && solicitudPendiente !== null && (
                                     <Button variant="outline" onClick={() => setRejectOpen(true)}>
-                                        Reject the request
+                                        {t('sales.show.reject_request')}
                                     </Button>
                                 )}
 
                                 {can('sales.void_request') && peticionEsMia && (
                                     <Button variant="outline" onClick={() => setCancelOpen(true)}>
-                                        Cancel the request
+                                        {t('sales.show.cancel_request')}
                                     </Button>
                                 )}
 
                                 {can('sales.void') && (
                                     <Button variant="destructive" onClick={() => setVoidOpen(true)}>
-                                        {solicitudPendiente !== null ? 'Void the requested sale' : 'Void this sale'}
+                                        {solicitudPendiente !== null ? t('sales.show.void_requested') : t('sales.show.void_sale')}
                                     </Button>
                                 )}
                             </div>
@@ -597,22 +601,22 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Fiscal document</CardTitle>
+                        <CardTitle>{t('sales.show.fiscal_document')}</CardTitle>
                     </CardHeader>
 
                     <CardContent>
                         <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                             <div>
-                                <dt className="text-muted-foreground text-xs">Fiscal status</dt>
+                                <dt className="text-muted-foreground text-xs">{t('sales.show.fiscal_status')}</dt>
                                 <dd className="text-sm">
                                     <Badge variant={colorFiscal}>{etiquetaFiscal}</Badge>
                                 </dd>
                             </div>
 
-                            <Field label="Control number" value={sale.fiscal.control_number ?? '—'} />
+                            <Field label={t('sales.show.control_number')} value={sale.fiscal.control_number ?? '—'} />
 
                             <Field
-                                label="Document"
+                                label={t('sales.show.document')}
                                 value={sale.fiscal.document_id !== null ? String(sale.fiscal.document_id) : '—'}
                             />
                         </dl>
@@ -627,14 +631,14 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                             {sale.fiscal.receipt_url && (
                                 <Button asChild variant="outline">
                                     <a href={sale.fiscal.receipt_url} target="_blank" rel="noreferrer">
-                                        View receipt
+                                        {t('sales.show.view_receipt')}
                                     </a>
                                 </Button>
                             )}
 
                             {sale.fiscal.can_retry && can('sales.fiscal_retry') && (
                                 <Button onClick={retryIssuance} disabled={retrying}>
-                                    {retrying ? 'Retrying…' : 'Retry issuance'}
+                                    {retrying ? t('common.retrying') : t('sales.show.retry_issuance')}
                                 </Button>
                             )}
 
@@ -647,7 +651,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                                         onClick={() => printReceipt(target.id)}
                                         disabled={printing}
                                     >
-                                        {printing ? 'Queueing…' : `Print to ${target.name}`}
+                                        {printing ? t('common.queueing') : t('sales.show.print_to', { name: target.name })}
                                     </Button>
                                 ))}
 
@@ -661,7 +665,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                             */}
                             {sale.fiscal.receipt_url && can('receipt.deliver') && (
                                 <Button variant="outline" onClick={deliverReceipt} disabled={delivering}>
-                                    {delivering ? 'Sending…' : 'Send receipt to the customer'}
+                                    {delivering ? t('common.sending') : t('sales.show.send_receipt')}
                                 </Button>
                             )}
                         </div>
@@ -679,32 +683,28 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 {sale.void !== null && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Voided sale</CardTitle>
+                            <CardTitle>{t('sales.show.voided_sale')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                <Field label="Voided at" value={sale.void.voided_at ?? '—'} />
-                                <Field label="Reason" value={sale.void.reason ?? '—'} />
-                                <Field label="Invoice" value={sale.void.document?.number ?? '—'} />
+                                <Field label={t('sales.show.voided_at')} value={sale.void.voided_at ?? '—'} />
+                                <Field label={t('common.reason')} value={sale.void.reason ?? '—'} />
+                                <Field label={t('sales.show.invoice')} value={sale.void.document?.number ?? '—'} />
                                 <Field
-                                    label="Control number"
+                                    label={t('sales.show.control_number')}
                                     value={sale.void.document?.control_number ?? '—'}
                                 />
-                                <Field label="Credit note" value={sale.void.note?.number ?? 'None'} />
+                                <Field label={t('sales.show.credit_note')} value={sale.void.note?.number ?? t('common.none')} />
                                 <Field
-                                    label="Credit note date"
+                                    label={t('sales.show.credit_note_date')}
                                     value={sale.void.note?.issue_date ?? '—'}
                                 />
                             </dl>
 
                             <Alert variant="destructive" className="mt-4">
-                                <AlertTitle>The goods were not returned to the stock</AlertTitle>
-                                <AlertDescription>
-                                    This void is fiscal and accounting only: the merchandise stays out of the
-                                    warehouse and the money stays in the drawer. Returning the merchandise to the
-                                    exact lot it came from is a separate operation.
-                                </AlertDescription>
+                                <AlertTitle>{t('sales.show.goods_not_returned_title')}</AlertTitle>
+                                <AlertDescription>{t('sales.show.goods_not_returned_body')}</AlertDescription>
                             </Alert>
 
                             {/*
@@ -713,10 +713,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                               a note looks like a void that forgot to issue it.
                             */}
                             {sale.void.note === null && (
-                                <p className="text-muted-foreground mt-3 text-sm">
-                                    No credit note: this sale had no issued document, so there was nothing to
-                                    annul before the authority.
-                                </p>
+                                <p className="text-muted-foreground mt-3 text-sm">{t('sales.show.no_credit_note')}</p>
                             )}
                         </CardContent>
                     </Card>
@@ -732,30 +729,27 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 {solicitudPendiente !== null && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Void requested</CardTitle>
+                            <CardTitle>{t('sales.show.void_requested_title')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                <Field label="Requested at" value={solicitudPendiente.requested_at ?? '—'} />
+                                <Field label={t('sales.show.requested_at')} value={solicitudPendiente.requested_at ?? '—'} />
                                 <Field
-                                    label="Requested by"
+                                    label={t('sales.show.requested_by')}
                                     value={solicitudPendiente.requested_by?.name ?? '—'}
                                 />
-                                <Field label="Status" value="Pending" />
+                                <Field label={t('common.status')} value={t('common.pending')} />
                             </dl>
 
                             <div className="mt-4">
-                                <dt className="text-muted-foreground text-xs">Reason</dt>
+                                <dt className="text-muted-foreground text-xs">{t('common.reason')}</dt>
                                 <dd className="text-sm">{solicitudPendiente.reason ?? '—'}</dd>
                             </div>
 
                             <Alert className="mt-4">
-                                <AlertTitle>This sale is not voided yet</AlertTitle>
-                                <AlertDescription>
-                                    The request is waiting for whoever may void the sales. Its reason is the reason
-                                    the void will carry.
-                                </AlertDescription>
+                                <AlertTitle>{t('sales.show.not_voided_yet_title')}</AlertTitle>
+                                <AlertDescription>{t('sales.show.not_voided_yet_body')}</AlertDescription>
                             </Alert>
                         </CardContent>
                     </Card>
@@ -772,39 +766,36 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 {solicitudRechazada !== null && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Void request rejected</CardTitle>
+                            <CardTitle>{t('sales.show.rejected_title')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                <Field label="Requested at" value={solicitudRechazada.requested_at ?? '—'} />
+                                <Field label={t('sales.show.requested_at')} value={solicitudRechazada.requested_at ?? '—'} />
                                 <Field
-                                    label="Requested by"
+                                    label={t('sales.show.requested_by')}
                                     value={solicitudRechazada.requested_by?.name ?? '—'}
                                 />
-                                <Field label="Rejected at" value={solicitudRechazada.rejected_at ?? '—'} />
+                                <Field label={t('sales.show.rejected_at')} value={solicitudRechazada.rejected_at ?? '—'} />
                                 <Field
-                                    label="Rejected by"
+                                    label={t('sales.show.rejected_by')}
                                     value={solicitudRechazada.rejected_by?.name ?? '—'}
                                 />
                             </dl>
 
                             <div className="mt-4">
-                                <dt className="text-muted-foreground text-xs">Reason of the request</dt>
+                                <dt className="text-muted-foreground text-xs">{t('sales.show.reason_of_request')}</dt>
                                 <dd className="text-sm">{solicitudRechazada.reason ?? '—'}</dd>
                             </div>
 
                             <div className="mt-4">
-                                <dt className="text-muted-foreground text-xs">Reason of the rejection</dt>
+                                <dt className="text-muted-foreground text-xs">{t('sales.show.reason_of_rejection')}</dt>
                                 <dd className="text-sm">{solicitudRechazada.rejection_reason ?? '—'}</dd>
                             </div>
 
                             <Alert className="mt-4">
-                                <AlertTitle>This sale is not voided</AlertTitle>
-                                <AlertDescription>
-                                    The request was rejected, so the sale stays in place. A new request can be made
-                                    with a new reason, and this one stays in the history of the sale.
-                                </AlertDescription>
+                                <AlertTitle>{t('sales.show.not_voided_title')}</AlertTitle>
+                                <AlertDescription>{t('sales.show.not_voided_body')}</AlertDescription>
                             </Alert>
                         </CardContent>
                     </Card>
@@ -819,30 +810,30 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 {solicitudCancelada !== null && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Void request cancelled</CardTitle>
+                            <CardTitle>{t('sales.show.cancelled_title')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                <Field label="Requested at" value={solicitudCancelada.requested_at ?? '—'} />
+                                <Field label={t('sales.show.requested_at')} value={solicitudCancelada.requested_at ?? '—'} />
                                 <Field
-                                    label="Requested by"
+                                    label={t('sales.show.requested_by')}
                                     value={solicitudCancelada.requested_by?.name ?? '—'}
                                 />
-                                <Field label="Cancelled at" value={solicitudCancelada.cancelled_at ?? '—'} />
+                                <Field label={t('sales.show.cancelled_at')} value={solicitudCancelada.cancelled_at ?? '—'} />
                                 <Field
-                                    label="Cancelled by"
+                                    label={t('sales.show.cancelled_by')}
                                     value={solicitudCancelada.cancelled_by?.name ?? '—'}
                                 />
                             </dl>
 
                             <div className="mt-4">
-                                <dt className="text-muted-foreground text-xs">Reason of the request</dt>
+                                <dt className="text-muted-foreground text-xs">{t('sales.show.reason_of_request')}</dt>
                                 <dd className="text-sm">{solicitudCancelada.reason ?? '—'}</dd>
                             </div>
 
                             <div className="mt-4">
-                                <dt className="text-muted-foreground text-xs">Reason of the cancellation</dt>
+                                <dt className="text-muted-foreground text-xs">{t('sales.show.reason_of_cancellation')}</dt>
                                 <dd className="text-sm">{solicitudCancelada.cancellation_reason ?? '—'}</dd>
                             </div>
                         </CardContent>
@@ -860,7 +851,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 {sale.void_request_history.length > 1 && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Void request history</CardTitle>
+                            <CardTitle>{t('sales.show.history_title')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
@@ -868,11 +859,11 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-left font-medium">Requested at</th>
-                                            <th className="px-2 py-2 text-left font-medium">Requested by</th>
-                                            <th className="px-2 py-2 text-left font-medium">Reason</th>
-                                            <th className="px-2 py-2 text-left font-medium">Outcome</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.show.requested_at')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.show.requested_by')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.reason')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.show.outcome')}</th>
                                         </tr>
                                     </thead>
 
@@ -881,7 +872,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                                             <tr key={request.id} className="border-b last:border-0">
                                                 <td className="px-2 py-2">
                                                     <Badge variant={requestStatusVariant(request.status)}>
-                                                        {requestStatusLabel(request.status)}
+                                                        {requestStatusLabel(request.status, t)}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-2 py-2 whitespace-nowrap">
@@ -889,7 +880,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                                                 </td>
                                                 <td className="px-2 py-2">{request.requested_by?.name ?? '—'}</td>
                                                 <td className="px-2 py-2">{request.reason ?? '—'}</td>
-                                                <td className="px-2 py-2">{requestOutcome(request)}</td>
+                                                <td className="px-2 py-2">{requestOutcome(request, t)}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -901,24 +892,24 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Lines</CardTitle>
+                        <CardTitle>{t('sales.show.lines')}</CardTitle>
                     </CardHeader>
 
                     <CardContent>
                         {sale.lines.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">This sale has no lines.</p>
+                            <p className="text-muted-foreground text-sm">{t('sales.show.no_lines')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Product</th>
-                                            <th className="px-2 py-2 text-right font-medium">Quantity</th>
-                                            <th className="px-2 py-2 text-right font-medium">Unit price</th>
-                                            <th className="px-2 py-2 text-right font-medium">Taxable base</th>
-                                            <th className="px-2 py-2 text-right font-medium">Tax rate</th>
-                                            <th className="px-2 py-2 text-right font-medium">Tax</th>
-                                            <th className="px-2 py-2 text-right font-medium">Line total</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('sales.show.product')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.quantity')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('sales.show.unit_price')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('sales.show.taxable_base')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('sales.show.tax_rate')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.tax')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('sales.show.line_total')}</th>
                                         </tr>
                                     </thead>
 
@@ -954,41 +945,41 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 <div className="grid gap-4 lg:grid-cols-2">
                     <Card>
                         <CardHeader>
-                            <CardTitle>Totals</CardTitle>
+                            <CardTitle>{t('sales.show.totals')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             {sale.totals === null ? (
-                                <p className="text-muted-foreground text-sm">This sale has no totals.</p>
+                                <p className="text-muted-foreground text-sm">{t('sales.show.no_totals')}</p>
                             ) : (
                                 <dl className="grid gap-3 text-sm">
                                     <div className="flex justify-between">
-                                        <dt className="text-muted-foreground">Subtotal</dt>
+                                        <dt className="text-muted-foreground">{t('common.subtotal')}</dt>
                                         <dd className="tabular-nums">{sale.totals.sub_total}</dd>
                                     </div>
                                     <div className="flex justify-between">
-                                        <dt className="text-muted-foreground">Discount</dt>
+                                        <dt className="text-muted-foreground">{t('common.discount')}</dt>
                                         <dd className="tabular-nums">{sale.totals.discount}</dd>
                                     </div>
                                     <div className="flex justify-between">
-                                        <dt className="text-muted-foreground">Tax</dt>
+                                        <dt className="text-muted-foreground">{t('common.tax')}</dt>
                                         <dd className="tabular-nums">{sale.totals.tax_total}</dd>
                                     </div>
                                     <div className="flex justify-between">
-                                        <dt className="text-muted-foreground">Rounding adjustment</dt>
+                                        <dt className="text-muted-foreground">{t('common.rounding_adjustment')}</dt>
                                         <dd className="tabular-nums">{sale.totals.rounding_adjustment}</dd>
                                     </div>
                                     <div className="flex justify-between border-t pt-3 font-medium">
-                                        <dt>Total</dt>
+                                        <dt>{t('common.total')}</dt>
                                         <dd className="tabular-nums">{sale.totals.grand_total}</dd>
                                     </div>
                                     <div className="flex justify-between">
-                                        <dt>Applied to the sale</dt>
+                                        <dt>{t('sales.show.applied_to_sale')}</dt>
                                         <dd className="tabular-nums">{sale.payment_summary.applied_total}</dd>
                                     </div>
                                     {sale.totals.evidence_status && (
                                         <div className="flex justify-between">
-                                            <dt className="text-muted-foreground">Evidence</dt>
+                                            <dt className="text-muted-foreground">{t('sales.show.evidence')}</dt>
                                             <dd>{sale.totals.evidence_status}</dd>
                                         </div>
                                     )}
@@ -999,22 +990,22 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
 
                     <Card>
                         <CardHeader>
-                            <CardTitle>Payments</CardTitle>
+                            <CardTitle>{t('sales.show.payments')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             {sale.payments.length === 0 ? (
-                                <p className="text-muted-foreground text-sm">This sale has no payments.</p>
+                                <p className="text-muted-foreground text-sm">{t('sales.show.no_payments')}</p>
                             ) : (
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="px-2 py-2 text-left font-medium">Payment method</th>
-                                                <th className="px-2 py-2 text-left font-medium">Type</th>
-                                                <th className="px-2 py-2 text-right font-medium">Received</th>
-                                                <th className="px-2 py-2 text-right font-medium">Applied</th>
-                                                <th className="px-2 py-2 text-right font-medium">Change</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.payment_method')}</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.type')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.received')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.applied')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.change')}</th>
                                             </tr>
                                         </thead>
 
@@ -1022,10 +1013,10 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                                             {sale.payments.map((payment) => (
                                                 <tr key={payment.id} className="border-b last:border-0">
                                                     <td className="px-2 py-2">
-                                                        <span className="block">{payment.payment_method ?? 'Payment'}</span>
+                                                        <span className="block">{payment.payment_method ?? t('common.payment')}</span>
                                                         {payment.type === 'credit' && (
                                                             <span className="text-muted-foreground block text-xs">
-                                                                Credit is not money in the drawer
+                                                                {t('sales.show.credit_is_not_money')}
                                                             </span>
                                                         )}
                                                     </td>
@@ -1046,7 +1037,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                                         <tfoot>
                                             <tr className="border-t">
                                                 <td className="px-2 py-2 font-medium" colSpan={2}>
-                                                    Totals
+                                                    {t('sales.show.totals')}
                                                 </td>
                                                 <td className="px-2 py-2 text-right tabular-nums">
                                                     {sale.payment_summary.received_total}
@@ -1068,27 +1059,27 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle>Ledger entry</CardTitle>
+                        <CardTitle>{t('sales.show.ledger_entry')}</CardTitle>
                     </CardHeader>
 
                     <CardContent>
                         {sale.ledger === null ? (
-                            <p className="text-muted-foreground text-sm">This sale has no ledger entry.</p>
+                            <p className="text-muted-foreground text-sm">{t('sales.show.no_ledger_entry')}</p>
                         ) : (
                             <div className="space-y-3">
                                 <dl className="grid gap-4 sm:grid-cols-3">
-                                    <Field label="Type" value={sale.ledger.entry_type} />
-                                    <Field label="Business date" value={sale.ledger.business_date ?? '—'} />
-                                    <Field label="Amount" value={sale.ledger.amount} />
+                                    <Field label={t('common.type')} value={sale.ledger.entry_type} />
+                                    <Field label={t('sales.show.business_date')} value={sale.ledger.business_date ?? '—'} />
+                                    <Field label={t('common.total')} value={sale.ledger.amount} />
                                 </dl>
 
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="px-2 py-2 text-left font-medium">Account</th>
-                                                <th className="px-2 py-2 text-right font-medium">Debit</th>
-                                                <th className="px-2 py-2 text-right font-medium">Credit</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('sales.show.account')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('sales.show.debit')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('sales.show.credit')}</th>
                                             </tr>
                                         </thead>
 
@@ -1110,7 +1101,7 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
 
                 <p className="text-muted-foreground text-sm">
                     <Link href="/ventas" className="underline underline-offset-4">
-                        Back to sales
+                        {t('sales.show.back')}
                     </Link>
                 </p>
 
@@ -1131,22 +1122,18 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 >
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Request the void of this sale</DialogTitle>
-                            <DialogDescription>
-                                You are asking whoever may void the sales to undo this one. The reason is required,
-                                and it is written in the audit trail with your name: it is the reason the void will
-                                carry.
-                            </DialogDescription>
+                            <DialogTitle>{t('sales.show.request_dialog_title')}</DialogTitle>
+                            <DialogDescription>{t('sales.show.request_dialog_body')}</DialogDescription>
                         </DialogHeader>
 
                         <div className="space-y-2">
-                            <Label htmlFor="void-request-reason">Reason</Label>
+                            <Label htmlFor="void-request-reason">{t('common.reason')}</Label>
                             <textarea
                                 id="void-request-reason"
                                 rows={3}
                                 value={requestReason}
                                 onChange={(event) => setRequestReason(event.target.value)}
-                                placeholder="Why is this sale being asked to be voided?"
+                                placeholder={t('sales.show.request_reason_placeholder')}
                                 className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             />
 
@@ -1155,14 +1142,14 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
 
                         <DialogFooter>
                             <Button variant="outline" onClick={() => setRequestOpen(false)}>
-                                Cancel
+                                {t('common.cancel')}
                             </Button>
                             <Button
                                 variant="outline"
                                 onClick={requestVoid}
                                 disabled={requesting || requestReason.trim() === ''}
                             >
-                                {requesting ? 'Requesting…' : 'Request the void'}
+                                {requesting ? t('common.requesting') : t('sales.show.request_void')}
                             </Button>
                         </DialogFooter>
                     </DialogContent>
@@ -1189,22 +1176,18 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 >
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Reject the void request</DialogTitle>
-                            <DialogDescription>
-                                The request is closed with your reason, and the cashier sees it in the sale with your
-                                name and the date. The sale is NOT voided: a rejection is "I will not do it", and the
-                                void is a different operation.
-                            </DialogDescription>
+                            <DialogTitle>{t('sales.show.reject_dialog_title')}</DialogTitle>
+                            <DialogDescription>{t('sales.show.reject_dialog_body')}</DialogDescription>
                         </DialogHeader>
 
                         <div className="space-y-2">
-                            <Label htmlFor="void-reject-reason">Reason of the rejection</Label>
+                            <Label htmlFor="void-reject-reason">{t('sales.show.reason_of_rejection')}</Label>
                             <textarea
                                 id="void-reject-reason"
                                 rows={3}
                                 value={rejectReason}
                                 onChange={(event) => setRejectReason(event.target.value)}
-                                placeholder="Why is this void request rejected?"
+                                placeholder={t('sales.show.reject_reason_placeholder')}
                                 className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             />
 
@@ -1213,14 +1196,14 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
 
                         <DialogFooter>
                             <Button variant="outline" onClick={() => setRejectOpen(false)}>
-                                Cancel
+                                {t('common.cancel')}
                             </Button>
                             <Button
                                 variant="outline"
                                 onClick={rejectRequest}
                                 disabled={rejecting || rejectReason.trim() === ''}
                             >
-                                {rejecting ? 'Rejecting…' : 'Reject the request'}
+                                {rejecting ? t('common.rejecting') : t('sales.show.reject_request')}
                             </Button>
                         </DialogFooter>
                     </DialogContent>
@@ -1244,21 +1227,18 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 >
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Cancel the void request</DialogTitle>
-                            <DialogDescription>
-                                You take your own request back, with your reason. The sale is NOT voided, and the
-                                request stays in the history of the sale.
-                            </DialogDescription>
+                            <DialogTitle>{t('sales.show.cancel_dialog_title')}</DialogTitle>
+                            <DialogDescription>{t('sales.show.cancel_dialog_body')}</DialogDescription>
                         </DialogHeader>
 
                         <div className="space-y-2">
-                            <Label htmlFor="void-cancel-reason">Reason of the cancellation</Label>
+                            <Label htmlFor="void-cancel-reason">{t('sales.show.reason_of_cancellation')}</Label>
                             <textarea
                                 id="void-cancel-reason"
                                 rows={3}
                                 value={cancelReason}
                                 onChange={(event) => setCancelReason(event.target.value)}
-                                placeholder="Why are you taking the request back?"
+                                placeholder={t('sales.show.cancel_reason_placeholder')}
                                 className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             />
 
@@ -1267,14 +1247,14 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
 
                         <DialogFooter>
                             <Button variant="outline" onClick={() => setCancelOpen(false)}>
-                                Cancel
+                                {t('common.cancel')}
                             </Button>
                             <Button
                                 variant="outline"
                                 onClick={cancelRequest}
                                 disabled={cancelling || cancelReason.trim() === ''}
                             >
-                                {cancelling ? 'Cancelling…' : 'Cancel the request'}
+                                {cancelling ? t('common.cancelling') : t('sales.show.cancel_request')}
                             </Button>
                         </DialogFooter>
                     </DialogContent>
@@ -1301,22 +1281,19 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                 >
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Void this sale</DialogTitle>
-                            <DialogDescription>
-                                The invoice is voided and a credit note is issued with its own number in the same
-                                series. The reason is required, and it is written in the audit trail with your name.
-                            </DialogDescription>
+                            <DialogTitle>{t('sales.show.void_dialog_title')}</DialogTitle>
+                            <DialogDescription>{t('sales.show.void_dialog_body')}</DialogDescription>
                         </DialogHeader>
 
                         <div className="space-y-2">
-                            <Label htmlFor="void-reason">Reason</Label>
+                            <Label htmlFor="void-reason">{t('common.reason')}</Label>
                             <textarea
                                 id="void-reason"
                                 rows={3}
                                 value={solicitudPendiente !== null ? (solicitudPendiente.reason ?? '') : voidReason}
                                 onChange={(event) => setVoidReason(event.target.value)}
                                 disabled={solicitudPendiente !== null}
-                                placeholder="Why is this sale being voided?"
+                                placeholder={t('sales.show.void_reason_placeholder')}
                                 className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             />
 
@@ -1327,33 +1304,30 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                             */}
                             {solicitudPendiente !== null && (
                                 <p className="text-muted-foreground text-sm">
-                                    This is the reason of the pending request, written by{' '}
-                                    {solicitudPendiente.requested_by?.name ?? 'the cashier'}. It is the reason the void
-                                    carries.
+                                    {t('sales.show.pending_reason_note', {
+                                        name: solicitudPendiente.requested_by?.name ?? t('sales.show.the_cashier'),
+                                    })}
                                 </p>
                             )}
 
                             {voidError && <p className="text-destructive text-sm">{voidError}</p>}
 
                             <Alert variant="destructive">
-                                <AlertTitle>The goods are not returned to the stock</AlertTitle>
-                                <AlertDescription>
-                                    This void is fiscal and accounting only. The merchandise stays out of the
-                                    warehouse and the money stays in the drawer.
-                                </AlertDescription>
+                                <AlertTitle>{t('sales.show.goods_not_returned_short_title')}</AlertTitle>
+                                <AlertDescription>{t('sales.show.goods_not_returned_short_body')}</AlertDescription>
                             </Alert>
                         </div>
 
                         <DialogFooter>
                             <Button variant="outline" onClick={() => setVoidOpen(false)}>
-                                Cancel
+                                {t('common.cancel')}
                             </Button>
                             <Button
                                 variant="destructive"
                                 onClick={voidSale}
                                 disabled={voiding || (solicitudPendiente === null && voidReason.trim() === '')}
                             >
-                                {voiding ? 'Voiding…' : 'Void the sale'}
+                                {voiding ? t('common.voiding') : t('sales.show.void_action')}
                             </Button>
                         </DialogFooter>
                     </DialogContent>

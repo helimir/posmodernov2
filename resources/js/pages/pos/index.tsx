@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import PosLayout from '@/layouts/pos-layout';
 import { getJson, postJson } from '@/lib/api';
 import { type FiscalStatus, fiscalLabel, fiscalVariant } from '@/lib/fiscal';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { type PrintQueueStatus, printLabel, printReasonLabel, printVariant } from '@/lib/print';
 import {
@@ -169,6 +170,7 @@ function lineAmount(line: CartLine): string {
  */
 export default function PosIndex({ store, catalog, payment_methods, business_date, currency }: PosIndexProps) {
     const { can } = usePermissions();
+    const t = useTranslator();
     const [products, setProducts] = useState<PosProduct[]>(catalog);
     const [query, setQuery] = useState('');
     const [searching, setSearching] = useState(false);
@@ -501,13 +503,13 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
      */
     const charge = useCallback(async () => {
         if (!budget || cart.length === 0) {
-            setChargeError('There is no total to charge yet.');
+            setChargeError(t('pos.charge.no_total'));
 
             return;
         }
 
         if (paymentMethodId === '') {
-            setChargeError('Choose a payment method.');
+            setChargeError(t('pos.charge.no_method'));
 
             return;
         }
@@ -533,7 +535,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
         } finally {
             setCharging(false);
         }
-    }, [budget, cart.length, chargedAmount, customer, lines, paymentMethodId]);
+    }, [budget, cart.length, chargedAmount, customer, lines, paymentMethodId, t]);
 
     /**
      * The RETRY of the fiscal issuance, right there in the till.
@@ -576,7 +578,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
     return (
         <PosLayout storeName={store.name} businessDate={business_date}>
-            <Head title="Point of sale" />
+            <Head title={t('pos.title')} />
 
             <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
                 {/* THE CATALOG: on the left, the products of the store. */}
@@ -587,7 +589,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                             <Input
                                 value={query}
                                 onChange={(event) => setQuery(event.target.value)}
-                                placeholder="Search by name or code"
+                                placeholder={t('pos.search_placeholder')}
                                 autoComplete="off"
                                 autoFocus
                                 className="h-11 pl-9 text-base"
@@ -600,7 +602,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                     <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
                         {products.length === 0 ? (
                             <p className="text-muted-foreground py-10 text-center text-sm">
-                                {searching ? 'Searching…' : 'There are no products to sell here.'}
+                                {searching ? t('common.searching') : t('pos.no_products')}
                             </p>
                         ) : (
                             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">
@@ -620,8 +622,8 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
                                             <span className="text-muted-foreground text-xs tabular-nums">
                                                 {product.type === 'service'
-                                                    ? 'Service'
-                                                    : `${formatPlainAmount(product.quantity_in_stock, currency)} in stock`}
+                                                    ? t('pos.service')
+                                                    : t('pos.in_stock', { amount: formatPlainAmount(product.quantity_in_stock, currency) })}
                                             </span>
                                         </span>
                                     </button>
@@ -635,17 +637,17 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                 <section className="flex min-h-0 flex-col lg:col-span-5">
                     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                         <div className="flex items-center justify-between px-3 pt-3">
-                            <h2 className="font-semibold">Cart</h2>
+                            <h2 className="font-semibold">{t('pos.cart.title')}</h2>
 
                             <Button variant="ghost" size="sm" onClick={clearCart} disabled={cart.length === 0}>
                                 <Trash2 />
-                                Clear
+                                {t('pos.cart.clear')}
                             </Button>
                         </div>
 
                         <div className="flex-1 px-3 py-2">
                             {cart.length === 0 ? (
-                                <p className="text-muted-foreground py-10 text-center text-sm">Tap a product to start the sale.</p>
+                                <p className="text-muted-foreground py-10 text-center text-sm">{t('pos.cart.empty')}</p>
                             ) : (
                                 <div className="flex flex-col gap-2">
                                     {cart.map((line) => (
@@ -657,7 +659,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                                     variant="ghost"
                                                     size="icon"
                                                     onClick={() => removeLine(line.product.id)}
-                                                    aria-label={`Remove ${line.product.name}`}
+                                                    aria-label={t('pos.cart.remove', { name: line.product.name })}
                                                 >
                                                     <Trash2 />
                                                 </Button>
@@ -673,7 +675,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                                         variant="outline"
                                                         size="icon"
                                                         onClick={() => changeQuantity(line.product.id, subtractAmount(line.quantity, '1'))}
-                                                        aria-label="One unit less"
+                                                        aria-label={t('pos.cart.one_unit_less')}
                                                     >
                                                         <Minus />
                                                     </Button>
@@ -682,7 +684,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                                         value={line.quantity}
                                                         onChange={(event) => changeQuantity(line.product.id, event.target.value)}
                                                         inputMode="decimal"
-                                                        aria-label="Quantity"
+                                                        aria-label={t('pos.cart.quantity')}
                                                         className="h-9 w-16 text-center tabular-nums"
                                                     />
 
@@ -690,19 +692,19 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                                         variant="outline"
                                                         size="icon"
                                                         onClick={() => changeQuantity(line.product.id, addAmount(line.quantity, '1'))}
-                                                        aria-label="One unit more"
+                                                        aria-label={t('pos.cart.one_unit_more')}
                                                     >
                                                         <Plus />
                                                     </Button>
                                                 </div>
 
                                                 <div className="flex items-center gap-1">
-                                                    <span className="text-muted-foreground text-xs">Disc.</span>
+                                                    <span className="text-muted-foreground text-xs">{t('pos.cart.discount_short')}</span>
                                                     <Input
                                                         value={line.discount}
                                                         onChange={(event) => changeDiscount(line.product.id, event.target.value)}
                                                         inputMode="decimal"
-                                                        aria-label="Discount"
+                                                        aria-label={t('pos.cart.discount')}
                                                         className="h-9 w-20 text-right tabular-nums"
                                                     />
                                                 </div>
@@ -718,32 +720,32 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                         {/* THE TOTALS: the engine answers, the screen shows. */}
                         <div className="shrink-0 border-t px-3 py-2">
                             <div className="flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground">Subtotal</span>
+                                <span className="text-muted-foreground">{t('pos.totals.subtotal')}</span>
                                 <span className="tabular-nums">{formatAmount(budget?.subtotal ?? estimatedSubtotal, currency)}</span>
                             </div>
 
                             {budget !== null && compareAmounts(budget.discount, '0') !== 0 && (
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="text-muted-foreground">Discount applied</span>
+                                    <span className="text-muted-foreground">{t('pos.totals.discount_applied')}</span>
                                     <span className="tabular-nums">-{formatPlainAmount(budget.discount, currency)}</span>
                                 </div>
                             )}
 
                             <div className="flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground">Tax</span>
+                                <span className="text-muted-foreground">{t('pos.totals.tax')}</span>
                                 <span className="tabular-nums">{budget === null ? '—' : formatAmount(budget.tax_total, currency)}</span>
                             </div>
 
                             {budget !== null && compareAmounts(budget.rounding_adjustment, '0') !== 0 && (
                                 <div className="flex items-center justify-between text-sm">
-                                    <span className="text-muted-foreground">Rounding adjustment</span>
+                                    <span className="text-muted-foreground">{t('pos.totals.rounding_adjustment')}</span>
                                     <span className="tabular-nums">{formatAmount(budget.rounding_adjustment, currency)}</span>
                                 </div>
                             )}
 
                             <div className="mt-1 flex items-center justify-between border-t pt-1 text-lg font-semibold">
                                 <span className="flex items-center gap-2">
-                                    Total
+                                    {t('pos.totals.total')}
                                     {budgeting && <Loader2 className="text-muted-foreground size-4 animate-spin" />}
                                 </span>
                                 <span className="tabular-nums">{budget === null ? '—' : formatAmount(budget.grand_total, currency)}</span>
@@ -751,7 +753,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
                             {budgetError !== null && (
                                 <p className="bg-destructive/10 text-destructive mt-2 rounded-md px-2 py-1 text-sm">
-                                    The total could not be calculated: {budgetError}. The sale cannot be charged.
+                                    {t('pos.totals.error', { error: budgetError })}
                                 </p>
                             )}
                         </div>
@@ -762,19 +764,21 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                         {/* THE CUSTOMER: who buys on credit. */}
                         <div className="mb-3 flex items-center justify-between gap-3">
                             {customer === null ? (
-                                <span className="text-muted-foreground text-sm">This sale has no customer.</span>
+                                <span className="text-muted-foreground text-sm">{t('pos.customer.none')}</span>
                             ) : (
                                 <span className="text-sm">
                                     <span className="font-medium">{customer.name}</span>
                                     {customer.tax_id && <span className="text-muted-foreground ml-2">{customer.tax_id}</span>}
-                                    <span className="text-muted-foreground ml-2">Due: {formatAmount(customer.due, currency)}</span>
+                                    <span className="text-muted-foreground ml-2">
+                                        {t('pos.customer.due', { amount: formatAmount(customer.due, currency) })}
+                                    </span>
                                 </span>
                             )}
 
                             {customer !== null && (
                                 <Button type="button" variant="ghost" size="sm" onClick={() => setCustomer(null)}>
                                     <X />
-                                    Remove
+                                    {t('pos.customer.remove')}
                                 </Button>
                             )}
                         </div>
@@ -782,7 +786,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                         <div className="flex flex-col gap-3 sm:flex-row">
                             <div className="flex-1 space-y-2">
                                 <div className="bg-card rounded-lg border p-3">
-                                    <span className="text-muted-foreground text-xs uppercase">To charge</span>
+                                    <span className="text-muted-foreground text-xs uppercase">{t('pos.payment.to_charge')}</span>
                                     <div className="text-3xl font-semibold tabular-nums">
                                         {budget === null ? '—' : formatAmount(budget.grand_total, currency)}
                                     </div>
@@ -790,7 +794,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
                                 <div className="bg-card rounded-lg border p-3">
                                     <span className="text-muted-foreground text-xs uppercase">
-                                        {creditMode ? 'On credit' : 'Received'}
+                                        {creditMode ? t('pos.payment.on_credit') : t('pos.payment.received')}
                                     </span>
                                     <div className="text-3xl font-semibold tabular-nums">
                                         {creditMode
@@ -801,25 +805,23 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                     </div>
 
                                     {creditMode && (
-                                        <p className="text-muted-foreground text-xs">
-                                            There is no money to count: the whole total goes to the account of the customer.
-                                        </p>
+                                        <p className="text-muted-foreground text-xs">{t('pos.payment.credit_note')}</p>
                                     )}
                                 </div>
 
                                 <div className="bg-card rounded-lg border p-3">
-                                    <span className="text-muted-foreground text-xs uppercase">Change</span>
+                                    <span className="text-muted-foreground text-xs uppercase">{t('pos.payment.change')}</span>
                                     <div className={`text-3xl font-semibold tabular-nums ${shortPayment ? 'text-destructive' : ''}`}>
                                         {budget === null ? '—' : formatAmount(change, currency)}
                                     </div>
 
-                                    {shortPayment && <p className="text-destructive text-sm">The amount received is less than the total.</p>}
+                                    {shortPayment && <p className="text-destructive text-sm">{t('pos.payment.short')}</p>}
                                 </div>
 
                                 <div className="flex items-center gap-2">
                                     <Select value={paymentMethodId} onValueChange={changePaymentMethod}>
                                         <SelectTrigger className="h-11 flex-1">
-                                            <SelectValue placeholder="Payment method" />
+                                            <SelectValue placeholder={t('pos.payment.method_placeholder')} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {payment_methods.map((method) => (
@@ -832,7 +834,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
                                     <Button type="button" variant="outline" className="h-11" onClick={() => setCustomerOpen(true)}>
                                         <UserRound />
-                                        Customer
+                                        {t('pos.customer.button')}
                                     </Button>
                                 </div>
                             </div>
@@ -884,7 +886,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                 {can('sales.create') && (
                                     <Button type="button" className="col-span-3 h-16 text-lg" onClick={charge} disabled={!canCharge}>
                                         {charging ? <Loader2 className="animate-spin" /> : null}
-                                        {creditMode ? 'Charge on credit' : 'Charge'}
+                                        {creditMode ? t('pos.payment.charge_on_credit') : t('pos.payment.charge')}
                                     </Button>
                                 )}
                             </div>
@@ -901,11 +903,8 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
             <Dialog open={customerOpen} onOpenChange={setCustomerOpen}>
                 <DialogContent className="max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>Customer</DialogTitle>
-                        <DialogDescription>
-                            Search by name or document. Only the customers with a sheet in this store are offered: the credit of
-                            a customer is per store.
-                        </DialogDescription>
+                        <DialogTitle>{t('pos.customer.title')}</DialogTitle>
+                        <DialogDescription>{t('pos.customer.description')}</DialogDescription>
                     </DialogHeader>
 
                     <div className="relative">
@@ -913,8 +912,8 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                         <Input
                             value={customerQuery}
                             onChange={(event) => setCustomerQuery(event.target.value)}
-                            placeholder="Search by name or document"
-                            aria-label="Search by name or document"
+                            placeholder={t('pos.customer.search_placeholder')}
+                            aria-label={t('pos.customer.search_placeholder')}
                             autoComplete="off"
                             autoFocus
                             className="pl-9"
@@ -924,12 +923,10 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                     {customerError !== null && <p className="text-destructive text-sm">{customerError}</p>}
 
                     <div className="max-h-80 overflow-y-auto">
-                        {customerSearching && <p className="text-muted-foreground py-4 text-center text-sm">Searching…</p>}
+                        {customerSearching && <p className="text-muted-foreground py-4 text-center text-sm">{t('common.searching')}</p>}
 
                         {!customerSearching && customerResults.length === 0 && (
-                            <p className="text-muted-foreground py-4 text-center text-sm">
-                                There is no customer with that name or document.
-                            </p>
+                            <p className="text-muted-foreground py-4 text-center text-sm">{t('pos.customer.not_found')}</p>
                         )}
 
                         {customerResults.map((result) => (
@@ -938,7 +935,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                     <span className="font-medium">{result.name}</span>
                                     {result.tax_id && <span className="text-muted-foreground ml-2 text-sm">{result.tax_id}</span>}
                                     <span className="text-muted-foreground block text-sm">
-                                        Due: {formatAmount(result.due, currency)}
+                                        {t('pos.customer.due', { amount: formatAmount(result.due, currency) })}
                                     </span>
                                 </div>
 
@@ -950,7 +947,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                         setCustomerOpen(false);
                                     }}
                                 >
-                                    Choose
+                                    {t('pos.customer.choose')}
                                 </Button>
                             </div>
                         ))}
@@ -962,35 +959,33 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
             <Dialog open={sale !== null} onOpenChange={(open) => !open && closeSummary()}>
                 <DialogContent className="max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Sale completed</DialogTitle>
-                        <DialogDescription>The sale was written and the numbers were reserved.</DialogDescription>
+                        <DialogTitle>{t('pos.summary.title')}</DialogTitle>
+                        <DialogDescription>{t('pos.summary.description')}</DialogDescription>
                     </DialogHeader>
 
                     {sale !== null && (
                         <>
                             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                                <dt className="text-muted-foreground">Document</dt>
+                                <dt className="text-muted-foreground">{t('pos.summary.document')}</dt>
                                 <dd className="font-medium">{sale.invoice_no}</dd>
 
-                                <dt className="text-muted-foreground">Control number</dt>
+                                <dt className="text-muted-foreground">{t('pos.summary.control_number')}</dt>
                                 <dd className="font-medium">{sale.control_number ?? '—'}</dd>
 
-                                <dt className="text-muted-foreground">Total</dt>
+                                <dt className="text-muted-foreground">{t('pos.summary.total')}</dt>
                                 <dd className="font-medium tabular-nums">{formatAmount(sale.grand_total, currency)}</dd>
 
-                                <dt className="text-muted-foreground">Change</dt>
+                                <dt className="text-muted-foreground">{t('pos.summary.change')}</dt>
                                 <dd className="font-medium tabular-nums">{formatAmount(sale.change, currency)}</dd>
 
-                                <dt className="text-muted-foreground">Status</dt>
+                                <dt className="text-muted-foreground">{t('pos.summary.status')}</dt>
                                 <dd>
                                     <Badge variant={sale.status === 'paid' ? 'default' : 'secondary'}>{sale.status}</Badge>
                                 </dd>
 
-                                <dt className="text-muted-foreground">Fiscal status</dt>
+                                <dt className="text-muted-foreground">{t('pos.summary.fiscal_status')}</dt>
                                 <dd>
-                                    <Badge variant={fiscalVariant(sale.fiscal.status)}>
-                                        {fiscalLabel(sale.fiscal.status)}
-                                    </Badge>
+                                    <Badge variant={fiscalVariant(sale.fiscal.status)}>{fiscalLabel(sale.fiscal.status, t)}</Badge>
 
                                     {sale.fiscal.control_number && (
                                         <span className="text-muted-foreground ml-2 text-xs tabular-nums">
@@ -1001,7 +996,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
                                 {sale.fiscal.message && (
                                     <>
-                                        <dt className="text-muted-foreground">Fiscal message</dt>
+                                        <dt className="text-muted-foreground">{t('pos.summary.fiscal_message')}</dt>
                                         <dd className="text-destructive">{sale.fiscal.message}</dd>
                                     </>
                                 )}
@@ -1012,25 +1007,27 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                   salio tiene que saberlo el cajero antes de que
                                   el cliente se vaya.
                                 */}
-                                <dt className="text-muted-foreground">Ticket</dt>
+                                <dt className="text-muted-foreground">{t('pos.summary.ticket')}</dt>
                                 <dd>
-                                    <Badge variant={printVariant(sale.print.status)}>{printLabel(sale.print.status)}</Badge>
+                                    <Badge variant={printVariant(sale.print.status)}>{printLabel(sale.print.status, t)}</Badge>
 
                                     {sale.print.job_id !== null && (
-                                        <span className="text-muted-foreground ml-2 text-xs tabular-nums">job #{sale.print.job_id}</span>
+                                        <span className="text-muted-foreground ml-2 text-xs tabular-nums">
+                                            {t('pos.summary.job', { id: sale.print.job_id })}
+                                        </span>
                                     )}
                                 </dd>
 
                                 {sale.print.reason !== null && (
                                     <>
-                                        <dt className="text-muted-foreground">Ticket reason</dt>
-                                        <dd className="text-destructive">{printReasonLabel(sale.print.reason) ?? sale.print.reason}</dd>
+                                        <dt className="text-muted-foreground">{t('pos.summary.ticket_reason')}</dt>
+                                        <dd className="text-destructive">{printReasonLabel(sale.print.reason, t) ?? sale.print.reason}</dd>
                                     </>
                                 )}
 
                                 {sale.print.message !== null && (
                                     <>
-                                        <dt className="text-muted-foreground">Ticket message</dt>
+                                        <dt className="text-muted-foreground">{t('pos.summary.ticket_message')}</dt>
                                         <dd className="text-destructive">{sale.print.message}</dd>
                                     </>
                                 )}
@@ -1049,7 +1046,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                             {can('printing.own') && (
                                 <p className="mt-2 text-sm">
                                     <a href="/impresion/mis-trabajos" target="_blank" rel="noreferrer" className="underline">
-                                        See your tickets
+                                        {t('pos.summary.see_your_tickets')}
                                     </a>
                                 </p>
                             )}
@@ -1057,7 +1054,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                             {can('printing.read') && (
                                 <p className="mt-2 text-sm">
                                     <a href="/impresion/trabajos" target="_blank" rel="noreferrer" className="underline">
-                                        See the print queue
+                                        {t('pos.summary.see_print_queue')}
                                     </a>
                                 </p>
                             )}
@@ -1069,11 +1066,11 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                     <DialogFooter>
                         {sale !== null && sale.fiscal.status === 'failed' && can('sales.fiscal_retry') && (
                             <Button variant="outline" onClick={retryFiscalIssuance} disabled={retryingFiscal}>
-                                {retryingFiscal ? 'Retrying…' : 'Retry issuance'}
+                                {retryingFiscal ? t('common.retrying') : t('pos.summary.retry_issuance')}
                             </Button>
                         )}
 
-                        <Button onClick={closeSummary}>Close and continue</Button>
+                        <Button onClick={closeSummary}>{t('pos.summary.close')}</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

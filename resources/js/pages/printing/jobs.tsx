@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { printJobLabel, printJobVariant } from '@/lib/print';
 import { Printer, RotateCcw } from 'lucide-react';
@@ -68,6 +69,7 @@ function reasonLabel(job: PrintJobRow): string | null {
  */
 export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
     const { can } = usePermissions();
+    const t = useTranslator();
     const [error, setError] = useState<string | null>(null);
     const [working, setWorking] = useState<number | null>(null);
 
@@ -161,7 +163,7 @@ export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
                                             <tr key={job.id} className="border-b last:border-0">
                                                 <td className="px-2 py-2 font-mono">#{job.id}</td>
                                                 <td className="px-2 py-2">
-                                                    <Badge variant={printJobVariant(job.status)}>{printJobLabel(job.status)}</Badge>
+                                                    <Badge variant={printJobVariant(job.status)}>{printJobLabel(job.status, t)}</Badge>
                                                 </td>
                                                 <td className="px-2 py-2">{job.target_name}</td>
                                                 <td className="px-2 py-2 text-right tabular-nums">{job.attempts}</td>

@@ -6,9 +6,11 @@ import { FormEventHandler } from 'react';
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
+import { LanguageSelector } from '@/components/language-selector';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useTranslator } from '@/lib/i18n';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
@@ -21,6 +23,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
     const { auth } = usePage<SharedData>().props;
+    const t = useTranslator();
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
         name: auth.user.name,
@@ -114,6 +117,18 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                 </div>
 
                 <DeleteUser />
+
+                {/*
+                  EL IDIOMA de la persona: un ajuste del PROPIO perfil, sin
+                  permiso de negocio. Los idiomas que se ofrecen son DATO (la
+                  tabla `languages`), y el que esta activo es el ajuste del
+                  usuario.
+                */}
+                <div className="space-y-6">
+                    <HeadingSmall title={t('common.language')} description={t('common.language_hint')} />
+
+                    <LanguageSelector />
+                </div>
             </SettingsLayout>
         </AppLayout>
     );

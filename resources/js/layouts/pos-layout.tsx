@@ -1,4 +1,6 @@
+import { LanguageSelector } from '@/components/language-selector';
 import { StoreSwitcher } from '@/components/store-switcher';
+import { useTranslator } from '@/lib/i18n';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { LogOut } from 'lucide-react';
@@ -28,6 +30,7 @@ interface PosLayoutProps {
  */
 export default function PosLayout({ storeName, businessDate, children }: PosLayoutProps) {
     const { auth } = usePage<SharedData>().props;
+    const t = useTranslator();
 
     return (
         <div className="bg-background text-foreground flex h-dvh w-full flex-col overflow-hidden">
@@ -41,6 +44,8 @@ export default function PosLayout({ storeName, businessDate, children }: PosLayo
                 <div className="flex items-center gap-3">
                     <span className="text-muted-foreground text-sm">{auth.user?.name}</span>
 
+                    <LanguageSelector />
+
                     <Link
                         method="post"
                         href={route('logout')}
@@ -48,7 +53,7 @@ export default function PosLayout({ storeName, businessDate, children }: PosLayo
                         className="hover:bg-accent hover:text-accent-foreground inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-medium transition-colors"
                     >
                         <LogOut className="size-4" />
-                        Exit
+                        {t('common.exit')}
                     </Link>
                 </div>
             </header>

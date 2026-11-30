@@ -1,3 +1,5 @@
+import { type Translate } from '@/lib/i18n';
+
 /**
  * The vocabulary of the PRINTING, as the screens see it.
  *
@@ -7,6 +9,9 @@
  *
  * The vocabulary is the DOMAIN's, not the interface's: the screen does not
  * invent a state of its own, it translates the one it receives.
+ *
+ * Y EL TEXTO sale del CATALOGO: los estados son codigos del dominio, y el
+ * texto que se ensena es DATO (la tabla `language_translations`).
  */
 
 /**
@@ -28,6 +33,14 @@ export interface PrintQueueStatus {
  * The set is CLOSED: the domain declares it, and the screen translates
  * exactly these. A reason the screen does not know is a raw code in the
  * face of the cashier.
+ *
+ * Y EL CONJUNTO DE LA PANTALLA ES EL DEL DOMINIO: los seis motivos de
+ * `PrintQueueOutcome` (`auto_print_disabled`, `no_destination`,
+ * `ambiguous_destination`, `no_document`, `document_not_issued`,
+ * `dispatch_failed`) y ni uno mas. Un motivo mas aqui seria un motivo que
+ * el dominio no emite: codigo muerto que ensena un texto que no puede
+ * ocurrir (`not_issued` es de la ENTREGA del comprobante, no de la
+ * impresion).
  */
 export type PrintNotQueuedReason =
     | 'auto_print_disabled'
@@ -40,12 +53,12 @@ export type PrintNotQueuedReason =
 /**
  * The LABEL of a state of ticket, in the language of the interface.
  */
-export function printLabel(status: string): string {
+export function printLabel(status: string, t: Translate): string {
     switch (status) {
         case 'queued':
-            return 'Queued';
+            return t('common.print.queued');
         case 'not_queued':
-            return 'Not queued';
+            return t('common.print.not_queued');
         default:
             return status;
     }
@@ -71,20 +84,20 @@ export function printVariant(status: string): 'default' | 'secondary' | 'destruc
  * The reason says WHY the ticket did not go out, and the cashier needs to
  * know it before the client walks away.
  */
-export function printReasonLabel(reason: string | null): string | null {
+export function printReasonLabel(reason: string | null, t: Translate): string | null {
     switch (reason) {
         case 'auto_print_disabled':
-            return 'This store does not print automatically';
+            return t('common.print.reason.auto_print_disabled');
         case 'no_destination':
-            return 'This store has no active print destination';
+            return t('common.print.reason.no_destination');
         case 'ambiguous_destination':
-            return 'This store has more than one print destination';
+            return t('common.print.reason.ambiguous_destination');
         case 'no_document':
-            return 'The sale has no fiscal document';
+            return t('common.print.reason.no_document');
         case 'document_not_issued':
-            return 'The fiscal document was not issued';
+            return t('common.print.reason.document_not_issued');
         case 'dispatch_failed':
-            return 'The print destination could not compose the ticket';
+            return t('common.print.reason.dispatch_failed');
         default:
             return null;
     }
@@ -98,20 +111,20 @@ export type PrintJobStatus = 'queued' | 'claimed' | 'printing' | 'printed' | 'fa
 /**
  * The LABEL of the state of a print job.
  */
-export function printJobLabel(status: string): string {
+export function printJobLabel(status: string, t: Translate): string {
     switch (status) {
         case 'queued':
-            return 'Queued';
+            return t('common.print.queued');
         case 'claimed':
-            return 'Claimed';
+            return t('common.print.job.claimed');
         case 'printing':
-            return 'Printing';
+            return t('common.print.job.printing');
         case 'printed':
-            return 'Printed';
+            return t('common.print.job.printed');
         case 'failed':
-            return 'Failed';
+            return t('common.print.job.failed');
         case 'cancelled':
-            return 'Cancelled';
+            return t('common.print.job.cancelled');
         default:
             return status;
     }

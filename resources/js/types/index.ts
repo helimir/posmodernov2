@@ -41,7 +41,46 @@ export interface SharedData {
      * store has nowhere to charge.
      */
     active_store: ActiveStore | null;
+    /**
+     * The CATALOGUE of the interface: the active language and its texts.
+     *
+     * It travels in the SHARED data because it is the same in every screen:
+     * the copy no longer lives in the code, and the copy comes from the
+     * database.
+     */
+    i18n: I18nProps;
+    /**
+     * The LANGUAGES that can be chosen: the catalogue of the `languages`
+     * table.
+     *
+     * They are not the translations: they are the NAMES of the languages, and
+     * without them the language selector has nothing to offer.
+     */
+    languages: LanguageOption[];
     [key: string]: unknown;
+}
+
+/**
+ * A LANGUAGE of the catalogue, as the server hands it over.
+ */
+export interface LanguageOption {
+    slug: string;
+    name: string;
+}
+
+/**
+ * The CATALOGUE of the interface, as the server hands it over.
+ *
+ * `locale` is the ACTIVE language: the setting of the user, or the default
+ * of the installation. `translations` is the RESOLVED catalogue of that
+ * language: a FLAT map of key to text, already with the fallback language
+ * underneath.
+ *
+ * ONE language travels on the wire: never the two of them.
+ */
+export interface I18nProps {
+    locale: string;
+    translations: Record<string, string>;
 }
 
 export interface ActiveStore {

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Http\Request;
@@ -73,7 +74,46 @@ class HandleInertiaRequests extends Middleware
             // ajustes, el cajero que esta en la caja no tendria donde
             // cambiar de tienda, que es justo donde hace falta.
             'active_store' => $usuario === null ? null : $this->activeStore($usuario),
+            // EL IDIOMA y su CATALOGO.
+            //
+            // REGLA que fija esta clase: *por el cable viaja UN idioma, el
+            // activo, y su catalogo ya resuelto*. El idioma es el ajuste del
+            // propio usuario, y el catalogo sale de la base (que es la fuente
+            // del copy) a traves del motor de la i18n, que lo cachea.
+            'i18n' => $this->i18n($usuario),
+            // Los IDIOMAS que se pueden elegir: el catalogo de la tabla
+            // `languages`. NO son las traducciones: son los nombres de los
+            // idiomas, y sin ellos el selector de idioma no tendria nada que
+            // ofrecer.
+            'languages' => $this->languages(),
         ]);
+    }
+
+    /**
+     * El IDIOMA ACTIVO y el CATALOGO que la interfaz consume.
+     *
+     * @return array{locale: string, translations: array<string, string>}
+     */
+    private function i18n(?User $usuario): array
+    {
+        $catalogo = app(TranslationCatalog::class);
+
+        $locale = $catalogo->locale($usuario);
+
+        return [
+            'locale' => $locale,
+            'translations' => $catalogo->catalog($locale),
+        ];
+    }
+
+    /**
+     * Los IDIOMAS que se pueden elegir.
+     *
+     * @return list<array{slug: string, name: string}>
+     */
+    private function languages(): array
+    {
+        return app(TranslationCatalog::class)->availableLocales();
     }
 
     /**
