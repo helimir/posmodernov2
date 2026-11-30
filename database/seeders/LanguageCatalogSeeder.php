@@ -983,6 +983,10 @@ class LanguageCatalogSeeder extends Seeder
                 'The agent is revoked: the revocation of the agent {agent} has to be lifted before registering it again.',
                 'El agente está revocado: hay que levantar la revocación del agente {agent} antes de volver a registrarlo.',
             ],
+            'print.agent.esta_revocado' => [
+                'The agent is revoked.',
+                'El agente está revocado.',
+            ],
             'print.agent.estado_invalido' => [
                 'The state «{state}» is not valid: the agent reports «printed» or «failed».',
                 'El estado «{state}» no es válido: el agente informa «printed» o «failed».',

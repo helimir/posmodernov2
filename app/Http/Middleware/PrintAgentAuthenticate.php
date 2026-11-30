@@ -62,7 +62,7 @@ final class PrintAgentAuthenticate
         // La REVOCACION es DEFINITIVA: ni el token ni la ventana de gracia la
         // levantan. Solo la levanta un operador.
         if ($agente->revoked_at !== null) {
-            return $this->noAutorizado(app(TranslationCatalog::class)->trans('print.agent.revocado'));
+            return $this->noAutorizado(app(TranslationCatalog::class)->trans('print.agent.esta_revocado'));
         }
 
         if (! $agente->is_active) {
