@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Support\I18n\TranslationCatalog;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,11 +60,33 @@ class NewPasswordController extends Controller
         // the application's home authenticated view. If there is an error we can
         // redirect them back to where they came from with their error message.
         if ($status == Password::PasswordReset) {
-            return to_route('login')->with('status', __($status));
+            return to_route('login')->with('status', $this->mensaje($status));
         }
 
         throw ValidationException::withMessages([
-            'email' => [__($status)],
+            'email' => [$this->mensaje($status)],
         ]);
+    }
+
+    /**
+     * El MENSAJE del broker de contrasenas, traducido del catalogo.
+     *
+     * REGLA que fija este metodo: *el estado del broker es un CODIGO, y el
+     * texto es del catalogo*. Antes el `__($status)` devolvia la clave en
+     * crudo (`password.reset`), porque no hay ficheros de los que partir: el
+     * codigo se traduce contra el catalogo de la base.
+     */
+    private function mensaje(string $status): string
+    {
+        $claves = [
+            Password::PASSWORD_RESET => 'auth.password_reset',
+            Password::INVALID_TOKEN => 'auth.password_token',
+            Password::INVALID_USER => 'auth.password_user',
+            Password::RESET_THROTTLED => 'auth.password_throttled',
+        ];
+
+        $clave = $claves[$status] ?? 'auth.password_failed';
+
+        return app(TranslationCatalog::class)->trans($clave);
     }
 }

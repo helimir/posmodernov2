@@ -62,6 +62,9 @@ class DatabaseSeeder extends Seeder
      *     tienda de demostracion: las piezas de su moneda, que son DATO del
      *     negocio. Va al final porque necesita la MONEDA de la tienda, y la
      *     moneda sale del perfil fiscal.
+     * 14. `LanguageCatalogSeeder`: el CATALOGO de la i18n: los idiomas y sus
+     *     traducciones. El copy de la aplicacion es DATO, y va en la base:
+     *     sin el, las pantallas enseñan la clave en vez del texto.
      *
      * Las CATEGORIAS DE IVA y las TASAS los siembra `FiscalProfileSeeder` y no
      * `TaxonomySeeder` porque son datos POR PERFIL (`tax_categories.
@@ -89,6 +92,7 @@ class DatabaseSeeder extends Seeder
             OpeningBalancesSeeder::class,
             DemoUsersSeeder::class,
             CashDenominationSeeder::class,
+            LanguageCatalogSeeder::class,
         ]);
     }
 }
