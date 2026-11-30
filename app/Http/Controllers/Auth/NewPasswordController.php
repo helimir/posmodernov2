@@ -75,18 +75,20 @@ class NewPasswordController extends Controller
      * texto es del catalogo*. Antes el `__($status)` devolvia la clave en
      * crudo (`password.reset`), porque no hay ficheros de los que partir: el
      * codigo se traduce contra el catalogo de la base.
+     *
+     * Y CADA RAMA PIDE SU CLAVE CON SU LITERAL: una clave guardada en un
+     * mapa y pasada por variable escapa del escaner de claves (que solo ve
+     * los literales), y una clave que escapa del escaner es una clave que
+     * nadie comprueba.
      */
     private function mensaje(string $status): string
     {
-        $claves = [
-            Password::PASSWORD_RESET => 'auth.password_reset',
-            Password::INVALID_TOKEN => 'auth.password_token',
-            Password::INVALID_USER => 'auth.password_user',
-            Password::RESET_THROTTLED => 'auth.password_throttled',
-        ];
-
-        $clave = $claves[$status] ?? 'auth.password_failed';
-
-        return app(TranslationCatalog::class)->trans($clave);
+        return match ($status) {
+            Password::PASSWORD_RESET => app(TranslationCatalog::class)->trans('auth.password_reset'),
+            Password::INVALID_TOKEN => app(TranslationCatalog::class)->trans('auth.password_token'),
+            Password::INVALID_USER => app(TranslationCatalog::class)->trans('auth.password_user'),
+            Password::RESET_THROTTLED => app(TranslationCatalog::class)->trans('auth.password_throttled'),
+            default => app(TranslationCatalog::class)->trans('auth.password_failed'),
+        };
     }
 }

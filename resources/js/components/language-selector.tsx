@@ -24,6 +24,7 @@ export function LanguageSelector({ showLabel = false, className = '' }: { showLa
     const { i18n, languages } = usePage<SharedData>().props;
     const t = useTranslator();
     const [saving, setSaving] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const locale = i18n?.locale ?? '';
     const disponibles = languages ?? [];
@@ -32,6 +33,10 @@ export function LanguageSelector({ showLabel = false, className = '' }: { showLa
      * CAMBIA el idioma: la escritura sale por la API y la pagina se recarga,
      * que es el camino de la aplicacion (el catalogo viaja en los datos
      * compartidos, y la recarga es la que los vuelve a traer).
+     *
+     * Y EL FALLO SE ENSEÑA: un `try/finally` sin `catch` se lo traga, y una
+     * promesa rechazada sin capturar deja la pantalla sin decir nada: el
+     * idioma sigue siendo el viejo y no hay ni un aviso de por que.
      */
     const change = async (slug: string) => {
         if (slug === locale) {
@@ -39,11 +44,14 @@ export function LanguageSelector({ showLabel = false, className = '' }: { showLa
         }
 
         setSaving(true);
+        setError(null);
 
         try {
             await putJson('/settings/language', { language: slug });
 
             router.reload();
+        } catch (failure) {
+            setError(failure instanceof Error ? failure.message : t('common.language_error'));
         } finally {
             setSaving(false);
         }
@@ -54,21 +62,25 @@ export function LanguageSelector({ showLabel = false, className = '' }: { showLa
     }
 
     return (
-        <div className={`flex items-center gap-2 ${className}`}>
-            {showLabel && <Languages className="size-4 shrink-0" />}
+        <div className={`flex flex-col items-end gap-1 ${className}`}>
+            <div className="flex items-center gap-2">
+                {showLabel && <Languages className="size-4 shrink-0" />}
 
-            <Select value={locale} onValueChange={change} disabled={saving}>
-                <SelectTrigger className="h-9" aria-label={t('common.language')}>
-                    <SelectValue placeholder={t('common.language')} />
-                </SelectTrigger>
-                <SelectContent>
-                    {disponibles.map((language) => (
-                        <SelectItem key={language.slug} value={language.slug}>
-                            {language.name}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+                <Select value={locale} onValueChange={change} disabled={saving}>
+                    <SelectTrigger className="h-9" aria-label={t('common.language')}>
+                        <SelectValue placeholder={t('common.language')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                        {disponibles.map((language) => (
+                            <SelectItem key={language.slug} value={language.slug}>
+                                {language.name}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            </div>
+
+            {error !== null && <p className="text-destructive max-w-56 text-right text-xs">{error}</p>}
         </div>
     );
 }

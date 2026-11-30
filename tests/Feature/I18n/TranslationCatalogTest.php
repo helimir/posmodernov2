@@ -40,9 +40,13 @@ use Inertia\Testing\AssertableInertia;
 beforeEach(function () {
     Cache::flush();
 
-    // El idioma por defecto de la instalacion se declara en la prueba: el de
-    // la maquina (`APP_LOCALE`) no puede decidir lo que se comprueba.
-    config(['app.locale' => 'en']);
+    // Los DOS idiomas de la configuracion se declaran en la prueba: el de la
+    // maquina (`APP_LOCALE`, `I18N_FALLBACK_LOCALE`) no puede decidir lo que se
+    // comprueba.
+    config([
+        'app.locale' => 'en',
+        'i18n.fallback_locale' => 'en',
+    ]);
 });
 
 /**
@@ -101,25 +105,60 @@ test('test_el_idioma_activo_es_el_ajuste_del_usuario_y_luego_el_por_defecto', fu
 });
 
 /**
- * La CADENA DE RESPALDO: el idioma activo, luego el idioma por defecto, y
- * por ultimo la CLAVE.
+ * LA CADENA DE RESPALDO: el idioma activo, luego el idioma de RESPALDO del
+ * catalogo, y por ultimo la CLAVE.
+ *
+ * Y EL IDIOMA DE RESPALDO NO ES EL IDIOMA POR DEFECTO DE LA INSTALACION: son
+ * dos cosas distintas. `app.locale` es el idioma que se usa cuando la persona
+ * no ha elegido ninguno; `i18n.fallback_locale` es la FUENTE del catalogo, de
+ * donde sale el texto de una clave que el idioma activo no trae.
+ *
+ * Y POR ESO ESTA PRUEBA LOS SEPARA, con VALORES DISTINTOS en cada mitad: un
+ * motor que usara `app.locale` para el respaldo pasaria un test que no los
+ * separa, y este los separa. La garantia es que la regla queda FIJADA, no
+ * solo enunciada.
  */
-test('test_la_cadena_de_respaldo_es_el_idioma_activo_luego_el_por_defecto_y_luego_la_clave', function () {
+test('test_la_cadena_de_respaldo_es_el_idioma_activo_luego_el_de_respaldo_y_luego_la_clave', function () {
     $this->seed(LanguageCatalogSeeder::class);
 
     $catalogo = app(TranslationCatalog::class);
 
-    // 1. Una clave que SOLO tiene el idioma por defecto.
+    // 1. El idioma por defecto de la INSTALACION es 'es' y el de RESPALDO es
+    //    'en': son distintos, y por eso este test puede distinguirlos.
+    config([
+        'app.locale' => 'es',
+        'i18n.fallback_locale' => 'en',
+    ]);
+
+    expect($catalogo->defaultLocale())->toBe('es')
+        ->and($catalogo->fallbackLocale())->toBe('en');
+
+    // 2. Una clave que SOLO tiene el idioma de respaldo: sale el INGLES, y
+    //    no el idioma por defecto de la instalacion.
     $catalogo->write('en', ['prueba.solo_en' => 'Only English']);
     $catalogo->write('es', ['prueba.solo_en' => null]);
 
     expect($catalogo->trans('prueba.solo_en', [], 'es'))->toBe('Only English');
 
-    // 2. Una clave que NO tiene fila en ningun idioma: la CLAVE, visible y
+    // 3. Y AL REVES, con los papeles cambiados: el de respaldo es 'es' y el
+    //    por defecto de la instalacion es 'en'. Ahora la clave sale del
+    //    ESPANOL, y no del ingles: el respaldo viene de `i18n.fallback_locale`
+    //    y NO de `app.locale`.
+    config([
+        'app.locale' => 'en',
+        'i18n.fallback_locale' => 'es',
+    ]);
+
+    $catalogo->write('es', ['prueba.solo_es' => 'Solo español']);
+    $catalogo->write('en', ['prueba.solo_es' => null]);
+
+    expect($catalogo->trans('prueba.solo_es', [], 'en'))->toBe('Solo español');
+
+    // 4. Una clave que NO tiene fila en ningun idioma: la CLAVE, visible y
     //    nunca vacia. Una clave sin traducir NO es un error.
     expect($catalogo->trans('prueba.inexistente', [], 'es'))->toBe('prueba.inexistente');
 
-    // 3. Y la clave activa manda cuando existe en los dos.
+    // 5. Y la clave activa manda cuando existe en los dos.
     $catalogo->write('es', ['prueba.solo_en' => 'Solo español']);
 
     expect($catalogo->trans('prueba.solo_en', [], 'es'))->toBe('Solo español');

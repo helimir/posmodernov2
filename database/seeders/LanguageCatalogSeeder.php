@@ -141,6 +141,10 @@ class LanguageCatalogSeeder extends Seeder
             'common.store_switch_error' => ['The store could not be changed.', 'No se pudo cambiar la tienda.'],
             'common.platform' => ['Platform', 'Plataforma'],
             'common.language' => ['Language', 'Idioma'],
+            'common.language_error' => [
+                'The language could not be changed.',
+                'No se pudo cambiar el idioma.',
+            ],
             'common.language_hint' => [
                 'The language of the interface.',
                 'El idioma de la interfaz.',

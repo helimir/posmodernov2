@@ -33,6 +33,14 @@ export interface PrintQueueStatus {
  * The set is CLOSED: the domain declares it, and the screen translates
  * exactly these. A reason the screen does not know is a raw code in the
  * face of the cashier.
+ *
+ * Y EL CONJUNTO DE LA PANTALLA ES EL DEL DOMINIO: los seis motivos de
+ * `PrintQueueOutcome` (`auto_print_disabled`, `no_destination`,
+ * `ambiguous_destination`, `no_document`, `document_not_issued`,
+ * `dispatch_failed`) y ni uno mas. Un motivo mas aqui seria un motivo que
+ * el dominio no emite: codigo muerto que ensena un texto que no puede
+ * ocurrir (`not_issued` es de la ENTREGA del comprobante, no de la
+ * impresion).
  */
 export type PrintNotQueuedReason =
     | 'auto_print_disabled'
@@ -86,7 +94,6 @@ export function printReasonLabel(reason: string | null, t: Translate): string | 
             return t('common.print.reason.ambiguous_destination');
         case 'no_document':
             return t('common.print.reason.no_document');
-        case 'not_issued':
         case 'document_not_issued':
             return t('common.print.reason.document_not_issued');
         case 'dispatch_failed':
