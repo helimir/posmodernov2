@@ -962,6 +962,13 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       lo ata, y una clave sembrada que se pierde se ve en la pantalla sin que la suite se entere.
       **F3-13b queda**: el backoffice, los `errorMsg` de los controladores, los formatos de fecha
       de `number_formats` y el escaner de literales que cierra la red.
+    - **F3-13b (PR #189, fusionada)**: los mensajes que el **BORDE** escribe al usuario pasan al
+      catalogo (97 claves mas) y el formato de fecha y hora del comprobante sale de la **fila** de
+      `number_formats` (del pais de la tienda), no de un literal: el papel sigue imprimiendo
+      `04/11/2026` y `03.12.04 p.m`. El escaner ve las **siete** formas de escribir un mensaje (no solo
+      `errorMsg`) y por eso encontro lo que la revision no veia: un mensaje en castellano que
+      llegaba al usuario por un camino y por otro en el idioma del catalogo. **F3-13c queda**: el
+      backoffice y el escaner de literales que cierra la red.
 
 ### Lo que NO entra en este corte (y por que)
 

@@ -2158,6 +2158,31 @@ La i18n del v2 empieza por el MOSTRADOR: el motor y las pantallas de la caja, la
 - 🟡 **No hay administracion del catalogo**: hoy solo se cambia sembrando. No estaba en el alcance de F3-13 (que es sembrar y consultar).
 - 🔴 **F3-13b**: el login (sus etiquetas), los 38 titulos de la barra lateral, los ajustes, los `errorMsg` de los 151 controladores, los formatos de fecha del renderer (`number_formats`) y el escaner de literales que cierra la red de copy a pelo.
 
+### F3-13b — El servidor habla el catálogo, y el formato es una fila (PR #189)
+
+La i18n del lado del servidor: los mensajes que el borde escribe al usuario y el formato de fecha y hora del comprobante. El backoffice (las pantallas) y el escaner de literales que cierra la red son **F3-13c**.
+
+**EL MENSAJE DEL BORDE ES DATO**: los `errorMsg` de los controladores pasan al catalogo (97 claves mas, 429 en total). El contrato JSON **no cambia**: el campo sigue siendo `errorMsg` y el valor sigue siendo el mensaje, ahora en el idioma activo.
+
+**EL ESCANER ENCONTRO LO QUE LA REVISION NO VEIA**: solo miraba `'errorMsg' => <literal>`, y el borde escribe mensajes de **siete** maneras (`errorMsg`, `abort`, `abort_if`, `throw new`, `message`, `error` y los heredocs). Decia **cero hallazgos con diez mensajes en castellano dentro**, y un test seguia afirmando el castellano de un mensaje que la API devolvia en el idioma del catalogo: **el mismo mensaje, en dos idiomas segun por donde se entre**. Ahora el escaner ve las siete formas (y encontro **cuatro** mas por su cuenta) y el fixture trae un caso de cada una.
+
+**EL FORMATO ES UNA FILA, NO UN LITERAL**: `number_formats` declara la fecha y la hora que el codigo **aplica** (un formato de `date()`, no un patron de presentacion), y sale del **pais de la tienda** (`stores.country_id` → `number_formats.country_id`). El respaldo esta **escrito** (`d/m/Y`, `h.i.s`), no escondido. Y **el marcador sigue al reloj**: un formato de 12 h lo lleva, uno de 24 h no → la palanca es **un** cambio, no dos.
+
+**LA FILA SEMBRADA ES LA SEDE DEL FORMATO FISCAL, Y AHORA UN TEST LA FIJA**: con el patron viejo (`DD/MM/YYYY`) el papel imprimiria `WedWed/NovNov/2026202620262026` y la suite seguiria en verde. El papel de Venezuela sigue imprimiendo `04/11/2026` y `03.12.04 p.m`: la mudanza fue **neutra**.
+
+**Suite**: 1 070 tests, en verde.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL DOMINIO HABLA CODIGOS Y LA PRESENTACION HABLA PALABRAS**: los **47** `errorMsg` que reenvian `$fallo->getMessage()` siguen en castellano. El dominio lanza `RuntimeException` pelada en **101** sitios de `catch`, y traducirlos exige **excepciones tipadas con clave** en el dominio. Es otra unidad, y la direccion esta escrita.
+- 🔴 **La hora 12 h / 24 h del papel**: el codigo imprime 12 h (`h.i.s` + a.m/p.m) y la providencia escribe `HH.MM.SS` con a.m/p.m. El texto es ambiguo y **esta unidad no lo cambia**: es regla FISCAL y la resuelve el mantenedor con el PSCE. La fila es ahora la palanca (`h.i.s` → `H:i:s`).
+- 🟡 **El service locator `app(TranslationCatalog::class)` en 61 sitios**: ya era de la casa desde F3-13a (5 sitios) y esta unidad lo escalo x12. El resto del repo inyecta por constructor. Sin tocar 61 firmas, la forma barata de centralizarlo es un metodo en la clase base `Controller` (o un trait), y de paso el escaner veria una sola forma. No es un defecto de la unidad: es una decision de la casa que la unidad escala.
+- 🟡 **Los 9 mensajes de `app/Console/Commands/`** (los comandos) tambien los ve el escaner y tambien son copy: fuera del alcance (el escaner mira `app/Http/**`).
+- 🟡 **El catalogo no esta sembrado en la suite**: sembrar por test cuesta ~1 s y en un `beforeEach` global serian +17 min de suite, asi que cada test que comprueba un mensaje siembra lo que necesita. Lo que se paga es el **guard `not->toBe($clave)`**: sin catalogo, `trans()` devuelve la clave, y un test que compara con `trans()` pasa con el usuario viendo la clave en pantalla.
+- 🟡 **La hora del Z sale en UTC crudo** (preexistente, no de esta unidad): el Z imprime el instante tal cual.
+- 🟡 **Los `avisos` de la administracion** (que no son `errorMsg`) siguen en el codigo: es la misma deuda del dominio, otra vez.
+- 🟡 **El contrato del sync legacy** tiene sus cadenas fijas (las lee el terminal) y no se traducen.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
