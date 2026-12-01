@@ -2,15 +2,15 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Accounting\OpeningBalanceRequirements;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
-use Illuminate\Database\Query\Builder;
 
 /**
  * El comando que BLOQUEA el arranque operativo.
  *
  * REGLA que fija: sin saldos de apertura firmados no hay cifras defendibles.
- * Los saldos de apertura (stock por tienda y producto, saldo y deuda por
+ * Los saldos de apertura (stock por tienda y producto, saldo y deuda de
  * cliente y proveedor, saldo de caja por cuenta y tienda) tienen que estar
  * CONGELADOS y CERTIFICADOS —con fecha (`certified_at`) y responsable nominal
  * (`certified_by`)— ANTES de la primera operacion.
@@ -25,6 +25,11 @@ use Illuminate\Database\Query\Builder;
  * El stock se comprueba con `product_stores.quantity_in_stock`, el CACHE que
  * la caja ve y con el que la direccion financiera reconcilia, y no con la
  * suma de los lotes: el comando mira la MISMA cifra que la operacion.
+ *
+ * Y LOS REQUISITOS SON LOS MISMOS que lee el CHECKLIST del corte con el
+ * legacy (`ops:opening-balances-checklist`): los dos comandos comparten la
+ * `OpeningBalanceRequirements`, y no dos copias de ella. Si el checklist
+ * dijera una cosa y este comando otra, el dia del corte seria una discusion.
  */
 class CheckOpeningBalancesCommand extends Command
 {
@@ -32,8 +37,10 @@ class CheckOpeningBalancesCommand extends Command
 
     protected $description = 'Bloquea el arranque operativo mientras falten saldos de apertura certificados.';
 
-    public function __construct(private readonly Connection $connection)
-    {
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly OpeningBalanceRequirements $requirements,
+    ) {
         parent::__construct();
     }
 
@@ -114,99 +121,19 @@ class CheckOpeningBalancesCommand extends Command
     /**
      * Los saldos que esta tienda tiene que tener CERTIFICADOS.
      *
-     * El stock se mira en `product_stores.quantity_in_stock` (el cache que ve
-     * la caja), el saldo y la deuda del cliente en `customer_stores`, los del
-     * proveedor en `supplier_stores`, y la caja en las filas de
-     * `bank_account_stores`: una cuenta bancaria en una tienda es un saldo de
-     * caja por cuenta y tienda, aunque valga cero.
+     * Los REQUISITOS son los de `OpeningBalanceRequirements`, la misma verdad
+     * que lee el checklist del corte: el stock se mira en
+     * `product_stores.quantity_in_stock` (el cache que ve la caja), el saldo y
+     * la deuda del cliente en `customer_stores`, los del proveedor en
+     * `supplier_stores`, y la caja en las filas de `bank_account_stores`: una
+     * cuenta bancaria en una tienda es un saldo de caja por cuenta y tienda,
+     * aunque valga cero.
      *
-     * @return array<int, array{kind: string, columna: string, id: int, etiqueta: string, entidad: string, nombre: string}>
+     * @return array<int, array{kind: string, columna: string, entity_type: string, entidad: string, etiqueta: string, id: int, nombre: string}>
      */
     private function requisitos(int $storeId): array
     {
-        return array_merge(
-            $this->requisitosDe(
-                'stock',
-                'product_id',
-                'saldo de stock',
-                'Producto',
-                $this->connection->table('product_stores')
-                    ->join('products', 'products.id', '=', 'product_stores.product_id')
-                    ->where('product_stores.store_id', $storeId)
-                    ->where('product_stores.quantity_in_stock', '<>', 0)
-                    ->orderBy('product_stores.product_id')
-                    ->select(['product_stores.product_id as entity_id', 'products.name as entity_name'])
-            ),
-            $this->requisitosDe(
-                'customer_balance',
-                'customer_id',
-                'saldo de cliente',
-                'Cliente',
-                $this->connection->table('customer_stores')
-                    ->join('customers', 'customers.id', '=', 'customer_stores.customer_id')
-                    ->where('customer_stores.store_id', $storeId)
-                    ->where(function (Builder $consulta): void {
-                        $consulta->where('customer_stores.balance', '<>', 0)
-                            ->orWhere('customer_stores.due', '<>', 0);
-                    })
-                    ->orderBy('customer_stores.customer_id')
-                    ->select(['customer_stores.customer_id as entity_id', 'customers.name as entity_name'])
-            ),
-            $this->requisitosDe(
-                'supplier_balance',
-                'supplier_id',
-                'saldo de proveedor',
-                'Proveedor',
-                $this->connection->table('supplier_stores')
-                    ->join('suppliers', 'suppliers.id', '=', 'supplier_stores.supplier_id')
-                    ->where('supplier_stores.store_id', $storeId)
-                    ->where(function (Builder $consulta): void {
-                        $consulta->where('supplier_stores.balance', '<>', 0)
-                            ->orWhere('supplier_stores.due', '<>', 0);
-                    })
-                    ->orderBy('supplier_stores.supplier_id')
-                    ->select(['supplier_stores.supplier_id as entity_id', 'suppliers.name as entity_name'])
-            ),
-            $this->requisitosDe(
-                'cash',
-                'bank_account_id',
-                'saldo de caja',
-                'Cuenta bancaria',
-                $this->connection->table('bank_account_stores')
-                    ->join('bank_accounts', 'bank_accounts.id', '=', 'bank_account_stores.bank_account_id')
-                    ->where('bank_account_stores.store_id', $storeId)
-                    ->orderBy('bank_account_stores.bank_account_id')
-                    ->select(['bank_account_stores.bank_account_id as entity_id', 'bank_accounts.name as entity_name'])
-            ),
-        );
-    }
-
-    /**
-     * Los requisitos de un tipo de saldo, con la entidad que los nombra.
-     *
-     * @param  string  $kind  Tipo de saldo en `opening_balances`.
-     * @param  string  $columna  Columna que identifica la entidad.
-     * @param  string  $etiqueta  Como se le dice al saldo en la salida.
-     * @param  string  $entidad  Como se le dice a la entidad en la salida.
-     * @param  Builder  $consulta  Los pares que exigen certificacion.
-     * @return array<int, array{kind: string, columna: string, id: int, etiqueta: string, entidad: string, nombre: string}>
-     */
-    private function requisitosDe(string $kind, string $columna, string $etiqueta, string $entidad, Builder $consulta): array
-    {
-        $requisitos = [];
-
-        foreach ($consulta->get() as $fila) {
-            $requisitos[] = [
-                'kind' => $kind,
-                'columna' => $columna,
-                'id' => (int) $fila->entity_id,
-                'etiqueta' => $etiqueta,
-                'entidad' => $entidad,
-                'nombre' => (string) $fila->entity_name,
-            ];
-        }
-
-        return $requisitos;
+        return $this->requirements->forStore($storeId);
     }
 
     /**
