@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson, putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { Landmark, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -120,6 +121,7 @@ interface ProfileDraft {
  * of the schema, the namespace, the XSD and the pattern of the fiscal id.
  */
 export default function FiscalProfilesIndex({ profiles, countries, currencies, signer_models, rounding_rules }: FiscalProfilesIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [warnings, setWarnings] = useState<string[]>([]);
@@ -231,7 +233,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
 
             router.reload({ only: ['profiles'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The fiscal profile could not be saved.');
+            setError(fallo instanceof Error ? fallo.message : t('fiscal.profiles.save_error'));
         } finally {
             setBusy(false);
         }
@@ -272,14 +274,14 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Fiscal profiles',
+            title: t('common.fiscal_profiles'),
             href: '/fiscal/perfiles',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Fiscal profiles" />
+            <Head title={t('common.fiscal_profiles')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -293,7 +295,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                 {warnings.length > 0 && (
                     <Card className="border-destructive">
                         <CardHeader>
-                            <CardTitle className="text-base">About this profile</CardTitle>
+                            <CardTitle className="text-base">{t('fiscal.profiles.about')}</CardTitle>
                             <CardDescription>
                                 <ul className="list-disc space-y-1 pl-4">
                                     {warnings.map((warning) => (
@@ -309,12 +311,10 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {profiles.length} {profiles.length === 1 ? 'profile' : 'profiles'}
+                                {profiles.length} {profiles.length === 1 ? t('fiscal.profiles.count_one') : t('fiscal.profiles.count_many')}
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                A profile is the fiscal regime of a country: its code, its currency, who signs its documents
-                                and how the standard is written down. The regime is declared once; what is edited afterwards is
-                                the description of the standard. A profile without a currency cannot emit.
+                                {t('fiscal.profiles.body')}
                             </CardDescription>
                         </div>
 
@@ -329,7 +329,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                                 }}
                             >
                                 <Plus />
-                                New profile
+                                {t('fiscal.profiles.new')}
                             </Button>
                         )}
                     </CardHeader>
@@ -337,21 +337,21 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                     <CardContent>
                         {profiles.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no fiscal profile yet. Declare one: without a regime a store has no numbering.
+                                {t('fiscal.profiles.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Code</th>
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-left font-medium">Country</th>
-                                            <th className="px-2 py-2 text-left font-medium">Currency</th>
-                                            <th className="px-2 py-2 text-left font-medium">Signer</th>
-                                            <th className="px-2 py-2 text-left font-medium">Standard</th>
-                                            <th className="px-2 py-2 text-left font-medium">Valid from</th>
-                                            <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.code')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.country')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.currency')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('fiscal.profiles.signer')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('fiscal.profiles.standard')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('fiscal.profiles.valid_from')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                         </tr>
                                     </thead>
 
@@ -376,7 +376,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                                                         {can('fiscal.update') && (
                                                             <Button variant="outline" size="sm" onClick={() => edit(row)}>
                                                                 <Pencil />
-                                                                Edit
+                                                                {t('common.edit')}
                                                             </Button>
                                                         )}
                                                     </div>
@@ -394,24 +394,24 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
             <Dialog open={open} onOpenChange={(value) => (value ? setOpen(true) : setOpen(false))}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
                     <DialogHeader>
-                        <DialogTitle>{editing === null ? 'New fiscal profile' : 'Edit fiscal profile'}</DialogTitle>
+                        <DialogTitle>{editing === null ? t('fiscal.profiles.new') : t('fiscal.profiles.edit')}</DialogTitle>
                         <DialogDescription>
                             {editing === null
-                                ? 'The profile declares the fiscal regime of a country: its code is its natural key, its currency is the currency of its documents and its validity says from when the regime is in force.'
-                                : 'The regime is not mutated: the code, the country, the currency, the validity and the signing model stay as they are. What is corrected is how the standard is written down.'}
+                                ? t('fiscal.profiles.dialog_new')
+                                : t('fiscal.profiles.dialog_edit')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-country">Country</Label>
+                            <Label htmlFor="profile-country">{t('common.country')}</Label>
                             <Select
                                 value={draft.country_id}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, country_id: value })}
                             >
-                                <SelectTrigger id="profile-country" aria-label="Country">
-                                    <SelectValue placeholder="Choose a country" />
+                                <SelectTrigger id="profile-country" aria-label={t('common.country')}>
+                                    <SelectValue placeholder={t('fiscal.profiles.country_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {countries.map((country) => (
@@ -424,35 +424,35 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-code">Code</Label>
+                            <Label htmlFor="profile-code">{t('common.code')}</Label>
                             <Input
                                 id="profile-code"
                                 value={draft.code}
                                 disabled={editing !== null}
                                 onChange={(event) => setDraft({ ...draft, code: event.target.value })}
-                                placeholder="VE_MEDIOS_DIGITALES"
+                                placeholder={t('fiscal.profiles.code_example')}
                             />
                         </div>
 
                         <div className="grid gap-2 sm:col-span-2">
-                            <Label htmlFor="profile-name">Name</Label>
+                            <Label htmlFor="profile-name">{t('common.name')}</Label>
                             <Input
                                 id="profile-name"
                                 value={draft.name}
                                 onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                                placeholder="Digital media (SENIAT)"
+                                placeholder={t('fiscal.profiles.digital_media')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-currency">Currency</Label>
+                            <Label htmlFor="profile-currency">{t('common.currency')}</Label>
                             <Select
                                 value={draft.default_currency_id}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, default_currency_id: value })}
                             >
-                                <SelectTrigger id="profile-currency" aria-label="Currency of the regime">
-                                    <SelectValue placeholder="Choose a currency" />
+                                <SelectTrigger id="profile-currency" aria-label={t('fiscal.profiles.currency_hint')}>
+                                    <SelectValue placeholder={t('fiscal.profiles.currency_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {currencies.map((currency) => (
@@ -465,14 +465,14 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-signer">Signer</Label>
+                            <Label htmlFor="profile-signer">{t('fiscal.profiles.signer')}</Label>
                             <Select
                                 value={draft.signer_model}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, signer_model: value })}
                             >
-                                <SelectTrigger id="profile-signer" aria-label="Model that signs the documents">
-                                    <SelectValue placeholder="Choose a signer" />
+                                <SelectTrigger id="profile-signer" aria-label={t('fiscal.profiles.signer_hint')}>
+                                    <SelectValue placeholder={t('fiscal.profiles.signer_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {signer_models.map((signer) => (
@@ -485,7 +485,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-valid-from">Valid from</Label>
+                            <Label htmlFor="profile-valid-from">{t('fiscal.profiles.valid_from')}</Label>
                             <Input
                                 id="profile-valid-from"
                                 type="date"
@@ -496,7 +496,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-valid-to">Valid until</Label>
+                            <Label htmlFor="profile-valid-to">{t('fiscal.profiles.valid_until')}</Label>
                             <Input
                                 id="profile-valid-to"
                                 type="date"
@@ -507,84 +507,84 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-standard">Document standard</Label>
+                            <Label htmlFor="profile-standard">{t('catalog.form.standard')}</Label>
                             <Input
                                 id="profile-standard"
                                 value={draft.document_standard}
                                 onChange={(event) => setDraft({ ...draft, document_standard: event.target.value })}
-                                placeholder="seniat_means"
+                                placeholder={t('catalog.form.standard_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-schema-version">Schema version</Label>
+                            <Label htmlFor="profile-schema-version">{t('fiscal.profiles.schema_version')}</Label>
                             <Input
                                 id="profile-schema-version"
                                 value={draft.schema_version}
                                 onChange={(event) => setDraft({ ...draft, schema_version: event.target.value })}
-                                placeholder="1.0"
+                                placeholder={t('fiscal.profiles.schema_version_example')}
                             />
                         </div>
 
                         <div className="grid gap-2 sm:col-span-2">
-                            <Label htmlFor="profile-schema-url">Schema reference</Label>
+                            <Label htmlFor="profile-schema-url">{t('fiscal.profiles.schema_reference')}</Label>
                             <Input
                                 id="profile-schema-url"
                                 value={draft.schema_reference_url}
                                 onChange={(event) => setDraft({ ...draft, schema_reference_url: event.target.value })}
-                                placeholder="https://..."
+                                placeholder={t('fiscal.profiles.schema_reference_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-namespace">XML namespace</Label>
+                            <Label htmlFor="profile-namespace">{t('fiscal.profiles.xml_namespace')}</Label>
                             <Input
                                 id="profile-namespace"
                                 value={draft.xml_namespace}
                                 onChange={(event) => setDraft({ ...draft, xml_namespace: event.target.value })}
-                                placeholder="http://..."
+                                placeholder={t('fiscal.profiles.xml_namespace_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-xsd">XSD</Label>
+                            <Label htmlFor="profile-xsd">{t('fiscal.profiles.xsd')}</Label>
                             <Input
                                 id="profile-xsd"
                                 value={draft.xsd_url}
                                 onChange={(event) => setDraft({ ...draft, xsd_url: event.target.value })}
-                                placeholder="https://.../schema.xsd"
+                                placeholder={t('fiscal.profiles.xsd_example')}
                             />
                         </div>
 
                         <div className="grid gap-2 sm:col-span-2">
-                            <Label htmlFor="profile-id-pattern">Fiscal id pattern</Label>
+                            <Label htmlFor="profile-id-pattern">{t('fiscal.profiles.fiscal_id_pattern')}</Label>
                             <Input
                                 id="profile-id-pattern"
                                 value={draft.id_scheme_pattern}
                                 onChange={(event) => setDraft({ ...draft, id_scheme_pattern: event.target.value })}
-                                placeholder="The official pattern of the fiscal id"
+                                placeholder={t('fiscal.profiles.fiscal_id_hint')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-numbering">Numbering scheme</Label>
+                            <Label htmlFor="profile-numbering">{t('fiscal.profiles.numbering_scheme')}</Label>
                             <Input
                                 id="profile-numbering"
                                 value={draft.numbering_scheme}
                                 onChange={(event) => setDraft({ ...draft, numbering_scheme: event.target.value })}
-                                placeholder="serie_emisor+control"
+                                placeholder={t('fiscal.profiles.numbering_scheme_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="profile-rounding">Rounding</Label>
+                            <Label htmlFor="profile-rounding">{t('fiscal.profiles.rounding')}</Label>
                             <Select
                                 value={draft.rounding_rule}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, rounding_rule: value })}
                             >
-                                <SelectTrigger id="profile-rounding" aria-label="Rounding rule">
-                                    <SelectValue placeholder="Choose a rounding rule" />
+                                <SelectTrigger id="profile-rounding" aria-label={t('fiscal.profiles.rounding_rule')}>
+                                    <SelectValue placeholder={t('fiscal.profiles.rounding_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {rounding_rules.map((rule) => (
@@ -604,7 +604,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                                         checked={draft.requires_control_number}
                                         onCheckedChange={(value) => setDraft({ ...draft, requires_control_number: value === true })}
                                     />
-                                    <Label htmlFor="profile-control-number">Requires a control number</Label>
+                                    <Label htmlFor="profile-control-number">{t('fiscal.profiles.requires_control')}</Label>
                                 </div>
 
                                 <div className="flex items-center gap-2">
@@ -613,7 +613,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                                         checked={draft.authorized_range_required}
                                         onCheckedChange={(value) => setDraft({ ...draft, authorized_range_required: value === true })}
                                     />
-                                    <Label htmlFor="profile-authorized-range">Requires an authorized range</Label>
+                                    <Label htmlFor="profile-authorized-range">{t('fiscal.profiles.requires_range')}</Label>
                                 </div>
 
                                 <div className="flex items-center gap-2">
@@ -622,7 +622,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                                         checked={draft.holes_allowed}
                                         onCheckedChange={(value) => setDraft({ ...draft, holes_allowed: value === true })}
                                     />
-                                    <Label htmlFor="profile-holes">Allows holes</Label>
+                                    <Label htmlFor="profile-holes">{t('fiscal.profiles.allows_holes')}</Label>
                                 </div>
 
                                 <div className="flex items-center gap-2">
@@ -631,7 +631,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                                         checked={draft.tax_inclusive_default}
                                         onCheckedChange={(value) => setDraft({ ...draft, tax_inclusive_default: value === true })}
                                     />
-                                    <Label htmlFor="profile-tax-inclusive">Tax included by default</Label>
+                                    <Label htmlFor="profile-tax-inclusive">{t('fiscal.profiles.tax_included')}</Label>
                                 </div>
                             </div>
                         )}
@@ -639,11 +639,11 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setOpen(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={busy} onClick={save}>
                             <Landmark />
-                            {editing === null ? 'Create profile' : 'Save changes'}
+                            {editing === null ? t('fiscal.profiles.create') : t('common.save_changes')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

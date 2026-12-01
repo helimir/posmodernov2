@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
-import { useTranslator } from '@/lib/i18n';
+import { useTranslator, type Translate } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { printJobLabel, printJobVariant } from '@/lib/print';
 import { Printer, RotateCcw } from 'lucide-react';
@@ -47,9 +47,9 @@ export interface PrintJobsIndexProps {
 /**
  * The REASON of a job, in the words of the screen.
  */
-function reasonLabel(job: PrintJobRow): string | null {
+function reasonLabel(job: PrintJobRow, t: Translate): string | null {
     if (job.reason === 'reprint') {
-        return `Reprint of job #${job.reprint_of_job_id}`;
+        return t('print.jobs.reprint_of', { id: job.reprint_of_job_id ?? '' });
     }
 
     if (job.reason !== null && job.reason !== '') {
@@ -85,7 +85,7 @@ export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
 
             router.reload({ only: ['jobs'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The print job could not be retried.');
+            setError(fallo instanceof Error ? fallo.message : t('print.jobs.retry_error'));
         } finally {
             setWorking(null);
         }
@@ -103,7 +103,7 @@ export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
 
             router.reload({ only: ['jobs'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The ticket could not be reprinted.');
+            setError(fallo instanceof Error ? fallo.message : t('print.jobs.reprint_error'));
         } finally {
             setWorking(null);
         }
@@ -111,14 +111,14 @@ export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Print queue',
+            title: t('common.print_queue'),
             href: '/impresion/trabajos',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Print queue" />
+            <Head title={t('common.print_queue')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -131,29 +131,28 @@ export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Print queue of {store.name}</CardTitle>
+                        <CardTitle className="text-base">{t('print.jobs.of_store')} {store.name}</CardTitle>
                         <CardDescription className="mt-1.5">
-                            A failed job can be retried: it goes back to the queue with one more attempt and with the same frozen bytes. A job that
-                            already went out can be reprinted: the very same bytes, one more time, without issuing a new fiscal document.
+                            {t('print.jobs.body')}
                         </CardDescription>
                     </CardHeader>
 
                     <CardContent>
                         {jobs.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">There is no print job in this store yet.</p>
+                            <p className="text-muted-foreground text-sm">{t('print.jobs.empty')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Job</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-left font-medium">Destination</th>
-                                            <th className="px-2 py-2 text-right font-medium">Attempts</th>
-                                            <th className="px-2 py-2 text-left font-medium">Reason</th>
-                                            <th className="px-2 py-2 text-left font-medium">Failure</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.job')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.destination')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.attempts')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.reason')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.failure')}</th>
                                             {(can('printing.retry') || can('printing.reprint')) && (
-                                                <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                             )}
                                         </tr>
                                     </thead>
@@ -167,7 +166,7 @@ export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
                                                 </td>
                                                 <td className="px-2 py-2">{job.target_name}</td>
                                                 <td className="px-2 py-2 text-right tabular-nums">{job.attempts}</td>
-                                                <td className="px-2 py-2">{reasonLabel(job) ?? '—'}</td>
+                                                <td className="px-2 py-2">{reasonLabel(job, t) ?? '—'}</td>
                                                 <td className="px-2 py-2">{job.last_error ?? '—'}</td>
 
                                                 {(can('printing.retry') || can('printing.reprint')) && (
@@ -183,7 +182,7 @@ export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
                                                                     }}
                                                                 >
                                                                     <RotateCcw />
-                                                                    Retry
+                                                                    {t('common.retry')}
                                                                 </Button>
                                                             )}
 
@@ -197,7 +196,7 @@ export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
                                                                     }}
                                                                 >
                                                                     <Printer />
-                                                                    Reprint
+                                                                    {t('print.jobs.reprint')}
                                                                 </Button>
                                                             )}
                                                         </div>

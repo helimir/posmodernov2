@@ -3,6 +3,7 @@ import { type BreadcrumbItem } from '@/types';
 import ReportShell, { type ReportSharedProps } from '@/components/reports/report-shell';
 import ReportTable, { type ReportColumn } from '@/components/reports/report-table';
 import { Badge } from '@/components/ui/badge';
+import { useTranslator } from '@/lib/i18n';
 import { formatAmount } from '@/lib/pos';
 
 /**
@@ -45,21 +46,22 @@ interface CashCountProps extends ReportSharedProps {
  * there, day by day.
  */
 export default function CashCountReport({ rows, totals, without_close, ...shared }: CashCountProps) {
+    const t = useTranslator();
     const columns: ReportColumn[] = [
-        { key: 'date', label: 'Date' },
-        { key: 'store_name', label: 'Store' },
-        { key: 'opening_balance', label: 'Opening', align: 'right' },
-        { key: 'expected_balance', label: 'Expected', align: 'right' },
-        { key: 'counted_balance', label: 'Counted', align: 'right' },
-        { key: 'difference', label: 'Difference', align: 'right' },
-        { key: 'verified', label: 'Signature' },
-        { key: 'closed_by', label: 'Closed by' },
+        { key: 'date', label: t('common.date') },
+        { key: 'store_name', label: t('common.store') },
+        { key: 'opening_balance', label: t('reports.cash_book.opening'), align: 'right' },
+        { key: 'expected_balance', label: t('common.expected'), align: 'right' },
+        { key: 'counted_balance', label: t('common.counted'), align: 'right' },
+        { key: 'difference', label: t('common.difference'), align: 'right' },
+        { key: 'verified', label: t('common.signature') },
+        { key: 'closed_by', label: t('common.closed_by') },
     ];
 
-    const breadcrumbs: BreadcrumbItem[] = [{ title: 'Cash count', href: '/reportes/arqueo' }];
+    const breadcrumbs: BreadcrumbItem[] = [{ title: t('common.cash_count'), href: '/reportes/arqueo' }];
 
     return (
-        <ReportShell title="Cash count" path="/reportes/arqueo" exportKey="arqueo" breadcrumbs={breadcrumbs} {...shared}>
+        <ReportShell title={t('common.cash_count')} path="/reportes/arqueo" exportKey="arqueo" breadcrumbs={breadcrumbs} {...shared}>
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
@@ -73,16 +75,16 @@ export default function CashCountReport({ rows, totals, without_close, ...shared
                     closed_by: row.closed_by ?? '-',
                 }))}
                 footer={{
-                    date: 'Total',
+                    date: t('common.total'),
                     difference: formatAmount(totals.difference, shared.currency),
                 }}
-                empty="No day was closed in this period."
+                empty={t('reports.cash_count.empty')}
             />
 
             {without_close.length > 0 && (
                 <div className="mt-4">
                     <p className="text-muted-foreground text-sm">
-                        These days had the till open and were never closed: they are not days of zero sales.
+                        {t('reports.cash_count.note')}
                     </p>
 
                     {without_close.map((tienda) => (

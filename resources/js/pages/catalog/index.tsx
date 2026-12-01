@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { type PosCurrency, formatAmount, formatPlainAmount } from '@/lib/pos';
 import { Plus, Search } from 'lucide-react';
@@ -61,6 +62,7 @@ const NONE = 'none';
  * The catalog: the master of products and the price of the active store.
  */
 export default function CatalogIndex({ products, pagination, filters, categories, store, currency }: CatalogIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [query, setQuery] = useState(filters.q);
     const [category, setCategory] = useState(filters.category_id === null ? NONE : String(filters.category_id));
@@ -103,25 +105,25 @@ export default function CatalogIndex({ products, pagination, filters, categories
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Catalog',
+            title: t('common.catalog'),
             href: '/catalogo',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Catalog" />
+            <Head title={t('common.catalog')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader className="flex-row items-center justify-between gap-3">
-                        <CardTitle>Catalog</CardTitle>
+                        <CardTitle>{t('common.catalog')}</CardTitle>
 
                         {can('catalog.create') && (
                             <Button asChild size="sm">
                                 <Link href="/catalogo/nuevo">
                                     <Plus />
-                                    New product
+                                    {t('catalog.index.new')}
                                 </Link>
                             </Button>
                         )}
@@ -140,18 +142,18 @@ export default function CatalogIndex({ products, pagination, filters, categories
                                 <Input
                                     value={query}
                                     onChange={(event) => setQuery(event.target.value)}
-                                    placeholder="Search by code or name"
-                                    aria-label="Search by code or name"
+                                    placeholder={t('catalog.index.search_placeholder')}
+                                    aria-label={t('catalog.index.search_placeholder')}
                                     className="pl-9"
                                 />
                             </div>
 
                             <Select value={category} onValueChange={setCategory}>
-                                <SelectTrigger aria-label="Category">
-                                    <SelectValue placeholder="Every category" />
+                                <SelectTrigger aria-label={t('common.category')}>
+                                    <SelectValue placeholder={t('common.every_category')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value={NONE}>Every category</SelectItem>
+                                    <SelectItem value={NONE}>{t('common.every_category')}</SelectItem>
                                     {categories.map((item) => (
                                         <SelectItem key={item.id} value={String(item.id)}>
                                             {item.name}
@@ -161,18 +163,18 @@ export default function CatalogIndex({ products, pagination, filters, categories
                             </Select>
 
                             <Select value={status} onValueChange={setStatus}>
-                                <SelectTrigger aria-label="Status">
-                                    <SelectValue placeholder="Every status" />
+                                <SelectTrigger aria-label={t('common.status')}>
+                                    <SelectValue placeholder={t('common.every_status')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value={NONE}>Every status</SelectItem>
-                                    <SelectItem value="active">Active</SelectItem>
-                                    <SelectItem value="inactive">Inactive</SelectItem>
+                                    <SelectItem value={NONE}>{t('common.every_status')}</SelectItem>
+                                    <SelectItem value="active">{t('common.active')}</SelectItem>
+                                    <SelectItem value="inactive">{t('catalog.index.inactive')}</SelectItem>
                                 </SelectContent>
                             </Select>
 
                             <Button type="submit" variant="outline">
-                                Filter
+                                {t('common.filter')}
                             </Button>
                         </form>
                     </CardContent>
@@ -181,7 +183,7 @@ export default function CatalogIndex({ products, pagination, filters, categories
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            {pagination.total} {pagination.total === 1 ? 'product' : 'products'}
+                            {pagination.total} {pagination.total === 1 ? t('catalog.index.count_one') : t('catalog.index.count_many')}
                             <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                         </CardTitle>
                     </CardHeader>
@@ -189,20 +191,20 @@ export default function CatalogIndex({ products, pagination, filters, categories
                     <CardContent>
                         {products.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no product here yet. Create one, or change the filters.
+                                {t('catalog.index.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Code</th>
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-left font-medium">Category</th>
-                                            <th className="px-2 py-2 text-right font-medium">Price</th>
-                                            <th className="px-2 py-2 text-right font-medium">Stock</th>
-                                            <th className="px-2 py-2 text-left font-medium">Type</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.code')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.category')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.price')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.stock')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.type')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
                                         </tr>
                                     </thead>
 
@@ -228,10 +230,10 @@ export default function CatalogIndex({ products, pagination, filters, categories
                                                         ? '—'
                                                         : formatPlainAmount(product.quantity_in_stock, currency)}
                                                 </td>
-                                                <td className="px-2 py-2">{product.type === 'service' ? 'Service' : 'Product'}</td>
+                                                <td className="px-2 py-2">{product.type === 'service' ? t('common.service') : t('common.product')}</td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={product.is_active ? 'default' : 'secondary'}>
-                                                        {product.is_active ? 'Active' : 'Inactive'}
+                                                        {product.is_active ? t('common.active') : t('common.inactive')}
                                                     </Badge>
                                                 </td>
                                             </tr>
@@ -244,7 +246,7 @@ export default function CatalogIndex({ products, pagination, filters, categories
                         {pagination.last_page > 1 && (
                             <div className="mt-4 flex items-center justify-between gap-3">
                                 <span className="text-muted-foreground text-sm">
-                                    Page {pagination.page} of {pagination.last_page}
+                                    {t('common.page')} {pagination.page} of {pagination.last_page}
                                 </span>
 
                                 <div className="flex gap-2">
@@ -254,7 +256,7 @@ export default function CatalogIndex({ products, pagination, filters, categories
                                         disabled={pagination.page <= 1}
                                         onClick={() => goToPage(pagination.page - 1)}
                                     >
-                                        Previous
+                                        {t('common.previous')}
                                     </Button>
                                     <Button
                                         variant="outline"
@@ -262,7 +264,7 @@ export default function CatalogIndex({ products, pagination, filters, categories
                                         disabled={pagination.page >= pagination.last_page}
                                         onClick={() => goToPage(pagination.page + 1)}
                                     >
-                                        Next
+                                        {t('common.next')}
                                     </Button>
                                 </div>
                             </div>

@@ -2,6 +2,7 @@ import { type BreadcrumbItem } from '@/types';
 
 import ReportShell, { type ReportSharedProps } from '@/components/reports/report-shell';
 import ReportTable, { type ReportColumn } from '@/components/reports/report-table';
+import { useTranslator } from '@/lib/i18n';
 import { formatAmount } from '@/lib/pos';
 
 /**
@@ -41,20 +42,21 @@ interface SalesReportProps extends ReportSharedProps {
  * count the same thing.
  */
 export default function SalesReport({ rows, totals, ...shared }: SalesReportProps) {
+    const t = useTranslator();
     const columns: ReportColumn[] = [
-        { key: 'date', label: 'Date' },
-        { key: 'store_name', label: 'Store' },
-        { key: 'sales_count', label: 'Sales', align: 'right' },
-        { key: 'subtotal', label: 'Subtotal', align: 'right' },
-        { key: 'discount', label: 'Discount', align: 'right' },
-        { key: 'tax_total', label: 'Tax', align: 'right' },
-        { key: 'grand_total', label: 'Total', align: 'right' },
+        { key: 'date', label: t('common.date') },
+        { key: 'store_name', label: t('common.store') },
+        { key: 'sales_count', label: t('common.sales'), align: 'right' },
+        { key: 'subtotal', label: t('common.subtotal'), align: 'right' },
+        { key: 'discount', label: t('common.discount'), align: 'right' },
+        { key: 'tax_total', label: t('common.tax'), align: 'right' },
+        { key: 'grand_total', label: t('common.total'), align: 'right' },
     ];
 
-    const breadcrumbs: BreadcrumbItem[] = [{ title: 'Sales by period', href: '/reportes/ventas' }];
+    const breadcrumbs: BreadcrumbItem[] = [{ title: t('common.sales_by_period'), href: '/reportes/ventas' }];
 
     return (
-        <ReportShell title="Sales by period" path="/reportes/ventas" exportKey="ventas" breadcrumbs={breadcrumbs} {...shared}>
+        <ReportShell title={t('common.sales_by_period')} path="/reportes/ventas" exportKey="ventas" breadcrumbs={breadcrumbs} {...shared}>
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
@@ -67,14 +69,14 @@ export default function SalesReport({ rows, totals, ...shared }: SalesReportProp
                     grand_total: formatAmount(row.grand_total, shared.currency),
                 }))}
                 footer={{
-                    date: 'Total',
+                    date: t('common.total'),
                     sales_count: totals.sales_count,
                     subtotal: formatAmount(totals.subtotal, shared.currency),
                     discount: formatAmount(totals.discount, shared.currency),
                     tax_total: formatAmount(totals.tax_total, shared.currency),
                     grand_total: formatAmount(totals.grand_total, shared.currency),
                 }}
-                empty="There are no sales in this period."
+                empty={t('reports.sales_cashiers.empty')}
             />
         </ReportShell>
     );

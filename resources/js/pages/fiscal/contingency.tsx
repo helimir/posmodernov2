@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { FileWarning, Printer, ScrollText, Send } from 'lucide-react';
 import { useState } from 'react';
@@ -97,6 +98,7 @@ interface UsageDraft {
  * and both can print the sheet.
  */
 export default function ContingencyIndex({ forms, causes, store, evidence, warnings }: ContingencyIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -223,14 +225,14 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Paper contingency',
+            title: t('common.paper_contingency'),
             href: '/fiscal/contingencia',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Paper contingency" />
+            <Head title={t('common.paper_contingency')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -244,7 +246,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                 {warnings.length > 0 && (
                     <Card className="border-destructive">
                         <CardHeader>
-                            <CardTitle className="text-base">About the paper contingency</CardTitle>
+                            <CardTitle className="text-base">{t('fiscal.contingency.about')}</CardTitle>
                             <CardDescription>
                                 <ul className="list-disc space-y-1 pl-4">
                                     {warnings.map((warning) => (
@@ -260,16 +262,18 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {forms.length} {forms.length === 1 ? 'form' : 'forms'}
+                                {forms.length} {forms.length === 1 ? t('fiscal.contingency.count_one') : t('fiscal.contingency.count_many')}
                             </CardTitle>
-                            <CardDescription className="mt-1.5">
-                                The paper of {store.name} is only for contingency, and the form is the paper that came from
-                                the printer: the system declares the range it carries and never renumbers it. The
-                                physical documents are registered when the contingency ends, and the PDFs are remitted the
-                                next day.{' '}
-                                {evidence.failed_issuances} {evidence.failed_issuances === 1 ? 'issuance' : 'issuances'} of
-                                this store could not go through the electronic channel.
-                            </CardDescription>
+                                <CardDescription className="mt-1.5">
+                                    {t('fiscal.contingency.paper_body', { store: store.name })}{' '}
+                                    {t('fiscal.contingency.failed_issuances_body', {
+                                        count: evidence.failed_issuances,
+                                        issuances:
+                                            evidence.failed_issuances === 1
+                                                ? t('fiscal.contingency.issuance_one')
+                                                : t('fiscal.contingency.issuance_many'),
+                                    })}
+                                </CardDescription>
                         </div>
 
                         {can('contingency.open') && (
@@ -282,7 +286,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                                 }}
                             >
                                 <FileWarning />
-                                Open a form
+                                {t('fiscal.contingency.open_form')}
                             </Button>
                         )}
                     </CardHeader>
@@ -290,20 +294,20 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                     <CardContent>
                         {forms.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no contingency form yet. Open one only when the electronic system cannot issue.
+                                {t('fiscal.contingency.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Cause</th>
-                                            <th className="px-2 py-2 text-left font-medium">Profile</th>
-                                            <th className="px-2 py-2 text-right font-medium">Control range</th>
-                                            <th className="px-2 py-2 text-right font-medium">Document range</th>
-                                            <th className="px-2 py-2 text-right font-medium">Documents used</th>
-                                            <th className="px-2 py-2 text-left font-medium">State</th>
-                                            <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('fiscal.contingency.cause')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.profile')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('fiscal.contingency.control_range')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('fiscal.contingency.document_range')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('fiscal.contingency.documents_used')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.state')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                         </tr>
                                     </thead>
 
@@ -344,14 +348,14 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                                                                 }}
                                                             >
                                                                 <ScrollText />
-                                                                Register
+                                                                {t('fiscal.contingency.register')}
                                                             </Button>
                                                         )}
 
                                                         {can('contingency.remit') && row.status === 'registered' && (
                                                             <Button variant="outline" size="sm" disabled={busy} onClick={() => remitir(row)}>
                                                                 <Send />
-                                                                Remit
+                                                                {t('fiscal.contingency.remit')}
                                                             </Button>
                                                         )}
 
@@ -366,7 +370,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                                                                 }}
                                                             >
                                                                 <Printer />
-                                                                Print
+                                                                {t('common.print_action')}
                                                             </Button>
                                                         )}
                                                     </div>
@@ -384,20 +388,18 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
             <Dialog open={open} onOpenChange={(value) => (value ? setOpen(true) : setOpen(false))}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>Open a contingency form</DialogTitle>
+                        <DialogTitle>{t('fiscal.contingency.open_title')}</DialogTitle>
                         <DialogDescription>
-                            The paper comes from the printer with its numbers already on it: declare the range it carries
-                            and the taxated cause it is opened for. Opening a form issues no receipt and burns no
-                            correlative.
+                            {t('fiscal.contingency.paper_note')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="grid gap-2 sm:col-span-2">
-                            <Label htmlFor="contingency-cause">Cause</Label>
+                            <Label htmlFor="contingency-cause">{t('fiscal.contingency.cause')}</Label>
                             <Select value={opening.cause} onValueChange={(value) => setOpening({ ...opening, cause: value })}>
-                                <SelectTrigger id="contingency-cause" aria-label="Cause of the contingency">
-                                    <SelectValue placeholder="Choose a cause" />
+                                <SelectTrigger id="contingency-cause" aria-label={t('fiscal.contingency.cause_hint')}>
+                                    <SelectValue placeholder={t('fiscal.contingency.cause_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {causes.map((cause) => (
@@ -410,7 +412,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="contingency-control-from">First control number</Label>
+                            <Label htmlFor="contingency-control-from">{t('fiscal.contingency.first_control')}</Label>
                             <Input
                                 id="contingency-control-from"
                                 type="number"
@@ -421,7 +423,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="contingency-control-to">Last control number</Label>
+                            <Label htmlFor="contingency-control-to">{t('fiscal.contingency.last_control')}</Label>
                             <Input
                                 id="contingency-control-to"
                                 type="number"
@@ -432,7 +434,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="contingency-document-from">First document number</Label>
+                            <Label htmlFor="contingency-document-from">{t('fiscal.contingency.first_document')}</Label>
                             <Input
                                 id="contingency-document-from"
                                 type="number"
@@ -443,7 +445,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="contingency-document-to">Last document number</Label>
+                            <Label htmlFor="contingency-document-to">{t('fiscal.contingency.last_document')}</Label>
                             <Input
                                 id="contingency-document-to"
                                 type="number"
@@ -456,11 +458,11 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setOpen(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={busy || opening.cause === ''} onClick={abrir}>
                             <FileWarning />
-                            Open the form
+                            {t('fiscal.contingency.open_the_form')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -472,16 +474,15 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
             >
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>Register the physical documents used</DialogTitle>
+                        <DialogTitle>{t('fiscal.contingency.register_used')}</DialogTitle>
                         <DialogDescription>
-                            The documents that were written on the paper are the ones the reconciliation counts. They have
-                            to be inside the range the form carries.
+                            {t('fiscal.contingency.documents_note')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="grid gap-2">
-                            <Label htmlFor="usage-document-from">First document used</Label>
+                            <Label htmlFor="usage-document-from">{t('fiscal.contingency.first_document_used')}</Label>
                             <Input
                                 id="usage-document-from"
                                 type="number"
@@ -492,7 +493,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="usage-document-to">Last document used</Label>
+                            <Label htmlFor="usage-document-to">{t('fiscal.contingency.last_document_used')}</Label>
                             <Input
                                 id="usage-document-to"
                                 type="number"
@@ -503,7 +504,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="usage-control-from">First control number used</Label>
+                            <Label htmlFor="usage-control-from">{t('fiscal.contingency.first_control_used')}</Label>
                             <Input
                                 id="usage-control-from"
                                 type="number"
@@ -514,7 +515,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="usage-control-to">Last control number used</Label>
+                            <Label htmlFor="usage-control-to">{t('fiscal.contingency.last_control_used')}</Label>
                             <Input
                                 id="usage-control-to"
                                 type="number"
@@ -527,11 +528,11 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setRegistering(null)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={busy} onClick={registrar}>
                             <ScrollText />
-                            Register
+                            {t('fiscal.contingency.register')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -540,7 +541,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
             <Dialog open={printing !== null} onOpenChange={(value) => (value ? setPrinting(printing) : setPrinting(null))}>
                 <DialogContent className="sm:max-w-lg">
                     <DialogHeader>
-                        <DialogTitle>Print the sheet</DialogTitle>
+                        <DialogTitle>{t('fiscal.contingency.print_sheet')}</DialogTitle>
                         <DialogDescription>
                             {printing !== null && printing.prints > 0
                                 ? 'This sheet has already been printed. Printing it again is a reprint, and a reprint says why.'
@@ -550,23 +551,23 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
 
                     {printing !== null && printing.prints > 0 && (
                         <div className="grid gap-2">
-                            <Label htmlFor="print-reason">Reason of the reprint</Label>
+                            <Label htmlFor="print-reason">{t('fiscal.contingency.reprint_reason')}</Label>
                             <Input
                                 id="print-reason"
                                 value={reason}
                                 onChange={(event) => setReason(event.target.value)}
-                                placeholder="Why the sheet goes out again"
+                                placeholder={t('fiscal.contingency.reprint_hint')}
                             />
                         </div>
                     )}
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setPrinting(null)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={busy} onClick={() => printing !== null && imprimir(printing)}>
                             <Printer />
-                            Print
+                            {t('common.print_action')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -44,6 +44,14 @@ function statusVariant(status: string): 'default' | 'secondary' | 'destructive' 
 export default function SalesIndex({ sales }: { sales: SaleSummary[] }) {
     const t = useTranslator();
 
+    /**
+     * The COMMAND that makes a sale to try the screen.
+     *
+     * It is a COMMAND, not copy: it does not change with the language of the
+     * interface, and it does not come from the catalogue.
+     */
+    const SMOKE_SALE_COMMAND = 'php artisan ops:smoke-sale';
+
     const breadcrumbs: BreadcrumbItem[] = [
         {
             title: t('sales.list.title'),
@@ -64,7 +72,7 @@ export default function SalesIndex({ sales }: { sales: SaleSummary[] }) {
                     <CardContent>
                         {sales.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                {t('sales.list.empty')} <code>php artisan ops:smoke-sale</code> {t('sales.list.empty_command')}
+                                {t('sales.list.empty')} <code>{SMOKE_SALE_COMMAND}</code> {t('sales.list.empty_command')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">

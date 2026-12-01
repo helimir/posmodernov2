@@ -51,38 +51,37 @@ export default function OwnPrintJobs({ jobs, store }: OwnPrintJobsProps) {
     const t = useTranslator();
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'My tickets',
+            title: t('common.my_tickets'),
             href: '/impresion/mis-trabajos',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="My tickets" />
+            <Head title={t('common.my_tickets')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">My tickets of {store.name}</CardTitle>
+                        <CardTitle className="text-base">{t('print.own_jobs.of_store')} {store.name}</CardTitle>
                         <CardDescription className="mt-1.5">
-                            The print jobs you queued, and the ones of the system. This is where you see whether your paper came
-                            out, and why it did not when it did not.
+                            {t('print.own_jobs.body')}
                         </CardDescription>
                     </CardHeader>
 
                     <CardContent>
                         {jobs.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">You have no print job in this store yet.</p>
+                            <p className="text-muted-foreground text-sm">{t('print.own_jobs.empty')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Job</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-left font-medium">Destination</th>
-                                            <th className="px-2 py-2 text-left font-medium">Date</th>
-                                            <th className="px-2 py-2 text-left font-medium">Failure</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.job')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.destination')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.date')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.failure')}</th>
                                         </tr>
                                     </thead>
 

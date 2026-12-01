@@ -2,6 +2,7 @@ import { type BreadcrumbItem } from '@/types';
 
 import ReportShell, { type ReportSharedProps } from '@/components/reports/report-shell';
 import ReportTable, { type ReportColumn } from '@/components/reports/report-table';
+import { useTranslator } from '@/lib/i18n';
 import { formatAmount, formatPlainAmount } from '@/lib/pos';
 
 /**
@@ -46,19 +47,20 @@ interface ValuedInventoryProps extends ReportSharedProps {
  * of valuations to look at.
  */
 export default function ValuedInventoryReport({ rows, totals, ...shared }: ValuedInventoryProps) {
+    const t = useTranslator();
     const columns: ReportColumn[] = [
-        { key: 'code', label: 'Code' },
-        { key: 'name', label: 'Name' },
-        { key: 'store_name', label: 'Store' },
-        { key: 'quantity', label: 'Quantity', align: 'right' },
-        { key: 'value', label: 'Value', align: 'right' },
-        { key: 'layers', label: 'Layers (FIFO)' },
+        { key: 'code', label: t('common.code') },
+        { key: 'name', label: t('common.name') },
+        { key: 'store_name', label: t('common.store') },
+        { key: 'quantity', label: t('common.quantity'), align: 'right' },
+        { key: 'value', label: t('common.value'), align: 'right' },
+        { key: 'layers', label: t('reports.valued_inventory.layers') },
     ];
 
-    const breadcrumbs: BreadcrumbItem[] = [{ title: 'Valued inventory', href: '/reportes/inventario' }];
+    const breadcrumbs: BreadcrumbItem[] = [{ title: t('common.valued_inventory'), href: '/reportes/inventario' }];
 
     return (
-        <ReportShell title="Valued inventory" path="/reportes/inventario" exportKey="inventario" breadcrumbs={breadcrumbs} {...shared}>
+        <ReportShell title={t('common.valued_inventory')} path="/reportes/inventario" exportKey="inventario" breadcrumbs={breadcrumbs} {...shared}>
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
@@ -72,11 +74,11 @@ export default function ValuedInventoryReport({ rows, totals, ...shared }: Value
                         .join('; '),
                 }))}
                 footer={{
-                    name: 'Total',
+                    name: t('common.total'),
                     quantity: formatPlainAmount(totals.quantity, shared.currency),
                     value: formatAmount(totals.value, shared.currency),
                 }}
-                empty="There is no stock in this scope."
+                empty={t('reports.valued_inventory.empty')}
             />
         </ReportShell>
     );

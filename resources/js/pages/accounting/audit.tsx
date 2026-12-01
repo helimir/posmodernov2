@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslator } from '@/lib/i18n';
 import { useCallback, useState } from 'react';
 
 /**
@@ -62,6 +63,7 @@ export interface AuditLogProps {
  * screen only reads, filters and paginates.
  */
 export default function AuditLog({ logs, filters, pagination, actors, actions, entity_types }: AuditLogProps) {
+    const t = useTranslator();
     const [accion, setAccion] = useState(filters.action);
     const [entidad, setEntidad] = useState(filters.entity_type);
     const [actor, setActor] = useState(filters.user_id === null ? '' : String(filters.user_id));
@@ -106,29 +108,29 @@ export default function AuditLog({ logs, filters, pagination, actors, actions, e
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Audit trail',
+            title: t('accounting.audit.title'),
             href: '/contabilidad/auditoria',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Audit trail" />
+            <Head title={t('accounting.audit.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            {pagination.total} {pagination.total === 1 ? 'entry' : 'entries'} in the audit trail
+                            {pagination.total} {pagination.total === 1 ? t('accounting.audit.count_one') : t('accounting.audit.count_many')} {t('accounting.audit.in_the_trail')}
                         </CardTitle>
                     </CardHeader>
 
                     <CardContent className="flex flex-wrap items-end gap-3">
                         <div className="flex flex-col gap-1">
-                            <Label htmlFor="action">Action</Label>
+                            <Label htmlFor="action">{t('common.action')}</Label>
                             <Select value={accion} onValueChange={setAccion}>
                                 <SelectTrigger id="action" className="w-56">
-                                    <SelectValue placeholder="Every action" />
+                                    <SelectValue placeholder={t('common.every_action')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {actions.map((valor) => (
@@ -141,10 +143,10 @@ export default function AuditLog({ logs, filters, pagination, actors, actions, e
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <Label htmlFor="entity_type">Entity</Label>
+                            <Label htmlFor="entity_type">{t('common.entity')}</Label>
                             <Select value={entidad} onValueChange={setEntidad}>
                                 <SelectTrigger id="entity_type" className="w-48">
-                                    <SelectValue placeholder="Every entity" />
+                                    <SelectValue placeholder={t('common.every_entity')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {entity_types.map((valor) => (
@@ -157,10 +159,10 @@ export default function AuditLog({ logs, filters, pagination, actors, actions, e
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <Label htmlFor="user_id">Who</Label>
+                            <Label htmlFor="user_id">{t('common.who')}</Label>
                             <Select value={actor} onValueChange={setActor}>
                                 <SelectTrigger id="user_id" className="w-48">
-                                    <SelectValue placeholder="Everyone" />
+                                    <SelectValue placeholder={t('common.everyone')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {actors.map((valor) => (
@@ -173,42 +175,42 @@ export default function AuditLog({ logs, filters, pagination, actors, actions, e
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <Label htmlFor="from">From</Label>
+                            <Label htmlFor="from">{t('common.from')}</Label>
                             <Input id="from" type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
                         </div>
 
                         <div className="flex flex-col gap-1">
-                            <Label htmlFor="to">To</Label>
+                            <Label htmlFor="to">{t('common.to')}</Label>
                             <Input id="to" type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
                         </div>
 
-                        <Button onClick={filtrar}>Filter</Button>
+                        <Button onClick={filtrar}>{t('common.filter')}</Button>
                     </CardContent>
                 </Card>
 
                 <Card>
                     <CardContent>
                         {logs.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">Nothing has been written in the audit trail yet.</p>
+                            <p className="text-muted-foreground text-sm">{t('accounting.audit.empty')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">When</th>
-                                            <th className="px-2 py-2 text-left font-medium">Who</th>
-                                            <th className="px-2 py-2 text-left font-medium">Action</th>
-                                            <th className="px-2 py-2 text-left font-medium">Entity</th>
-                                            <th className="px-2 py-2 text-left font-medium">Store</th>
-                                            <th className="px-2 py-2 text-left font-medium">From</th>
-                                            <th className="px-2 py-2 text-left font-medium">Detail</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.when')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.who')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.action')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.entity')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.store')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.from')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.detail')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {logs.map((fila) => (
                                             <tr key={fila.id} className="border-b last:border-0">
                                                 <td className="px-2 py-2 whitespace-nowrap">{fila.created_at}</td>
-                                                <td className="px-2 py-2">{fila.user_name ?? 'System'}</td>
+                                                <td className="px-2 py-2">{fila.user_name ?? t('accounting.audit.system')}</td>
                                                 <td className="px-2 py-2 font-mono text-xs">{fila.action}</td>
                                                 <td className="px-2 py-2 whitespace-nowrap">
                                                     {fila.entity_type}
@@ -235,17 +237,17 @@ export default function AuditLog({ logs, filters, pagination, actors, actions, e
                             disabled={pagination.page <= 1}
                             onClick={() => goToPage(pagination.page - 1)}
                         >
-                            Previous
+                            {t('common.previous')}
                         </Button>
                         <span className="text-muted-foreground text-sm">
-                            Page {pagination.page} of {pagination.last_page}
+                            {t('common.page')} {pagination.page} of {pagination.last_page}
                         </span>
                         <Button
                             variant="outline"
                             disabled={pagination.page >= pagination.last_page}
                             onClick={() => goToPage(pagination.page + 1)}
                         >
-                            Next
+                            {t('common.next')}
                         </Button>
                     </div>
                 )}

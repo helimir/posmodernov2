@@ -4,6 +4,7 @@ import { Head, Link } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslator } from '@/lib/i18n';
 
 /**
  * A role of the system, as the backend hands it over.
@@ -31,24 +32,24 @@ export interface RolesIndexProps {
  * The ROLES: what each one can do and in which stores it operates.
  */
 export default function RolesIndex({ roles }: RolesIndexProps) {
+    const t = useTranslator();
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Roles',
+            title: t('common.roles'),
             href: '/roles',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Roles" />
+            <Head title={t('common.roles')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Roles</CardTitle>
+                        <CardTitle className="text-base">{t('common.roles')}</CardTitle>
                         <CardDescription className="mt-1.5">
-                            A role is a contract: the permissions it has are the ones the screen of the role shows, and the
-                            superuser has every one of them without needing a matrix.
+                            {t('roles.index.body')}
                         </CardDescription>
                     </CardHeader>
 
@@ -57,11 +58,11 @@ export default function RolesIndex({ roles }: RolesIndexProps) {
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="border-b">
-                                        <th className="px-2 py-2 text-left font-medium">Name</th>
-                                        <th className="px-2 py-2 text-left font-medium">Slug</th>
-                                        <th className="px-2 py-2 text-right font-medium">Permissions</th>
-                                        <th className="px-2 py-2 text-right font-medium">Stores</th>
-                                        <th className="px-2 py-2 text-left font-medium">Status</th>
+                                        <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                        <th className="px-2 py-2 text-left font-medium">{t('common.slug')}</th>
+                                        <th className="px-2 py-2 text-right font-medium">{t('common.permissions')}</th>
+                                        <th className="px-2 py-2 text-right font-medium">{t('common.stores')}</th>
+                                        <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
                                     </tr>
                                 </thead>
 
@@ -75,14 +76,14 @@ export default function RolesIndex({ roles }: RolesIndexProps) {
                                             </td>
                                             <td className="px-2 py-2 text-muted-foreground">{role.slug}</td>
                                             <td className="px-2 py-2 text-right tabular-nums">
-                                                {role.is_superuser ? 'All of them' : role.permissions_count}
+                                                {role.is_superuser ? t('roles.index.all_of_them') : role.permissions_count}
                                             </td>
                                             <td className="px-2 py-2 text-right tabular-nums">
-                                                {role.stores_count === 0 ? 'Every store' : role.stores_count}
+                                                {role.stores_count === 0 ? t('roles.index.every_store') : role.stores_count}
                                             </td>
                                             <td className="px-2 py-2">
                                                 <Badge variant={role.status ? 'default' : 'secondary'}>
-                                                    {role.status ? 'Active' : 'Inactive'}
+                                                    {role.status ? t('common.active') : t('common.inactive')}
                                                 </Badge>
                                             </td>
                                         </tr>

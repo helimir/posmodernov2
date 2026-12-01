@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { usePermissions } from '@/lib/permissions';
 import { Plus } from 'lucide-react';
@@ -79,6 +80,7 @@ export default function Banking({
     business_date,
     store,
 }: BankingProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -126,7 +128,7 @@ export default function Banking({
             });
             router.reload({ only: ['movements'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The bank movement could not be registered.');
+            setError(fallo instanceof Error ? fallo.message : t('accounting.banking.register_error'));
         } finally {
             setSaving(false);
         }
@@ -134,7 +136,7 @@ export default function Banking({
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Bank movements',
+            title: t('common.bank_movements'),
             href: '/contabilidad/banca',
         },
     ];
@@ -148,7 +150,7 @@ export default function Banking({
         }
 
         if (accountCode === cash_account.code) {
-            return cash_account.name ?? 'Cash';
+            return cash_account.name ?? t('common.cash');
         }
 
         return bank_accounts.find((banco) => banco.account_code === accountCode)?.name ?? accountCode;
@@ -156,7 +158,7 @@ export default function Banking({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Bank movements" />
+            <Head title={t('common.bank_movements')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -171,11 +173,11 @@ export default function Banking({
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {movements.length} {movements.length === 1 ? 'movement' : 'movements'}
+                                {movements.length} {movements.length === 1 ? t('accounting.banking.count_one') : t('accounting.banking.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                Business date {business_date}. A movement shares the money of the treasury out: it takes it
+                                {t('common.business_date')} {business_date}. A movement shares the money of the treasury out: it takes it
                                 from one account of the store and puts it in another. The movement that touches the till is
                                 the one that moves the cash of the day.
                             </CardDescription>
@@ -199,24 +201,24 @@ export default function Banking({
                                 }}
                             >
                                 <Plus />
-                                New movement
+                                {t('accounting.banking.new')}
                             </Button>
                         )}
                     </CardHeader>
 
                     <CardContent>
                         {movements.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">There is no bank movement yet.</p>
+                            <p className="text-muted-foreground text-sm">{t('accounting.banking.empty')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Date</th>
-                                            <th className="px-2 py-2 text-left font-medium">From</th>
-                                            <th className="px-2 py-2 text-left font-medium">To</th>
-                                            <th className="px-2 py-2 text-left font-medium">Description</th>
-                                            <th className="px-2 py-2 text-right font-medium">Amount</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.date')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.from')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.to')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.description')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.amount')}</th>
                                         </tr>
                                     </thead>
 
@@ -251,46 +253,45 @@ export default function Banking({
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>New bank movement</DialogTitle>
+                        <DialogTitle>{t('accounting.banking.new_title')}</DialogTitle>
                         <DialogDescription>
-                            The money moves from one account of the treasury to another: the till, or a bank account. A
-                            movement that touches the till needs an open cash day.
+                            {t('accounting.banking.body')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="grid gap-3">
                         <div className="grid gap-2">
-                            <Label htmlFor="movement-amount">Amount</Label>
+                            <Label htmlFor="movement-amount">{t('common.amount')}</Label>
                             <Input
                                 id="movement-amount"
                                 value={draft.amount}
                                 onChange={(event) => setDraft({ ...draft, amount: event.target.value })}
-                                placeholder="60.00"
+                                placeholder={t('accounting.banking.amount_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="movement-from">From</Label>
+                            <Label htmlFor="movement-from">{t('common.from')}</Label>
                             <Select value={draft.from_type} onValueChange={(value) => setDraft({ ...draft, from_type: value })}>
-                                <SelectTrigger id="movement-from" aria-label="Where the money comes from">
-                                    <SelectValue placeholder="From" />
+                                <SelectTrigger id="movement-from" aria-label={t('accounting.banking.where_from')}>
+                                    <SelectValue placeholder={t('common.from')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value={CASH}>Cash</SelectItem>
-                                    <SelectItem value="bank">Bank account</SelectItem>
+                                    <SelectItem value={CASH}>{t('common.cash')}</SelectItem>
+                                    <SelectItem value="bank">{t('common.bank_account')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
 
                         {draft.from_type === 'bank' && (
                             <div className="grid gap-2">
-                                <Label htmlFor="movement-from-bank">Bank account</Label>
+                                <Label htmlFor="movement-from-bank">{t('common.bank_account')}</Label>
                                 <Select
                                     value={draft.from_bank_account_id}
                                     onValueChange={(value) => setDraft({ ...draft, from_bank_account_id: value })}
                                 >
-                                    <SelectTrigger id="movement-from-bank" aria-label="Bank account that gives the money">
-                                        <SelectValue placeholder="Bank account" />
+                                    <SelectTrigger id="movement-from-bank" aria-label={t('accounting.banking.bank_that_gives')}>
+                                        <SelectValue placeholder={t('common.bank_account')} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {bank_accounts.map((banco) => (
@@ -304,27 +305,27 @@ export default function Banking({
                         )}
 
                         <div className="grid gap-2">
-                            <Label htmlFor="movement-to">To</Label>
+                            <Label htmlFor="movement-to">{t('common.to')}</Label>
                             <Select value={draft.to_type} onValueChange={(value) => setDraft({ ...draft, to_type: value })}>
-                                <SelectTrigger id="movement-to" aria-label="Where the money goes">
-                                    <SelectValue placeholder="To" />
+                                <SelectTrigger id="movement-to" aria-label={t('accounting.banking.where_to')}>
+                                    <SelectValue placeholder={t('common.to')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value={CASH}>Cash</SelectItem>
-                                    <SelectItem value="bank">Bank account</SelectItem>
+                                    <SelectItem value={CASH}>{t('common.cash')}</SelectItem>
+                                    <SelectItem value="bank">{t('common.bank_account')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
 
                         {draft.to_type === 'bank' && (
                             <div className="grid gap-2">
-                                <Label htmlFor="movement-to-bank">Bank account</Label>
+                                <Label htmlFor="movement-to-bank">{t('common.bank_account')}</Label>
                                 <Select
                                     value={draft.to_bank_account_id}
                                     onValueChange={(value) => setDraft({ ...draft, to_bank_account_id: value })}
                                 >
-                                    <SelectTrigger id="movement-to-bank" aria-label="Bank account that receives the money">
-                                        <SelectValue placeholder="Bank account" />
+                                    <SelectTrigger id="movement-to-bank" aria-label={t('accounting.banking.bank_that_receives')}>
+                                        <SelectValue placeholder={t('common.bank_account')} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {bank_accounts.map((banco) => (
@@ -338,32 +339,32 @@ export default function Banking({
                         )}
 
                         <div className="grid gap-2">
-                            <Label htmlFor="movement-description">Description</Label>
+                            <Label htmlFor="movement-description">{t('common.description')}</Label>
                             <Input
                                 id="movement-description"
                                 value={draft.description}
                                 onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                                placeholder="Deposit to the bank"
+                                placeholder={t('accounting.banking.deposit_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="movement-reference">Reference</Label>
+                            <Label htmlFor="movement-reference">{t('common.reference')}</Label>
                             <Input
                                 id="movement-reference"
                                 value={draft.reference}
                                 onChange={(event) => setDraft({ ...draft, reference: event.target.value })}
-                                placeholder="DEP-0001"
+                                placeholder={t('accounting.banking.reference_example')}
                             />
                         </div>
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCreating(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={createMovement}>
-                            Register movement
+                            {t('accounting.banking.register')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

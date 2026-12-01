@@ -2,6 +2,7 @@ import { type BreadcrumbItem } from '@/types';
 
 import ReportShell, { type ReportSharedProps } from '@/components/reports/report-shell';
 import ReportTable, { type ReportColumn } from '@/components/reports/report-table';
+import { useTranslator } from '@/lib/i18n';
 import { formatAmount } from '@/lib/pos';
 
 /**
@@ -42,19 +43,20 @@ interface CashBookProps extends ReportSharedProps {
  * The CASH BOOK report: the money of the drawer, day by day.
  */
 export default function CashBookReport({ rows, totals, without_movement, ...shared }: CashBookProps) {
+    const t = useTranslator();
     const columns: ReportColumn[] = [
-        { key: 'date', label: 'Date' },
-        { key: 'store_name', label: 'Store' },
-        { key: 'opening_balance', label: 'Opening', align: 'right' },
-        { key: 'debit', label: 'Debit', align: 'right' },
-        { key: 'credit', label: 'Credit', align: 'right' },
-        { key: 'closing_balance', label: 'Closing', align: 'right' },
+        { key: 'date', label: t('common.date') },
+        { key: 'store_name', label: t('common.store') },
+        { key: 'opening_balance', label: t('reports.cash_book.opening'), align: 'right' },
+        { key: 'debit', label: t('common.debit'), align: 'right' },
+        { key: 'credit', label: t('common.credit'), align: 'right' },
+        { key: 'closing_balance', label: t('reports.cash_book.closing'), align: 'right' },
     ];
 
-    const breadcrumbs: BreadcrumbItem[] = [{ title: 'Cash book', href: '/reportes/libro-caja' }];
+    const breadcrumbs: BreadcrumbItem[] = [{ title: t('common.cash_book'), href: '/reportes/libro-caja' }];
 
     return (
-        <ReportShell title="Cash book" path="/reportes/libro-caja" exportKey="libro-caja" breadcrumbs={breadcrumbs} {...shared}>
+        <ReportShell title={t('common.cash_book')} path="/reportes/libro-caja" exportKey="libro-caja" breadcrumbs={breadcrumbs} {...shared}>
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
@@ -66,24 +68,24 @@ export default function CashBookReport({ rows, totals, without_movement, ...shar
                     closing_balance: formatAmount(row.closing_balance, shared.currency),
                 }))}
                 footer={{
-                    date: 'Total',
+                    date: t('common.total'),
                     debit: formatAmount(totals.debit, shared.currency),
                     credit: formatAmount(totals.credit, shared.currency),
                     closing_balance: formatAmount(totals.closing_balance, shared.currency),
                 }}
-                empty="The cash did not move in this period."
+                empty={t('reports.cash_book.empty')}
             />
 
             {without_movement.length > 0 && (
                 <div className="mt-4">
                     <p className="text-muted-foreground text-sm">
-                        The days of this period with no movement in the cash are not days of zero sales: they are days that did not move.
+                        {t('reports.cash_book.note')}
                     </p>
 
                     {without_movement.map((tienda) => (
                         <p key={tienda.store_id} className="mt-1 text-sm">
                             <span className="font-medium">{tienda.store_name}:</span>{' '}
-                            {tienda.days.map((dia) => `${dia.date}${dia.till_open ? ' (till open)' : ''}`).join(', ')}
+                            {tienda.days.map((dia) => `${dia.date}${dia.till_open ? ` ${t('reports.cash_book.till_open')}` : ''}`).join(', ')}
                         </p>
                     ))}
                 </div>

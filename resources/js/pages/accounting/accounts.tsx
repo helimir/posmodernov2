@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { deleteJson, postJson, putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { AlertTriangle, Plus, Power, PowerOff, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -97,6 +98,7 @@ export default function ChartOfAccounts({
     missing_charge_roles,
     store,
 }: ChartOfAccountsProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [warnings, setWarnings] = useState<string[]>([]);
@@ -119,7 +121,7 @@ export default function ChartOfAccounts({
 
             router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The role could not be saved.');
+            setError(fallo instanceof Error ? fallo.message : t('accounting.accounts.role_error'));
         } finally {
             setSaving(null);
         }
@@ -145,7 +147,7 @@ export default function ChartOfAccounts({
             setDraft({ code: '', name: '', type: types[0]?.value ?? '' });
             router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The account could not be created.');
+            setError(fallo instanceof Error ? fallo.message : t('accounting.accounts.create_error'));
         } finally {
             setBusy(false);
         }
@@ -171,7 +173,7 @@ export default function ChartOfAccounts({
             setWarnings(respuesta.warnings ?? []);
             router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The account could not be saved.');
+            setError(fallo instanceof Error ? fallo.message : t('accounting.accounts.save_error'));
         } finally {
             setSaving(null);
         }
@@ -192,7 +194,7 @@ export default function ChartOfAccounts({
 
             router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The account could not be deleted.');
+            setError(fallo instanceof Error ? fallo.message : t('accounting.accounts.delete_error'));
         } finally {
             setSaving(null);
         }
@@ -200,7 +202,7 @@ export default function ChartOfAccounts({
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Chart of accounts',
+            title: t('accounting.accounts.title'),
             href: '/contabilidad/cuentas',
         },
     ];
@@ -220,29 +222,26 @@ export default function ChartOfAccounts({
 
         if (pending.action === 'deactivate') {
             return {
-                title: `Deactivate the account ${pending.account.code}?`,
-                description:
-                    'It will leave the plan: it stops fulfilling its role, and the plan of the store may become incomplete. The till cannot charge without every role. Assign the role to another account to complete it.',
-                label: 'Deactivate',
+                title: t('accounting.accounts.deactivate_title', { code: pending.account.code }),
+                description: t('accounting.accounts.deactivate_description'),
+                label: t('accounting.accounts.deactivate'),
                 destructive: true,
             };
         }
 
         if (pending.action === 'activate') {
             return {
-                title: `Activate the account ${pending.account.code}?`,
-                description:
-                    'It will be active again, but it will play NO role: it left the plan when it was deactivated. You have to assign the role again to put it back in the plan.',
-                label: 'Activate',
+                title: t('accounting.accounts.activate_title', { code: pending.account.code }),
+                description: t('accounting.accounts.activate_description'),
+                label: t('accounting.accounts.activate'),
                 destructive: false,
             };
         }
 
         return {
-            title: `Delete the account ${pending.account.code}?`,
-            description:
-                'An account can only be deleted when it was never used: no movements, no role and no plan in any store. An account with history is deactivated, not deleted.',
-            label: 'Delete',
+            title: t('accounting.accounts.delete_title', { code: pending.account.code }),
+            description: t('accounting.accounts.delete_description'),
+            label: t('common.delete'),
             destructive: true,
         };
     };
@@ -251,7 +250,7 @@ export default function ChartOfAccounts({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Chart of accounts" />
+            <Head title={t('accounting.accounts.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {missing_roles.length > 0 && (
@@ -259,15 +258,15 @@ export default function ChartOfAccounts({
                         <CardHeader>
                             <CardTitle className="text-destructive flex items-center gap-2 text-base">
                                 <AlertTriangle className="size-4" />
-                                The plan of this store is incomplete
+                                {t('accounting.accounts.incomplete_title')}
                             </CardTitle>
                             <CardDescription>
-                                Missing roles: {missing_roles.map((rol) => etiquetaDe(rol)).join(', ')}.
+                                {t('accounting.accounts.missing_roles')} {missing_roles.map((rol) => etiquetaDe(rol)).join(', ')}.
                                 {missing_charge_roles.length > 0
-                                    ? ` The till cannot charge without ${missing_charge_roles
-                                          .map((rol) => etiquetaDe(rol))
-                                          .join(', ')}: assign them before the next sale.`
-                                    : ' The till can still charge, but a collected sale cannot be voided without them: assign them before voiding a sale.'}
+                                    ? ` ${t('accounting.accounts.cannot_charge_roles', {
+                                          roles: missing_charge_roles.map((rol) => etiquetaDe(rol)).join(', '),
+                                      })}`
+                                    : ` ${t('accounting.accounts.can_still_charge')}`}
                             </CardDescription>
                         </CardHeader>
                     </Card>
@@ -278,7 +277,7 @@ export default function ChartOfAccounts({
                         <CardHeader>
                             <CardTitle className="text-destructive flex items-center gap-2 text-base">
                                 <AlertTriangle className="size-4" />
-                                The plan of a store changed
+                                {t('accounting.accounts.changed_title')}
                             </CardTitle>
                             <CardDescription>
                                 <ul className="list-disc space-y-1 pl-4">
@@ -303,13 +302,11 @@ export default function ChartOfAccounts({
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
+                                {accounts.length} {accounts.length === 1 ? t('accounting.accounts.count_one') : t('accounting.accounts.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                A role demands its own type of account: the cash and the receivables are assets, the tax payable
-                                is a liability and the revenue is an income. The plan of a store is its own, and a role has one
-                                account.
+                                {t('accounting.accounts.role_body')}
                             </CardDescription>
                         </div>
 
@@ -323,7 +320,7 @@ export default function ChartOfAccounts({
                                 }}
                             >
                                 <Plus />
-                                New account
+                                {t('accounting.accounts.new')}
                             </Button>
                         )}
                     </CardHeader>
@@ -331,19 +328,19 @@ export default function ChartOfAccounts({
                     <CardContent>
                         {accounts.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no account in the catalogue yet. Create one.
+                                {t('accounting.accounts.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Code</th>
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-left font-medium">Type</th>
-                                            <th className="px-2 py-2 text-left font-medium">Role in this store</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.code')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.type')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('accounting.accounts.role_in_store')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                         </tr>
                                     </thead>
 
@@ -369,18 +366,18 @@ export default function ChartOfAccounts({
                                                         onValueChange={(value) => changeRole(account, value)}
                                                     >
                                                         <SelectTrigger
-                                                            aria-label={`Role of account ${account.code}`}
+                                                            aria-label={t('accounting.accounts.role_of', { code: account.code })}
                                                             title={
                                                                 account.is_active
                                                                     ? undefined
-                                                                    : 'An inactive account cannot play a role.'
+                                                                    : t('accounting.accounts.inactive_role_title')
                                                             }
                                                             className="w-44"
                                                         >
-                                                            <SelectValue placeholder="No role" />
+                                                            <SelectValue placeholder={t('common.no_role')} />
                                                         </SelectTrigger>
                                                         <SelectContent>
-                                                            <SelectItem value={NONE}>No role</SelectItem>
+                                                            <SelectItem value={NONE}>{t('common.no_role')}</SelectItem>
                                                             {roles.map((rol) => (
                                                                 <SelectItem key={rol.value} value={rol.value}>
                                                                     {rol.label}
@@ -391,7 +388,7 @@ export default function ChartOfAccounts({
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={account.is_active ? 'default' : 'secondary'}>
-                                                        {account.is_active ? 'Active' : 'Inactive'}
+                                                        {account.is_active ? t('common.active') : t('common.inactive')}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-2 py-2">
@@ -409,7 +406,7 @@ export default function ChartOfAccounts({
                                                                 }
                                                             >
                                                                 {account.is_active ? <PowerOff /> : <Power />}
-                                                                {account.is_active ? 'Deactivate' : 'Activate'}
+                                                                {account.is_active ? t('accounting.accounts.deactivate') : t('accounting.accounts.activate')}
                                                             </Button>
                                                         )}
 
@@ -421,7 +418,7 @@ export default function ChartOfAccounts({
                                                                 onClick={() => setPending({ account, action: 'delete' })}
                                                             >
                                                                 <Trash2 />
-                                                                Delete
+                                                                {t('common.delete')}
                                                             </Button>
                                                         )}
                                                     </div>
@@ -447,42 +444,41 @@ export default function ChartOfAccounts({
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>New account</DialogTitle>
+                        <DialogTitle>{t('accounting.accounts.new')}</DialogTitle>
                         <DialogDescription>
-                            The code is the natural key of the account: it is unique in the catalogue and it is stored without
-                            spaces and in upper case.
+                            {t('accounting.accounts.code_body')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="grid gap-3">
                         <div className="grid gap-2">
-                            <Label htmlFor="account-code">Code</Label>
+                            <Label htmlFor="account-code">{t('common.code')}</Label>
                             <Input
                                 id="account-code"
                                 value={draft.code}
                                 onChange={(event) => setDraft({ ...draft, code: event.target.value })}
-                                placeholder="550000"
+                                placeholder={t('accounting.accounts.code_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="account-name">Name</Label>
+                            <Label htmlFor="account-name">{t('common.name')}</Label>
                             <Input
                                 id="account-name"
                                 value={draft.name}
                                 onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                                placeholder="Withheld tax"
+                                placeholder={t('accounting.accounts.withheld_tax')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="account-type">Type</Label>
+                            <Label htmlFor="account-type">{t('common.type')}</Label>
                             <Select
                                 value={draft.type}
                                 onValueChange={(value) => setDraft({ ...draft, type: value })}
                             >
-                                <SelectTrigger id="account-type" aria-label="Type of the account">
-                                    <SelectValue placeholder="Type of the account" />
+                                <SelectTrigger id="account-type" aria-label={t('accounting.accounts.type_hint')}>
+                                    <SelectValue placeholder={t('accounting.accounts.type_hint')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {types.map((tipo) => (
@@ -497,10 +493,10 @@ export default function ChartOfAccounts({
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCreating(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={busy} onClick={createAccount}>
-                            Create account
+                            {t('accounting.accounts.create')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -525,7 +521,7 @@ export default function ChartOfAccounts({
 
                             <DialogFooter>
                                 <Button variant="outline" onClick={() => setPending(null)}>
-                                    Cancel
+                                    {t('common.cancel')}
                                 </Button>
                                 <Button
                                     variant={pedido.destructive ? 'destructive' : 'default'}

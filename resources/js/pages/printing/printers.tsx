@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { postJson, putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -39,6 +40,7 @@ export interface PrintersIndexProps {
  * repeated code is refused with its reason.
  */
 export default function PrintersIndex({ printers }: PrintersIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -77,7 +79,7 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
 
             router.reload({ only: ['printers'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The printer could not be saved.');
+            setError(fallo instanceof Error ? fallo.message : t('print.printers.save_error'));
         } finally {
             setSaving(false);
         }
@@ -96,14 +98,14 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Printers',
+            title: t('common.printers'),
             href: '/impresion/impresoras',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Printers" />
+            <Head title={t('common.printers')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -117,53 +119,52 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
                 {can('printing.create') && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">{editing === null ? 'New printer' : 'Edit printer'}</CardTitle>
+                            <CardTitle className="text-base">{editing === null ? t('print.printers.new') : t('print.printers.edit')}</CardTitle>
                             <CardDescription className="mt-1.5">
-                                The code is the key of the catalog: it is stored in upper case and without spaces around, and it cannot be repeated.
-                                Every change is written down in the audit log.
+                                {t('print.printers.body')}
                             </CardDescription>
                         </CardHeader>
 
                         <CardContent>
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="printer-code">Code</Label>
+                                    <Label htmlFor="printer-code">{t('common.code')}</Label>
                                     <Input
                                         id="printer-code"
                                         value={code}
                                         onChange={(event) => setCode(event.target.value)}
-                                        placeholder="EPI-80MM"
-                                        aria-label="Code"
+                                        placeholder={t('common.printer_code_example')}
+                                        aria-label={t('common.code')}
                                     />
                                 </div>
 
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="printer-name">Name</Label>
+                                    <Label htmlFor="printer-name">{t('common.name')}</Label>
                                     <Input
                                         id="printer-name"
                                         value={name}
                                         onChange={(event) => setName(event.target.value)}
-                                        placeholder="Thermal printer of the counter"
-                                        aria-label="Name"
+                                        placeholder={t('print.printers.name_hint')}
+                                        aria-label={t('common.name')}
                                     />
                                 </div>
 
                                 {editing !== null && (
                                     <div className="flex items-center gap-2 self-end pb-2">
                                         <Checkbox id="printer-active" checked={isActive} onCheckedChange={(value) => setIsActive(value === true)} />
-                                        <Label htmlFor="printer-active">Active</Label>
+                                        <Label htmlFor="printer-active">{t('common.active')}</Label>
                                     </div>
                                 )}
 
                                 <div className="flex items-end gap-2">
                                     <Button onClick={save} disabled={saving}>
                                         <Plus />
-                                        {editing === null ? 'Add printer' : 'Save changes'}
+                                        {editing === null ? t('print.printers.add') : t('common.save_changes')}
                                     </Button>
 
                                     {editing !== null && (
                                         <Button variant="outline" onClick={resetForm} disabled={saving}>
-                                            Cancel
+                                            {t('common.cancel')}
                                         </Button>
                                     )}
                                 </div>
@@ -175,25 +176,25 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            {printers.length} {printers.length === 1 ? 'printer' : 'printers'}
+                            {printers.length} {printers.length === 1 ? t('print.printers.count_one') : t('print.printers.count_many')}
                         </CardTitle>
                     </CardHeader>
 
                     <CardContent>
                         {printers.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no printer in the catalog yet. Add one: a print destination always points at a printer.
+                                {t('print.printers.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Code</th>
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-right font-medium">Destinations</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            {can('printing.update') && <th className="px-2 py-2 text-right font-medium">Actions</th>}
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.code')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.destinations')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            {can('printing.update') && <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>}
                                         </tr>
                                     </thead>
 
@@ -205,7 +206,7 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
                                                 <td className="px-2 py-2 text-right tabular-nums">{printer.targets_count}</td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={printer.is_active ? 'default' : 'secondary'}>
-                                                        {printer.is_active ? 'Active' : 'Inactive'}
+                                                        {printer.is_active ? t('common.active') : t('common.inactive')}
                                                     </Badge>
                                                 </td>
 
@@ -213,7 +214,7 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
                                                     <td className="px-2 py-2 text-right">
                                                         <Button variant="outline" size="sm" onClick={() => edit(printer)}>
                                                             <Pencil />
-                                                            Edit
+                                                            {t('common.edit')}
                                                         </Button>
                                                     </td>
                                                 )}
