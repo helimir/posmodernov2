@@ -19,8 +19,8 @@ use Illuminate\Database\Connection;
  * EL TERCERO ES EL IMPORTANTE, y es el que hace que este checklist sirva.
  * Un checklist que solo mirara las filas de `opening_balances` diria "no hay
  * nada" el dia del corte, y el corte pasaria sin que nadie hubiera mirado un
- * solo saldo. Por eso el checklist se apoya en los REQUISITOS (lo que el
- * negocio tiene) y no en las filas (lo que se ha cargado): el saldo que
+ * solo saldo. Por eso el checklist se apoya en los REQUISITOS, que son la
+ * UNION de lo que el negocio tiene y de lo que esta cargado: el saldo que
  * falta sale NOMBRADO, con su entidad, y no desaparece del papel.
  *
  * Y NO HAY UNA TABLA NUEVA: la certificacion ya tiene sitio
@@ -50,16 +50,7 @@ final class OpeningBalanceChecklist
         $totales = ['balances' => 0, 'certified' => 0, 'pending' => 0, 'missing' => 0];
 
         foreach ($tiendas as $tienda) {
-            $storeId = (int) $tienda->id;
-
-            $saldos = $this->saldosDeLaTienda($storeId);
-            $requisitos = $this->requirements->forStore($storeId);
-
-            $familias = [];
-
-            foreach (OpeningBalanceRequirements::familias() as $kind => $familia) {
-                $familias[] = $this->familia($kind, $familia, $requisitos, $saldos);
-            }
+            $familias = $this->familias((int) $tienda->id);
 
             foreach ($familias as $familia) {
                 $totales['balances'] += $familia['count'];
@@ -69,7 +60,7 @@ final class OpeningBalanceChecklist
             }
 
             $stores[] = [
-                'id' => $storeId,
+                'id' => (int) $tienda->id,
                 'name' => (string) $tienda->name,
                 'families' => $familias,
             ];
@@ -80,6 +71,51 @@ final class OpeningBalanceChecklist
             'summary' => ['stores' => count($stores)] + $totales,
             'certified' => $totales['pending'] === 0 && $totales['missing'] === 0,
         ];
+    }
+
+    /**
+     * El checklist de UNA tienda.
+     *
+     * Es el mismo checklist que el de todas, para una sola: el comando que
+     * certifica los saldos de una tienda lee AQUI, y no en otro sitio, para
+     * que el papel que se firma y el papel que se firma sean el mismo.
+     *
+     * @return array{id: int, name: string, families: array<int, array<string, mixed>>}|null
+     */
+    public function store(int $storeId): ?array
+    {
+        $tienda = $this->connection->table('stores')
+            ->where('id', $storeId)
+            ->first(['id', 'name']);
+
+        if ($tienda === null) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $tienda->id,
+            'name' => (string) $tienda->name,
+            'families' => $this->familias($storeId),
+        ];
+    }
+
+    /**
+     * Las CUATRO familias de una tienda, con el estado de cada saldo.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function familias(int $storeId): array
+    {
+        $saldos = $this->saldosDeLaTienda($storeId);
+        $requisitos = $this->requirements->forStore($storeId);
+
+        $familias = [];
+
+        foreach (OpeningBalanceRequirements::familias() as $kind => $familia) {
+            $familias[] = $this->familia($kind, $familia, $requisitos, $saldos);
+        }
+
+        return $familias;
     }
 
     /**

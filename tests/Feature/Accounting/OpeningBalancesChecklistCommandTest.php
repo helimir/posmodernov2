@@ -220,6 +220,36 @@ test('test_el_checklist_nombra_el_saldo_que_aun_no_esta_cargado', function () {
         ->and($salida)->toContain('Saldos: 1 | Certificados: 0 | Pendientes: 0 | Sin cargar: 1');
 });
 
+test('test_el_checklist_nombra_el_saldo_cargado_que_el_estado_operativo_no_pide', function () {
+    $tienda = Store::create(['name' => 'Sucursal Centro']);
+    $producto = Product::create(['code' => 'CAFE-001', 'name' => 'Café molido']);
+
+    // El v2 arranca EN CERO: el producto no tiene existencias todavia.
+    ProductStore::create([
+        'product_id' => $producto->id,
+        'store_id' => $tienda->id,
+        'quantity_in_stock' => '0.0000',
+    ]);
+
+    // PERO el saldo de apertura esta CARGADO (lo trajo el legacy), y un saldo
+    // cargado y sin firmar es un saldo que HAY que firmar: si el checklist no
+    // lo nombrara, el corte pasaria sin que nadie lo mirara.
+    OpeningBalance::create([
+        'store_id' => $tienda->id,
+        'kind' => 'stock',
+        'product_id' => $producto->id,
+        'amount' => '12.0000',
+        'as_of' => '2026-12-01',
+    ]);
+
+    $codigo = Artisan::call('ops:opening-balances-checklist');
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(1)
+        ->and($salida)->toContain('Producto: Café molido | Importe: 12.0000 | Fecha del saldo: 2026-12-01 | PENDIENTE DE CERTIFICAR')
+        ->and($salida)->toContain('Saldos: 1 | Certificados: 0 | Pendientes: 1 | Sin cargar: 0');
+});
+
 test('test_el_checklist_en_json_es_la_evidencia_del_corte', function () {
     $tienda = Store::create(['name' => 'Sucursal Centro']);
     $producto = Product::create(['code' => 'CAFE-001', 'name' => 'Café molido']);
