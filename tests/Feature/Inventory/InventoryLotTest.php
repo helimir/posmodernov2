@@ -102,6 +102,7 @@ test('test_el_stock_en_cache_iguala_la_suma_de_lotes_y_no_se_sobrevende_bajo_con
             'quantity_returned' => 0,
             'unit_cost' => 10,
             'received_at' => now(),
+            'origin' => 'purchase',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

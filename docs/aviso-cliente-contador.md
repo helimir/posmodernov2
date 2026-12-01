@@ -36,6 +36,11 @@ operación en [NOMBRE DEL CLIENTE]. Ese día queda funcionando el sistema anteri
   financiera a la fecha del corte: las existencias por tienda y producto, los
   saldos de los clientes, las deudas de los proveedores y los saldos de caja
   por cuenta y tienda.
+- **De las existencias se certifican DOS cifras, no una**: la **cantidad** (la
+  que sale del contador del sistema anterior) y el **valor** (que el sistema
+  anterior no guarda: lo tiene que decir su dirección financiera). El valor
+  es lo que permite que el sistema nuevo sepa cuánto vale el inventario con
+  el que arranca.
 - Es decir: **el sistema anterior responde por lo que pasó hasta el corte y el
   sistema nuevo responde por lo que pasa desde el corte**. Los dos se
   complementan; no se comparan entre sí.
@@ -47,10 +52,12 @@ operación en [NOMBRE DEL CLIENTE]. Ese día queda funcionando el sistema anteri
    por tienda y producto, saldos de clientes, deudas de proveedores y saldos de
    caja por cuenta y tienda). El checklist lo emite el mantenedor y sale de
    nuestro sistema con la fecha de cada saldo y la firma de quien lo certifica.
-   **Sin esa firma el corte no se puede hacer**: el comprobador de saldos no
-   da el visto bueno mientras falte una firma. Y esa firma no la puede dar un
-   programa: es una persona de la dirección financiera, con su nombre y su
-   fecha.
+   **De las existencias, la firma cubre DOS cifras: la cantidad y el valor**
+   (el sistema anterior solo guardaba el contador de existencias; el valor lo
+   tiene que decir su dirección financiera). **Sin esa firma el corte no se
+   puede hacer**: el comprobador de saldos no da el visto bueno mientras falte
+   una firma. Y esa firma no la puede dar un programa: es una persona de la
+   dirección financiera, con su nombre y su fecha.
 2. **Avisar a su contador y a su personal** (esta carta). Les pedimos que
    consulten el histórico en el sistema anterior y que operen en el sistema
    nuevo.

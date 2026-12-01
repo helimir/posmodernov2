@@ -379,6 +379,50 @@ final readonly class CustomerBalanceService
     }
 
     /**
+     * Registra el SALDO DE APERTURA del cliente y devuelve el id del
+     * movimiento.
+     *
+     * REGLAS que fija este metodo:
+     *
+     *  1. El importe CON SU SIGNO: POSITIVO es lo que el cliente DEBE, y
+     *     NEGATIVO es lo que la TIENDA le debe (el credito a favor del
+     *     cliente). El signo NO se invierte: el llamante dice en que sentido
+     *     esta el saldo, y el `amount` de esta tabla ya es con signo.
+     *  2. El TIPO es `opening`, el PROPIO: un saldo de partida no es una
+     *     venta, ni un cobro (`payment`), ni un reintegro (`return`), ni un
+     *     ajuste (`adjustment`, que suma el valor ABSOLUTO y por eso no puede
+     *     representar un credito a favor).
+     *  3. El `balance_after` es el saldo DERIVADO tras el movimiento, y el
+     *     cache se refresca en la MISMA transaccion del movimiento.
+     *
+     * @param  string  $amount  El saldo certificado, como texto decimal, CON su signo.
+     * @param  string  $referenceNo  La traza del movimiento (el saldo que lo origina).
+     * @param  DateTimeImmutable  $entryDate  La fecha del saldo.
+     *
+     * @throws RuntimeException Cuando el cliente no tiene ficha en la tienda.
+     */
+    public function registerOpening(
+        int $customerId,
+        int $storeId,
+        string $amount,
+        string $referenceNo,
+        DateTimeImmutable $entryDate,
+    ): int {
+        $importe = BigDecimal::of($this->decimal($amount))
+            ->toScale(self::SCALE, RoundingMode::HALF_UP);
+
+        return $this->registraMovimiento(
+            customerId: $customerId,
+            storeId: $storeId,
+            type: 'opening',
+            amount: (string) $importe,
+            referenceNo: $referenceNo,
+            entryDate: $entryDate,
+            saleId: null,
+        );
+    }
+
+    /**
      * La invariante del cache: coincide con el saldo DERIVADO.
      *
      * El cache puede desfasarse (un movimiento escrito fuera del servicio no

@@ -84,6 +84,7 @@ test('test_el_checklist_muestra_los_cuatro_saldos_por_tienda_y_por_familia', fun
     OpeningBalance::create(array_merge($cargado, [
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
     ]));
     OpeningBalance::create(array_merge($cargado, [
@@ -114,7 +115,7 @@ test('test_el_checklist_muestra_los_cuatro_saldos_por_tienda_y_por_familia', fun
         ->and($salida)->toContain('SALDO DE PROVEEDOR: 1 saldo (certificados: 0, pendientes: 1, sin cargar: 0)')
         ->and($salida)->toContain('SALDO DE CAJA: 1 saldo (certificados: 0, pendientes: 1, sin cargar: 0)')
         // Y el NOMBRE de la entidad, con su importe y su fecha.
-        ->and($salida)->toContain('Producto: Café molido | Importe: 12.0000 | Fecha del saldo: 2026-11-01 | PENDIENTE DE CERTIFICAR')
+        ->and($salida)->toContain('Producto: Café molido | Cantidad: 12.0000 | Valor: 12.0000 | Fecha del saldo: 2026-11-01 | PENDIENTE DE CERTIFICAR')
         ->and($salida)->toContain('Cliente: Ana Pérez | Importe: 150.0000 | Fecha del saldo: 2026-11-01 | PENDIENTE DE CERTIFICAR')
         ->and($salida)->toContain('Proveedor: Distribuidora del Centro | Importe: 40.0000 | Fecha del saldo: 2026-11-01 | PENDIENTE DE CERTIFICAR')
         ->and($salida)->toContain('Cuenta bancaria: Cuenta corriente principal | Importe: 0.0000 | Fecha del saldo: 2026-11-01 | PENDIENTE DE CERTIFICAR')
@@ -138,6 +139,7 @@ test('test_el_checklist_dice_quien_certifico_cada_saldo_y_cuando', function () {
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
         'as_of' => '2026-11-01',
         'certified_at' => '2026-11-30 12:00:00',
@@ -171,6 +173,7 @@ test('test_el_checklist_sale_con_codigo_distinto_de_cero_si_hay_un_saldo_sin_cer
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
         'as_of' => '2026-11-01',
     ]);
@@ -238,6 +241,7 @@ test('test_el_checklist_nombra_el_saldo_cargado_que_el_estado_operativo_no_pide'
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
         'as_of' => '2026-12-01',
     ]);
@@ -246,7 +250,7 @@ test('test_el_checklist_nombra_el_saldo_cargado_que_el_estado_operativo_no_pide'
     $salida = Artisan::output();
 
     expect($codigo)->toBe(1)
-        ->and($salida)->toContain('Producto: Café molido | Importe: 12.0000 | Fecha del saldo: 2026-12-01 | PENDIENTE DE CERTIFICAR')
+        ->and($salida)->toContain('Producto: Café molido | Cantidad: 12.0000 | Valor: 12.0000 | Fecha del saldo: 2026-12-01 | PENDIENTE DE CERTIFICAR')
         ->and($salida)->toContain('Saldos: 1 | Certificados: 0 | Pendientes: 1 | Sin cargar: 0');
 });
 
@@ -266,6 +270,7 @@ test('test_el_checklist_en_json_es_la_evidencia_del_corte', function () {
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
         'as_of' => '2026-11-01',
         'certified_at' => '2026-11-30 12:00:00',

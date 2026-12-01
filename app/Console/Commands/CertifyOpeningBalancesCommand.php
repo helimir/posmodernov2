@@ -188,19 +188,26 @@ class CertifyOpeningBalancesCommand extends Command
     }
 
     /**
-     * La linea de un saldo: su familia, su entidad, su importe y su fecha.
+     * La linea de un saldo: su familia, su entidad, sus cifras y su fecha.
+     *
+     * EL STOCK LLEVA SUS DOS CIFRAS: la cantidad y el valor. Las otras
+     * familias llevan un importe.
      *
      * @param  array<string, mixed>  $familia
      * @param  array<string, mixed>  $saldo
      */
     private function lineaDelSaldo(array $familia, array $saldo): string
     {
+        $cifras = ($saldo['quantity'] ?? null) === null
+            ? sprintf('Importe: %s', $saldo['amount'] ?? '-')
+            : sprintf('Cantidad: %s | Valor: %s', $saldo['quantity'], $saldo['amount'] ?? '-');
+
         return sprintf(
-            '  [%s] %s: %s | Importe: %s | Fecha del saldo: %s',
+            '  [%s] %s: %s | %s | Fecha del saldo: %s',
             $familia['kind'],
             $familia['entity_label'],
             $saldo['entity_name'],
-            $saldo['amount'] ?? '-',
+            $cifras,
             $saldo['as_of'] ?? '-',
         );
     }

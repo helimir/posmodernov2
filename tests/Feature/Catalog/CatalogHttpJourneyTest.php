@@ -91,6 +91,7 @@ function catalogo_compra_de_stock(int $storeId, int $productId, string $cantidad
         'quantity_returned' => '0.0000',
         'unit_cost' => $costo,
         'received_at' => now(),
+        'origin' => 'purchase',
         'created_at' => now(),
         'updated_at' => now(),
     ]);

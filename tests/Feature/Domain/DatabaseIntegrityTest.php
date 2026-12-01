@@ -122,6 +122,7 @@ test('test_toda_llave_foranea_tiene_indice_y_los_lotes_disponibles_estan_indexad
         'quantity_received' => '10.0000',
         'quantity_consumed' => '0.0000',
         'received_at' => now(),
+        'origin' => 'purchase',
     ];
 
     // 4a. Un consumo NEGATIVO no entra.

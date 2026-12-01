@@ -288,6 +288,7 @@ final class ReportFixture
             'quantity_returned' => '0.0000',
             'unit_cost' => $coste,
             'received_at' => $recibido,
+            'origin' => 'purchase',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

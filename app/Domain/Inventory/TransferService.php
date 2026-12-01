@@ -198,6 +198,10 @@ final readonly class TransferService
                     'quantity_returned' => 0,
                     'unit_cost' => $item->unit_cost,
                     'received_at' => now(),
+                    // El ORIGEN: este lote lo abre la recepcion de una
+                    // transferencia. Es un dato INMUTABLE de nacimiento, no un
+                    // `status` mutable (ADR-0004).
+                    'origin' => 'transfer',
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);

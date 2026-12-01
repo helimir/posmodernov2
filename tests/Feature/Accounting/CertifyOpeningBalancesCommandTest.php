@@ -82,6 +82,7 @@ test('test_la_certificacion_sin_confirm_dice_que_va_a_certificar_y_no_escribe_na
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
         'as_of' => '2026-12-01',
     ]);
@@ -124,6 +125,7 @@ test('test_la_certificacion_firma_los_saldos_pendientes_de_la_tienda', function 
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
         'as_of' => '2026-12-01',
     ]);
@@ -202,6 +204,7 @@ test('test_la_certificacion_no_vuelve_a_firmar_un_saldo_ya_certificado', functio
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
         'as_of' => '2026-12-01',
         'certified_at' => '2026-11-30 12:00:00',
@@ -244,6 +247,7 @@ test('test_la_certificacion_puede_certificar_una_sola_familia', function () {
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
         'as_of' => '2026-12-01',
     ]);

@@ -100,8 +100,12 @@ class OpeningBalancesChecklistCommand extends Command
     }
 
     /**
-     * La linea de un saldo: la entidad, el importe, la fecha del saldo y el
+     * La linea de un saldo: la entidad, sus cifras, la fecha del saldo y el
      * estado de la certificacion.
+     *
+     * EL STOCK LLEVA SUS DOS CIFRAS: la cantidad (del CONTADOR del legacy) y
+     * el valor (que certify la direccion financiera del cliente, porque el
+     * legacy no lo tiene). Las otras familias llevan un importe.
      *
      * @param  array<string, mixed>  $familia
      * @param  array<string, mixed>  $saldo
@@ -123,10 +127,14 @@ class OpeningBalancesChecklistCommand extends Command
             $estado = 'PENDIENTE DE CERTIFICAR';
         }
 
+        $cifras = ($saldo['quantity'] ?? null) === null
+            ? sprintf('Importe: %s', $saldo['amount'])
+            : sprintf('Cantidad: %s | Valor: %s', $saldo['quantity'], $saldo['amount']);
+
         return sprintf(
-            '%s | Importe: %s | Fecha del saldo: %s | %s',
+            '%s | %s | Fecha del saldo: %s | %s',
             $entidad,
-            $saldo['amount'],
+            $cifras,
             $saldo['as_of'],
             $estado,
         );

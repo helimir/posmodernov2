@@ -182,6 +182,10 @@ final readonly class PurchaseService
                     'quantity_returned' => '0.0000',
                     'unit_cost' => (string) $unitCost,
                     'received_at' => $occurredAt->format('Y-m-d H:i:sP'),
+                    // El ORIGEN: este lote lo abre una compra. Es un dato
+                    // INMUTABLE de nacimiento, no un `status` mutable
+                    // (ADR-0004).
+                    'origin' => 'purchase',
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
