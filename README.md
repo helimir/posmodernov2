@@ -105,15 +105,22 @@ manifiesto de Vite.
 
 ## Interruptores de módulo
 
-Todos **apagados** por defecto: cada módulo se enciende cuando su canal está
-validado, y apagar un módulo nunca renumera lo ya emitido.
+Cada módulo se enciende cuando su canal está validado, y apagar un módulo
+nunca renumera lo ya emitido.
 
-| Variable | Qué apaga o enciende |
-|---|---|
-| `FISCAL_EMISSION_ENABLED` | La emisión fiscal. Apagada hasta validar el canal del país. |
-| `SYNC_ENABLED` | El protocolo de sync v2 (el maestro acepta lotes). |
-| `SYNC_LEGACY_ADAPTER_ENABLED` | El adaptador del terminal legacy (traduce y aplica lotes). |
-| `PRINT_LAN_AGENT_ENABLED` | El agente de impresión LAN. |
+| Variable | Qué apaga o enciende | Por defecto |
+|---|---|---|
+| `FISCAL_EMISSION_ENABLED` | La emisión fiscal. Apagada hasta validar el canal del país. | `false` |
+| `SYNC_ENABLED` | El protocolo de sync v2 (el maestro acepta lotes). | `false` |
+| `SYNC_LEGACY_ADAPTER_ENABLED` | El adaptador del terminal legacy (traduce y aplica lotes). | `false` |
+| `PRINT_LAN_AGENT_ENABLED` | El agente de impresión LAN. | `false` |
+| `FISCAL_DELIVERY_ENABLED` | La entrega del comprobante al cliente (correo y consulta pública). | **`true`** |
+
+**LA ENTREGA ES LA EXCEPCIÓN, Y POR QUÉ**: no es un canal fiscal, no depende
+del adaptador del Portal, y **un comprobante ya emitido tiene que llegar
+igual aunque la emisión se apague**: si no, apagar la emisión dejaría
+comprobantes sin entregar. Se apaga con una variable de entorno, sin
+desplegar.
 
 Los interruptores se leen de `config/fiscal.php`, `config/sync.php` y
 `config/print.php`.
