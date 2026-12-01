@@ -16,6 +16,13 @@ namespace App\Domain\Accounting;
  *    una persona, y un saldo sin firmar no se aplica;
  *  - `sinCamino`: los saldos CERTIFICADOS de las familias que no tienen
  *    camino al estado operativo. No se ignoran en silencio: se dicen.
+ *
+ * Y `asientos` lleva el estado de cada asiento de apertura: `escrito` (lo
+ * acaba de escribir la corrida), `ya_escrito` (ya estaba, y su importe sigue
+ * siendo la linea neta de la familia) o `desfasado` (ya estaba, pero su
+ * importe YA NO es la linea neta: el estado operativo tiene la cifra nueva y
+ * el libro contable la anterior). El `neto` es la linea neta que la familia
+ * tiene AHORA, para que el desfase se pueda ver.
  */
 final readonly class OpeningBalanceApplication
 {
@@ -24,7 +31,7 @@ final readonly class OpeningBalanceApplication
      * @param  list<array{id: int, kind: string, entity_id: int, entity_name: string, quantity: string|null, amount: string, as_of: string}>  $yaAplicados
      * @param  list<array{id: int, kind: string, entity_id: int, entity_name: string, quantity: string|null, amount: string, as_of: string}>  $sinCertificar
      * @param  list<array{id: int, kind: string, entity_id: int, entity_name: string, quantity: string|null, amount: string, as_of: string}>  $sinCamino
-     * @param  list<array{familia: string, entry_id: int|null, amount: string, estado: string}>  $asientos
+     * @param  list<array{familia: string, entry_id: int|null, amount: string, neto: string, estado: string}>  $asientos
      */
     public function __construct(
         public array $aplicados,

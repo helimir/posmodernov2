@@ -25,7 +25,10 @@ use RuntimeException;
  * no carga el stock dos veces), pero una aplicacion no se da por accidente.
  *
  * Y EL CODIGO DE SALIDA es el veredicto de la aplicacion: cero cuando los
- * saldos certificados de la tienda estan en el estado operativo.
+ * saldos certificados de la tienda estan en el estado operativo, y DISTINTO
+ * DE CERO cuando hay un asiento de apertura DESFIASADO (su importe ya no es
+ * la linea neta de la familia, porque despues se certifico un saldo mas): el
+ * asiento es un hecho y no se reescribe, y eso lo decide el mantenedor.
  */
 class ApplyOpeningBalancesCommand extends Command
 {
@@ -70,12 +73,21 @@ class ApplyOpeningBalancesCommand extends Command
 
         if (! $this->option('confirm')) {
             try {
-                $this->muestra($this->applier->preview($storeId));
+                $previo = $this->applier->preview($storeId);
             } catch (RuntimeException $fallo) {
                 $this->line('');
                 $this->error('Los saldos NO se pueden aplicar:');
                 $this->line('  '.$fallo->getMessage());
 
+                return self::FAILURE;
+            }
+
+            $this->muestra($previo);
+            $this->muestraLosAsientos($previo->asientos);
+
+            // EL DESFASE se dice en la previsualizacion tambien: el
+            // mantenedor tiene que saberlo ANTES de aplicar, no despues.
+            if ($this->diceLosDesfases($previo->asientos)) {
                 return self::FAILURE;
             }
 
@@ -106,19 +118,15 @@ class ApplyOpeningBalancesCommand extends Command
             count($resultado->sinCamino),
         ));
 
-        if ($resultado->asientos !== []) {
-            $this->line('');
-            $this->line('Asientos de apertura:');
+        $this->muestraLosAsientos($resultado->asientos);
 
-            foreach ($resultado->asientos as $asiento) {
-                $this->line(sprintf(
-                    '  [%s] Asiento #%s | Importe: %s | %s',
-                    $asiento['familia'],
-                    $asiento['entry_id'] === null ? '-' : (string) $asiento['entry_id'],
-                    $asiento['amount'],
-                    $asiento['estado'] === 'ya_escrito' ? 'ya estaba escrito' : 'escrito',
-                ));
-            }
+        // EL DESFASE: el asiento es un HECHO y no se reescribe, pero si su
+        // importe ya no es la linea neta de la familia, el estado operativo
+        // tiene una cifra y el libro contable otra. Eso se DICE, y el codigo
+        // de salida lo refleja: corregir un asiento es una DECISION del
+        // mantenedor.
+        if ($this->diceLosDesfases($resultado->asientos)) {
+            return self::FAILURE;
         }
 
         $this->line('');
@@ -138,6 +146,83 @@ class ApplyOpeningBalancesCommand extends Command
         $this->info('Los saldos certificados ya estan en el estado operativo de la tienda.');
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Muestra los ASIENTOS de apertura de la tienda, con su estado.
+     *
+     * @param  list<array{familia: string, entry_id: int|null, amount: string, neto: string, estado: string}>  $asientos
+     */
+    private function muestraLosAsientos(array $asientos): void
+    {
+        if ($asientos === []) {
+            return;
+        }
+
+        $this->line('');
+        $this->line('Asientos de apertura:');
+
+        foreach ($asientos as $asiento) {
+            $this->line(sprintf(
+                '  [%s] Asiento #%s | Importe: %s | %s',
+                $asiento['familia'],
+                $asiento['entry_id'] === null ? '-' : (string) $asiento['entry_id'],
+                $asiento['amount'],
+                $this->estadoDelAsiento($asiento),
+            ));
+        }
+    }
+
+    /**
+     * DICE los asientos DESFIASADOS, y dice si los hay.
+     *
+     * @param  list<array{familia: string, entry_id: int|null, amount: string, neto: string, estado: string}>  $asientos
+     */
+    private function diceLosDesfases(array $asientos): bool
+    {
+        $desfasados = array_values(array_filter(
+            $asientos,
+            static fn (array $asiento): bool => $asiento['estado'] === 'desfasado',
+        ));
+
+        if ($desfasados === []) {
+            return false;
+        }
+
+        $this->line('');
+        $this->error('Hay asientos de apertura DESFIASADOS:');
+        $this->line('');
+
+        foreach ($desfasados as $asiento) {
+            $this->line(sprintf(
+                '  [%s] El asiento #%s tiene %s y la linea neta de la familia es %s.',
+                $asiento['familia'],
+                $asiento['entry_id'] === null ? '-' : (string) $asiento['entry_id'],
+                $asiento['amount'],
+                $asiento['neto'],
+            ));
+        }
+
+        $this->line('');
+        $this->line('  El asiento es un HECHO y no se reescribe: el estado operativo (los lotes y el mini-libro)');
+        $this->line('  ya tiene la cifra certificada, y el libro contable tiene la anterior. Corregirlo es una');
+        $this->line('  DECISION del mantenedor (un asiento de correccion, o rehacer el corte).');
+
+        return true;
+    }
+
+    /**
+     * El ESTADO de un asiento, como lo ve quien lee la salida.
+     *
+     * @param  array{familia: string, entry_id: int|null, amount: string, neto: string, estado: string}  $asiento
+     */
+    private function estadoDelAsiento(array $asiento): string
+    {
+        return match ($asiento['estado']) {
+            'ya_escrito' => 'ya estaba escrito',
+            'desfasado' => 'DESFIASADO: su importe ya no es la linea neta de la familia',
+            default => 'escrito',
+        };
     }
 
     /**

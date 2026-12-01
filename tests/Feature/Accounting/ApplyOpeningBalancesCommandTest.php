@@ -530,6 +530,71 @@ test('test_un_saldo_de_stock_sin_unidades_y_con_valor_se_rechaza', function () {
 });
 
 /**
+ * EL ASIENTO DE APERTURA NO SE REESCRIBE, PERO SU DESFASE SE DICE: un asiento
+ * ya escrito es un HECHO, y un hecho no se reescribe. Pero si DESPUES se
+ * certifica un saldo mas, la linea neta de la familia ya no cuadra con el
+ * asiento, mientras que el estado operativo (los lotes y el mini-libro) ya
+ * tiene la cifra nueva: eso son DOS VERDADES, y el comando las DICE en vez de
+ * callarlas.
+ */
+test('test_el_asiento_de_apertura_desfasado_se_dice_y_no_se_reescribe', function () {
+    $escena = escena_del_corte();
+
+    saldo_certificado([
+        'store_id' => $escena['store_id'],
+        'kind' => 'stock',
+        'product_id' => $escena['product_id'],
+        'quantity' => '12.0000',
+        'amount' => '30.0000',
+    ]);
+
+    Artisan::call('ops:apply-opening-balances', [
+        '--store' => $escena['store_id'],
+        '--confirm' => true,
+    ]);
+
+    // Y AHORA se certifica un SEGUNDO saldo de stock: la linea neta de la
+    // familia pasa de 30 a 37.
+    $segundo = Product::create(['code' => 'CAFE-002', 'name' => 'Café molido 500 g']);
+    ProductStore::create([
+        'product_id' => $segundo->id,
+        'store_id' => $escena['store_id'],
+        'quantity_in_stock' => '0.0000',
+    ]);
+
+    saldo_certificado([
+        'store_id' => $escena['store_id'],
+        'kind' => 'stock',
+        'product_id' => $segundo->id,
+        'quantity' => '5.0000',
+        'amount' => '7.0000',
+    ]);
+
+    $codigo = Artisan::call('ops:apply-opening-balances', [
+        '--store' => $escena['store_id'],
+        '--confirm' => true,
+    ]);
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(1)
+        ->and($salida)->toContain('DESFIASADO')
+        // Y dice las DOS cifras: la del asiento y la linea neta de ahora.
+        ->and($salida)->toContain('30.0000')
+        ->and($salida)->toContain('37.0000')
+        // Y el asiento NO se reescribe: un hecho no se reescribe.
+        ->and((string) asiento_de_apertura($escena['store_id'], 'opening_stock')->amount)->toBe('30.0000')
+        // Y SIGUE HABIENDO UN SOLO asiento de la familia: la idempotencia no
+        // se pierde por avisar del desfase.
+        ->and(DB::table('ledger_entries')
+            ->where('store_id', $escena['store_id'])
+            ->where('reference_type', 'opening_stock')
+            ->count())->toBe(1)
+        // Y el estado operativo SI tiene la cifra nueva: el lote del segundo
+        // producto existe.
+        ->and(lote_de_apertura($escena['store_id'], $segundo->id))->not->toBeNull();
+});
+
+/**
  * SIN `--confirm` NO SE ESCRIBE NADA: el comando dice QUE va a aplicar.
  */
 test('test_el_comando_no_escribe_nada_sin_confirm', function () {

@@ -431,6 +431,17 @@ movimiento de apertura son **uno** por par (tienda, entidad), y el asiento es
 prohíbe). La segunda vez, el comando **lo dice** ("la tienda ya está
 aplicada") y no duplica nada.
 
+**Y EL ASIENTO YA ESCRITO NO SE REESCRIBE, PERO SU DESFASE SE DICE**: un
+asiento es un **hecho**, y un hecho no se reescribe. Pero si **después** de la
+primera aplicación se certifica un saldo más, la línea neta de la familia deja
+de cuadrar con el asiento, mientras que el estado operativo (los lotes y el
+mini-libro) **ya tiene la cifra nueva**: eso son dos verdades. El comando las
+**dice** (imprime las dos cifras) y sale con **código distinto de cero**.
+Corregir el asiento es una **decisión del mantenedor** (un asiento de
+corrección, o rehacer el corte), no una reescritura automática. En el guion del
+día del corte esto no aparece: ahí se cargan, firman y aplican **todos** los
+saldos de una vez.
+
 **LO QUE EL COMANDO NO HACE**: aplica **solo** los saldos **certificados**
 (con `certified_at` **y** `certified_by`). Un saldo sin firma es un saldo que
 la dirección financiera todavía no ha firmado, y el comando lo dice en vez de
