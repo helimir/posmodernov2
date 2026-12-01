@@ -787,36 +787,6 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       quien sabe si el ticket salio.
 ### Lo que NO entra en este corte (y por que)
 
-    - ⚠️ **EL LEASE CAMBIA LA ENTREGA DE "A LO MAS UNA VEZ" A "AL MENOS UNA VEZ"**: si el `markSent()` falla **despues** de que el correo salio, el acuse queda en `failed` y el reproductor lo reintenta → el cliente puede recibir el mismo comprobante dos veces. Y un trabajo que tarde mas de 5 minutos en enviar puede re-armarse mientras sigue vivo. El codigo lo asume, pero **nadie escribio el riesgo de duplicado**.
-    - **El token de consulta se guarda EN CLARO** (`fiscal_documents.public_token`): es el credencial publico del enlace (como `password_reset_tokens.token`), pero una copia de la base expone los enlaces de consulta de todos los comprobantes de todos los clientes.
-    - **La URL se acuña con el `APP_URL` del momento y se congela**: si el host o el subdirectorio cambian, el papel ya impreso y los correos ya enviados quedan apuntando al host viejo, y no hay re-emision.
-    - **El reenvio a mano de un acuse muerto NO reinicia `attempts`**: un `dead` re-armado tiene **un** intento, no cinco.
-    - **El acuse NO se ve en la UI**: la ficha de la venta ignora el `status`, los `attempts` y el `failure_reason` que devuelve el reenvio → un acuse `dead` solo se ve en la salida de `ops:deliver-receipts`.
-    - **La pagina publica abre sesion** (grupo `web`): cada consulta anonima crea una cookie y una fila de sesion.
-    - **La entrega NO se audita** en `audit_logs`: ni el reenvio ni el fallo de la cola quedan en la auditoria de negocio (hueco consciente, como el reintento y la reimpresion).
-    - **El correo NO lleva adjunto** (no hay motor de PDF) y **no llega al consumidor final**, que no tiene correo.
-    - **El interruptor `FISCAL_DELIVERY_ENABLED` nace ENCENDIDO**, al reves que los otros tres: la entrega no es un canal fiscal y **un comprobante ya emitido tiene que llegar igual aunque la emision se apague**. Desviacion de la convencion del repo, revisable con una variable de entorno.
-    - **`receipt.deliver` va solo al cajero y al superusuario** ("el contador no entrega nada, supervisa"): **decision de negocio**, no tecnica.
-    - ⚠️⚠️ **LA FIRMA ES EL ACTA, NO LA CARGA**: las cifras quedan en `opening_balances`, pero el
-      estado **OPERATIVO** del v2 se deriva de hechos. La caja tiene camino (la partida del cajón) y
-      la deuda del cliente tiene uno (el `adjustment` del mini-libro), pero **el STOCK no tiene
-      ninguno** (un lote lo crea una compra o una transferencia) y **el crédito a favor del cliente
-      tampoco** (el `adjustment` suma el valor absoluto). **Sin eso, el v2 arranca con los saldos
-      certificados y el estado operativo en cero.** Cerrarlo exige decisiones de **DOMINIO** (a qué
-      valor entra el lote inicial; si el saldo con signo del cliente es un `adjustment` nuevo), que
-      son **del mantenedor**.
-    - ⚠️ **EL `max(0, balance)` DEL PROVEEDOR NO TRASLADA EL ANTICIPO**: lo que el legacy pagó de más
-      no existe en el v2. Está escrito en la tabla de procedencias, pero hay que decirlo en voz alta
-      el día del corte.
-    - **La importación NO borra ni sobrescribe**: un duplicado se salta y se dice; corregir una cifra
-      cargada es una decisión, no un comando.
-    - **Sin `--store`, el checklist imprime todas las tiendas activas**: la evidencia de una tienda
-      sale de un JSON con todas.
-    - **La ventana de 30 días NO tiene ninguna puerta técnica en el legacy**: es una regla operativa
-      (consultar, no vender) más el apagado del `sync.php`. Y el `SYNC_LEGACY_ADAPTER_ENABLED` del
-      v2 sigue apagado: el corte no depende de él.
-    - **La firma necesita un usuario del v2** (`certified_by` es FK a `users`): quien firma tiene que
-      tener su usuario creado y con acceso.
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41 (O1)** y la **API del SENIAT (O4)**. El Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
@@ -1291,6 +1261,61 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
     - **Las 13 columnas de `store_settings` que NADIE LEE** quedan sin puerta, a proposito (un campo
       editable que no cambia nada es una trampa). Y **la lista de tiendas** (crear, renombrar,
       desactivar) es la administracion de una tienda, no su configuracion: es otra unidad.
+    - ⚠️ **EL LEASE CAMBIA LA ENTREGA DE "A LO MAS UNA VEZ" A "AL MENOS UNA VEZ"**: si el `markSent()` falla **despues** de que el correo salio, el acuse queda en `failed` y el reproductor lo reintenta → el cliente puede recibir el mismo comprobante dos veces. Y un trabajo que tarde mas de 5 minutos en enviar puede re-armarse mientras sigue vivo. El codigo lo asume, pero **nadie escribio el riesgo de duplicado**.
+    - **El token de consulta se guarda EN CLARO** (`fiscal_documents.public_token`): es el credencial publico del enlace (como `password_reset_tokens.token`), pero una copia de la base expone los enlaces de consulta de todos los comprobantes de todos los clientes.
+    - **La URL se acuña con el `APP_URL` del momento y se congela**: si el host o el subdirectorio cambian, el papel ya impreso y los correos ya enviados quedan apuntando al host viejo, y no hay re-emision.
+    - **El reenvio a mano de un acuse muerto NO reinicia `attempts`**: un `dead` re-armado tiene **un** intento, no cinco.
+    - **El acuse NO se ve en la UI**: la ficha de la venta ignora el `status`, los `attempts` y el `failure_reason` que devuelve el reenvio → un acuse `dead` solo se ve en la salida de `ops:deliver-receipts`.
+    - **La pagina publica abre sesion** (grupo `web`): cada consulta anonima crea una cookie y una fila de sesion.
+    - **La entrega NO se audita** en `audit_logs`: ni el reenvio ni el fallo de la cola quedan en la auditoria de negocio (hueco consciente, como el reintento y la reimpresion).
+    - **El correo NO lleva adjunto** (no hay motor de PDF) y **no llega al consumidor final**, que no tiene correo.
+    - **El interruptor `FISCAL_DELIVERY_ENABLED` nace ENCENDIDO**, al reves que los otros tres: la entrega no es un canal fiscal y **un comprobante ya emitido tiene que llegar igual aunque la emision se apague**. Desviacion de la convencion del repo, revisable con una variable de entorno.
+    - **`receipt.deliver` va solo al cajero y al superusuario** ("el contador no entrega nada, supervisa"): **decision de negocio**, no tecnica.
+    - ⚠️⚠️ **LA FIRMA ES EL ACTA, NO LA CARGA**: las cifras quedan en `opening_balances`, pero el
+      estado **OPERATIVO** del v2 se deriva de hechos. La caja tiene camino (la partida del cajón) y
+      la deuda del cliente tiene uno (el `adjustment` del mini-libro), pero **el STOCK no tiene
+      ninguno** (un lote lo crea una compra o una transferencia) y **el crédito a favor del cliente
+      tampoco** (el `adjustment` suma el valor absoluto). **Sin eso, el v2 arranca con los saldos
+      certificados y el estado operativo en cero.** Cerrarlo exige decisiones de **DOMINIO** (a qué
+      valor entra el lote inicial; si el saldo con signo del cliente es un `adjustment` nuevo), que
+      son **del mantenedor**.
+    - ⚠️ **EL `max(0, balance)` DEL PROVEEDOR NO TRASLADA EL ANTICIPO**: lo que el legacy pagó de más
+      no existe en el v2. Está escrito en la tabla de procedencias, pero hay que decirlo en voz alta
+      el día del corte.
+    - **La importación NO borra ni sobrescribe**: un duplicado se salta y se dice; corregir una cifra
+      cargada es una decisión, no un comando.
+    - **Sin `--store`, el checklist imprime todas las tiendas activas**: la evidencia de una tienda
+      sale de un JSON con todas.
+    - **La ventana de 30 días NO tiene ninguna puerta técnica en el legacy**: es una regla operativa
+      (consultar, no vender) más el apagado del `sync.php`. Y el `SYNC_LEGACY_ADAPTER_ENABLED` del
+      v2 sigue apagado: el corte no depende de él.
+    - **La firma necesita un usuario del v2** (`certified_by` es FK a `users`): quien firma tiene que
+      tener su usuario creado y con acceso.
+
+- [ ] **F3-15** **Los saldos certificados LLEGAN al estado operativo.** La firma es el ACTA, no la
+  CARGA: las cifras quedan en `opening_balances`, pero el v2 se deriva de hechos, y **el STOCK no
+  tiene camino** (un lote lo crea una compra o una transferencia) ni **el credito a favor del
+  cliente** (el `adjustment` del mini-libro suma el valor absoluto). Sin esto, el v2 **arranca con
+  los saldos certificados y el estado operativo en cero**. Dep: F3-14, F3-04, 0.5.7
+    - **DECISIONES DEL MANTENEDOR (2026-12-01)**: (a) el stock entra como **lote de apertura** con
+      su valor certificado; (b) el saldo con signo del cliente entra como **movimiento de apertura**
+      en el mini-libro; (c) la **direccion financiera del cliente** certifica la **cantidad Y el
+      valor** por producto y tienda, porque el legacy solo tiene el CONTADOR de stock: no tiene
+      valor del inventario.
+    - **El LOTE DE APERTURA** lleva la cantidad y el coste unitario certificados, con un **origen
+      nuevo** (`opening`) en `inventory_lots`: un lote sin origen no se puede auditar, y el origen
+      es un dato INMUTABLE de nacimiento (no un `status` mutable: ADR-0004). Y el **asiento** es el
+      MISMO camino que el saldo de apertura de la caja (DEBE inventario / HABER equity, tipo
+      `opening_balance`).
+    - **EL MOVIMIENTO DE APERTURA** del mini-libro lleva el importe CON signo (positivo = el cliente
+      debe), con un tipo nuevo (`opening`) en `customer_ledger_entries`: el `adjustment` suma el
+      valor absoluto y un ajuste no significa "saldo de apertura".
+    - **LA CIFRA CERTIFICADA DEL STOCK** son DOS numeros (cantidad y valor), no uno: el `amount` de
+      las otras tres familias es dinero, y el del stock es la cantidad, asi que el stock necesita su
+      propia cantidad junto a su valor (con la coherencia del esquema).
+    - **El comando que aplica** los saldos certificados tiene que ser **IDEMPOTENTE**: el dia del
+      corte se puede correr dos veces, y aplicarlos dos veces seria cargar el stock dos veces.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
