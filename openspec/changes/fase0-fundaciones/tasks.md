@@ -1292,7 +1292,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
     - **La firma necesita un usuario del v2** (`certified_by` es FK a `users`): quien firma tiene que
       tener su usuario creado y con acceso.
 
-- [ ] **F3-15** **Los saldos certificados LLEGAN al estado operativo.** La firma es el ACTA, no la
+- [x] **F3-15** **Los saldos certificados LLEGAN al estado operativo.** La firma es el ACTA, no la
   CARGA: las cifras quedan en `opening_balances`, pero el v2 se deriva de hechos, y **el STOCK no
   tiene camino** (un lote lo crea una compra o una transferencia) ni **el credito a favor del
   cliente** (el `adjustment` del mini-libro suma el valor absoluto). Sin esto, el v2 **arranca con

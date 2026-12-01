@@ -2227,6 +2227,28 @@ La ultima unidad del change: no migra el historico (decidido el 2026-11-22) y **
 - 🟡 **La ventana de 30 dias no tiene ninguna puerta tecnica en el legacy**: es una regla operativa (consultar, no vender) mas el apagado del `sync.php`. Y el `SYNC_LEGACY_ADAPTER_ENABLED` del v2 sigue apagado: el corte no depende de el.
 - 🟡 **La firma necesita un usuario del v2** (`certified_by` es FK a `users`): quien firma tiene que tener su usuario creado y con acceso.
 
+### F3-15 — Los saldos certificados LLEGAN al estado operativo (PR #195)
+
+La unidad que faltaba para que el corte sea de verdad mecanico: **la firma es el ACTA, no la CARGA**. Las cifras quedaban en `opening_balances` y el v2 se deriva de hechos, y el **stock no tenia camino** (un lote lo crea una compra o una transferencia) ni **el credito a favor del cliente** (el `adjustment` del mini-libro suma el valor absoluto). Sin esto, el v2 **arranca con los saldos certificados y el estado operativo en cero**.
+
+**LA CIFRA CERTIFICADA DEL STOCK SON DOS NUMEROS** (cantidad y valor), porque el legacy solo tiene el CONTADOR: no tiene valor del inventario, y el coste unitario sale de `valor / cantidad`. El `amount` de las otras tres familias es dinero, asi que el del stock paso a ser el VALOR y el stock gano su propia columna de CANTIDAD, con la coherencia del esquema (el stock la exige y las otras tres la prohiben, como los CHECK de `kind` que ya existian).
+
+**EL LOTE DE APERTURA** lleva la cantidad y el coste unitario certificados, con un **`origin` INMUTABLE de nacimiento** (un lote sin origen no se puede auditar, y NO es un `status` mutable: ADR-0004). La inmutabilidad la vigila un **trigger de PostgreSQL**, como el de los eventos fiscales.
+
+**EL MOVIMIENTO DE APERTURA** del mini-libro lleva el importe **con signo** (positivo = el cliente debe) y un tipo nuevo (`opening`): el `adjustment` suma el valor absoluto, y un ajuste no significa "saldo de apertura". Y el **asiento** replica el criterio del saldo de apertura de la caja (misma familia de cuenta, mismo "sin cuenta donde asentar no hay saldo"), con un indice unico que hace la idempotencia a nivel de base.
+
+**EL DESFASE DEL ASIENTO SE DICE, NO SE REESCRIBE**: aplicado un saldo y certificado despues otro, el lote y el movimiento se escriben pero el asiento conserva el neto viejo → el estado operativo con una cifra y el libro contable con otra, **en silencio**. Eso es exactamente las "dos verdades" que la unidad existe para matar. Un asiento es un hecho, y corregirlo es una **decision del mantenedor** (un asiento de correccion, o rehacer el corte): el comando **compara, imprime las dos cifras y sale con codigo 1**.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL ASIENTO DE APERTURA NO SE REESCRIBE**: corregir el desfase queda escrito en la guia como decision del mantenedor. No hay mecanismo de asiento de correccion: inventarlo es dominio de otra unidad.
+- 🔴 **EL SALDO DEL PROVEEDOR Y EL DE LA CUENTA BANCARIA NO TIENEN CAMINO al estado operativo**: no hay libro de proveedores y el saldo se deriva de los hechos. El comando lo dice y queda en el acta. (El stock y los clientes ya lo tienen.)
+- 🔴 **EL `amount` DEL STOCK QUEDA EN CERO TRAS LA MIGRACION**: el legacy no tiene el valor del inventario, asi que hay que **recertificar** el stock antes de aplicar. La migracion lo dice en la nota del saldo.
+- 🟡 **La correccion del redondeo del coste unitario** del lote (0.0001 por producto).
+- 🟡 **El anticipo del proveedor** (el `max(0, ...)` ya esta escrito y es deuda).
+- 🟡 **El contador del stock del legacy descuadra** (sin transaccion al borrar una factura): por eso el valor lo certifica la direccion financiera del cliente y no sale del legacy.
+- 🟡 **Engram resuelve el proyecto por el cwd del servidor**, que en esta maquina es el legacy `pos_moderno`: un `mem_save` sin `project` explicito aterriza en el repo equivocado.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
