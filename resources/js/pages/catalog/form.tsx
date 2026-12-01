@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { type PosCurrency, formatPlainAmount } from '@/lib/pos';
 import { AlertTriangle, ArrowLeft } from 'lucide-react';
@@ -136,6 +137,7 @@ export default function CatalogForm({
     store,
     currency,
 }: CatalogFormProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const activePrice = product?.prices.find((price) => price.is_active_store);
 
@@ -201,7 +203,7 @@ export default function CatalogForm({
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Catalog',
+            title: t('common.catalog'),
             href: '/catalogo',
         },
         {
@@ -243,7 +245,7 @@ export default function CatalogForm({
 
                         <CardContent className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label htmlFor="code">Code</Label>
+                                <Label htmlFor="code">{t('common.code')}</Label>
                                 <Input
                                     id="code"
                                     value={form.data.code}
@@ -255,13 +257,13 @@ export default function CatalogForm({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">{t('common.name')}</Label>
                                 <Input id="name" value={form.data.name} onChange={(event) => form.setData('name', event.target.value)} required />
                                 {errorOf('name') && <p className="text-destructive text-sm">{errorOf('name')}</p>}
                             </div>
 
                             <div className="space-y-1.5 sm:col-span-2">
-                                <Label htmlFor="description">Description</Label>
+                                <Label htmlFor="description">{t('common.description')}</Label>
                                 <Input
                                     id="description"
                                     value={form.data.description}
@@ -271,46 +273,46 @@ export default function CatalogForm({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="type">Type</Label>
+                                <Label htmlFor="type">{t('common.type')}</Label>
                                 <Select value={form.data.type} onValueChange={(value) => form.setData('type', value)}>
                                     <SelectTrigger id="type">
-                                        <SelectValue placeholder="Type" />
+                                        <SelectValue placeholder={t('common.type')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="product">Product</SelectItem>
-                                        <SelectItem value="service">Service</SelectItem>
+                                        <SelectItem value="product">{t('common.product')}</SelectItem>
+                                        <SelectItem value="service">{t('common.service')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                                 {errorOf('type') && <p className="text-destructive text-sm">{errorOf('type')}</p>}
                                 <p className="text-muted-foreground text-xs">
-                                    A service does not create a lot and does not consume stock.
+                                    {t('catalog.form.service_note')}
                                 </p>
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="is_active">Active</Label>
+                                <Label htmlFor="is_active">{t('common.active')}</Label>
                                 <div className="flex items-center gap-2 pt-1.5">
                                     <Checkbox
                                         id="is_active"
                                         checked={form.data.is_active}
                                         onCheckedChange={(checked) => form.setData('is_active', checked === true)}
                                     />
-                                    <span className="text-sm">It shows up in the till of {store.name}</span>
+                                    <span className="text-sm">{t('catalog.form.shows_in_till')} {store.name}</span>
                                 </div>
                                 {errorOf('is_active') && <p className="text-destructive text-sm">{errorOf('is_active')}</p>}
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="category_id">Category</Label>
+                                <Label htmlFor="category_id">{t('common.category')}</Label>
                                 <Select
                                     value={selectValue(form.data.category_id)}
                                     onValueChange={(value) => form.setData('category_id', value === NONE ? null : value)}
                                 >
                                     <SelectTrigger id="category_id">
-                                        <SelectValue placeholder="Without category" />
+                                        <SelectValue placeholder={t('catalog.form.without_category')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value={NONE}>Without category</SelectItem>
+                                        <SelectItem value={NONE}>{t('catalog.form.without_category')}</SelectItem>
                                         {categories.map((option) => (
                                             <SelectItem key={option.id} value={String(option.id)}>
                                                 {option.name}
@@ -321,16 +323,16 @@ export default function CatalogForm({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="brand_id">Brand</Label>
+                                <Label htmlFor="brand_id">{t('common.brand')}</Label>
                                 <Select
                                     value={selectValue(form.data.brand_id)}
                                     onValueChange={(value) => form.setData('brand_id', value === NONE ? null : value)}
                                 >
                                     <SelectTrigger id="brand_id">
-                                        <SelectValue placeholder="Without brand" />
+                                        <SelectValue placeholder={t('catalog.form.without_brand')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value={NONE}>Without brand</SelectItem>
+                                        <SelectItem value={NONE}>{t('catalog.form.without_brand')}</SelectItem>
                                         {brands.map((option) => (
                                             <SelectItem key={option.id} value={String(option.id)}>
                                                 {option.name}
@@ -341,16 +343,16 @@ export default function CatalogForm({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="unit_id">Unit</Label>
+                                <Label htmlFor="unit_id">{t('common.unit')}</Label>
                                 <Select
                                     value={selectValue(form.data.unit_id)}
                                     onValueChange={(value) => form.setData('unit_id', value === NONE ? null : value)}
                                 >
                                     <SelectTrigger id="unit_id">
-                                        <SelectValue placeholder="Without unit" />
+                                        <SelectValue placeholder={t('catalog.form.without_unit')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value={NONE}>Without unit</SelectItem>
+                                        <SelectItem value={NONE}>{t('catalog.form.without_unit')}</SelectItem>
                                         {units.map((option) => (
                                             <SelectItem key={option.id} value={String(option.id)}>
                                                 {option.name}
@@ -361,16 +363,16 @@ export default function CatalogForm({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="box_id">Box</Label>
+                                <Label htmlFor="box_id">{t('common.box')}</Label>
                                 <Select
                                     value={selectValue(form.data.box_id)}
                                     onValueChange={(value) => form.setData('box_id', value === NONE ? null : value)}
                                 >
                                     <SelectTrigger id="box_id">
-                                        <SelectValue placeholder="Without box" />
+                                        <SelectValue placeholder={t('catalog.form.without_box')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value={NONE}>Without box</SelectItem>
+                                        <SelectItem value={NONE}>{t('catalog.form.without_box')}</SelectItem>
                                         {boxes.map((option) => (
                                             <SelectItem key={option.id} value={String(option.id)}>
                                                 {option.name}
@@ -384,21 +386,21 @@ export default function CatalogForm({
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Tax category</CardTitle>
+                            <CardTitle className="text-base">{t('common.tax_category')}</CardTitle>
                         </CardHeader>
 
                         <CardContent className="space-y-3">
                             <div className="space-y-1.5">
-                                <Label htmlFor="tax_category_id">Tax category</Label>
+                                <Label htmlFor="tax_category_id">{t('common.tax_category')}</Label>
                                 <Select
                                     value={selectValue(form.data.tax_category_id)}
                                     onValueChange={(value) => form.setData('tax_category_id', value === NONE ? null : value)}
                                 >
                                     <SelectTrigger id="tax_category_id">
-                                        <SelectValue placeholder="Without tax category" />
+                                        <SelectValue placeholder={t('catalog.form.without_tax_category')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value={NONE}>Without tax category</SelectItem>
+                                        <SelectItem value={NONE}>{t('catalog.form.without_tax_category')}</SelectItem>
                                         {tax_categories.map((option) => (
                                             <SelectItem key={option.id} value={String(option.id)}>
                                                 {option.name}
@@ -414,32 +416,32 @@ export default function CatalogForm({
 
                             <dl className="text-muted-foreground grid gap-1 text-sm">
                                 <div className="flex gap-2">
-                                    <dt>Product:</dt>
+                                    <dt>{t('catalog.form.product_prefix')}</dt>
                                     <dd className="text-foreground">{product?.tax_category_name ?? 'None'}</dd>
                                 </div>
                                 <div className="flex gap-2">
                                     <dt>{store.name}:</dt>
-                                    <dd className="text-foreground">{product?.store_tax_category_name ?? 'None'}</dd>
+                                    <dd className="text-foreground">{product?.store_tax_category_name ?? t('common.none')}</dd>
                                 </div>
                             </dl>
 
                             <p className="text-muted-foreground text-xs">
                                 {product?.store_tax_category_id !== null && product?.store_tax_category_id !== undefined
-                                    ? `This store overrides the category of the product: the override of ${store.name} is the one that applies here.`
-                                    : 'The category of the product applies in this store. The price endpoint can set an override for a store.'}
+                                    ? t('catalog.form.store_override', { store: store.name })
+                                    : t('catalog.form.category_applies')}
                             </p>
                         </CardContent>
                     </Card>
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Prices</CardTitle>
+                            <CardTitle className="text-base">{t('catalog.form.prices')}</CardTitle>
                         </CardHeader>
 
                         <CardContent className="space-y-4">
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="sell_price">Sell price in {store.name}</Label>
+                                    <Label htmlFor="sell_price">{t('catalog.form.sell_price_in')} {store.name}</Label>
                                     <Input
                                         id="sell_price"
                                         value={form.data.sell_price}
@@ -451,7 +453,7 @@ export default function CatalogForm({
                                 </div>
 
                                 <div className="space-y-1.5">
-                                    <Label htmlFor="purchase_price">Purchase price in {store.name}</Label>
+                                    <Label htmlFor="purchase_price">{t('catalog.form.purchase_price_in')} {store.name}</Label>
                                     <Input
                                         id="purchase_price"
                                         value={form.data.purchase_price}
@@ -465,7 +467,7 @@ export default function CatalogForm({
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="quantity_in_stock">Stock in {store.name}</Label>
+                                <Label htmlFor="quantity_in_stock">{t('catalog.form.stock_in')} {store.name}</Label>
                                 <Input id="quantity_in_stock" value={formatPlainAmount(product?.quantity_in_stock ?? '0.0000', currency)} disabled readOnly />
                                 <p className="text-muted-foreground text-xs">
                                     The stock is derived from the lots (purchases and adjustments). It cannot be edited here.
@@ -473,7 +475,7 @@ export default function CatalogForm({
                             </div>
 
                             <div className="space-y-2">
-                                <h3 className="text-sm font-medium">Prices by store</h3>
+                                <h3 className="text-sm font-medium">{t('catalog.form.prices_by_store')}</h3>
 
                                 {product === null && (
                                     <p className="text-muted-foreground text-xs">
@@ -486,11 +488,11 @@ export default function CatalogForm({
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="px-2 py-2 text-left font-medium">Store</th>
-                                                <th className="px-2 py-2 text-right font-medium">Sell price</th>
-                                                <th className="px-2 py-2 text-right font-medium">Purchase price</th>
-                                                <th className="px-2 py-2 text-right font-medium">Stock</th>
-                                                <th className="px-2 py-2 text-left font-medium">Tax category</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.store')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.sell_price')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.purchase_price')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.stock')}</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.tax_category')}</th>
                                             </tr>
                                         </thead>
 
@@ -501,7 +503,7 @@ export default function CatalogForm({
                                                         <span className="block">{price.store_name}</span>
                                                         {price.is_active_store && (
                                                             <Badge variant="secondary" className="mt-1">
-                                                                This store
+                                                                {t('catalog.form.this_store')}
                                                             </Badge>
                                                         )}
                                                     </td>
@@ -522,7 +524,7 @@ export default function CatalogForm({
                                 </div>
 
                                 <p className="text-muted-foreground text-xs">
-                                    The price of a store is set in that store: this sheet edits the price of {store.name}.
+                                    {t('catalog.form.price_of_store')} {store.name}.
                                 </p>
                             </div>
                         </CardContent>
@@ -538,7 +540,7 @@ export default function CatalogForm({
                         <Button variant="ghost" asChild>
                             <Link href="/catalogo">
                                 <ArrowLeft />
-                                Back to the catalog
+                                {t('catalog.form.back')}
                             </Link>
                         </Button>
                     </div>

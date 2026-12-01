@@ -2,6 +2,7 @@ import { type BreadcrumbItem } from '@/types';
 
 import ReportShell, { type ReportSharedProps } from '@/components/reports/report-shell';
 import ReportTable, { type ReportColumn } from '@/components/reports/report-table';
+import { useTranslator } from '@/lib/i18n';
 import { formatAmount, formatPlainAmount } from '@/lib/pos';
 
 /**
@@ -39,18 +40,19 @@ interface VatProps extends ReportSharedProps {
  * instead of hiding them.
  */
 export default function VatReport({ rows, totals, without_document, ...shared }: VatProps) {
+    const t = useTranslator();
     const columns: ReportColumn[] = [
-        { key: 'tax_type', label: 'Tax' },
-        { key: 'tax_rate', label: 'Rate', align: 'right' },
-        { key: 'base_amount', label: 'Base', align: 'right' },
-        { key: 'tax_amount', label: 'Tax amount', align: 'right' },
-        { key: 'documents_count', label: 'Documents', align: 'right' },
+        { key: 'tax_type', label: t('common.tax') },
+        { key: 'tax_rate', label: t('common.rate'), align: 'right' },
+        { key: 'base_amount', label: t('common.base'), align: 'right' },
+        { key: 'tax_amount', label: t('common.tax_amount'), align: 'right' },
+        { key: 'documents_count', label: t('common.documents'), align: 'right' },
     ];
 
-    const breadcrumbs: BreadcrumbItem[] = [{ title: 'VAT by rate', href: '/reportes/iva' }];
+    const breadcrumbs: BreadcrumbItem[] = [{ title: t('common.vat_by_rate'), href: '/reportes/iva' }];
 
     return (
-        <ReportShell title="VAT by rate" path="/reportes/iva" exportKey="iva" breadcrumbs={breadcrumbs} {...shared}>
+        <ReportShell title={t('common.vat_by_rate')} path="/reportes/iva" exportKey="iva" breadcrumbs={breadcrumbs} {...shared}>
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
@@ -66,13 +68,16 @@ export default function VatReport({ rows, totals, without_document, ...shared }:
                     tax_amount: formatAmount(totals.tax_amount, shared.currency),
                     documents_count: totals.documents_count,
                 }}
-                empty="No receipt was issued in this period."
+                empty={t('reports.vat.empty')}
             />
 
             <p className="text-muted-foreground mt-4 text-sm">
-                {without_document.sales_count} sale{without_document.sales_count === 1 ? '' : 's'} of this period
-                {without_document.sales_count === 1 ? ' has' : ' have'} no issued receipt, and {without_document.sales_count === 1 ? 'is' : 'are'} not in this
-                report: {formatAmount(without_document.amount, shared.currency)}.
+                {without_document.sales_count === 1
+                    ? t('reports.vat.without_document_one', { amount: formatAmount(without_document.amount, shared.currency) })
+                    : t('reports.vat.without_document_many', {
+                          count: without_document.sales_count,
+                          amount: formatAmount(without_document.amount, shared.currency),
+                      })}
             </p>
         </ReportShell>
     );

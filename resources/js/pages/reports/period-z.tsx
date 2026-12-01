@@ -3,6 +3,7 @@ import { type BreadcrumbItem } from '@/types';
 import ReportShell, { type ReportSharedProps } from '@/components/reports/report-shell';
 import ReportTable, { type ReportColumn } from '@/components/reports/report-table';
 import { Badge } from '@/components/ui/badge';
+import { useTranslator } from '@/lib/i18n';
 import { formatAmount } from '@/lib/pos';
 
 /**
@@ -49,21 +50,22 @@ interface PeriodZProps extends ReportSharedProps {
  * read, never recalculated.
  */
 export default function PeriodZReport({ rows, totals, without_close, ...shared }: PeriodZProps) {
+    const t = useTranslator();
     const columns: ReportColumn[] = [
-        { key: 'date', label: 'Date' },
-        { key: 'store_name', label: 'Store' },
-        { key: 'sales_count', label: 'Sales', align: 'right' },
-        { key: 'subtotal', label: 'Subtotal', align: 'right' },
-        { key: 'tax_total', label: 'Tax', align: 'right' },
-        { key: 'grand_total', label: 'Total', align: 'right' },
-        { key: 'documents', label: 'Documents' },
-        { key: 'verified', label: 'Signature' },
+        { key: 'date', label: t('common.date') },
+        { key: 'store_name', label: t('common.store') },
+        { key: 'sales_count', label: t('common.sales'), align: 'right' },
+        { key: 'subtotal', label: t('common.subtotal'), align: 'right' },
+        { key: 'tax_total', label: t('common.tax'), align: 'right' },
+        { key: 'grand_total', label: t('common.total'), align: 'right' },
+        { key: 'documents', label: t('common.documents') },
+        { key: 'verified', label: t('common.signature') },
     ];
 
-    const breadcrumbs: BreadcrumbItem[] = [{ title: 'Z by period', href: '/reportes/z' }];
+    const breadcrumbs: BreadcrumbItem[] = [{ title: t('common.z_by_period'), href: '/reportes/z' }];
 
     return (
-        <ReportShell title="Z by period" path="/reportes/z" exportKey="z" breadcrumbs={breadcrumbs} {...shared}>
+        <ReportShell title={t('common.z_by_period')} path="/reportes/z" exportKey="z" breadcrumbs={breadcrumbs} {...shared}>
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
@@ -83,13 +85,13 @@ export default function PeriodZReport({ rows, totals, without_close, ...shared }
                     tax_total: formatAmount(totals.tax_total, shared.currency),
                     grand_total: formatAmount(totals.grand_total, shared.currency),
                 }}
-                empty="No day was closed in this period."
+                empty={t('reports.cash_count.empty')}
             />
 
             {without_close.length > 0 && (
                 <div className="mt-4">
                     <p className="text-muted-foreground text-sm">
-                        These days had the till open and were never closed: they are not in this report.
+                        {t('reports.period_z.note')}
                     </p>
 
                     {without_close.map((tienda) => (

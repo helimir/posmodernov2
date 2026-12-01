@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson, putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { Pencil, Plus, Radio, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
@@ -98,6 +99,7 @@ interface ProviderDraft {
  * variable, and the secret lives there.
  */
 export default function FiscalProvidersIndex({ providers, profiles, kinds }: FiscalProvidersIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [warnings, setWarnings] = useState<string[]>([]);
@@ -177,7 +179,7 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
 
             router.reload({ only: ['providers'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The fiscal provider could not be saved.');
+            setError(fallo instanceof Error ? fallo.message : t('fiscal.providers.save_error'));
         } finally {
             setBusy(false);
         }
@@ -208,14 +210,14 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Fiscal providers',
+            title: t('common.fiscal_providers'),
             href: '/fiscal/proveedores',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Fiscal providers" />
+            <Head title={t('common.fiscal_providers')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -231,7 +233,7 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                         <CardHeader>
                             <CardTitle className="text-destructive flex items-center gap-2 text-base">
                                 <TriangleAlert className="size-4" />
-                                About this channel
+                                {t('fiscal.providers.about')}
                             </CardTitle>
                             <CardDescription>
                                 <ul className="list-disc space-y-1 pl-4">
@@ -270,7 +272,7 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                                 }}
                             >
                                 <Plus />
-                                New provider
+                                {t('fiscal.providers.new')}
                             </Button>
                         )}
                     </CardHeader>
@@ -285,15 +287,15 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Code</th>
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-left font-medium">Profile</th>
-                                            <th className="px-2 py-2 text-left font-medium">Channel</th>
-                                            <th className="px-2 py-2 text-left font-medium">Address</th>
-                                            <th className="px-2 py-2 text-left font-medium">Credential prefix</th>
-                                            <th className="px-2 py-2 text-left font-medium">Environments</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.code')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.profile')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.channel')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.address')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('fiscal.providers.credential_prefix')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('fiscal.providers.environments')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                         </tr>
                                     </thead>
 
@@ -309,7 +311,7 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                                                     <div className="flex flex-col gap-1">
                                                         <span>{labelOf(row.kind)}</span>
                                                         {!row.has_implementation && (
-                                                            <Badge variant="destructive">Cannot emit</Badge>
+                                                            <Badge variant="destructive">{t('fiscal.providers.cannot_emit')}</Badge>
                                                         )}
                                                     </div>
                                                 </td>
@@ -330,7 +332,7 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                                                         {can('fiscal.update') && (
                                                             <Button variant="outline" size="sm" onClick={() => edit(row)}>
                                                                 <Pencil />
-                                                                Edit
+                                                                {t('common.edit')}
                                                             </Button>
                                                         )}
                                                     </div>
@@ -358,14 +360,14 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
 
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="grid gap-2">
-                            <Label htmlFor="provider-profile">Profile</Label>
+                            <Label htmlFor="provider-profile">{t('common.profile')}</Label>
                             <Select
                                 value={draft.fiscal_profile_id}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, fiscal_profile_id: value })}
                             >
-                                <SelectTrigger id="provider-profile" aria-label="Profile">
-                                    <SelectValue placeholder="Choose a profile" />
+                                <SelectTrigger id="provider-profile" aria-label={t('common.profile')}>
+                                    <SelectValue placeholder={t('fiscal.providers.profile_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {profiles.map((profile) => (
@@ -378,20 +380,20 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="provider-kind">Channel</Label>
+                            <Label htmlFor="provider-kind">{t('common.channel')}</Label>
                             <Select
                                 value={draft.kind}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, kind: value })}
                             >
-                                <SelectTrigger id="provider-kind" aria-label="Channel of the provider">
-                                    <SelectValue placeholder="Choose a channel" />
+                                <SelectTrigger id="provider-kind" aria-label={t('fiscal.providers.channel_hint')}>
+                                    <SelectValue placeholder={t('fiscal.providers.channel_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {kinds.map((kind) => (
                                         <SelectItem key={kind.value} value={kind.value}>
                                             {kind.label}
-                                            {kind.has_implementation ? '' : ' — cannot emit yet'}
+                                            {kind.has_implementation ? '' : ` — ${t('fiscal.providers.cannot_emit_yet')}`}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -399,63 +401,63 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="provider-code">Code</Label>
+                            <Label htmlFor="provider-code">{t('common.code')}</Label>
                             <Input
                                 id="provider-code"
                                 value={draft.code}
                                 disabled={editing !== null}
                                 onChange={(event) => setDraft({ ...draft, code: event.target.value })}
-                                placeholder="local_printer"
+                                placeholder={t('fiscal.providers.code_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="provider-name">Name</Label>
+                            <Label htmlFor="provider-name">{t('common.name')}</Label>
                             <Input
                                 id="provider-name"
                                 value={draft.name}
                                 onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                                placeholder="The local printer of the system"
+                                placeholder={t('fiscal.providers.local_printer')}
                             />
                         </div>
 
                         <div className="grid gap-2 sm:col-span-2">
-                            <Label htmlFor="provider-url">Address</Label>
+                            <Label htmlFor="provider-url">{t('common.address')}</Label>
                             <Input
                                 id="provider-url"
                                 value={draft.base_url}
                                 onChange={(event) => setDraft({ ...draft, base_url: event.target.value })}
-                                placeholder="https://..."
+                                placeholder={t('fiscal.profiles.schema_reference_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="provider-auth">Authentication</Label>
+                            <Label htmlFor="provider-auth">{t('fiscal.providers.authentication')}</Label>
                             <Input
                                 id="provider-auth"
                                 value={draft.auth_scheme}
                                 onChange={(event) => setDraft({ ...draft, auth_scheme: event.target.value })}
-                                placeholder="token"
+                                placeholder={t('fiscal.providers.authentication_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="provider-prefix">Credential prefix</Label>
+                            <Label htmlFor="provider-prefix">{t('fiscal.providers.credential_prefix')}</Label>
                             <Input
                                 id="provider-prefix"
                                 value={draft.credential_env_prefix}
                                 onChange={(event) => setDraft({ ...draft, credential_env_prefix: event.target.value })}
-                                placeholder="MY_PROVIDER"
+                                placeholder={t('fiscal.providers.credential_prefix_example')}
                             />
                         </div>
 
                         <div className="grid gap-2 sm:col-span-2">
-                            <Label htmlFor="provider-credentials-ref">Credentials reference</Label>
+                            <Label htmlFor="provider-credentials-ref">{t('fiscal.providers.credentials_reference')}</Label>
                             <Input
                                 id="provider-credentials-ref"
                                 value={draft.credentials_ref}
                                 onChange={(event) => setDraft({ ...draft, credentials_ref: event.target.value })}
-                                placeholder="A reference to the agreement, never the secret"
+                                placeholder={t('fiscal.providers.credentials_hint')}
                             />
                         </div>
 
@@ -465,13 +467,13 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                                 checked={draft.is_active}
                                 onCheckedChange={(value) => setDraft({ ...draft, is_active: value === true })}
                             />
-                            <Label htmlFor="provider-active">Active</Label>
+                            <Label htmlFor="provider-active">{t('common.active')}</Label>
                         </div>
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setOpen(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={busy} onClick={save}>
                             <Radio />

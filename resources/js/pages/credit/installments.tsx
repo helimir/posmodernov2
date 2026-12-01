@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { usePermissions } from '@/lib/permissions';
 import { Plus } from 'lucide-react';
@@ -77,6 +78,7 @@ export interface InstallmentsProps {
  * the state of every quota and the button that collects it.
  */
 export default function Installments({ plans, sales, currency, business_date, store }: InstallmentsProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -113,7 +115,7 @@ export default function Installments({ plans, sales, currency, business_date, st
             setReferenceNo('');
             router.reload({ only: ['plans', 'sales'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The plan could not be created.');
+            setError(fallo instanceof Error ? fallo.message : t('credit.installments.create_error'));
         } finally {
             setSaving(false);
         }
@@ -138,7 +140,7 @@ export default function Installments({ plans, sales, currency, business_date, st
             setCollecting(null);
             router.reload({ only: ['plans'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The quota could not be collected.');
+            setError(fallo instanceof Error ? fallo.message : t('credit.installments.collect_error'));
         } finally {
             setSaving(false);
         }
@@ -146,14 +148,14 @@ export default function Installments({ plans, sales, currency, business_date, st
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Installments',
+            title: t('common.installments'),
             href: '/cuotas',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Installments" />
+            <Head title={t('common.installments')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -172,7 +174,7 @@ export default function Installments({ plans, sales, currency, business_date, st
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                Business date {business_date}. A plan is the calendar of a credit sale: the interest is
+                                {t('common.business_date')} {business_date}. A plan is the calendar of a credit sale: the interest is
                                 calculated in the server and the last quota absorbs the rounding difference, so the
                                 quotas add up to the total EXACTLY. Collecting a quota is a collection of the customer
                                 book: the money enters the cash and the balance of the customer goes down.
@@ -193,14 +195,14 @@ export default function Installments({ plans, sales, currency, business_date, st
                                 }}
                             >
                                 <Plus />
-                                New plan
+                                {t('credit.installments.new')}
                             </Button>
                         )}
                     </CardHeader>
 
                     <CardContent>
                         {plans.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">There is no installment plan yet.</p>
+                            <p className="text-muted-foreground text-sm">{t('credit.installments.empty')}</p>
                         ) : (
                             <div className="flex flex-col gap-4">
                                 {plans.map((plan) => (
@@ -211,7 +213,7 @@ export default function Installments({ plans, sales, currency, business_date, st
                                                     {plan.customer.name} · {plan.invoice_no ?? `#${plan.sale_id ?? plan.id}`}
                                                 </span>
                                                 <span className="text-muted-foreground text-xs">
-                                                    {plan.installment_count} quotas from {plan.date} · principal{' '}
+                                                    {plan.installment_count} {t('credit.installments.quotas_from')} {plan.date} · principal{' '}
                                                     {formatAmount(plan.principal, currency)} · interest{' '}
                                                     {plan.interest_percentage} % · total{' '}
                                                     {formatAmount(plan.total, currency)}
@@ -232,11 +234,11 @@ export default function Installments({ plans, sales, currency, business_date, st
                                             <table className="w-full text-sm">
                                                 <thead>
                                                     <tr className="border-b">
-                                                        <th className="px-2 py-2 text-left font-medium">Quota</th>
-                                                        <th className="px-2 py-2 text-left font-medium">Due date</th>
-                                                        <th className="px-2 py-2 text-right font-medium">Amount</th>
-                                                        <th className="px-2 py-2 text-right font-medium">Collected</th>
-                                                        <th className="px-2 py-2 text-left font-medium">State</th>
+                                                        <th className="px-2 py-2 text-left font-medium">{t('common.quota')}</th>
+                                                        <th className="px-2 py-2 text-left font-medium">{t('common.due_date')}</th>
+                                                        <th className="px-2 py-2 text-right font-medium">{t('common.amount')}</th>
+                                                        <th className="px-2 py-2 text-right font-medium">{t('common.collected')}</th>
+                                                        <th className="px-2 py-2 text-left font-medium">{t('common.state')}</th>
                                                         <th className="px-2 py-2" />
                                                     </tr>
                                                 </thead>
@@ -267,7 +269,7 @@ export default function Installments({ plans, sales, currency, business_date, st
                                                                             setCollecting(quota);
                                                                         }}
                                                                     >
-                                                                        Collect
+                                                                        {t('common.collect')}
                                                                     </Button>
                                                                 )}
                                                             </td>
@@ -295,7 +297,7 @@ export default function Installments({ plans, sales, currency, business_date, st
             >
                 <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>New installment plan</DialogTitle>
+                        <DialogTitle>{t('credit.installments.new_title')}</DialogTitle>
                         <DialogDescription>
                             The plan is the calendar of a credit sale. The interest is simple, it is calculated in the
                             server, and the last quota absorbs the rounding difference. The interest is debt of the
@@ -305,10 +307,10 @@ export default function Installments({ plans, sales, currency, business_date, st
 
                     <div className="grid gap-3">
                         <div className="grid gap-2">
-                            <Label htmlFor="plan-sale">Credit sale</Label>
+                            <Label htmlFor="plan-sale">{t('credit.installments.credit_sale')}</Label>
                             <Select value={saleId} onValueChange={setSaleId}>
-                                <SelectTrigger id="plan-sale" aria-label="Credit sale of the plan">
-                                    <SelectValue placeholder="Sale" />
+                                <SelectTrigger id="plan-sale" aria-label={t('credit.installments.credit_sale_hint')}>
+                                    <SelectValue placeholder={t('credit.installments.sale')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {sales.map((venta) => (
@@ -322,52 +324,52 @@ export default function Installments({ plans, sales, currency, business_date, st
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="plan-interest">Interest percentage</Label>
+                            <Label htmlFor="plan-interest">{t('credit.installments.interest')}</Label>
                             <Input
                                 id="plan-interest"
                                 value={interest}
                                 onChange={(event) => setInterest(event.target.value)}
-                                placeholder="0.0000"
+                                placeholder={t('common.amount_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="plan-count">Number of quotas</Label>
+                            <Label htmlFor="plan-count">{t('common.number_of_quotas')}</Label>
                             <Input
                                 id="plan-count"
                                 value={count}
                                 onChange={(event) => setCount(event.target.value)}
-                                placeholder="3"
+                                placeholder={t('credit.installments.number_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="plan-due-date">First due date</Label>
+                            <Label htmlFor="plan-due-date">{t('credit.installments.first_due_date')}</Label>
                             <Input
                                 id="plan-due-date"
                                 value={firstDueDate}
                                 onChange={(event) => setFirstDueDate(event.target.value)}
-                                placeholder="2026-12-01"
+                                placeholder={t('credit.installments.date_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="plan-reference">Reference</Label>
+                            <Label htmlFor="plan-reference">{t('common.reference')}</Label>
                             <Input
                                 id="plan-reference"
                                 value={referenceNo}
                                 onChange={(event) => setReferenceNo(event.target.value)}
-                                placeholder="Optional"
+                                placeholder={t('common.optional')}
                             />
                         </div>
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCreating(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={createPlan}>
-                            Agree the plan
+                            {t('credit.installments.agree')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -384,7 +386,7 @@ export default function Installments({ plans, sales, currency, business_date, st
             >
                 <DialogContent className="sm:max-w-md">
                     <DialogHeader>
-                        <DialogTitle>Collect the quota</DialogTitle>
+                        <DialogTitle>{t('credit.installments.collect_title')}</DialogTitle>
                         <DialogDescription>
                             The quota is collected in cash: the money enters the cash of the day and the balance of the
                             customer goes down. The movement of the customer book and the ledger entry are written
@@ -395,18 +397,18 @@ export default function Installments({ plans, sales, currency, business_date, st
                     {collecting !== null && (
                         <div className="grid gap-1 text-sm">
                             <span className="font-medium">
-                                Quota {collecting.number} · {formatAmount(collecting.amount, currency)}
+                                {t('common.quota')} {collecting.number} · {formatAmount(collecting.amount, currency)}
                             </span>
-                            <span className="text-muted-foreground">Due on {collecting.due_date}</span>
+                            <span className="text-muted-foreground">{t('credit.installments.due_on')} {collecting.due_date}</span>
                         </div>
                     )}
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCollecting(null)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={collectQuota}>
-                            Collect
+                            {t('common.collect')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

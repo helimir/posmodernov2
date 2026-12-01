@@ -2,6 +2,7 @@ import { type BreadcrumbItem } from '@/types';
 
 import ReportShell, { type ReportSharedProps } from '@/components/reports/report-shell';
 import ReportTable, { type ReportColumn } from '@/components/reports/report-table';
+import { useTranslator } from '@/lib/i18n';
 import { formatAmount } from '@/lib/pos';
 
 /**
@@ -35,18 +36,19 @@ interface SalesByCashierProps extends ReportSharedProps {
  * The SALES BY CASHIER report: one row per cashier.
  */
 export default function SalesByCashierReport({ rows, totals, ...shared }: SalesByCashierProps) {
+    const t = useTranslator();
     const columns: ReportColumn[] = [
-        { key: 'name', label: 'Cashier' },
-        { key: 'sales_count', label: 'Sales', align: 'right' },
-        { key: 'subtotal', label: 'Subtotal', align: 'right' },
-        { key: 'tax_total', label: 'Tax', align: 'right' },
-        { key: 'grand_total', label: 'Total', align: 'right' },
+        { key: 'name', label: t('common.cashier') },
+        { key: 'sales_count', label: t('common.sales'), align: 'right' },
+        { key: 'subtotal', label: t('common.subtotal'), align: 'right' },
+        { key: 'tax_total', label: t('common.tax'), align: 'right' },
+        { key: 'grand_total', label: t('common.total'), align: 'right' },
     ];
 
-    const breadcrumbs: BreadcrumbItem[] = [{ title: 'Sales by cashier', href: '/reportes/ventas/cajeros' }];
+    const breadcrumbs: BreadcrumbItem[] = [{ title: t('common.sales_by_cashier'), href: '/reportes/ventas/cajeros' }];
 
     return (
-        <ReportShell title="Sales by cashier" path="/reportes/ventas/cajeros" exportKey="ventas-cajeros" breadcrumbs={breadcrumbs} {...shared}>
+        <ReportShell title={t('common.sales_by_cashier')} path="/reportes/ventas/cajeros" exportKey="ventas-cajeros" breadcrumbs={breadcrumbs} {...shared}>
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
@@ -63,7 +65,7 @@ export default function SalesByCashierReport({ rows, totals, ...shared }: SalesB
                     tax_total: formatAmount(totals.tax_total, shared.currency),
                     grand_total: formatAmount(totals.grand_total, shared.currency),
                 }}
-                empty="There are no sales in this period."
+                empty={t('reports.sales_cashiers.empty')}
             />
         </ReportShell>
     );

@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslator } from '@/lib/i18n';
 import { type PosCurrency, formatAmount, formatPlainAmount } from '@/lib/pos';
 import { useCallback } from 'react';
 
@@ -46,6 +47,7 @@ export interface StockReportProps {
  * be sold cannot be hidden.
  */
 export default function StockReport({ products, pagination, threshold, store, currency }: StockReportProps) {
+    const t = useTranslator();
     /**
      * The PAGE: the server paginates, and the page keeps the store.
      */
@@ -58,22 +60,22 @@ export default function StockReport({ products, pagination, threshold, store, cu
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Low stock',
+            title: t('common.low_stock'),
             href: '/reportes/stock',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Low stock" />
+            <Head title={t('common.low_stock')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            {pagination.total} {pagination.total === 1 ? 'product' : 'products'} below the threshold
+                            {pagination.total} {pagination.total === 1 ? 'product' : 'products'} {t('reports.stock.below_threshold')}
                             <span className="text-muted-foreground ml-2 text-sm font-normal">
-                                under {threshold} units in {store.name}
+                                under {threshold} {t('reports.stock.units_in')} {store.name}
                             </span>
                         </CardTitle>
                     </CardHeader>
@@ -81,17 +83,17 @@ export default function StockReport({ products, pagination, threshold, store, cu
                     <CardContent>
                         {products.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                Nothing is running out: every product of this store is above the threshold.
+                                {t('reports.stock.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Code</th>
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-right font-medium">Stock</th>
-                                            <th className="px-2 py-2 text-right font-medium">Price</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.code')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.stock')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.price')}</th>
                                         </tr>
                                     </thead>
 
@@ -114,7 +116,7 @@ export default function StockReport({ products, pagination, threshold, store, cu
                         {pagination.last_page > 1 && (
                             <div className="mt-4 flex items-center justify-between gap-3">
                                 <span className="text-muted-foreground text-sm">
-                                    Page {pagination.page} of {pagination.last_page}
+                                    {t('common.page')} {pagination.page} of {pagination.last_page}
                                 </span>
 
                                 <div className="flex gap-2">
@@ -124,7 +126,7 @@ export default function StockReport({ products, pagination, threshold, store, cu
                                         disabled={pagination.page <= 1}
                                         onClick={() => goToPage(pagination.page - 1)}
                                     >
-                                        Previous
+                                        {t('common.previous')}
                                     </Button>
                                     <Button
                                         variant="outline"
@@ -132,7 +134,7 @@ export default function StockReport({ products, pagination, threshold, store, cu
                                         disabled={pagination.page >= pagination.last_page}
                                         onClick={() => goToPage(pagination.page + 1)}
                                     >
-                                        Next
+                                        {t('common.next')}
                                     </Button>
                                 </div>
                             </div>

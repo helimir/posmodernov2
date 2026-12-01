@@ -543,7 +543,7 @@ export default function CashDay({
                                         value={openingBalance}
                                         onChange={(event) => setOpeningBalance(event.target.value)}
                                         inputMode="decimal"
-                                        placeholder="0.0000"
+                                        placeholder={t('common.amount_example')}
                                         required
                                     />
                                     <p className="text-muted-foreground text-xs">{t('cash.day.note_counted')}</p>

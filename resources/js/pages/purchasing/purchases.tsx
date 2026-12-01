@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { usePermissions } from '@/lib/permissions';
 import { Plus } from 'lucide-react';
@@ -79,6 +80,7 @@ interface PurchaseLineDraft {
  * its debt.
  */
 export default function Purchases({ purchases, suppliers, products, currency, business_date, store }: PurchasesProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [warning, setWarning] = useState<string | null>(null);
@@ -119,7 +121,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
             setWarning(respuesta.warning);
             router.reload({ only: ['purchases', 'suppliers'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The purchase could not be created.');
+            setError(fallo instanceof Error ? fallo.message : t('purchasing.purchases.create_error'));
         } finally {
             setSaving(false);
         }
@@ -148,7 +150,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
             setWarning(respuesta.warning);
             router.reload({ only: ['purchases', 'suppliers'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The purchase could not be cancelled.');
+            setError(fallo instanceof Error ? fallo.message : t('purchasing.purchases.cancel_error'));
         } finally {
             setSaving(false);
         }
@@ -166,14 +168,14 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Purchases',
+            title: t('common.purchases'),
             href: '/compras',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Purchases" />
+            <Head title={t('common.purchases')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -200,7 +202,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                Business date {business_date}. A purchase is NOT an expense: it is stock that comes in
+                                {t('common.business_date')} {business_date}. A purchase is NOT an expense: it is stock that comes in
                                 and a debt with the supplier. The stock enters through its lots, so the till never
                                 writes it by hand. A cancelled purchase is MARKED, never deleted, and it needs a
                                 reason.
@@ -220,26 +222,26 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                                 }}
                             >
                                 <Plus />
-                                New purchase
+                                {t('purchasing.purchases.new')}
                             </Button>
                         )}
                     </CardHeader>
 
                     <CardContent>
                         {purchases.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">There is no purchase yet.</p>
+                            <p className="text-muted-foreground text-sm">{t('purchasing.purchases.empty')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Date</th>
-                                            <th className="px-2 py-2 text-left font-medium">Supplier</th>
-                                            <th className="px-2 py-2 text-left font-medium">Invoice</th>
-                                            <th className="px-2 py-2 text-right font-medium">Total</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-left font-medium">Ledger</th>
-                                            <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.date')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.supplier')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.invoice')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.total')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.ledger')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                         </tr>
                                     </thead>
 
@@ -280,7 +282,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                                                                     setCancelling(compra);
                                                                 }}
                                                             >
-                                                                Cancel
+                                                                {t('common.cancel')}
                                                             </Button>
                                                         )}
                                                     </div>
@@ -306,7 +308,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
             >
                 <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>New purchase</DialogTitle>
+                        <DialogTitle>{t('purchasing.purchases.new')}</DialogTitle>
                         <DialogDescription>
                             The purchase is born in the server: its lines, its lots, the stock that comes in and the
                             debt with the supplier. The stock enters through the lots, so the till never writes it by
@@ -316,10 +318,10 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
 
                     <div className="grid gap-3">
                         <div className="grid gap-2">
-                            <Label htmlFor="purchase-supplier">Supplier</Label>
+                            <Label htmlFor="purchase-supplier">{t('common.supplier')}</Label>
                             <Select value={supplierId} onValueChange={(value) => setSupplierId(value)}>
-                                <SelectTrigger id="purchase-supplier" aria-label="Supplier of the purchase">
-                                    <SelectValue placeholder="Supplier" />
+                                <SelectTrigger id="purchase-supplier" aria-label={t('purchasing.purchases.supplier_hint')}>
+                                    <SelectValue placeholder={t('common.supplier')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {suppliers.map((proveedor) => (
@@ -332,19 +334,19 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="purchase-invoice">Invoice of the supplier</Label>
+                            <Label htmlFor="purchase-invoice">{t('purchasing.purchases.invoice')}</Label>
                             <Input
                                 id="purchase-invoice"
                                 value={invoiceNo}
                                 onChange={(event) => setInvoiceNo(event.target.value)}
-                                placeholder="FAC-0001"
+                                placeholder={t('purchasing.purchases.invoice_example')}
                             />
                         </div>
 
                         {lines.map((linea, indice) => (
                             <div key={indice} className="grid gap-2 rounded-lg border p-3">
                                 <div className="grid gap-2">
-                                    <Label htmlFor={`purchase-product-${indice}`}>Product</Label>
+                                    <Label htmlFor={`purchase-product-${indice}`}>{t('common.product')}</Label>
                                     <Select
                                         value={linea.product_id}
                                         onValueChange={(value) => {
@@ -365,9 +367,9 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                                     >
                                         <SelectTrigger
                                             id={`purchase-product-${indice}`}
-                                            aria-label="Product of the line"
+                                            aria-label={t('purchasing.purchases.product_hint')}
                                         >
-                                            <SelectValue placeholder="Product" />
+                                            <SelectValue placeholder={t('common.product')} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {products.map((producto) => (
@@ -381,7 +383,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
 
                                 <div className="grid grid-cols-3 gap-2">
                                     <div className="grid gap-2">
-                                        <Label htmlFor={`purchase-quantity-${indice}`}>Quantity</Label>
+                                        <Label htmlFor={`purchase-quantity-${indice}`}>{t('common.quantity')}</Label>
                                         <Input
                                             id={`purchase-quantity-${indice}`}
                                             value={linea.quantity}
@@ -392,12 +394,12 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
 
                                                 setLines(copia);
                                             }}
-                                            placeholder="10"
+                                            placeholder={t('purchasing.purchases.quantity_example')}
                                         />
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor={`purchase-price-${indice}`}>Unit price</Label>
+                                        <Label htmlFor={`purchase-price-${indice}`}>{t('common.unit_price')}</Label>
                                         <Input
                                             id={`purchase-price-${indice}`}
                                             value={linea.unit_price}
@@ -408,12 +410,12 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
 
                                                 setLines(copia);
                                             }}
-                                            placeholder="10.00"
+                                            placeholder={t('purchasing.purchases.unit_price_example')}
                                         />
                                     </div>
 
                                     <div className="grid gap-2">
-                                        <Label htmlFor={`purchase-discount-${indice}`}>Discount</Label>
+                                        <Label htmlFor={`purchase-discount-${indice}`}>{t('common.discount')}</Label>
                                         <Input
                                             id={`purchase-discount-${indice}`}
                                             value={linea.discount}
@@ -424,7 +426,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
 
                                                 setLines(copia);
                                             }}
-                                            placeholder="0.00"
+                                            placeholder={t('purchasing.purchases.discount_example')}
                                         />
                                     </div>
                                 </div>
@@ -435,7 +437,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                                         size="sm"
                                         onClick={() => setLines(lines.filter((_, i) => i !== indice))}
                                     >
-                                        Remove the line
+                                        {t('purchasing.purchases.remove_line')}
                                     </Button>
                                 </div>
                             </div>
@@ -443,16 +445,16 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
 
                         <Button variant="outline" size="sm" onClick={() => setLines([...lines, nuevaLinea()])}>
                             <Plus />
-                            Add a line
+                            {t('common.add_line')}
                         </Button>
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCreating(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={createPurchase}>
-                            Create purchase
+                            {t('purchasing.purchases.create')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -469,7 +471,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Cancel the purchase?</DialogTitle>
+                        <DialogTitle>{t('purchasing.purchases.cancel_title')}</DialogTitle>
                         <DialogDescription>
                             The purchase will be MARKED, never deleted, and the stock of ALL its lines will go back to
                             its own lot. The reason is mandatory: a purchase cancelled without a reason is a purchase
@@ -478,21 +480,21 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                     </DialogHeader>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="purchase-reason">Reason</Label>
+                        <Label htmlFor="purchase-reason">{t('common.reason')}</Label>
                         <Input
                             id="purchase-reason"
                             value={reason}
                             onChange={(event) => setReason(event.target.value)}
-                            placeholder="Registered twice"
+                            placeholder={t('accounting.expenses.reason_example')}
                         />
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCancelling(null)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={cancelPurchase}>
-                            Cancel the purchase
+                            {t('purchasing.purchases.cancel_action')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

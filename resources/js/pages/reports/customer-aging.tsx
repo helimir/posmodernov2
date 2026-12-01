@@ -2,6 +2,7 @@ import { type BreadcrumbItem } from '@/types';
 
 import ReportShell, { type ReportSharedProps } from '@/components/reports/report-shell';
 import ReportTable, { type ReportColumn } from '@/components/reports/report-table';
+import { useTranslator } from '@/lib/i18n';
 import { formatAmount } from '@/lib/pos';
 
 /**
@@ -51,21 +52,22 @@ interface CustomerAgingProps extends ReportSharedProps {
  * repository has none written down.
  */
 export default function CustomerAgingReport({ rows, totals, ...shared }: CustomerAgingProps) {
+    const t = useTranslator();
     const columns: ReportColumn[] = [
-        { key: 'name', label: 'Customer' },
-        { key: 'store_name', label: 'Store' },
-        { key: 'balance', label: 'Balance', align: 'right' },
-        { key: 'due', label: 'Due', align: 'right' },
-        { key: 'credit', label: 'Credit', align: 'right' },
-        { key: 'oldest_date', label: 'Oldest charge' },
-        { key: 'age_days', label: 'Age (days)', align: 'right' },
-        { key: 'open_charges', label: 'Open charges' },
+        { key: 'name', label: t('common.customer') },
+        { key: 'store_name', label: t('common.store') },
+        { key: 'balance', label: t('common.balance'), align: 'right' },
+        { key: 'due', label: t('common.due'), align: 'right' },
+        { key: 'credit', label: t('common.credit'), align: 'right' },
+        { key: 'oldest_date', label: t('reports.customer_aging.oldest_charge') },
+        { key: 'age_days', label: t('reports.customer_aging.age_days_label'), align: 'right' },
+        { key: 'open_charges', label: t('reports.customer_aging.open_charges') },
     ];
 
-    const breadcrumbs: BreadcrumbItem[] = [{ title: 'Customer aging', href: '/reportes/clientes' }];
+    const breadcrumbs: BreadcrumbItem[] = [{ title: t('common.customer_aging'), href: '/reportes/clientes' }];
 
     return (
-        <ReportShell title="Customer aging" path="/reportes/clientes" exportKey="clientes" breadcrumbs={breadcrumbs} {...shared}>
+        <ReportShell title={t('common.customer_aging')} path="/reportes/clientes" exportKey="clientes" breadcrumbs={breadcrumbs} {...shared}>
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
@@ -76,14 +78,14 @@ export default function CustomerAgingReport({ rows, totals, ...shared }: Custome
                     credit: formatAmount(row.credit, shared.currency),
                     oldest_date: row.oldest_date ?? '-',
                     age_days: row.age_days ?? '-',
-                    open_charges: row.items.map((item) => `${item.date} (${formatAmount(item.amount, shared.currency)}, ${item.age_days} days)`).join('; '),
+                    open_charges: row.items.map((item) => `${item.date} (${formatAmount(item.amount, shared.currency)}, ${t('reports.customer_aging.age_days', { days: item.age_days })})`).join('; '),
                 }))}
                 footer={{
                     name: 'Total',
                     due: formatAmount(totals.due, shared.currency),
                     credit: formatAmount(totals.credit, shared.currency),
                 }}
-                empty="No customer owes anything in this scope."
+                empty={t('reports.customer_aging.empty')}
             />
         </ReportShell>
     );

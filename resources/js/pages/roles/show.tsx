@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Checkbox } from '@/components/ui/checkbox';
 import AppLayout from '@/layouts/app-layout';
 import { putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { useState } from 'react';
 
@@ -45,6 +46,7 @@ export interface RoleShowProps {
  * The ROLE: the permissions it has and the stores where it operates.
  */
 export default function RoleShow({ role, permissions, stores }: RoleShowProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -66,7 +68,7 @@ export default function RoleShow({ role, permissions, stores }: RoleShowProps) {
 
             router.reload({ only: ['permissions'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The permissions could not be saved.');
+            setError(fallo instanceof Error ? fallo.message : t('roles.show.save_permissions_error'));
         } finally {
             setBusy(false);
         }
@@ -84,7 +86,7 @@ export default function RoleShow({ role, permissions, stores }: RoleShowProps) {
 
             router.reload({ only: ['stores'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The stores could not be saved.');
+            setError(fallo instanceof Error ? fallo.message : t('roles.show.save_stores_error'));
         } finally {
             setBusy(false);
         }
@@ -106,7 +108,7 @@ export default function RoleShow({ role, permissions, stores }: RoleShowProps) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Roles',
+            title: t('common.roles'),
             href: '/roles',
         },
         {
@@ -165,7 +167,7 @@ export default function RoleShow({ role, permissions, stores }: RoleShowProps) {
                         {editable && (
                             <div>
                                 <Button size="sm" disabled={busy} onClick={savePermissions}>
-                                    Save permissions
+                                    {t('roles.show.save_permissions')}
                                 </Button>
                             </div>
                         )}
@@ -174,7 +176,7 @@ export default function RoleShow({ role, permissions, stores }: RoleShowProps) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Stores</CardTitle>
+                        <CardTitle className="text-base">{t('common.stores')}</CardTitle>
                         <CardDescription className="mt-1.5">
                             The stores where this role operates. With no store marked, the role reaches every store.
                         </CardDescription>
@@ -198,7 +200,7 @@ export default function RoleShow({ role, permissions, stores }: RoleShowProps) {
                         {editable && (
                             <div>
                                 <Button size="sm" disabled={busy} onClick={saveStores}>
-                                    Save stores
+                                    {t('roles.show.save_stores')}
                                 </Button>
                             </div>
                         )}

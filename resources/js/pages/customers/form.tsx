@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson, putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { ArrowLeft } from 'lucide-react';
@@ -85,6 +86,7 @@ const NONE = 'none';
  * the writes are JSON.
  */
 export default function CustomerForm({ customer, countries, store, currency }: CustomerFormProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [form, setForm] = useState<CustomerFormData>({
         name: customer?.name ?? '',
@@ -166,7 +168,7 @@ export default function CustomerForm({ customer, countries, store, currency }: C
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Customers',
+            title: t('common.customers'),
             href: '/clientes',
         },
         {
@@ -188,53 +190,53 @@ export default function CustomerForm({ customer, countries, store, currency }: C
 
                         <CardContent className="grid gap-4 sm:grid-cols-2">
                             <div className="space-y-1.5">
-                                <Label htmlFor="name">Name</Label>
+                                <Label htmlFor="name">{t('common.name')}</Label>
                                 <Input id="name" value={form.name} onChange={(event) => change('name', event.target.value)} required />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="tax_id">Document</Label>
+                                <Label htmlFor="tax_id">{t('common.document')}</Label>
                                 <Input
                                     id="tax_id"
                                     value={form.tax_id}
                                     onChange={(event) => change('tax_id', event.target.value)}
                                     maxLength={50}
                                 />
-                                <p className="text-muted-foreground text-xs">The document identifies the customer, and it is unique.</p>
+                                <p className="text-muted-foreground text-xs">{t('customers.form.document_hint')}</p>
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="email">Email</Label>
+                                <Label htmlFor="email">{t('common.email')}</Label>
                                 <Input id="email" type="email" value={form.email} onChange={(event) => change('email', event.target.value)} />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="phone">Phone</Label>
+                                <Label htmlFor="phone">{t('common.phone')}</Label>
                                 <Input id="phone" value={form.phone} onChange={(event) => change('phone', event.target.value)} />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="mobile">Mobile</Label>
+                                <Label htmlFor="mobile">{t('common.mobile')}</Label>
                                 <Input id="mobile" value={form.mobile} onChange={(event) => change('mobile', event.target.value)} />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="address">Address</Label>
+                                <Label htmlFor="address">{t('common.address')}</Label>
                                 <Input id="address" value={form.address} onChange={(event) => change('address', event.target.value)} />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="city">City</Label>
+                                <Label htmlFor="city">{t('customers.form.city')}</Label>
                                 <Input id="city" value={form.city} onChange={(event) => change('city', event.target.value)} />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="zip_code">Zip code</Label>
+                                <Label htmlFor="zip_code">{t('common.zip_code')}</Label>
                                 <Input id="zip_code" value={form.zip_code} onChange={(event) => change('zip_code', event.target.value)} />
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="customer_state">State</Label>
+                                <Label htmlFor="customer_state">{t('common.state')}</Label>
                                 <Input
                                     id="customer_state"
                                     value={form.customer_state}
@@ -243,16 +245,16 @@ export default function CustomerForm({ customer, countries, store, currency }: C
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="customer_country">Country</Label>
+                                <Label htmlFor="customer_country">{t('common.country')}</Label>
                                 <Select
                                     value={form.customer_country}
                                     onValueChange={(value) => change('customer_country', value)}
                                 >
                                     <SelectTrigger id="customer_country">
-                                        <SelectValue placeholder="Without country" />
+                                        <SelectValue placeholder={t('customers.form.without_country')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value={NONE}>Without country</SelectItem>
+                                        <SelectItem value={NONE}>{t('customers.form.without_country')}</SelectItem>
                                         {countries.map((country) => (
                                             <SelectItem key={country.id} value={String(country.id)}>
                                                 {country.name}
@@ -263,30 +265,30 @@ export default function CustomerForm({ customer, countries, store, currency }: C
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="is_active">Active</Label>
+                                <Label htmlFor="is_active">{t('common.active')}</Label>
                                 <div className="flex items-center gap-2 pt-1.5">
                                     <Checkbox
                                         id="is_active"
                                         checked={form.is_active}
                                         onCheckedChange={(checked) => change('is_active', checked === true)}
                                     />
-                                    <span className="text-sm">It shows up in the till of {store.name}</span>
+                                    <span className="text-sm">{t('catalog.form.shows_in_till')} {store.name}</span>
                                 </div>
                             </div>
 
                             <div className="space-y-1.5">
-                                <Label htmlFor="credit_limit">Credit limit</Label>
+                                <Label htmlFor="credit_limit">{t('common.credit_limit')}</Label>
                                 <Input
                                     id="credit_limit"
                                     value={form.credit_limit}
                                     onChange={(event) => change('credit_limit', event.target.value)}
                                     inputMode="decimal"
-                                    placeholder="0.0000"
+                                    placeholder={t('common.amount_example')}
                                 />
                                 <p className="text-muted-foreground text-xs">
                                     {form.credit_limit === ''
-                                        ? 'Without a limit. The sheet warns when the debt goes over it.'
-                                        : `Limit: ${formatAmount(form.credit_limit, currency)}`}
+                                        ? t('customers.form.without_limit')
+                                        : t('customers.form.limit_label', { amount: formatAmount(form.credit_limit, currency) })}
                                 </p>
                             </div>
                         </CardContent>
@@ -306,7 +308,7 @@ export default function CustomerForm({ customer, countries, store, currency }: C
                         <Button variant="ghost" asChild>
                             <Link href="/clientes">
                                 <ArrowLeft />
-                                Back to the customers
+                                {t('customers.form.back')}
                             </Link>
                         </Button>
                     </div>

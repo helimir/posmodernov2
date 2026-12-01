@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { AlertTriangle, ArrowLeft, Pencil } from 'lucide-react';
@@ -106,6 +107,7 @@ export default function CustomersShow({
     store,
     currency,
 }: CustomersShowProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
 
     const [amount, setAmount] = useState('');
@@ -160,7 +162,7 @@ export default function CustomersShow({
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Customers',
+            title: t('common.customers'),
             href: '/clientes',
         },
         {
@@ -177,9 +179,9 @@ export default function CustomersShow({
                 {cache === null && (
                     <Alert variant="destructive">
                         <AlertTriangle />
-                        <AlertTitle>No sheet in this store</AlertTitle>
+                        <AlertTitle>{t('customers.show.no_sheet')}</AlertTitle>
                         <AlertDescription>
-                            This customer has no sheet in {store.name}, so their credit here does not exist. A payment would be
+                            {t('customers.show.no_sheet_in')} {store.name}, so their credit here does not exist. A payment would be
                             rejected.
                         </AlertDescription>
                     </Alert>
@@ -188,10 +190,12 @@ export default function CustomersShow({
                 {cache !== null && !cache_matches && (
                     <Alert variant="destructive">
                         <AlertTriangle />
-                        <AlertTitle>The cached balance does not match</AlertTitle>
+                        <AlertTitle>{t('customers.show.cached_mismatch')}</AlertTitle>
                         <AlertDescription>
-                            The cached balance ({formatAmount(cache.balance, currency)}) does not match the derived balance (
-                            {formatAmount(balance, currency)}). The cache can go stale; the derived balance is the truth.
+                            {t('customers.show.cached_mismatch_body', {
+                                cached: formatAmount(cache.balance, currency),
+                                derived: formatAmount(balance, currency),
+                            })}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -199,10 +203,12 @@ export default function CustomersShow({
                 {over_limit && (
                     <Alert variant="destructive">
                         <AlertTriangle />
-                        <AlertTitle>Over the credit limit</AlertTitle>
+                        <AlertTitle>{t('customers.show.over_limit')}</AlertTitle>
                         <AlertDescription>
-                            The debt of this customer ({formatAmount(due, currency)}) is over their credit limit (
-                            {credit_limit === null ? '—' : formatAmount(credit_limit, currency)}).
+                            {t('customers.show.over_limit_body', {
+                                due: formatAmount(due, currency),
+                                limit: credit_limit === null ? '—' : formatAmount(credit_limit, currency),
+                            })}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -212,7 +218,7 @@ export default function CustomersShow({
                         <CardTitle className="text-base">
                             {customer.name}
                             <span className="text-muted-foreground ml-2 text-sm font-normal">
-                                {customer.tax_id ?? 'Without document'}
+                                {customer.tax_id ?? t('customers.show.without_document')}
                             </span>
                         </CardTitle>
 
@@ -220,7 +226,7 @@ export default function CustomersShow({
                             <Button asChild variant="outline" size="sm">
                                 <Link href={`/clientes/${customer.id}/editar`}>
                                     <Pencil />
-                                    Edit
+                                    {t('common.edit')}
                                 </Link>
                             </Button>
                         )}
@@ -229,17 +235,17 @@ export default function CustomersShow({
                     <CardContent>
                         <dl className="grid gap-4 sm:grid-cols-3">
                             <div className="space-y-1">
-                                <dt className="text-muted-foreground text-xs uppercase">Balance</dt>
+                                <dt className="text-muted-foreground text-xs uppercase">{t('common.balance')}</dt>
                                 <dd className="text-2xl font-semibold tabular-nums">{formatAmount(balance, currency)}</dd>
                             </div>
 
                             <div className="space-y-1">
-                                <dt className="text-muted-foreground text-xs uppercase">Due</dt>
+                                <dt className="text-muted-foreground text-xs uppercase">{t('common.due')}</dt>
                                 <dd className="text-2xl font-semibold tabular-nums">{formatAmount(due, currency)}</dd>
                             </div>
 
                             <div className="space-y-1">
-                                <dt className="text-muted-foreground text-xs uppercase">Credit limit</dt>
+                                <dt className="text-muted-foreground text-xs uppercase">{t('common.credit_limit')}</dt>
                                 <dd className="text-2xl font-semibold tabular-nums">
                                     {credit_limit === null ? '—' : formatAmount(credit_limit, currency)}
                                 </dd>
@@ -249,44 +255,44 @@ export default function CustomersShow({
                         <dl className="text-muted-foreground mt-4 grid gap-1 text-sm sm:grid-cols-2">
                             {customer.email && (
                                 <div className="flex gap-2">
-                                    <dt>Email:</dt>
+                                    <dt>{t('customers.show.email_label')}</dt>
                                     <dd className="text-foreground">{customer.email}</dd>
                                 </div>
                             )}
 
                             {customer.phone && (
                                 <div className="flex gap-2">
-                                    <dt>Phone:</dt>
+                                    <dt>{t('customers.show.phone_label')}</dt>
                                     <dd className="text-foreground">{customer.phone}</dd>
                                 </div>
                             )}
 
                             {customer.mobile && (
                                 <div className="flex gap-2">
-                                    <dt>Mobile:</dt>
+                                    <dt>{t('customers.show.mobile_label')}</dt>
                                     <dd className="text-foreground">{customer.mobile}</dd>
                                 </div>
                             )}
 
                             {customer.address && (
                                 <div className="flex gap-2">
-                                    <dt>Address:</dt>
+                                    <dt>{t('customers.show.address_label')}</dt>
                                     <dd className="text-foreground">{customer.address}</dd>
                                 </div>
                             )}
 
                             {customer.city && (
                                 <div className="flex gap-2">
-                                    <dt>City:</dt>
+                                    <dt>{t('customers.show.city_label')}</dt>
                                     <dd className="text-foreground">{customer.city}</dd>
                                 </div>
                             )}
 
                             <div className="flex gap-2">
-                                <dt>Status:</dt>
+                                <dt>{t('customers.show.status_label')}</dt>
                                 <dd>
                                     <Badge variant={customer.is_active ? 'default' : 'secondary'}>
-                                        {customer.is_active ? 'Active' : 'Inactive'}
+                                        {customer.is_active ? t('common.active') : t('common.inactive')}
                                     </Badge>
                                 </dd>
                             </div>
@@ -297,24 +303,24 @@ export default function CustomersShow({
                 <div className="grid gap-4 lg:grid-cols-3">
                     <Card className="lg:col-span-2">
                         <CardHeader>
-                            <CardTitle className="text-base">Book of the customer</CardTitle>
+                            <CardTitle className="text-base">{t('customers.show.book')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             {entries.length === 0 ? (
                                 <p className="text-muted-foreground text-sm">
-                                    There is no movement yet: this customer does not owe anything and has not paid anything.
+                                    {t('customers.show.no_movement')}
                                 </p>
                             ) : (
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="px-2 py-2 text-left font-medium">Date</th>
-                                                <th className="px-2 py-2 text-left font-medium">Type</th>
-                                                <th className="px-2 py-2 text-left font-medium">Reference</th>
-                                                <th className="px-2 py-2 text-right font-medium">Amount</th>
-                                                <th className="px-2 py-2 text-right font-medium">Balance after</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.date')}</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.type')}</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.reference')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.amount')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('customers.show.balance_after')}</th>
                                             </tr>
                                         </thead>
 
@@ -338,7 +344,7 @@ export default function CustomersShow({
                             {pagination.last_page > 1 && (
                                 <div className="mt-4 flex items-center justify-between gap-3">
                                     <span className="text-muted-foreground text-sm">
-                                        Page {pagination.page} of {pagination.last_page}
+                                        {t('common.page')} {pagination.page} of {pagination.last_page}
                                     </span>
 
                                     <div className="flex gap-2">
@@ -348,7 +354,7 @@ export default function CustomersShow({
                                             disabled={pagination.page <= 1}
                                             onClick={() => goToPage(pagination.page - 1)}
                                         >
-                                            Previous
+                                            {t('common.previous')}
                                         </Button>
                                         <Button
                                             variant="outline"
@@ -356,7 +362,7 @@ export default function CustomersShow({
                                             disabled={pagination.page >= pagination.last_page}
                                             onClick={() => goToPage(pagination.page + 1)}
                                         >
-                                            Next
+                                            {t('common.next')}
                                         </Button>
                                     </div>
                                 </div>
@@ -366,26 +372,26 @@ export default function CustomersShow({
 
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Payment</CardTitle>
+                            <CardTitle className="text-base">{t('common.payment')}</CardTitle>
                         </CardHeader>
 
                         <CardContent>
                             {can('customer.payment') ? (
                                 <form onSubmit={pay} className="flex flex-col gap-3">
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="amount">Amount</Label>
+                                        <Label htmlFor="amount">{t('common.amount')}</Label>
                                         <Input
                                             id="amount"
                                             value={amount}
                                             onChange={(event) => setAmount(event.target.value)}
                                             inputMode="decimal"
-                                            placeholder="0.0000"
+                                            placeholder={t('common.amount_example')}
                                             required
                                         />
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="reference_no">Reference</Label>
+                                        <Label htmlFor="reference_no">{t('common.reference')}</Label>
                                         <Input
                                             id="reference_no"
                                             value={referenceNo}
@@ -395,7 +401,7 @@ export default function CustomersShow({
                                     </div>
 
                                     <div className="space-y-1.5">
-                                        <Label htmlFor="entry_date">Date</Label>
+                                        <Label htmlFor="entry_date">{t('common.date')}</Label>
                                         <Input
                                             id="entry_date"
                                             type="date"
@@ -403,7 +409,7 @@ export default function CustomersShow({
                                             onChange={(event) => setEntryDate(event.target.value)}
                                         />
                                         <p className="text-muted-foreground text-xs">
-                                            Without a date, the business date of {store.name} is used.
+                                            {t('customers.show.without_date')} {store.name} {t('customers.show.is_used')}
                                         </p>
                                     </div>
 
@@ -417,7 +423,7 @@ export default function CustomersShow({
                                 </form>
                             ) : (
                                 <p className="text-muted-foreground text-sm">
-                                    Your role cannot register the payments of a customer.
+                                    {t('customers.show.cannot_pay')}
                                 </p>
                             )}
                         </CardContent>
@@ -428,7 +434,7 @@ export default function CustomersShow({
                     <Button variant="ghost" asChild>
                         <Link href="/clientes">
                             <ArrowLeft />
-                            Back to the customers
+                            {t('customers.form.back')}
                         </Link>
                     </Button>
                 </div>

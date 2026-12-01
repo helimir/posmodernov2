@@ -7,8 +7,14 @@
  * servidor se enseña con SU mensaje, el `errorMsg`, porque el servidor sabe
  * mas del motivo del fallo que el navegador.
  *
- * El `errorMsg` es el CONTRATO de error de la API: un 422 con
+ * El `errorMsg` es el CONTRACTO de error de la API: un 422 con
  * `{"errorMsg": "..."}`. La pantalla lo enseña tal cual.
+ *
+ * Y EL RESPALDO ES TECNICO, NO COPY: este fichero es un MODULO, y un
+ * modulo no puede usar el gancho del traductor (y el catalogo solo se
+ * consulta con CLAVES LITERALES, para que el escaner las pueda comprobar).
+ * Cuando el servidor NO manda un `errorMsg`, lo que se enseña es el estado
+ * HTTP: un token, no una frase.
  */
 
 /**
@@ -61,7 +67,7 @@ async function request<T>(url: string, method: string, payload?: unknown): Promi
     const data = (await response.json().catch(() => ({}))) as ApiError;
 
     if (!response.ok) {
-        throw new Error(data.errorMsg ?? `The request failed with the status ${response.status}.`);
+        throw new Error(data.errorMsg ?? `HTTP ${response.status}`);
     }
 
     return data as T;

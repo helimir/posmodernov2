@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { useState } from 'react';
 
@@ -47,6 +48,7 @@ const NONE = 'none';
  * The PEOPLE: who is, what role she has and in which stores she operates.
  */
 export default function UsersIndex({ users, roles }: UsersIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState<number | null>(null);
@@ -64,7 +66,7 @@ export default function UsersIndex({ users, roles }: UsersIndexProps) {
 
             router.reload({ only: ['users'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The role could not be assigned.');
+            setError(fallo instanceof Error ? fallo.message : t('users.index.role_error'));
         } finally {
             setSaving(null);
         }
@@ -72,14 +74,14 @@ export default function UsersIndex({ users, roles }: UsersIndexProps) {
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Users',
+            title: t('common.users'),
             href: '/usuarios',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Users" />
+            <Head title={t('common.users')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -92,7 +94,7 @@ export default function UsersIndex({ users, roles }: UsersIndexProps) {
 
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">People</CardTitle>
+                        <CardTitle className="text-base">{t('common.people')}</CardTitle>
                         <CardDescription className="mt-1.5">
                             A person without a role cannot do anything: the permissions come from the role. Every change is
                             written down in the audit log with its author and its address.
@@ -104,10 +106,10 @@ export default function UsersIndex({ users, roles }: UsersIndexProps) {
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="border-b">
-                                        <th className="px-2 py-2 text-left font-medium">Name</th>
-                                        <th className="px-2 py-2 text-left font-medium">Email</th>
-                                        <th className="px-2 py-2 text-left font-medium">Role</th>
-                                        <th className="px-2 py-2 text-left font-medium">Stores</th>
+                                        <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                        <th className="px-2 py-2 text-left font-medium">{t('common.email')}</th>
+                                        <th className="px-2 py-2 text-left font-medium">{t('common.role')}</th>
+                                        <th className="px-2 py-2 text-left font-medium">{t('common.stores')}</th>
                                     </tr>
                                 </thead>
 
@@ -123,11 +125,11 @@ export default function UsersIndex({ users, roles }: UsersIndexProps) {
                                                         disabled={saving === user.id}
                                                         onValueChange={(value) => assignRole(user, value === NONE ? null : Number(value))}
                                                     >
-                                                        <SelectTrigger aria-label={`Role of ${user.name}`} className="w-48">
-                                                            <SelectValue placeholder="No role" />
+                                                        <SelectTrigger aria-label={t('users.index.role_of', { name: user.name })} className="w-48">
+                                                            <SelectValue placeholder={t('common.no_role')} />
                                                         </SelectTrigger>
                                                         <SelectContent>
-                                                            <SelectItem value={NONE}>No role</SelectItem>
+                                                            <SelectItem value={NONE}>{t('common.no_role')}</SelectItem>
                                                             {roles.map((role) => (
                                                                 <SelectItem key={role.id} value={String(role.id)}>
                                                                     {role.name}

@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson, putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { Pencil, Plug, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -112,6 +113,7 @@ const NONE = 'none';
  * ticket stays pending, because choosing for the cashier is guessing.
  */
 export default function PrintTargetsIndex({ targets, printers, profiles, store, agents }: PrintTargetsIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -187,7 +189,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
 
             router.reload({ only: ['targets'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The print destination could not be saved.');
+            setError(fallo instanceof Error ? fallo.message : t('print.targets.save_error'));
         } finally {
             setSaving(false);
         }
@@ -233,7 +235,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                 warnings: resultado.warnings ?? [],
             });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The connection could not be tested.');
+            setError(fallo instanceof Error ? fallo.message : t('print.targets.test_error'));
         } finally {
             setTesting(null);
         }
@@ -241,14 +243,14 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Print destinations',
+            title: t('common.print_destinations'),
             href: '/impresion/destinos',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Print destinations" />
+            <Head title={t('common.print_destinations')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -263,7 +265,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">
-                                Connection test: {test.status === 'connected' ? 'the printer answered' : test.status}
+                                {t('print.targets.connection_test')} {test.status === 'connected' ? 'the printer answered' : test.status}
                             </CardTitle>
                             <CardDescription className="mt-1.5">{test.message}</CardDescription>
 
@@ -292,10 +294,10 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                         <CardContent>
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="target-printer">Printer</Label>
+                                    <Label htmlFor="target-printer">{t('common.printer')}</Label>
                                     <Select value={printerId} onValueChange={setPrinterId}>
-                                        <SelectTrigger id="target-printer" aria-label="Printer">
-                                            <SelectValue placeholder="Choose a printer" />
+                                        <SelectTrigger id="target-printer" aria-label={t('common.printer')}>
+                                            <SelectValue placeholder={t('print.targets.printer_placeholder')} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {printers.map((printer) => (
@@ -308,47 +310,47 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                                 </div>
 
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="target-name">Name</Label>
+                                    <Label htmlFor="target-name">{t('common.name')}</Label>
                                     <Input
                                         id="target-name"
                                         value={name}
                                         onChange={(event) => setName(event.target.value)}
-                                        placeholder="Counter"
-                                        aria-label="Name"
+                                        placeholder={t('print.targets.counter')}
+                                        aria-label={t('common.name')}
                                     />
                                 </div>
 
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="target-transport">Transport</Label>
+                                    <Label htmlFor="target-transport">{t('common.transport')}</Label>
                                     <Select value={transport} onValueChange={(value) => setTransport(value as PrintTargetRow['transport'])}>
-                                        <SelectTrigger id="target-transport" aria-label="Transport">
-                                            <SelectValue placeholder="Choose a transport" />
+                                        <SelectTrigger id="target-transport" aria-label={t('common.transport')}>
+                                            <SelectValue placeholder={t('print.targets.transport_placeholder')} />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            <SelectItem value="server_socket">The server writes the bytes</SelectItem>
-                                            <SelectItem value="lan_agent">The LAN agent writes the bytes</SelectItem>
-                                            <SelectItem value="browser">The browser is the destination</SelectItem>
+                                            <SelectItem value="server_socket">{t('print.targets.server_writes')}</SelectItem>
+                                            <SelectItem value="lan_agent">{t('print.targets.agent_writes')}</SelectItem>
+                                            <SelectItem value="browser">{t('print.targets.browser_is')}</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
 
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="target-endpoint">Endpoint</Label>
+                                    <Label htmlFor="target-endpoint">{t('common.endpoint')}</Label>
                                     <Input
                                         id="target-endpoint"
                                         value={endpoint}
                                         onChange={(event) => setEndpoint(event.target.value)}
-                                        placeholder="tcp://192.168.1.50:9100"
-                                        aria-label="Endpoint"
+                                        placeholder={t('print.targets.endpoint_example')}
+                                        aria-label={t('common.endpoint')}
                                         disabled={transport === 'browser'}
                                     />
                                 </div>
 
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="target-profile">Profile</Label>
+                                    <Label htmlFor="target-profile">{t('common.profile')}</Label>
                                     <Select value={profile} onValueChange={setProfile}>
-                                        <SelectTrigger id="target-profile" aria-label="Profile">
-                                            <SelectValue placeholder="Choose a profile" />
+                                        <SelectTrigger id="target-profile" aria-label={t('common.profile')}>
+                                            <SelectValue placeholder={t('fiscal.providers.profile_placeholder')} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {profiles.map((item) => (
@@ -361,10 +363,10 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                                 </div>
 
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="target-charset">Code page</Label>
+                                    <Label htmlFor="target-charset">{t('common.code_page')}</Label>
                                     <Select value={charset} onValueChange={setCharset}>
-                                        <SelectTrigger id="target-charset" aria-label="Code page">
-                                            <SelectValue placeholder="Choose a code page" />
+                                        <SelectTrigger id="target-charset" aria-label={t('common.code_page')}>
+                                            <SelectValue placeholder={t('print.targets.code_page_placeholder')} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {codePages.map((page) => (
@@ -377,38 +379,38 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                                 </div>
 
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="target-width">Characters per line</Label>
+                                    <Label htmlFor="target-width">{t('common.characters_per_line')}</Label>
                                     <Input
                                         id="target-width"
                                         type="number"
                                         min={1}
                                         value={charPerLine}
                                         onChange={(event) => setCharPerLine(event.target.value)}
-                                        aria-label="Characters per line"
+                                        aria-label={t('common.characters_per_line')}
                                     />
                                 </div>
 
                                 <div className="grid gap-1.5">
-                                    <Label htmlFor="target-qr-limit">QR payload limit (bytes)</Label>
+                                    <Label htmlFor="target-qr-limit">{t('print.targets.qr_limit')}</Label>
                                     <Input
                                         id="target-qr-limit"
                                         type="number"
                                         min={1}
                                         value={maxQrPayloadBytes}
                                         onChange={(event) => setMaxQrPayloadBytes(event.target.value)}
-                                        aria-label="QR payload limit"
+                                        aria-label={t('print.targets.qr_limit_hint')}
                                     />
                                 </div>
 
                                 <div className="flex items-end gap-4 pb-2">
                                     <div className="flex items-center gap-2">
                                         <Checkbox id="target-qr" checked={supportsQr} onCheckedChange={(value) => setSupportsQr(value === true)} />
-                                        <Label htmlFor="target-qr">Prints QR codes</Label>
+                                        <Label htmlFor="target-qr">{t('print.targets.prints_qr')}</Label>
                                     </div>
 
                                     <div className="flex items-center gap-2">
                                         <Checkbox id="target-active" checked={isActive} onCheckedChange={(value) => setIsActive(value === true)} />
-                                        <Label htmlFor="target-active">Active</Label>
+                                        <Label htmlFor="target-active">{t('common.active')}</Label>
                                     </div>
                                 </div>
 
@@ -420,7 +422,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
 
                                     {editing !== null && (
                                         <Button variant="outline" onClick={resetForm} disabled={saving}>
-                                            Cancel
+                                            {t('common.cancel')}
                                         </Button>
                                     )}
                                 </div>
@@ -433,7 +435,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">
-                                Print agents
+                                {t('common.print_agents')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
 
@@ -448,8 +450,8 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                                 <div key={agent.id} className="text-sm">
                                     <div className="font-medium">
                                         {agent.name}
-                                        {agent.revoked ? ' — revoked' : ''}
-                                        {!agent.revoked && !agent.is_active ? ' — inactive' : ''}
+                                        {agent.revoked ? ` — ${t('common.revoked')}` : ''}
+                                        {!agent.revoked && !agent.is_active ? ` — ${t('common.inactive')}` : ''}
                                     </div>
 
                                     {agent.uncovered_targets.length > 0 ? (
@@ -462,7 +464,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                                         </ul>
                                     ) : (
                                         <p className="text-muted-foreground">
-                                            Every LAN destination of this store is in the agent inventory.
+                                            {t('print.targets.every_destination')}
                                         </p>
                                     )}
                                 </div>
@@ -471,7 +473,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                             {can('printing.read') && (
                                 <p className="mt-3 text-sm">
                                     <a href="/impresion/agentes" className="underline">
-                                        Manage the print agents
+                                        {t('print.targets.manage_agents')}
                                     </a>
                                 </p>
                             )}
@@ -497,15 +499,15 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-left font-medium">Printer</th>
-                                            <th className="px-2 py-2 text-left font-medium">Transport</th>
-                                            <th className="px-2 py-2 text-left font-medium">Endpoint</th>
-                                            <th className="px-2 py-2 text-right font-medium">Width</th>
-                                            <th className="px-2 py-2 text-left font-medium">Code page</th>
-                                            <th className="px-2 py-2 text-left font-medium">QR</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.printer')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.transport')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.endpoint')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.width')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.code_page')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.qr')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                         </tr>
                                     </thead>
 
@@ -518,10 +520,10 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                                                 <td className="px-2 py-2 font-mono text-xs">{target.endpoint ?? '—'}</td>
                                                 <td className="px-2 py-2 text-right tabular-nums">{target.char_per_line ?? '—'}</td>
                                                 <td className="px-2 py-2">{target.charset}</td>
-                                                <td className="px-2 py-2">{target.supports_qr ? `${target.max_qr_payload_bytes} bytes` : '—'}</td>
+                                                <td className="px-2 py-2">{target.supports_qr ? t('print.targets.bytes', { amount: target.max_qr_payload_bytes }) : '—'}</td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={target.is_active ? 'default' : 'secondary'}>
-                                                        {target.is_active ? 'Active' : 'Inactive'}
+                                                        {target.is_active ? t('common.active') : t('common.inactive')}
                                                     </Badge>
                                                 </td>
 
@@ -535,14 +537,14 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                                                                 onClick={() => testConnection(target)}
                                                             >
                                                                 <Plug />
-                                                                Test
+                                                                {t('common.test')}
                                                             </Button>
                                                         )}
 
                                                         {can('printing.update') && (
                                                             <Button variant="outline" size="sm" onClick={() => edit(target)}>
                                                                 <Pencil />
-                                                                Edit
+                                                                {t('common.edit')}
                                                             </Button>
                                                         )}
                                                     </div>

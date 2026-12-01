@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { Ban, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
@@ -72,6 +73,7 @@ export interface PrintAgentsIndexProps {
  * a way back even when this screen cannot be reached.
  */
 export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [working, setWorking] = useState<number | null>(null);
@@ -91,7 +93,7 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
 
             router.reload({ only: ['agents'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The print agent could not be revoked.');
+            setError(fallo instanceof Error ? fallo.message : t('print.agents.revoke_error'));
         } finally {
             setWorking(null);
         }
@@ -110,7 +112,7 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
 
             router.reload({ only: ['agents'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The revocation could not be lifted.');
+            setError(fallo instanceof Error ? fallo.message : t('print.agents.lift_error'));
         } finally {
             setWorking(null);
         }
@@ -118,14 +120,14 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Print agents',
+            title: t('common.print_agents'),
             href: '/impresion/agentes',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Print agents" />
+            <Head title={t('common.print_agents')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -159,13 +161,13 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-left font-medium">Installation</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-left font-medium">Last heartbeat</th>
-                                            <th className="px-2 py-2 text-left font-medium">Inventory</th>
-                                            <th className="px-2 py-2 text-left font-medium">Destinations</th>
-                                            {can('printing.update') && <th className="px-2 py-2 text-right font-medium">Actions</th>}
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.installation')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.last_heartbeat')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.inventory')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.destinations')}</th>
+                                            {can('printing.update') && <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>}
                                         </tr>
                                     </thead>
 
@@ -177,21 +179,21 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                                                 <td className="px-2 py-2">
                                                     {agent.revoked ? (
                                                         <div className="flex flex-col gap-1">
-                                                            <Badge variant="destructive">Revoked</Badge>
+                                                            <Badge variant="destructive">{t('common.revoked')}</Badge>
                                                             {agent.revoked_at !== null && (
                                                                 <span className="text-muted-foreground text-xs">{agent.revoked_at}</span>
                                                             )}
                                                         </div>
                                                     ) : agent.is_active ? (
-                                                        <Badge variant="default">Active</Badge>
+                                                        <Badge variant="default">{t('common.active')}</Badge>
                                                     ) : (
-                                                        <Badge variant="secondary">Inactive</Badge>
+                                                        <Badge variant="secondary">{t('catalog.index.inactive')}</Badge>
                                                     )}
                                                 </td>
                                                 <td className="px-2 py-2">{agent.last_heartbeat_at ?? 'Never'}</td>
                                                 <td className="px-2 py-2">
                                                     {agent.printers.length === 0 ? (
-                                                        <span className="text-muted-foreground">Not declared</span>
+                                                        <span className="text-muted-foreground">{t('common.not_declared')}</span>
                                                     ) : (
                                                         <ul>
                                                             {agent.printers.map((printer) => (
@@ -205,7 +207,7 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     {agent.uncovered_targets.length === 0 ? (
-                                                        <span className="text-muted-foreground">Every LAN destination is in the inventory</span>
+                                                        <span className="text-muted-foreground">{t('print.agents.every_destination')}</span>
                                                     ) : (
                                                         <ul className="text-muted-foreground">
                                                             {agent.uncovered_targets.map((target) => (
@@ -230,7 +232,7 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                                                                     }}
                                                                 >
                                                                     <RotateCcw />
-                                                                    Lift the revocation
+                                                                    {t('print.agents.lift_revocation')}
                                                                 </Button>
                                                             ) : (
                                                                 <Button
@@ -240,7 +242,7 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                                                                     onClick={() => setConfirming(agent)}
                                                                 >
                                                                     <Ban />
-                                                                    Revoke
+                                                                    {t('print.agents.revoke')}
                                                                 </Button>
                                                             )}
                                                         </div>
@@ -263,7 +265,7 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
             <Dialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Revoke the print agent</DialogTitle>
+                        <DialogTitle>{t('print.agents.revoke_title')}</DialogTitle>
                         <DialogDescription>
                             Revoking “{confirming?.name}” is definitive: the agent stops talking, even with a correct token, and it cannot
                             register again with its installation id until an operator lifts the revocation. Lifting it does NOT bring the token
@@ -278,14 +280,14 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                           the server.
                         */}
                         <p className="text-muted-foreground text-sm">
-                            If you cannot lift it from here, an operator with console access can run:{' '}
-                            <code className="font-mono">php artisan ops:print-agent-revocation {store.id} {'{agent}'} --lift</code>
+                            {t('print.agents.revoke_body')}{' '}
+                            <code className="font-mono">{t('print.agents.command')} {store.id} {'{agent}'} --lift</code>
                         </p>
                     </DialogHeader>
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setConfirming(null)} disabled={working !== null}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
 
                         <Button

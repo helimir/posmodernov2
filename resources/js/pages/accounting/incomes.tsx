@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { usePermissions } from '@/lib/permissions';
 import { Plus } from 'lucide-react';
@@ -86,6 +87,7 @@ interface IncomeDraft {
  * sale.
  */
 export default function Incomes({ incomes, sources, bank_accounts, currency, business_date, store }: IncomesProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -131,7 +133,7 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
             });
             router.reload({ only: ['incomes'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The income could not be created.');
+            setError(fallo instanceof Error ? fallo.message : t('accounting.incomes.create_error'));
         } finally {
             setSaving(false);
         }
@@ -155,7 +157,7 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
             setReason('');
             router.reload({ only: ['incomes'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The income could not be cancelled.');
+            setError(fallo instanceof Error ? fallo.message : t('accounting.incomes.cancel_error'));
         } finally {
             setSaving(false);
         }
@@ -163,7 +165,7 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Incomes',
+            title: t('common.incomes'),
             href: '/contabilidad/ingresos',
         },
     ];
@@ -181,7 +183,7 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Incomes" />
+            <Head title={t('common.incomes')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -200,7 +202,7 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                Business date {business_date}. An income is money that comes in and does not come from a
+                                {t('common.business_date')} {business_date}. An income is money that comes in and does not come from a
                                 sale. It is born in the register of the store and its ledger entry is written from it.
                                 Entered in the till, it raises the cash of the day; entered in the bank, it does not.
                             </CardDescription>
@@ -223,26 +225,26 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
                                 }}
                             >
                                 <Plus />
-                                New income
+                                {t('accounting.incomes.new')}
                             </Button>
                         )}
                     </CardHeader>
 
                     <CardContent>
                         {incomes.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">There is no income yet.</p>
+                            <p className="text-muted-foreground text-sm">{t('accounting.incomes.empty')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Date</th>
-                                            <th className="px-2 py-2 text-left font-medium">Origin</th>
-                                            <th className="px-2 py-2 text-left font-medium">Description</th>
-                                            <th className="px-2 py-2 text-right font-medium">Amount</th>
-                                            <th className="px-2 py-2 text-left font-medium">Entered in</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.date')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.origin')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.description')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.amount')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.entered_in')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                         </tr>
                                     </thead>
 
@@ -284,7 +286,7 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
                                                                     setCancelling(ingreso);
                                                                 }}
                                                             >
-                                                                Cancel
+                                                                {t('common.cancel')}
                                                             </Button>
                                                         )}
                                                     </div>
@@ -310,31 +312,31 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>New income</DialogTitle>
+                        <DialogTitle>{t('accounting.incomes.new')}</DialogTitle>
                         <DialogDescription>
-                            The income is born in the register of the store and its ledger entry is written from it.
+                            {t('accounting.incomes.born_in_register')}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="grid gap-3">
                         <div className="grid gap-2">
-                            <Label htmlFor="income-amount">Amount</Label>
+                            <Label htmlFor="income-amount">{t('common.amount')}</Label>
                             <Input
                                 id="income-amount"
                                 value={draft.amount}
                                 onChange={(event) => setDraft({ ...draft, amount: event.target.value })}
-                                placeholder="80.00"
+                                placeholder={t('accounting.incomes.amount_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="income-source">Origin</Label>
+                            <Label htmlFor="income-source">{t('common.origin')}</Label>
                             <Select
                                 value={draft.income_source_id}
                                 onValueChange={(value) => setDraft({ ...draft, income_source_id: value })}
                             >
-                                <SelectTrigger id="income-source" aria-label="Origin of the income">
-                                    <SelectValue placeholder="Origin" />
+                                <SelectTrigger id="income-source" aria-label={t('accounting.incomes.origin_hint')}>
+                                    <SelectValue placeholder={t('common.origin')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {sources.map((origen) => (
@@ -347,30 +349,30 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="income-payment">Entered in</Label>
+                            <Label htmlFor="income-payment">{t('common.entered_in')}</Label>
                             <Select
                                 value={draft.payment_type}
                                 onValueChange={(value) => setDraft({ ...draft, payment_type: value })}
                             >
-                                <SelectTrigger id="income-payment" aria-label="Where the money enters">
-                                    <SelectValue placeholder="Entered in" />
+                                <SelectTrigger id="income-payment" aria-label={t('accounting.incomes.where_enters')}>
+                                    <SelectValue placeholder={t('common.entered_in')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value={CASH}>Cash</SelectItem>
-                                    <SelectItem value="bank">Bank account</SelectItem>
+                                    <SelectItem value={CASH}>{t('common.cash')}</SelectItem>
+                                    <SelectItem value="bank">{t('common.bank_account')}</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
 
                         {draft.payment_type === 'bank' && (
                             <div className="grid gap-2">
-                                <Label htmlFor="income-bank">Bank account</Label>
+                                <Label htmlFor="income-bank">{t('common.bank_account')}</Label>
                                 <Select
                                     value={draft.bank_account_id}
                                     onValueChange={(value) => setDraft({ ...draft, bank_account_id: value })}
                                 >
-                                    <SelectTrigger id="income-bank" aria-label="Bank account of the income">
-                                        <SelectValue placeholder="Bank account" />
+                                    <SelectTrigger id="income-bank" aria-label={t('accounting.incomes.bank_of_income')}>
+                                        <SelectValue placeholder={t('common.bank_account')} />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {bank_accounts.map((banco) => (
@@ -384,32 +386,32 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
                         )}
 
                         <div className="grid gap-2">
-                            <Label htmlFor="income-description">Description</Label>
+                            <Label htmlFor="income-description">{t('common.description')}</Label>
                             <Input
                                 id="income-description"
                                 value={draft.description}
                                 onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                                placeholder="Rent collected"
+                                placeholder={t('accounting.incomes.description_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="income-reference">Reference</Label>
+                            <Label htmlFor="income-reference">{t('common.reference')}</Label>
                             <Input
                                 id="income-reference"
                                 value={draft.reference}
                                 onChange={(event) => setDraft({ ...draft, reference: event.target.value })}
-                                placeholder="INV-0001"
+                                placeholder={t('accounting.expenses.reference_example')}
                             />
                         </div>
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCreating(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={createIncome}>
-                            Create income
+                            {t('accounting.incomes.create')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -426,7 +428,7 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Cancel the income?</DialogTitle>
+                        <DialogTitle>{t('accounting.incomes.cancel_title')}</DialogTitle>
                         <DialogDescription>
                             The income will be MARKED, never deleted, and its ledger entry will be reversed. The reason is
                             mandatory.
@@ -434,21 +436,21 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
                     </DialogHeader>
 
                     <div className="grid gap-2">
-                        <Label htmlFor="income-reason">Reason</Label>
+                        <Label htmlFor="income-reason">{t('common.reason')}</Label>
                         <Input
                             id="income-reason"
                             value={reason}
                             onChange={(event) => setReason(event.target.value)}
-                            placeholder="Registered twice"
+                            placeholder={t('accounting.expenses.reason_example')}
                         />
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCancelling(null)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={cancelIncome}>
-                            Cancel the income
+                            {t('accounting.incomes.cancel_action')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

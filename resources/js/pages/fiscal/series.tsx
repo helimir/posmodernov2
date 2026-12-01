@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson, putJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { Hash, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -131,6 +132,7 @@ const NONE = 'none';
  * authorization, and that is what the edit form offers.
  */
 export default function FiscalSeriesIndex({ series, profiles, stores, providers, roles, authorities }: FiscalSeriesIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [warnings, setWarnings] = useState<string[]>([]);
@@ -220,7 +222,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
 
             router.reload({ only: ['series'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The fiscal series could not be saved.');
+            setError(fallo instanceof Error ? fallo.message : t('fiscal.series.save_error'));
         } finally {
             setBusy(false);
         }
@@ -256,14 +258,14 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Fiscal series',
+            title: t('common.fiscal_series'),
             href: '/fiscal/series',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Fiscal series" />
+            <Head title={t('common.fiscal_series')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -277,7 +279,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                 {warnings.length > 0 && (
                     <Card className="border-destructive">
                         <CardHeader>
-                            <CardTitle className="text-base">About this series</CardTitle>
+                            <CardTitle className="text-base">{t('fiscal.series.about')}</CardTitle>
                             <CardDescription>
                                 <ul className="list-disc space-y-1 pl-4">
                                     {warnings.map((warning) => (
@@ -314,7 +316,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                                 }}
                             >
                                 <Plus />
-                                New series
+                                {t('fiscal.series.new')}
                             </Button>
                         )}
                     </CardHeader>
@@ -329,16 +331,16 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Store</th>
-                                            <th className="px-2 py-2 text-left font-medium">Profile</th>
-                                            <th className="px-2 py-2 text-left font-medium">Role</th>
-                                            <th className="px-2 py-2 text-left font-medium">Authority</th>
-                                            <th className="px-2 py-2 text-left font-medium">Prefix</th>
-                                            <th className="px-2 py-2 text-right font-medium">Range</th>
-                                            <th className="px-2 py-2 text-right font-medium">Next</th>
-                                            <th className="px-2 py-2 text-left font-medium">Valid until</th>
-                                            <th className="px-2 py-2 text-left font-medium">Printer</th>
-                                            <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.store')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.profile')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.role')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('fiscal.series.authority')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('fiscal.series.prefix')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.range')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.next')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('fiscal.profiles.valid_until')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.printer')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                         </tr>
                                     </thead>
 
@@ -363,7 +365,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                                                         {can('fiscal.update') && (
                                                             <Button variant="outline" size="sm" onClick={() => edit(row)}>
                                                                 <Pencil />
-                                                                Edit
+                                                                {t('common.edit')}
                                                             </Button>
                                                         )}
                                                     </div>
@@ -391,14 +393,14 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
 
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div className="grid gap-2">
-                            <Label htmlFor="series-profile">Profile</Label>
+                            <Label htmlFor="series-profile">{t('common.profile')}</Label>
                             <Select
                                 value={draft.fiscal_profile_id}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, fiscal_profile_id: value })}
                             >
-                                <SelectTrigger id="series-profile" aria-label="Profile">
-                                    <SelectValue placeholder="Choose a profile" />
+                                <SelectTrigger id="series-profile" aria-label={t('common.profile')}>
+                                    <SelectValue placeholder={t('fiscal.providers.profile_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {profiles.map((profile) => (
@@ -411,14 +413,14 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="series-store">Store</Label>
+                            <Label htmlFor="series-store">{t('common.store')}</Label>
                             <Select
                                 value={draft.store_id}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, store_id: value })}
                             >
-                                <SelectTrigger id="series-store" aria-label="Store">
-                                    <SelectValue placeholder="Choose a store" />
+                                <SelectTrigger id="series-store" aria-label={t('common.store')}>
+                                    <SelectValue placeholder={t('fiscal.series.store_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {stores.map((store) => (
@@ -431,14 +433,14 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="series-role">Role</Label>
+                            <Label htmlFor="series-role">{t('common.role')}</Label>
                             <Select
                                 value={draft.series_role}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, series_role: value })}
                             >
-                                <SelectTrigger id="series-role" aria-label="Role of the series">
-                                    <SelectValue placeholder="Choose a role" />
+                                <SelectTrigger id="series-role" aria-label={t('fiscal.series.role_hint')}>
+                                    <SelectValue placeholder={t('fiscal.series.role_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {roles.map((role) => (
@@ -451,14 +453,14 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="series-authority">Authority</Label>
+                            <Label htmlFor="series-authority">{t('fiscal.series.authority')}</Label>
                             <Select
                                 value={draft.assigned_by}
                                 disabled={editing !== null}
                                 onValueChange={(value) => setDraft({ ...draft, assigned_by: value })}
                             >
-                                <SelectTrigger id="series-authority" aria-label="Authority that assigns the number">
-                                    <SelectValue placeholder="Choose an authority" />
+                                <SelectTrigger id="series-authority" aria-label={t('fiscal.series.authority_hint')}>
+                                    <SelectValue placeholder={t('fiscal.series.authority_placeholder')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                     {authorities.map((authority) => (
@@ -471,24 +473,24 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="series-prefix">Prefix</Label>
+                            <Label htmlFor="series-prefix">{t('fiscal.series.prefix')}</Label>
                             <Input
                                 id="series-prefix"
                                 value={draft.prefix}
                                 disabled={editing !== null}
                                 onChange={(event) => setDraft({ ...draft, prefix: event.target.value })}
-                                placeholder="serie-001"
+                                placeholder={t('fiscal.series.prefix_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="series-provider">Printer</Label>
+                            <Label htmlFor="series-provider">{t('common.printer')}</Label>
                             <Select value={draft.provider_id} onValueChange={(value) => setDraft({ ...draft, provider_id: value })}>
-                                <SelectTrigger id="series-provider" aria-label="Printer that backs the range">
-                                    <SelectValue placeholder="No printer" />
+                                <SelectTrigger id="series-provider" aria-label={t('fiscal.series.printer_hint')}>
+                                    <SelectValue placeholder={t('common.no_printer')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value={NONE}>No printer</SelectItem>
+                                    <SelectItem value={NONE}>{t('common.no_printer')}</SelectItem>
                                     {providers
                                         .filter(
                                             (provider) =>
@@ -505,7 +507,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="series-from">First number</Label>
+                            <Label htmlFor="series-from">{t('fiscal.series.first_number')}</Label>
                             <Input
                                 id="series-from"
                                 type="number"
@@ -517,7 +519,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="series-to">Last number</Label>
+                            <Label htmlFor="series-to">{t('fiscal.series.last_number')}</Label>
                             <Input
                                 id="series-to"
                                 type="number"
@@ -529,7 +531,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="series-valid-from">Valid from</Label>
+                            <Label htmlFor="series-valid-from">{t('fiscal.profiles.valid_from')}</Label>
                             <Input
                                 id="series-valid-from"
                                 type="date"
@@ -539,7 +541,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="series-valid-to">Valid until</Label>
+                            <Label htmlFor="series-valid-to">{t('fiscal.profiles.valid_until')}</Label>
                             <Input
                                 id="series-valid-to"
                                 type="date"
@@ -549,29 +551,29 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </div>
 
                         <div className="grid gap-2 sm:col-span-2">
-                            <Label htmlFor="series-credential">Authorization reference</Label>
+                            <Label htmlFor="series-credential">{t('fiscal.series.authorization_reference')}</Label>
                             <Input
                                 id="series-credential"
                                 value={draft.credential_ref}
                                 onChange={(event) => setDraft({ ...draft, credential_ref: event.target.value })}
-                                placeholder="The document the authority granted the range with"
+                                placeholder={t('fiscal.series.authorization_hint')}
                             />
                         </div>
 
                         {editing === null && (
                             <>
                                 <div className="grid gap-2">
-                                    <Label htmlFor="series-control-identifier">Control identifier</Label>
+                                    <Label htmlFor="series-control-identifier">{t('fiscal.series.control_identifier')}</Label>
                                     <Input
                                         id="series-control-identifier"
                                         value={draft.control_identifier}
                                         onChange={(event) => setDraft({ ...draft, control_identifier: event.target.value })}
-                                        placeholder="00"
+                                        placeholder={t('fiscal.series.control_identifier_example')}
                                     />
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label htmlFor="series-sequence-length">Control sequence length</Label>
+                                    <Label htmlFor="series-sequence-length">{t('fiscal.series.control_length')}</Label>
                                     <Input
                                         id="series-sequence-length"
                                         type="number"
@@ -579,7 +581,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                                         max={8}
                                         value={draft.sequence_length}
                                         onChange={(event) => setDraft({ ...draft, sequence_length: event.target.value })}
-                                        placeholder="8"
+                                        placeholder={t('fiscal.series.control_length_example')}
                                     />
                                 </div>
                             </>
@@ -588,7 +590,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setOpen(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={busy} onClick={save}>
                             <Hash />

@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { useTranslator } from '@/lib/i18n';
 
 type Props = {
     store: { id: number; name: string; code_name: string | null };
@@ -22,12 +23,6 @@ type Props = {
     auto_print: boolean;
 };
 
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-        title: 'Store settings',
-        href: '/settings/store',
-    },
-];
 
 /**
  * The value of the selector when the store declares NO timezone: the clock of
@@ -64,6 +59,14 @@ export default function StoreSettings({
     timezone,
     auto_print,
 }: Props) {
+    const t = useTranslator();
+const breadcrumbs: BreadcrumbItem[] = [
+    {
+    title: t('settings.store.title'),
+    href: '/settings/store',
+    },
+    ];
+
     const { data, setData, put, errors, processing, recentlySuccessful } = useForm({
         difference_reason_threshold: difference_reason_threshold ?? '',
         final_consumer_id_threshold: final_consumer_id_threshold ?? '',
@@ -81,18 +84,18 @@ export default function StoreSettings({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Store settings" />
+            <Head title={t('settings.store.title')} />
 
             <SettingsLayout>
                 <div className="space-y-6">
                     <HeadingSmall
-                        title="Store settings"
-                        description={`Settings of the store ${store.name}`}
+                        title={t('settings.store.title')}
+                        description={t('settings.store.body', { name: store.name })}
                     />
 
                     <form onSubmit={submit} className="space-y-6">
                         <div className="grid gap-2">
-                            <Label htmlFor="difference_reason_threshold">Cash difference threshold</Label>
+                            <Label htmlFor="difference_reason_threshold">{t('settings.store.cash_threshold')}</Label>
 
                             <Input
                                 id="difference_reason_threshold"
@@ -113,14 +116,14 @@ export default function StoreSettings({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="final_consumer_id_threshold">Final consumer document threshold</Label>
+                            <Label htmlFor="final_consumer_id_threshold">{t('settings.store.consumer_threshold')}</Label>
 
                             <Input
                                 id="final_consumer_id_threshold"
                                 className="mt-1 block w-full"
                                 value={data.final_consumer_id_threshold}
                                 onChange={(e) => setData('final_consumer_id_threshold', e.target.value)}
-                                placeholder="Never"
+                                placeholder={t('common.never')}
                                 inputMode="decimal"
                             />
 
@@ -133,17 +136,17 @@ export default function StoreSettings({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="timezone">Timezone</Label>
+                            <Label htmlFor="timezone">{t('common.timezone')}</Label>
 
                             <Select
                                 value={data.timezone === '' ? ZONA_POR_DEFECTO : data.timezone}
                                 onValueChange={(value) => setData('timezone', value === ZONA_POR_DEFECTO ? '' : value)}
                             >
                                 <SelectTrigger id="timezone" className="mt-1 w-full">
-                                    <SelectValue placeholder="The timezone of the application" />
+                                    <SelectValue placeholder={t('settings.store.timezone_hint')} />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value={ZONA_POR_DEFECTO}>The timezone of the application</SelectItem>
+                                    <SelectItem value={ZONA_POR_DEFECTO}>{t('settings.store.timezone_hint')}</SelectItem>
                                     {zonas.map((zona) => (
                                         <SelectItem key={zona} value={zona}>
                                             {zona}
@@ -161,7 +164,7 @@ export default function StoreSettings({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="auto_print">Automatic printing</Label>
+                            <Label htmlFor="auto_print">{t('settings.store.automatic_printing')}</Label>
 
                             <div className="flex items-center gap-3">
                                 <Checkbox
@@ -179,9 +182,9 @@ export default function StoreSettings({
                         </div>
 
                         <div className="flex items-center gap-4">
-                            <Button disabled={processing}>Save</Button>
+                            <Button disabled={processing}>{t('common.save')}</Button>
 
-                            {recentlySuccessful && <p className="text-sm text-neutral-600">Saved</p>}
+                            {recentlySuccessful && <p className="text-sm text-neutral-600">{t('common.saved')}</p>}
                         </div>
                     </form>
                 </div>

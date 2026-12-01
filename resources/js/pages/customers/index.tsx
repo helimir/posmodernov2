@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { Plus, Search } from 'lucide-react';
@@ -52,6 +53,7 @@ export interface CustomersIndexProps {
  * are allowed to owe.
  */
 export default function CustomersIndex({ customers, pagination, filters, store, currency }: CustomersIndexProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [query, setQuery] = useState(filters.q);
 
@@ -89,25 +91,25 @@ export default function CustomersIndex({ customers, pagination, filters, store, 
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Customers',
+            title: t('common.customers'),
             href: '/clientes',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Customers" />
+            <Head title={t('common.customers')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
                     <CardHeader className="flex-row items-center justify-between gap-3">
-                        <CardTitle>Customers</CardTitle>
+                        <CardTitle>{t('common.customers')}</CardTitle>
 
                         {can('customer.create') && (
                             <Button asChild size="sm">
                                 <Link href="/clientes/nuevo">
                                     <Plus />
-                                    New customer
+                                    {t('customers.index.new')}
                                 </Link>
                             </Button>
                         )}
@@ -126,14 +128,14 @@ export default function CustomersIndex({ customers, pagination, filters, store, 
                                 <Input
                                     value={query}
                                     onChange={(event) => setQuery(event.target.value)}
-                                    placeholder="Search by name or document"
-                                    aria-label="Search by name or document"
+                                    placeholder={t('customers.index.search_placeholder')}
+                                    aria-label={t('customers.index.search_placeholder')}
                                     className="pl-9"
                                 />
                             </div>
 
                             <Button type="submit" variant="outline">
-                                Search
+                                {t('common.search')}
                             </Button>
                         </form>
                     </CardContent>
@@ -157,13 +159,13 @@ export default function CustomersIndex({ customers, pagination, filters, store, 
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-left font-medium">Document</th>
-                                            <th className="px-2 py-2 text-right font-medium">Balance</th>
-                                            <th className="px-2 py-2 text-right font-medium">Due</th>
-                                            <th className="px-2 py-2 text-right font-medium">Credit limit</th>
-                                            <th className="px-2 py-2 text-left font-medium">Status</th>
-                                            <th className="px-2 py-2 text-right font-medium">Actions</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.document')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.balance')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.due')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.credit_limit')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.status')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.actions')}</th>
                                         </tr>
                                     </thead>
 
@@ -187,15 +189,15 @@ export default function CustomersIndex({ customers, pagination, filters, store, 
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     {customer.over_limit ? (
-                                                        <Badge variant="destructive">Over the limit</Badge>
+                                                        <Badge variant="destructive">{t('customers.index.over_limit')}</Badge>
                                                     ) : (
-                                                        <Badge variant="secondary">Within the limit</Badge>
+                                                        <Badge variant="secondary">{t('customers.index.within_limit')}</Badge>
                                                     )}
                                                 </td>
                                                 <td className="px-2 py-2 text-right">
                                                     {can('customer.update') && (
                                                         <Button asChild variant="outline" size="sm">
-                                                            <Link href={`/clientes/${customer.id}/editar`}>Edit</Link>
+                                                            <Link href={`/clientes/${customer.id}/editar`}>{t('common.edit')}</Link>
                                                         </Button>
                                                     )}
                                                 </td>
@@ -209,7 +211,7 @@ export default function CustomersIndex({ customers, pagination, filters, store, 
                         {pagination.last_page > 1 && (
                             <div className="mt-4 flex items-center justify-between gap-3">
                                 <span className="text-muted-foreground text-sm">
-                                    Page {pagination.page} of {pagination.last_page}
+                                    {t('common.page')} {pagination.page} of {pagination.last_page}
                                 </span>
 
                                 <div className="flex gap-2">
@@ -219,7 +221,7 @@ export default function CustomersIndex({ customers, pagination, filters, store, 
                                         disabled={pagination.page <= 1}
                                         onClick={() => goToPage(pagination.page - 1)}
                                     >
-                                        Previous
+                                        {t('common.previous')}
                                     </Button>
                                     <Button
                                         variant="outline"
@@ -227,7 +229,7 @@ export default function CustomersIndex({ customers, pagination, filters, store, 
                                         disabled={pagination.page >= pagination.last_page}
                                         onClick={() => goToPage(pagination.page + 1)}
                                     >
-                                        Next
+                                        {t('common.next')}
                                     </Button>
                                 </div>
                             </div>

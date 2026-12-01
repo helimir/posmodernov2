@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { useTranslator } from '@/lib/i18n';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { usePermissions } from '@/lib/permissions';
 import { Plus } from 'lucide-react';
@@ -41,6 +42,7 @@ export interface SuppliersProps {
  * The SUPPLIERS of the store: who the store buys from, and what it owes.
  */
 export default function Suppliers({ suppliers, currency, business_date, store }: SuppliersProps) {
+    const t = useTranslator();
     const { can } = usePermissions();
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
@@ -68,7 +70,7 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
             setDraft({ name: '', email: '', phone: '', tax_id: '' });
             router.reload({ only: ['suppliers'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : 'The supplier could not be created.');
+            setError(fallo instanceof Error ? fallo.message : t('purchasing.suppliers.create_error'));
         } finally {
             setSaving(false);
         }
@@ -76,14 +78,14 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Suppliers',
+            title: t('common.suppliers'),
             href: '/proveedores',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Suppliers" />
+            <Head title={t('common.suppliers')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {error !== null && (
@@ -102,7 +104,7 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                Business date {business_date}. The balance is the debt the store has with the supplier,
+                                {t('common.business_date')} {business_date}. The balance is the debt the store has with the supplier,
                                 and it is DERIVED from its purchases and its returns: it is never a counter written by
                                 hand.
                             </CardDescription>
@@ -118,23 +120,23 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
                                 }}
                             >
                                 <Plus />
-                                New supplier
+                                {t('purchasing.suppliers.new')}
                             </Button>
                         )}
                     </CardHeader>
 
                     <CardContent>
                         {suppliers.length === 0 ? (
-                            <p className="text-muted-foreground text-sm">There is no supplier yet.</p>
+                            <p className="text-muted-foreground text-sm">{t('purchasing.suppliers.empty')}</p>
                         ) : (
                             <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                     <thead>
                                         <tr className="border-b">
-                                            <th className="px-2 py-2 text-left font-medium">Name</th>
-                                            <th className="px-2 py-2 text-left font-medium">Tax id</th>
-                                            <th className="px-2 py-2 text-left font-medium">Phone</th>
-                                            <th className="px-2 py-2 text-right font-medium">Balance</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.name')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.tax_id')}</th>
+                                            <th className="px-2 py-2 text-left font-medium">{t('common.phone')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.balance')}</th>
                                         </tr>
                                     </thead>
 
@@ -168,7 +170,7 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>New supplier</DialogTitle>
+                        <DialogTitle>{t('purchasing.suppliers.new')}</DialogTitle>
                         <DialogDescription>
                             The supplier is born in the catalog and gets its sheet in this store. Its balance is
                             derived from the purchases and the returns: nobody writes it by hand.
@@ -177,52 +179,52 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
 
                     <div className="grid gap-3">
                         <div className="grid gap-2">
-                            <Label htmlFor="supplier-name">Name</Label>
+                            <Label htmlFor="supplier-name">{t('common.name')}</Label>
                             <Input
                                 id="supplier-name"
                                 value={draft.name}
                                 onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                                placeholder="Distribuidora del centro"
+                                placeholder={t('purchasing.suppliers.name_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="supplier-tax-id">Tax id</Label>
+                            <Label htmlFor="supplier-tax-id">{t('common.tax_id')}</Label>
                             <Input
                                 id="supplier-tax-id"
                                 value={draft.tax_id}
                                 onChange={(event) => setDraft({ ...draft, tax_id: event.target.value })}
-                                placeholder="J-40123456-7"
+                                placeholder={t('purchasing.suppliers.tax_id_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="supplier-phone">Phone</Label>
+                            <Label htmlFor="supplier-phone">{t('common.phone')}</Label>
                             <Input
                                 id="supplier-phone"
                                 value={draft.phone}
                                 onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
-                                placeholder="0412-1234567"
+                                placeholder={t('purchasing.suppliers.phone_example')}
                             />
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="supplier-email">Email</Label>
+                            <Label htmlFor="supplier-email">{t('common.email')}</Label>
                             <Input
                                 id="supplier-email"
                                 value={draft.email}
                                 onChange={(event) => setDraft({ ...draft, email: event.target.value })}
-                                placeholder="ventas@distribuidora.com"
+                                placeholder={t('purchasing.suppliers.email_example')}
                             />
                         </div>
                     </div>
 
                     <DialogFooter>
                         <Button variant="outline" onClick={() => setCreating(false)}>
-                            Cancel
+                            {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={createSupplier}>
-                            Create supplier
+                            {t('purchasing.suppliers.create')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -4,6 +4,7 @@ import { Head } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslator } from '@/lib/i18n';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 
 import type { InstallmentPlan } from './installments';
@@ -36,20 +37,21 @@ export interface CustomerInstallmentsProps {
  * The QUOTAS of a customer: the extract of their plans.
  */
 export default function CustomerInstallments({ customer, plans, aging, currency, business_date, store }: CustomerInstallmentsProps) {
+    const t = useTranslator();
     const breadcrumbs: BreadcrumbItem[] = [
         {
-            title: 'Customers',
+            title: t('common.customers'),
             href: '/clientes',
         },
         {
-            title: 'Installments',
+            title: t('common.installments'),
             href: `/clientes/${customer.id}/cuotas`,
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Installments" />
+            <Head title={t('common.installments')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <Card>
@@ -61,7 +63,7 @@ export default function CustomerInstallments({ customer, plans, aging, currency,
                             </span>
                         </CardTitle>
                         <CardDescription className="mt-1.5">
-                            Business date {business_date}. This is the extract of the plans of the customer: the quotas
+                            {t('common.business_date')} {business_date}. This is the extract of the plans of the customer: the quotas
                             and their state. The debt comes from the customer aging that already exists, and the quota
                             is collected from the plans screen.
                         </CardDescription>
@@ -70,32 +72,32 @@ export default function CustomerInstallments({ customer, plans, aging, currency,
                     <CardContent>
                         <div className="grid gap-3 sm:grid-cols-4">
                             <div className="rounded-lg border p-3">
-                                <span className="text-muted-foreground text-xs">Balance</span>
+                                <span className="text-muted-foreground text-xs">{t('common.balance')}</span>
                                 <p className="text-sm font-medium tabular-nums">
                                     {aging ? formatAmount(aging.balance, currency) : formatAmount('0', currency)}
                                 </p>
                             </div>
 
                             <div className="rounded-lg border p-3">
-                                <span className="text-muted-foreground text-xs">Due</span>
+                                <span className="text-muted-foreground text-xs">{t('common.due')}</span>
                                 <p className="text-sm font-medium tabular-nums">
                                     {aging ? formatAmount(aging.due, currency) : formatAmount('0', currency)}
                                 </p>
                             </div>
 
                             <div className="rounded-lg border p-3">
-                                <span className="text-muted-foreground text-xs">Credit in favour</span>
+                                <span className="text-muted-foreground text-xs">{t('credit.customer_installments.credit_in_favour')}</span>
                                 <p className="text-sm font-medium tabular-nums">
                                     {aging ? formatAmount(aging.credit, currency) : formatAmount('0', currency)}
                                 </p>
                             </div>
 
                             <div className="rounded-lg border p-3">
-                                <span className="text-muted-foreground text-xs">Oldest debt</span>
+                                <span className="text-muted-foreground text-xs">{t('credit.customer_installments.oldest_debt')}</span>
                                 <p className="text-sm font-medium tabular-nums">
                                     {aging?.oldest_date ?? '—'}
                                     {aging?.age_days !== null && aging?.age_days !== undefined
-                                        ? ` · ${aging.age_days} days`
+                                        ? ` · ${t('credit.customer_installments.age_days', { days: aging.age_days })}`
                                         : ''}
                                 </p>
                             </div>
@@ -106,7 +108,7 @@ export default function CustomerInstallments({ customer, plans, aging, currency,
                 {plans.length === 0 ? (
                     <Card>
                         <CardContent>
-                            <p className="text-muted-foreground text-sm">This customer has no installment plan.</p>
+                            <p className="text-muted-foreground text-sm">{t('credit.customer_installments.no_plan')}</p>
                         </CardContent>
                     </Card>
                 ) : (
@@ -117,11 +119,11 @@ export default function CustomerInstallments({ customer, plans, aging, currency,
                                     <CardTitle className="text-base">
                                         {plan.invoice_no ?? `#${plan.sale_id ?? plan.id}`}
                                         <span className="text-muted-foreground ml-2 text-sm font-normal">
-                                            {plan.installment_count} quotas from {plan.date}
+                                            {plan.installment_count} {t('credit.installments.quotas_from')} {plan.date}
                                         </span>
                                     </CardTitle>
                                     <CardDescription className="mt-1.5">
-                                        Principal {formatAmount(plan.principal, currency)} · interest{' '}
+                                        {t('common.principal')} {formatAmount(plan.principal, currency)} · interest{' '}
                                         {plan.interest_percentage} % · total {formatAmount(plan.total, currency)} ·{' '}
                                         {formatAmount(plan.paid_total, currency)} collected
                                     </CardDescription>
@@ -135,11 +137,11 @@ export default function CustomerInstallments({ customer, plans, aging, currency,
                                     <table className="w-full text-sm">
                                         <thead>
                                             <tr className="border-b">
-                                                <th className="px-2 py-2 text-left font-medium">Quota</th>
-                                                <th className="px-2 py-2 text-left font-medium">Due date</th>
-                                                <th className="px-2 py-2 text-right font-medium">Amount</th>
-                                                <th className="px-2 py-2 text-right font-medium">Collected</th>
-                                                <th className="px-2 py-2 text-left font-medium">State</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.quota')}</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.due_date')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.amount')}</th>
+                                                <th className="px-2 py-2 text-right font-medium">{t('common.collected')}</th>
+                                                <th className="px-2 py-2 text-left font-medium">{t('common.state')}</th>
                                             </tr>
                                         </thead>
 
