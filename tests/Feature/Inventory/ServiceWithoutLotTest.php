@@ -74,6 +74,7 @@ test('test_un_producto_de_servicio_no_genera_lote_ni_consume_stock', function ()
         'quantity_returned' => 0,
         'unit_cost' => 10,
         'received_at' => '2026-01-01',
+        'origin' => 'purchase',
         'created_at' => now(),
         'updated_at' => now(),
     ]);

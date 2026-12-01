@@ -48,6 +48,7 @@ test('test_el_arranque_operativo_queda_bloqueado_hasta_que_exista_un_saldo_certi
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
+        'quantity' => '12.0000',
         'amount' => '12.0000',
         'as_of' => '2026-11-01',
         'certified_at' => now(),
@@ -118,7 +119,7 @@ test('test_el_comando_pasa_cuando_todos_los_saldos_estan_certificados', function
         'certified_by' => $responsable->id,
     ];
 
-    OpeningBalance::create($certificado + ['kind' => 'stock', 'product_id' => $producto->id]);
+    OpeningBalance::create($certificado + ['kind' => 'stock', 'product_id' => $producto->id, 'quantity' => '0.0000']);
     OpeningBalance::create($certificado + ['kind' => 'customer_balance', 'customer_id' => $cliente->id]);
     OpeningBalance::create($certificado + ['kind' => 'supplier_balance', 'supplier_id' => $proveedor->id]);
     OpeningBalance::create($certificado + ['kind' => 'cash', 'bank_account_id' => $cuenta->id]);

@@ -40,6 +40,9 @@ function saldo_de_apertura(array $atributos): void
     DB::table('opening_balances')->insert(array_merge([
         'store_id' => null,
         'kind' => 'stock',
+        // La CANTIDAD es del stock (el esquema la exige), y el `amount` es su
+        // VALOR.
+        'quantity' => '10.0000',
         'amount' => '10.0000',
         'as_of' => '2026-11-04',
     ], $atributos));
@@ -131,11 +134,13 @@ test('test_un_saldo_de_apertura_exige_su_entidad_y_prohibe_las_otras', function 
         expect(fn () => saldo_de_apertura(['store_id' => $tienda->id, 'kind' => $kind]))
             ->toThrow(QueryException::class, null, "Un saldo de tipo {$kind} sin {$columna} no puede existir.");
 
-        // 2. Con la FK de SU kind y las demas a NULL, la fila entra.
+        // 2. Con la FK de SU kind y las demas a NULL, la fila entra. Y la
+        //    CANTIDAD es del stock y de nadie mas.
         saldo_de_apertura([
             'store_id' => $tienda->id,
             'kind' => $kind,
             $columna => $valor,
+            'quantity' => $kind === 'stock' ? '10.0000' : null,
         ]);
 
         // 3. Con la FK de SU kind Y una de las otras, la fila no entra.
@@ -195,6 +200,7 @@ test('test_un_saldo_de_apertura_no_se_duplica_para_el_mismo_par', function () {
         'store_id' => $tienda->id,
         'kind' => 'customer_balance',
         'customer_id' => $cliente->id,
+        'quantity' => null,
     ]);
 
     expect(DB::table('opening_balances')

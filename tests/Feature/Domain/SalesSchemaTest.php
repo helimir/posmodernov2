@@ -69,11 +69,16 @@ test('test_la_linea_de_venta_separa_el_porcentaje_congelado_del_importe_del_impu
         'updated_at' => now(),
     ];
 
-    foreach (['sale', 'payment', 'return', 'adjustment'] as $canonico) {
+    // El `opening` es el QUINTO tipo canonico: el saldo de partida del
+    // cliente, con su signo (el `adjustment` suma el valor absoluto, y por
+    // eso no puede representar un credito a favor).
+    foreach (['sale', 'payment', 'return', 'adjustment', 'opening'] as $canonico) {
         $ledger->insert($base + ['type' => $canonico]);
     }
 
-    expect($ledger->count())->toBe(4);
+    // El conteo es de los movimientos DE ESTE cliente: el libro es una tabla
+    // compartida y su contenido no es de este test.
+    expect($ledger->where('customer_id', $customer->id)->count())->toBe(5);
 
     expect(fn () => $ledger->insert($base + ['type' => 'legacy_xyz']))->toThrow(QueryException::class);
 

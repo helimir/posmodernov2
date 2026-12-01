@@ -519,6 +519,8 @@ class DemoCatalogSeeder extends Seeder
             'quantity_returned' => '0.0000',
             'unit_cost' => $producto['purchase_price'],
             'received_at' => self::RECIBIDO,
+            // El ORIGEN: este lote lo abre una compra.
+            'origin' => 'purchase',
             'created_at' => $now,
             'updated_at' => $now,
         ]);

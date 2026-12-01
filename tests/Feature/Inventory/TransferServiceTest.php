@@ -99,6 +99,7 @@ function escenarioTransferencia(): array
                 'quantity_returned' => 0,
                 'unit_cost' => $coste,
                 'received_at' => $recibido,
+                'origin' => 'purchase',
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

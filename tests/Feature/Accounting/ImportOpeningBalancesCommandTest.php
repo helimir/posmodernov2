@@ -22,9 +22,16 @@ use Illuminate\Support\Facades\Artisan;
  *
  * Reglas que fija:
  *
- *  - el fichero es un CSV con `kind,entity_code,amount,as_of`: el codigo de la
- *    entidad (el del producto, el identificativo fiscal del cliente o del
- *    proveedor, y el nombre de la cuenta bancaria);
+ *  - el fichero es un CSV con `kind,entity_code,quantity,amount,as_of`: el
+ *    codigo de la entidad (el del producto, el identificativo fiscal del
+ *    cliente o del proveedor, y el nombre de la cuenta bancaria), la
+ *    CANTIDAD (solo del stock), el importe como texto decimal (CON su signo)
+ *    y la fecha del saldo;
+ *  - la CANTIDAD es del STOCK y de nadie mas: el `amount` de las otras tres
+ *    familias es dinero, y una cantidad no es dinero. La cifra certificada del
+ *    stock son DOS numeros: la cantidad (del CONTADOR del legacy) y el VALOR
+ *    (que el legacy NO tiene: lo certifica la direccion financiera del
+ *    cliente);
  *  - se valida que la entidad EXISTE, que el `kind` corresponde a esa entidad,
  *    que el importe es un decimal valido, que la fecha es valida y que el
  *    saldo no duplica uno ya cargado;
@@ -64,11 +71,11 @@ test('test_la_importacion_carga_los_saldos_del_fichero', function () {
     ]);
 
     $fichero = <<<'CSV'
-    kind,entity_code,amount,as_of
-    stock,CAFE-001,12.0000,2026-12-01
-    customer_balance,VEN-001,-150.0000,2026-12-01
-    supplier_balance,SUP-001,40.0000,2026-12-01
-    cash,Cuenta corriente principal,2500.0000,2026-12-01
+    kind,entity_code,quantity,amount,as_of
+    stock,CAFE-001,12.0000,30.0000,2026-12-01
+    customer_balance,VEN-001,,-150.0000,2026-12-01
+    supplier_balance,SUP-001,,40.0000,2026-12-01
+    cash,Cuenta corriente principal,,2500.0000,2026-12-01
     CSV;
 
     $ruta = tempnam(sys_get_temp_dir(), 'saldos');
@@ -101,6 +108,102 @@ test('test_la_importacion_carga_los_saldos_del_fichero', function () {
     @unlink($ruta);
 });
 
+/**
+ * LA CIFRA DEL STOCK SON DOS NUMEROS: la cantidad (del contador) y el valor
+ * (que certifica el cliente).
+ */
+test('test_la_importacion_carga_la_cantidad_y_el_valor_del_stock', function () {
+    $tienda = Store::create(['name' => 'Sucursal Centro']);
+
+    $producto = Product::create(['code' => 'CAFE-001', 'name' => 'Café molido']);
+    ProductStore::create([
+        'product_id' => $producto->id,
+        'store_id' => $tienda->id,
+        'quantity_in_stock' => '12.0000',
+    ]);
+
+    $fichero = "kind,entity_code,quantity,amount,as_of\nstock,CAFE-001,12.0000,30.0000,2026-12-01\n";
+    $ruta = tempnam(sys_get_temp_dir(), 'saldos');
+    file_put_contents($ruta, $fichero);
+
+    $codigo = Artisan::call('ops:import-opening-balances', [
+        '--store' => $tienda->id,
+        '--file' => $ruta,
+    ]);
+
+    expect($codigo)->toBe(0);
+
+    $saldo = OpeningBalance::query()->firstWhere('kind', 'stock');
+
+    // La CANTIDAD es la del contador y el VALOR es el certificado.
+    expect((string) $saldo->quantity)->toBe('12.0000')
+        ->and((string) $saldo->amount)->toBe('30.0000');
+
+    @unlink($ruta);
+});
+
+/**
+ * EL STOCK EXIGE SU CANTIDAD: un saldo de stock sin cantidad son las cuatro
+ * columnas viejas, y el fichero se rechaza entero.
+ */
+test('test_la_importacion_rechaza_un_stock_sin_cantidad', function () {
+    $tienda = Store::create(['name' => 'Sucursal Centro']);
+
+    $producto = Product::create(['code' => 'CAFE-001', 'name' => 'Café molido']);
+    ProductStore::create([
+        'product_id' => $producto->id,
+        'store_id' => $tienda->id,
+        'quantity_in_stock' => '12.0000',
+    ]);
+
+    $fichero = "kind,entity_code,quantity,amount,as_of\nstock,CAFE-001,,30.0000,2026-12-01\n";
+    $ruta = tempnam(sys_get_temp_dir(), 'saldos');
+    file_put_contents($ruta, $fichero);
+
+    $codigo = Artisan::call('ops:import-opening-balances', [
+        '--store' => $tienda->id,
+        '--file' => $ruta,
+    ]);
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(1)
+        ->and($salida)->toContain('cantidad')
+        ->and(OpeningBalance::query()->count())->toBe(0);
+
+    @unlink($ruta);
+});
+
+/**
+ * LA CANTIDAD ES DEL STOCK Y DE NADIE MAS: en las otras tres familias el
+ * `amount` es dinero, y una cantidad no es dinero.
+ */
+test('test_la_importacion_rechaza_una_cantidad_en_una_familia_que_no_es_stock', function () {
+    $tienda = Store::create(['name' => 'Sucursal Centro']);
+
+    $cliente = Customer::create(['name' => 'Ana Pérez', 'tax_id' => 'VEN-001']);
+    CustomerStore::create([
+        'customer_id' => $cliente->id,
+        'store_id' => $tienda->id,
+        'balance' => '150.0000',
+    ]);
+
+    $fichero = "kind,entity_code,quantity,amount,as_of\ncustomer_balance,VEN-001,3.0000,-150.0000,2026-12-01\n";
+    $ruta = tempnam(sys_get_temp_dir(), 'saldos');
+    file_put_contents($ruta, $fichero);
+
+    $codigo = Artisan::call('ops:import-opening-balances', [
+        '--store' => $tienda->id,
+        '--file' => $ruta,
+    ]);
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(1)
+        ->and($salida)->toContain('cantidad')
+        ->and(OpeningBalance::query()->count())->toBe(0);
+
+    @unlink($ruta);
+});
+
 test('test_la_importacion_rechaza_una_entidad_que_no_existe_y_no_importa_nada', function () {
     $tienda = Store::create(['name' => 'Sucursal Centro']);
     $producto = Product::create(['code' => 'CAFE-001', 'name' => 'Café molido']);
@@ -111,7 +214,7 @@ test('test_la_importacion_rechaza_una_entidad_que_no_existe_y_no_importa_nada', 
         'quantity_in_stock' => '12.0000',
     ]);
 
-    $fichero = "kind,entity_code,amount,as_of\nstock,CAFE-001,12.0000,2026-12-01\nstock,NO-EXISTE,3.0000,2026-12-01\n";
+    $fichero = "kind,entity_code,quantity,amount,as_of\nstock,CAFE-001,12.0000,30.0000,2026-12-01\nstock,NO-EXISTE,3.0000,9.0000,2026-12-01\n";
     $ruta = tempnam(sys_get_temp_dir(), 'saldos');
     file_put_contents($ruta, $fichero);
 
@@ -142,7 +245,7 @@ test('test_la_importacion_rechaza_un_importe_que_no_es_un_decimal_y_no_importa_n
         'quantity_in_stock' => '12.0000',
     ]);
 
-    $fichero = "kind,entity_code,amount,as_of\nstock,CAFE-001,doce,2026-12-01\n";
+    $fichero = "kind,entity_code,quantity,amount,as_of\nstock,CAFE-001,12.0000,doce,2026-12-01\n";
     $ruta = tempnam(sys_get_temp_dir(), 'saldos');
     file_put_contents($ruta, $fichero);
 
@@ -173,11 +276,12 @@ test('test_la_importacion_no_duplica_un_saldo_ya_cargado_y_lo_dice', function ()
         'store_id' => $tienda->id,
         'kind' => 'stock',
         'product_id' => $producto->id,
-        'amount' => '12.0000',
+        'quantity' => '12.0000',
+        'amount' => '30.0000',
         'as_of' => '2026-12-01',
     ]);
 
-    $fichero = "kind,entity_code,amount,as_of\nstock,CAFE-001,99.0000,2026-12-01\n";
+    $fichero = "kind,entity_code,quantity,amount,as_of\nstock,CAFE-001,99.0000,990.0000,2026-12-01\n";
     $ruta = tempnam(sys_get_temp_dir(), 'saldos');
     file_put_contents($ruta, $fichero);
 
@@ -193,7 +297,7 @@ test('test_la_importacion_no_duplica_un_saldo_ya_cargado_y_lo_dice', function ()
         ->and($salida)->toContain('Saltados: 1')
         ->and($salida)->toContain('ya hay un saldo cargado')
         ->and(OpeningBalance::query()->count())->toBe(1)
-        ->and(OpeningBalance::query()->first()->amount)->toBe('12.0000');
+        ->and((string) OpeningBalance::query()->first()->amount)->toBe('30.0000');
 
     @unlink($ruta);
 });
@@ -211,7 +315,7 @@ test('test_la_importacion_rechaza_un_saldo_de_una_entidad_que_no_esta_en_la_tien
         'quantity_in_stock' => '12.0000',
     ]);
 
-    $fichero = "kind,entity_code,amount,as_of\nstock,CAFE-001,12.0000,2026-12-01\n";
+    $fichero = "kind,entity_code,quantity,amount,as_of\nstock,CAFE-001,12.0000,30.0000,2026-12-01\n";
     $ruta = tempnam(sys_get_temp_dir(), 'saldos');
     file_put_contents($ruta, $fichero);
 

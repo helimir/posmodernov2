@@ -77,6 +77,7 @@ function escenario(): array
             'quantity_returned' => 0,
             'unit_cost' => 10,
             'received_at' => $received,
+            'origin' => 'purchase',
             'created_at' => now(),
             'updated_at' => now(),
         ]);

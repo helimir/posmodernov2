@@ -157,6 +157,10 @@ final class OpeningBalanceChecklist
                 'entity_id' => $requisito['id'],
                 'entity_name' => $requisito['nombre'],
                 'amount' => $saldo?->amount,
+                // La CANTIDAD es del STOCK: la cifra certificada del stock
+                // son dos numeros (la cantidad del contador y el valor
+                // certificado). En las otras familias es `null`.
+                'quantity' => $saldo?->quantity,
                 'as_of' => $saldo?->as_of?->format('Y-m-d'),
                 'certified_at' => $saldo?->certified_at?->toIso8601String(),
                 'certified_by' => $saldo?->certifiedBy?->name,

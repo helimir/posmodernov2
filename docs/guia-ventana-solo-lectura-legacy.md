@@ -1,11 +1,15 @@
 # La ventana de solo lectura del legacy: cómo se hace el corte
 
-- **Ámbito**: Fase 3 — F3-14 (el corte con el legacy, preparado)
+- **Ámbito**: Fase 3 — F3-14 (el corte con el legacy, preparado) y F3-15 (los
+  saldos certificados llegan al estado operativo)
 - **Estado**: la **FECHA DEL CORTE ESTÁ EN BLANCO** (ver §7). Se decide al desplegar.
 - **Decisiones del mantenedor que esta guía aplica**: la ventana es de **30 días**
   (D1); **la dirección financiera del cliente** certifica los cuatro saldos (D2);
   el **mantenedor escribe el aviso y el cliente lo envía** (D3); el apagado del
-  `sync.php` del legacy es un **paso manual con evidencia fechada** (D4).
+  `sync.php` del legacy es un **paso manual con evidencia fechada** (D4); y la
+  cifra del **stock son DOS números** —la cantidad y el **valor**, que lo
+  certifica la dirección financiera del cliente porque el legacy solo tiene el
+  contador— (F3-15).
 
 ---
 
@@ -22,7 +26,7 @@ El v2 **arranca en cero**. En su base no hay ni una venta de antes del corte. Lo
 
 | Familia | Qué es | Dónde vive en el v2 |
 |---|---|---|
-| `stock` | Las existencias por tienda y producto | `opening_balances` |
+| `stock` | Las existencias por tienda y producto: la **cantidad** (la del contador) y el **valor** (que el legacy no tiene) | `opening_balances` |
 | `customer_balance` | El saldo y la deuda de cada cliente, por tienda | `opening_balances` |
 | `supplier_balance` | El saldo y la deuda de cada proveedor, por tienda | `opening_balances` |
 | `cash` | El saldo de cada cuenta bancaria, por cuenta y tienda | `opening_balances` |
@@ -115,7 +119,7 @@ Checklist de los saldos de apertura: los cuatro saldos que hay que certificar an
 
 Tienda #1: Sucursal Centro
   SALDO DE STOCK: 1 saldo (certificados: 0, pendientes: 1, sin cargar: 0)
-    Producto: Café molido | Importe: 12.0000 | Fecha del saldo: 2026-12-01 | PENDIENTE DE CERTIFICAR
+    Producto: Café molido | Cantidad: 12.0000 | Valor: 30.0000 | Fecha del saldo: 2026-12-01 | PENDIENTE DE CERTIFICAR
   SALDO DE CLIENTE: 1 saldo (certificados: 1, pendientes: 0, sin cargar: 0)
     Cliente: Ana Pérez | Importe: -150.0000 | Fecha del saldo: 2026-12-01 | Certificado por: Rosa Medina el 2026-12-01 06:17
   SALDO DE PROVEEDOR: 1 saldo (certificados: 1, pendientes: 0, sin cargar: 0)
@@ -185,7 +189,8 @@ comando, con un saldo por familia, tal y como sale:
                             "entity_type": "product",
                             "entity_id": 92,
                             "entity_name": "Café molido",
-                            "amount": "12.0000",
+                            "amount": "30.0000",
+                            "quantity": "12.0000",
                             "as_of": "2026-12-01",
                             "certified_at": "2026-12-01T06:17:48+00:00",
                             "certified_by": "Rosa Medina",
@@ -286,7 +291,7 @@ el v2 guarda **una sola cantidad con signo y de sentido contrario**.
 
 | Familia | De dónde sale la cifra en el legacy | Con qué signo se carga en el v2 |
 |---|---|---|
-| `stock` | `product_to_store.quantity_in_stock` (`BASE DE DATOS/pos_moderno.sql:4285`). Es un **CONTADOR**, no un saldo: lo suma la compra (`_inc/purchase.php:255`), lo resta la venta (`_inc/model/invoice.php:294`), lo suma la devolución (`_inc/sell_return.php:207`) y lo mueven las transferencias (`_inc/transfer.php:66` y `_inc/transfer.php:119`). | **El mismo**: la cantidad de existencias, positiva. |
+| `stock` | `product_to_store.quantity_in_stock` (`BASE DE DATOS/pos_moderno.sql:4285`). Es un **CONTADOR**, no un saldo: lo suma la compra (`_inc/purchase.php:255`), lo resta la venta (`_inc/model/invoice.php:294`), lo suma la devolución (`_inc/sell_return.php:207`) y lo mueven las transferencias (`_inc/transfer.php:66` y `_inc/transfer.php:119`). | **La CANTIDAD, el mismo**: la de existencias, positiva. **Y EL VALOR NO LO TIENE EL LEGACY**: el legacy no guarda el valor del inventario (no hay precio del stock guardado en ningun sitio), asi que el valor lo **certifica la dirección financiera del cliente**, con la cifra que le da el negocio. En el v2 la cifra del stock son **DOS números**: la cantidad (columna `quantity`) y el valor (columna `amount`). |
 | `customer_balance` | `customer_to_store.balance` (`pos_moderno.sql:543`) **y** `customer_to_store.due` (`pos_moderno.sql:544`), las dos **`UNSIGNED`**. `balance` es el **crédito que el cliente tiene con la tienda**: la venta a crédito lo **descuenta** (`_inc/model/invoice.php:322`) y el cobro lo **suma** (`_inc/customer.php:110`). `due` es **lo que debe** (`_inc/model/invoice.php:180`). Se leen en `_inc/model/customer.php:325` y `:334`. | **El signo se INVIERTE**: **`v2 = due - balance`**. El legacy con `balance = 50, due = 0` (el cliente debe 50) se carga como **−50** en el v2 (crédito a favor); con `balance = 0, due = 30` (debe 30) se carga como **+30**. El v2 tiene **una** cantidad con signo: positivo = el cliente debe (`due() = max(0, saldo)`, `app/Domain/Credit/CustomerBalanceService.php:73`). |
 | `supplier_balance` | `supplier_to_store.balance` (`pos_moderno.sql:5252`), **con signo** (no lleva `UNSIGNED`, a diferencia de las dos del cliente): lo **suma** la compra (`_inc/purchase.php:313`), lo **resta** el pago al proveedor (`_inc/purchase_payment.php:90`) y lo **resta** la devolución (`_inc/purchase_return.php:234`). Positivo = lo que la **tienda** debe al proveedor. | **El mismo sentido** (positivo = deuda con el proveedor), pero **acotado a cero**: **`v2 = max(0, balance)`**. El v2 no representa el anticipo (un proveedor al que se le pagó de más): su saldo es una deuda, y una deuda no es negativa (`app/Domain/Purchasing/SupplierService.php:130`). Lo que el legacy haya pagado de más de la deuda **no se traslada**: hay que decirlo en voz alta el día del corte. |
 | `cash` | `bank_account_to_store` **NO tiene columna de saldo**: son contadores `deposit`, `withdraw`, `transfer_from_other` y `transfer_to_other` (`pos_moderno.sql:66-69`). El legacy deriva el saldo en `_inc/model/bankaccount.php:139`: **`balance = (deposit + transfer_from_other) − (withdraw + transfer_to_other)`**. | **El mismo**: **`v2 = (deposit + transfer_from_other) − (withdraw + transfer_to_other)`**, positivo = la cuenta tiene dinero. |
@@ -313,22 +318,31 @@ alguien escriba un `tinker` por producto.
 php artisan ops:import-opening-balances --store=<id> --file=<csv>
 ```
 
-El fichero es un CSV con **`kind,entity_code,amount,as_of`**:
+El fichero es un CSV con **`kind,entity_code,quantity,amount,as_of`**:
 
 ```csv
-kind,entity_code,amount,as_of
-stock,CAFE-001,12.0000,2026-12-01
-customer_balance,VEN-001,-150.0000,2026-12-01
-supplier_balance,SUP-001,40.0000,2026-12-01
-cash,Cuenta corriente principal,2500.0000,2026-12-01
+kind,entity_code,quantity,amount,as_of
+stock,CAFE-001,12.0000,30.0000,2026-12-01
+customer_balance,VEN-001,,-150.0000,2026-12-01
+supplier_balance,SUP-001,,40.0000,2026-12-01
+cash,Cuenta corriente principal,,2500.0000,2026-12-01
 ```
 
 | Columna | Qué es |
 |---|---|
 | `kind` | La familia: `stock`, `customer_balance`, `supplier_balance` o `cash` |
 | `entity_code` | El **código de la entidad**: el del producto (`products.code`), el **identificativo fiscal** del cliente o del proveedor (`customers.tax_id`, `suppliers.tax_id`) y el **nombre** de la cuenta bancaria (`bank_accounts.name`, que es como se nombra en el legacy y la única columna que está siempre: el número de cuenta suele estar vacío) |
-| `amount` | El importe, **como texto decimal y CON su signo** (ver §4.4) |
+| `quantity` | La **cantidad**, y **solo del stock**: la del contador del legacy. En las otras tres familias va **vacía** (su `amount` es dinero, y una cantidad no es dinero) |
+| `amount` | El importe, **como texto decimal y CON su signo** (ver §4.4). En el stock es el **valor** certificado |
 | `as_of` | La fecha del saldo (`AAAA-MM-DD`), la del corte |
+
+**LA CIFRA DEL STOCK SON DOS NÚMEROS, Y POR QUÉ**: el legacy solo tiene el
+CONTADOR de existencias (`quantity_in_stock`); del valor del inventario no
+tiene nada. El `amount` de las otras tres familias es dinero, y el del stock
+también: el **valor** que certifica la dirección financiera del cliente. Por
+eso el stock tiene su propia columna de cantidad, y el esquema lo vigila: el
+stock **exige** su cantidad y las otras tres familias la **prohíben** (como
+los CHECK de `kind`, que ya exigían su FK y prohibían las otras tres).
 
 **LO QUE VALIDA**:
 
@@ -338,6 +352,8 @@ cash,Cuenta corriente principal,2500.0000,2026-12-01
   entidad), y una entidad que no está en la tienda no tiene un saldo en esa
   tienda;
 - que el **importe es un decimal válido** y la **fecha es una fecha válida**;
+- que el **stock trae su cantidad** (y que las otras familias **no** la
+  traigan);
 - que el saldo **no duplica** uno ya cargado (el índice único parcial lo
   prohibe).
 
@@ -388,25 +404,37 @@ que falta. Los dos comandos (la puerta y el checklist) leen **los mismos
 requisitos** (la misma verdad, no dos copias): por eso el checklist y la puerta
 nunca discrepan.
 
-### 4.8 Lo que la firma NO hace
+### 4.8 Lo que la firma NO hace… y lo que el ACTA NO es
 
 **LA FIRMA DEJA LAS CIFRAS EN `opening_balances`, CON SU FECHA Y SU RESPONSABLE:
 ESO ES EL ACTA DEL CORTE.** Pero el estado operativo del v2 es **DERIVADO de
-hechos** (los lotes, el mini-libro del cliente, el libro contable), y hoy **no
-todos esos hechos tienen camino**:
+hechos** (los lotes, el mini-libro del cliente, el libro contable), y las
+cifras del acta **no son hechos**: por eso hay un comando que las convierte.
+
+```bash
+php artisan ops:apply-opening-balances --store=<id> --confirm
+```
 
 | Qué | Cómo llega al estado operativo del v2 |
 |---|---|
 | La **caja** | La **partida** se teclea al abrir el cajón (`cash_registers.opening_balance`) y el motor escribe el asiento de apertura. **El camino existe** |
-| La **deuda del cliente** | El mini-libro (`customer_ledger_entries`) tiene un tipo `adjustment` (`app/Domain/Credit/CustomerBalanceService.php:358`), y por ahí se puede sumar una deuda al cliente. **El camino existe, pero no hay comando que lo use** |
-| El **crédito a favor del cliente** (saldo negativo) | **NO hay camino**: el `adjustment` suma el valor **absoluto**, y los otros dos tipos (`payment`, `return`) significa "cobró" y "se le devolvió", que son cosas distintas de un saldo de partida |
-| El **stock** | El stock del v2 es la **suma de los Lotes** (`inventory_lots`), y un lote lo crea una **compra** o una **transferencia**: **NO hay camino** que convierta un saldo de apertura en el lote inicial del producto |
+| El **stock** | El **LOTE DE APERTURA** (`inventory_lots` con `origin = 'opening'`): la cantidad certificada es la que entra, el coste unitario sale del **valor** certificado (valor ÷ cantidad) y la fecha del lote es la de la cifra certificada. **El camino existe**: `ops:apply-opening-balances` |
+| El **crédito y la deuda del cliente** | El **MOVIMIENTO DE APERTURA** del mini-libro (`customer_ledger_entries` con `type = 'opening'`), con el importe **CON SU SIGNO** (positivo = el cliente debe, negativo = la tienda le debe). El `adjustment` no servía: suma el valor **absoluto**, y un ajuste no es un saldo de partida. **El camino existe**: `ops:apply-opening-balances` |
+| El **asiento contable** | **Uno por tienda y familia**, con la **línea neta** y del tipo `opening_balance` que ya existía en el catálogo: el stock **DEBE** las existencias y **ABONA** el capital; los clientes van a la **cartera** (DEBE o HABER, según el signo) contra el capital. El detalle por producto y por cliente vive en los lotes y en el mini-libro. **El camino existe**: `ops:apply-opening-balances` |
+| El **saldo del proveedor** | **NO hay camino**: el v2 no tiene libro de proveedores (el mini-libro que hay es el de los clientes) y su saldo se deriva de las compras, las devoluciones y los pagos. Un saldo de partida de proveedor exigiría escribir un contador a mano, y un contador escrito a mano rompe la invariante que dice que el saldo se deriva de los hechos. **La cifra certificada se queda en el acta**, y hay que decirlo en voz alta el día del corte |
+| El **saldo de la cuenta bancaria** | La **partida** del cajón (el `cash_registers.opening_balance`) es el camino del dinero en efectivo; el saldo certificado de la **cuenta bancaria** es otra cosa, y llega por sus propios movimientos. **La cifra certificada se queda en el acta**, y hay que decirlo en voz alta el día del corte |
 
-**CONSECUENCIA, CON SUS PALABRAS**: la certificación es el **acta**, no la
-**carga**. Los caminos de aplicación que faltan (el lote inicial del stock y el
-saldo del cliente con signo) son una **deuda con nombre** del mantenedor, y el
-día del corte hay que ejecutarlos: sin ellos, el v2 arranca con los saldos
-**certificados** y con el estado operativo **en cero**, que son dos verdades.
+**EL COMANDO ES IDEMPOTENTE**: el día del corte se puede correr dos veces, y
+aplicarlos dos veces sería cargar el stock dos veces. Un lote de apertura y un
+movimiento de apertura son **uno** por par (tienda, entidad), y el asiento es
+**uno** por tienda y familia (un índice único parcial de la base lo
+prohíbe). La segunda vez, el comando **lo dice** ("la tienda ya está
+aplicada") y no duplica nada.
+
+**LO QUE EL COMANDO NO HACE**: aplica **solo** los saldos **certificados**
+(con `certified_at` **y** `certified_by`). Un saldo sin firma es un saldo que
+la dirección financiera todavía no ha firmado, y el comando lo dice en vez de
+aplicarlo.
 
 ---
 
@@ -416,6 +444,7 @@ día del corte hay que ejecutarlos: sin ellos, el v2 arranca con los saldos
 |---|---|---|
 | **El mantenedor** | Extrae las cifras del legacy (§4.4), arma el **fichero CSV** y las **carga** con `ops:import-opening-balances` | Antes del corte |
 | **La dirección financiera del cliente** | **CERTIFICA** los cuatro saldos: revisa el checklist, firma, y su nombre queda en `certified_by` con su fecha. La firma la escribe `ops:certify-opening-balances` | Antes del corte, el mismo día del corte |
+| **El mantenedor** | **APLICA** los saldos certificados al estado operativo: `ops:apply-opening-balances --store=<id> --confirm` (el lote de apertura del stock, el movimiento de apertura del cliente y los asientos) | El día del corte, antes de encender el v2 |
 | **El cliente** | **ENVÍA el aviso** a su contador y a su personal (`docs/aviso-cliente-contador.md`) | Antes del corte |
 | **El mantenedor** | **Enciende el v2**, **apaga el `sync.php` del legacy** y entrega la evidencia | El día del corte |
 | **Los terminales legacy** | Dejan de vender; el legacy pasa a archivo | Desde el corte |
@@ -520,6 +549,7 @@ legacy sale de la ventana de solo lectura.
 - [ ] Los saldos **certificados** con `ops:certify-opening-balances --confirm`.
 - [ ] `php artisan ops:opening-balances-checklist` sale con **código 0**.
 - [ ] `php artisan ops:check-opening-balances` sale con **código 0**.
+- [ ] Los saldos certificados **aplicados** al estado operativo: `php artisan ops:apply-opening-balances --store=<id> --confirm` (código 0).
 - [ ] El aviso (`docs/aviso-cliente-contador.md`) enviado por el cliente.
 - [ ] El `.env` del legacy listo para `SYNC_ENABLED=false`.
 - [ ] La nota de evidencia del apagado, preparada para firmarse.
@@ -529,15 +559,16 @@ legacy sale de la ventana de solo lectura.
 ## Anexo: el guion del día del corte
 
 1. **El legacy deja de vender** (los terminales, las cajas). Nadie opera en el legacy.
-2. Se extraen las cifras del legacy (§4.4) y se arma el **fichero CSV**.
+2. Se extraen las cifras del legacy (§4.4) y se arma el **fichero CSV** (con la **cantidad y el valor** del stock).
 3. Se **cargan** los saldos: `php artisan ops:import-opening-balances --store=<id> --file=<csv>` → **código 0**.
 4. La **dirección financiera del cliente** revisa el checklist (`php artisan ops:opening-balances-checklist`) y lo firma: `php artisan ops:certify-opening-balances --store=<id> --by=<user-id> --confirm` → **código 0**.
 5. Se imprime la hoja y se guarda el `--json` como evidencia.
 6. `php artisan ops:check-opening-balances` → **código 0**. El corte puede hacerse.
-7. Se **enciende el v2**.
-8. Se **apaga el `sync.php` del legacy** (`SYNC_ENABLED=false`) — **el mismo día**.
-9. Se firma la **nota de evidencia del apagado** y se archiva con el checklist.
-10. El cliente **envía el aviso** a su contador y a su personal.
+7. Se **aplican** los saldos certificados al estado operativo: `php artisan ops:apply-opening-balances --store=<id> --confirm` → **código 0**. El lote de apertura del stock, el movimiento de apertura del cliente y los asientos. **Es idempotente**: si se corre dos veces, la segunda lo dice y no duplica nada.
+8. Se **enciende el v2**.
+9. Se **apaga el `sync.php` del legacy** (`SYNC_ENABLED=false`) — **el mismo día**.
+10. Se firma la **nota de evidencia del apagado** y se archiva con el checklist.
+11. El cliente **envía el aviso** a su contador y a su personal.
 
 ---
 
@@ -558,9 +589,13 @@ legacy sale de la ventana de solo lectura.
 | El comando del checklist | `app/Console/Commands/OpeningBalancesChecklistCommand.php` |
 | El comando que carga los saldos | `app/Console/Commands/ImportOpeningBalancesCommand.php` |
 | El comando que firma los saldos | `app/Console/Commands/CertifyOpeningBalancesCommand.php` |
+| **El comando que aplica los saldos al estado operativo** | `app/Console/Commands/ApplyOpeningBalancesCommand.php` |
+| La aplicación (el lote, el movimiento y los asientos) | `app/Domain/Accounting/OpeningBalanceApplier.php` |
+| El lote de apertura | `app/Domain/Inventory/OpeningLotService.php` |
+| El movimiento de apertura del mini-libro | `app/Domain/Credit/CustomerBalanceService.php` (`registerOpening()`) |
 | Los requisitos (la verdad única) | `app/Domain/Accounting/OpeningBalanceRequirements.php` |
 | El checklist | `app/Domain/Accounting/OpeningBalanceChecklist.php` |
 | La entidad y su código de negocio | `app/Domain/Accounting/OpeningBalanceEntityResolver.php` |
 | La puerta del arranque | `app/Console/Commands/CheckOpeningBalancesCommand.php` |
-| La tabla y la certificación | `opening_balances` (`certified_at`, `certified_by`) |
+| La tabla y la certificación | `opening_balances` (`certified_at`, `certified_by`, `quantity`) |
 | El aviso al cliente y al contador | `docs/aviso-cliente-contador.md` |

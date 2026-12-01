@@ -71,6 +71,7 @@ test('test_dos_ventas_concurrentes_sobre_stock_limitado_no_se_sobrevenden', func
         'quantity_returned' => 0,
         'unit_cost' => 10,
         'received_at' => '2026-01-01',
+        'origin' => 'purchase',
         'created_at' => now(),
         'updated_at' => now(),
     ]);

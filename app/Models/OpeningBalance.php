@@ -14,6 +14,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * `supplier_balance`, `cash`) y el esquema lo vigila: el `kind` exige SU FK
  * y prohibe las otras tres.
  *
+ * LA CIFRA DEL STOCK SON DOS NUMEROS: `quantity` es la CANTIDAD certificada
+ * (la del CONTADOR del legacy) y `amount` es su VALOR (que el legacy NO tiene:
+ * lo certifica la direccion financiera del cliente). En las otras tres
+ * familias `amount` es dinero y `quantity` es `null`: el esquema lo prohibe.
+ *
  * `certified_at` y `certified_by` son la CERTIFICACION. Sin ellos el saldo no
  * vale: `ops:check-opening-balances` (0.7.6) falla mientras haya saldos sin
  * certificar. Los certifica una persona de direccion financiera, con fecha y
@@ -31,6 +36,7 @@ class OpeningBalance extends Model
         'supplier_id',
         'bank_account_id',
         'amount',
+        'quantity',
         'as_of',
         'certified_at',
         'certified_by',
@@ -47,6 +53,7 @@ class OpeningBalance extends Model
             'bank_account_id' => 'integer',
             'certified_by' => 'integer',
             'amount' => 'decimal:4',
+            'quantity' => 'decimal:4',
             'as_of' => 'date',
             'certified_at' => 'datetime',
             'kind' => 'string',

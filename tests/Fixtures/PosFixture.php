@@ -536,6 +536,7 @@ final class PosFixture
             'quantity_returned' => '0.0000',
             'unit_cost' => self::PRECIO_COMPRA,
             'received_at' => now(),
+            'origin' => 'purchase',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
