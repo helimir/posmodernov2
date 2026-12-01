@@ -31,10 +31,11 @@ operación en [NOMBRE DEL CLIENTE]. Ese día queda funcionando el sistema anteri
   anterior**, que se conserva en consulta durante **30 días**. Ahí están las
   ventas, las compras, los gastos, los movimientos de caja y los comprobantes de
   todo el período anterior al corte.
-- **El sistema nuevo no tiene ese historial**: comienza en cero. Lo único con lo
-  que arranca son los **saldos certificados** a la fecha del corte: las
-  existencias por tienda y producto, los saldos de los clientes, las deudas de
-  los proveedores y los saldos de caja por cuenta y tienda.
+- **El sistema nuevo no tiene ese historial**: comienza en cero. Lo que se
+  traslada son los **saldos de partida**, certificados por su dirección
+  financiera a la fecha del corte: las existencias por tienda y producto, los
+  saldos de los clientes, las deudas de los proveedores y los saldos de caja
+  por cuenta y tienda.
 - Es decir: **el sistema anterior responde por lo que pasó hasta el corte y el
   sistema nuevo responde por lo que pasa desde el corte**. Los dos se
   complementan; no se comparan entre sí.
@@ -46,8 +47,9 @@ operación en [NOMBRE DEL CLIENTE]. Ese día queda funcionando el sistema anteri
    por tienda y producto, saldos de clientes, deudas de proveedores y saldos de
    caja por cuenta y tienda). El checklist lo emite el mantenedor y sale de
    nuestro sistema con la fecha de cada saldo y la firma de quien lo certifica.
-   **Sin esa firma el sistema nuevo no puede arrancar**, y esa firma no la puede
-   dar un programa: es una persona de la dirección financiera, con su nombre y su
+   **Sin esa firma el corte no se puede hacer**: el comprobador de saldos no
+   da el visto bueno mientras falte una firma. Y esa firma no la puede dar un
+   programa: es una persona de la dirección financiera, con su nombre y su
    fecha.
 2. **Avisar a su contador y a su personal** (esta carta). Les pedimos que
    consulten el histórico en el sistema anterior y que operen en el sistema
