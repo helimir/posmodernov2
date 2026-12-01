@@ -2206,6 +2206,27 @@ La última parte de la i18n: las pantallas del backoffice (contabilidad, catálo
 - 🟡 **El catálogo no está sembrado en la suite**: sembrar por test cuesta ~1 s y en un `beforeEach` global serían +17 min de suite. Lo que se paga es el guard `not->toBe($clave)`: sin catálogo, `trans()` devuelve la clave.
 - 🟡 **La fecha del Z sale en UTC crudo** (preexistente) · **`prettier --check` falla en 53 ficheros que ya estaban así en `main`**: el repo no está formateado y reformatar habría metido ruido en el diff.
 
+### F3-14 — El corte con el legacy, preparado (PR #193)
+
+La ultima unidad del change: no migra el historico (decidido el 2026-11-22) y **deja escrito lo que hace que el dia del corte sea mecanico**. Cuatro entregables: el checklist de los cuatro saldos, la guia de la ventana de solo lectura, el aviso al cliente y al contador, y el apagado del `sync.php` del legacy.
+
+**EL CHECKLIST SE APOYA EN LOS REQUISITOS, NO EN LAS FILAS**: un checklist sobre las filas de `opening_balances` habria dicho "nada que hacer" el dia del corte (el v2 arranca en cero), y el corte habria pasado sin que nadie mirara un solo saldo. El requisito es la **UNION** de lo que el negocio tiene y lo que esta cargado: un saldo cargado y sin firmar es un saldo que hay que firmar. Los dos comandos (el checklist y la puerta del arranque) leen **la misma verdad**, no dos copias.
+
+**LAS CIFRAS DEL LEGACY, VERIFICADAS UNA POR UNA** (esta tabla se comprobo contra el legacy, no de memoria): `stock` sale de `product_to_store.quantity_in_stock` (un CONTADOR, y el legacy lo descuadra: al borrar una factura el stock se devuelve a mano y sin transaccion); `customer_balance` sale de `customer_to_store.balance` + `.due`, **DOS columnas sin signo**, y en el v2 el saldo es **una cantidad con signo y de sentido contrario**: `v2 = due - balance`; `supplier_balance` sale de `supplier_to_store.balance` (con signo) y se acota a `max(0, ...)` porque el v2 no representa el anticipo; `cash` sale de `bank_account_to_store`, que **no tiene columna de saldo**: es `(deposit + transfer_from_other) - (withdraw + transfer_to_other)`.
+
+**CARGAR Y FIRMAR SON COMANDOS, NO `tinker`**: `ops:import-opening-balances` (un CSV por tienda, o todo el fichero o nada) y `ops:certify-opening-balances` (que exige `--confirm`: una firma no se da por accidente, y NUNCA certifica un saldo que no esta cargado — certificar un cero es justo las dos verdades que el corte evita). El `--json` del checklist es **un JSON y nada mas**, y es la evidencia que se archiva con el acta.
+
+**LA GUIA Y LA CARTA**: la guia dice que se puede y que no en la ventana de 30 dias, la regla de que no se mezclan bases, quien hace que, el guion del dia del corte paso a paso y la nota de evidencia del apagado (`SYNC_ENABLED=false` en el `.env` del maestro legacy → `sync.php` responde 403, verificado en `sync.php:33-35`; y `SYNCHRONIZATION=false` en cada terminal, verificado en `_inc/model/cron.php:246`). La carta la escribe el mantenedor y la envia el cliente.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA FIRMA ES EL ACTA, NO LA CARGA**: las cifras quedan en `opening_balances`, pero el estado OPERATIVO del v2 se deriva de hechos. La caja tiene camino (la partida del cajon) y la deuda del cliente tiene uno (el `adjustment` del mini-libro), pero **el STOCK no tiene ninguno** (un lote lo crea una compra o una transferencia) y **el credito a favor del cliente tampoco** (el `adjustment` suma el valor absoluto). **Sin eso, el v2 arranca con los saldos certificados y el estado operativo en cero.** Es el hueco mas grande que queda y el dia del corte lo necesita: cerrarlo exige decisiones de DOMINIO (a que valor entra el lote inicial; si el saldo con signo del cliente es un `adjustment` nuevo), que son del mantenedor.
+- 🔴 **El `max(0, balance)` del proveedor no traslada el anticipo**: lo que el legacy pagado de mas no existe en el v2. Esta escrito en la tabla de procedencias, pero hay que decirlo en voz alta el dia del corte.
+- 🟡 **La importacion no borra ni sobrescribe**: un duplicado se salta y se dice; corregir una cifra cargada es una DECISION, no un comando.
+- 🟡 **Sin `--store`, el checklist imprime todas las tiendas activas**: la evidencia de una tienda sale de un JSON con todas. No se pidio un `--store` para el checklist.
+- 🟡 **La ventana de 30 dias no tiene ninguna puerta tecnica en el legacy**: es una regla operativa (consultar, no vender) mas el apagado del `sync.php`. Y el `SYNC_LEGACY_ADAPTER_ENABLED` del v2 sigue apagado: el corte no depende de el.
+- 🟡 **La firma necesita un usuario del v2** (`certified_by` es FK a `users`): quien firma tiene que tener su usuario creado y con acceso.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

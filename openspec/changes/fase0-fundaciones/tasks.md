@@ -797,6 +797,26 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
     - **El correo NO lleva adjunto** (no hay motor de PDF) y **no llega al consumidor final**, que no tiene correo.
     - **El interruptor `FISCAL_DELIVERY_ENABLED` nace ENCENDIDO**, al reves que los otros tres: la entrega no es un canal fiscal y **un comprobante ya emitido tiene que llegar igual aunque la emision se apague**. Desviacion de la convencion del repo, revisable con una variable de entorno.
     - **`receipt.deliver` va solo al cajero y al superusuario** ("el contador no entrega nada, supervisa"): **decision de negocio**, no tecnica.
+    - ⚠️⚠️ **LA FIRMA ES EL ACTA, NO LA CARGA**: las cifras quedan en `opening_balances`, pero el
+      estado **OPERATIVO** del v2 se deriva de hechos. La caja tiene camino (la partida del cajón) y
+      la deuda del cliente tiene uno (el `adjustment` del mini-libro), pero **el STOCK no tiene
+      ninguno** (un lote lo crea una compra o una transferencia) y **el crédito a favor del cliente
+      tampoco** (el `adjustment` suma el valor absoluto). **Sin eso, el v2 arranca con los saldos
+      certificados y el estado operativo en cero.** Cerrarlo exige decisiones de **DOMINIO** (a qué
+      valor entra el lote inicial; si el saldo con signo del cliente es un `adjustment` nuevo), que
+      son **del mantenedor**.
+    - ⚠️ **EL `max(0, balance)` DEL PROVEEDOR NO TRASLADA EL ANTICIPO**: lo que el legacy pagó de más
+      no existe en el v2. Está escrito en la tabla de procedencias, pero hay que decirlo en voz alta
+      el día del corte.
+    - **La importación NO borra ni sobrescribe**: un duplicado se salta y se dice; corregir una cifra
+      cargada es una decisión, no un comando.
+    - **Sin `--store`, el checklist imprime todas las tiendas activas**: la evidencia de una tienda
+      sale de un JSON con todas.
+    - **La ventana de 30 días NO tiene ninguna puerta técnica en el legacy**: es una regla operativa
+      (consultar, no vender) más el apagado del `sync.php`. Y el `SYNC_LEGACY_ADAPTER_ENABLED` del
+      v2 sigue apagado: el corte no depende de él.
+    - **La firma necesita un usuario del v2** (`certified_by` es FK a `users`): quien firma tiene que
+      tener su usuario creado y con acceso.
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41 (O1)** y la **API del SENIAT (O4)**. El Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
@@ -972,7 +992,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
 
 ### Lo que NO entra en este corte (y por que)
 
-- [ ] **F3-14** **El corte con el legacy, preparado.** El historico **NO se migra** (decidido el
+- [x] **F3-14** **El corte con el legacy, preparado.** El historico **NO se migra** (decidido el
   2026-11-22) y la **fecha se decide AL DESPLEGAR**, cuando el cliente certifique los saldos.
   Lo que esta unidad deja **listo** es lo que hace que ese dia sea **mecanico** y no una
   discusion: el **checklist** de los cuatro saldos que hay que certificar (stock por tienda y
