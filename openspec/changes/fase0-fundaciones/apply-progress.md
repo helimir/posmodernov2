@@ -2183,6 +2183,29 @@ La i18n del lado del servidor: los mensajes que el borde escribe al usuario y el
 - 🟡 **Los `avisos` de la administracion** (que no son `errorMsg`) siguen en el codigo: es la misma deuda del dominio, otra vez.
 - 🟡 **El contrato del sync legacy** tiene sus cadenas fijas (las lee el terminal) y no se traducen.
 
+### F3-13c — El backoffice habla el catálogo, y un escáner ata el código al dato (PR #191)
+
+La última parte de la i18n: las pantallas del backoffice (contabilidad, catálogo, crédito, clientes, fiscal, impresión, compras, reportes, roles, ajustes, usuarios, dashboard, welcome y las de auth con sus etiquetas) y el cromo compartido (los 38 títulos del menú, las cabeceras y las migajas). **1 007 literales** pasaron de código a dato. Con esto F3-13 queda **completa**.
+
+**EL ESCÁNER DE LITERALES ES LA PIEZA QUE CIERRA LA RED**: ve **cuatro** formas de copy a pelo —el nodo de texto del JSX, el literal en un atributo de copy, el literal que se pasa a una `set…Error` y el literal en el `title`/`label`/`description` de un objeto de configuración (los títulos del menú viven ahí, no en un atributo)— y **solo** esas cuatro: la regla es una lista **POSITIVA** de(copy), no una lista negativa de(permitidos), así que los atributos técnicos y los del SVG **no pueden** dar falsos positivos.
+
+**EL ESCÁNER NO ES VACÍO**: un fixture con un caso de cada forma y el test que prueba que las ve. Y encontró **dos bugs suyos** que el fixture no cazaba (no contaba la anidación de las etiquetas y no normalizaba el blanco de un texto de dos líneas): los dos están corregidos y probados.
+
+**EL CONTENIDO DEL COMPROBANTE NO SE TRADUCE**: la denominación, el número de control y la frase del contribuyente formal son del **documento fiscal** y sus tokens son **datos del perfil** (art. 8). Solo el cromo del blade sale del catálogo. Y las marcas (`Laravel Starter Kit`, `Laracasts`) no son copy.
+
+**EL TRADUCTOR ES UN GANCHO, Y ESO TIENE UN PRECIO**: el menú y las migajas se movieron dentro del componente, porque la regla de F3-13a (prohíbe `t(variable)`) no admite un traductor a nivel de módulo. Por eso `lib/api.ts` **no traduce** su mensaje de respaldo y deja el token técnico `HTTP 500`: no se saltó la regla, la obeyed.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **D9: LOS LITERALES DENTRO DE UNA EXPRESIÓN DE JAVASCRIPT** (`cond ? 'account' : 'accounts'`) NO LOS VIGILA EL ESCÁNER: distinguirlos de un token técnico en JS es adivinar. Los **se extrajeron** igualmente (el copy que ve la persona sale del catálogo), pero la puerta queda abierta. Es el hueco honesto del escáner.
+- 🔴 **El dominio habla códigos y la presentación habla palabras**: los **47** `errorMsg` que reenvían `$fallo->getMessage()` siguen en castellano (el dominio lanza `RuntimeException` pelada en **101** sitios). Traducirlos exige excepciones tipadas con clave en el dominio.
+- 🟡 **El service locator `app(TranslationCatalog::class)` en 61 sitios**: ya era de la casa desde F3-13a (5) y esta unidad lo escaló ×12. El resto del repo inyecta por constructor; la forma barata de centralizarlo es un método en la clase base `Controller`, y de paso el escáner vería una sola forma.
+- 🟡 **Los 9 mensajes de `app/Console/Commands/`** (los comandos) también son copy y el escáner no los mira (su alcance es `app/Http/**` y `resources/js/**`).
+- 🟡 **Los `avisos` de la administración** (que no son `errorMsg`) siguen en el código.
+- 🟡 **La hora 12 h / 24 h del papel**: la fila es la palanca (`h.i.s` → `H:i:s`); es regla FISCAL y la resuelve el mantenedor con el PSCE.
+- 🟡 **El catálogo no está sembrado en la suite**: sembrar por test cuesta ~1 s y en un `beforeEach` global serían +17 min de suite. Lo que se paga es el guard `not->toBe($clave)`: sin catálogo, `trans()` devuelve la clave.
+- 🟡 **La fecha del Z sale en UTC crudo** (preexistente) · **`prettier --check` falla en 53 ficheros que ya estaban así en `main`**: el repo no está formateado y reformatar habría metido ruido en el diff.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

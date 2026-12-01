@@ -948,7 +948,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       sigue **bloqueado**; **la entrega no**.
     - Se dijo que dependia del adaptador cuando **no** es cierto, y esa confusion es hoy **la mas cara
       del plan**: bloquea una unidad que se puede escribir ya.
-- [ ] **F3-13** **La i18n.** El copy de la UI esta en **ingles hardcodeado** y los `errorMsg` en
+- [x] **F3-13** **La i18n.** El copy de la UI esta en **ingles hardcodeado** y los `errorMsg` en
   **castellano**, en la misma aplicacion. Las tablas `languages`, `language_translations` (M25) y
   `number_formats` (M01) **existen y no se siembran ni se consultan**. Dep: 0.1.6, F2-01
     - **No bloquea el uso: es calidad**. Entra **al final** porque es **mecanica** (el 80 % es
