@@ -1,0 +1,566 @@
+# La ventana de solo lectura del legacy: cómo se hace el corte
+
+- **Ámbito**: Fase 3 — F3-14 (el corte con el legacy, preparado)
+- **Estado**: la **FECHA DEL CORTE ESTÁ EN BLANCO** (ver §7). Se decide al desplegar.
+- **Decisiones del mantenedor que esta guía aplica**: la ventana es de **30 días**
+  (D1); **la dirección financiera del cliente** certifica los cuatro saldos (D2);
+  el **mantenedor escribe el aviso y el cliente lo envía** (D3); el apagado del
+  `sync.php` del legacy es un **paso manual con evidencia fechada** (D4).
+
+---
+
+## 1. El histórico NO se migra, y el v2 arranca en cero
+
+**Decidido el 2026-11-22: el histórico no se migra.**
+
+El historial del negocio (las ventas, las compras, los gastos, los movimientos de
+caja y los comprobantes anteriores al corte) **no se copia al v2**. Se queda donde
+está: en el legacy, que sigue en pie durante la ventana de solo lectura.
+
+El v2 **arranca en cero**. En su base no hay ni una venta de antes del corte. Lo
+único con lo que arranca es con los **saldos certificados** a la fecha del corte:
+
+| Familia | Qué es | Dónde vive en el v2 |
+|---|---|---|
+| `stock` | Las existencias por tienda y producto | `opening_balances` |
+| `customer_balance` | El saldo y la deuda de cada cliente, por tienda | `opening_balances` |
+| `supplier_balance` | El saldo y la deuda de cada proveedor, por tienda | `opening_balances` |
+| `cash` | El saldo de cada cuenta bancaria, por cuenta y tienda | `opening_balances` |
+
+**POR QUÉ NO SE MIGRA**: un histórico migrado a medias es peor que un histórico
+que se consulta donde está. En el momento del corte hay dos cosas que no se
+pueden tener a la vez: o el v2 tiene las ventas de antes (y entonces el
+inventario, la caja y la deuda del cliente son un problema de migración, con
+miles de filas que cuadran o no cuadran), o el v2 no las tiene (y entonces
+nadie mira un solo dato viejo por error). **El corte elige la segunda**: el v2
+nace con la foto del corte y sin historia. La historia se consulta en el legacy.
+
+**Y LA FECHA NO SE FIJA AHORA**: se decide AL DESPLEGAR, cuando el cliente
+certifique los saldos (§7). Esta guía está escrita para que ese día sea
+mecánico, no para fijar el día.
+
+---
+
+## 2. La ventana de 30 días
+
+Desde el corte, el legacy queda **en solo lectura durante 30 días** (D1).
+
+### Lo que SÍ se puede hacer en el legacy durante la ventana
+
+- **Consultar** ventas, compras, gastos, ingresos, movimientos de caja y
+  comprobantes anteriores al corte.
+- **Consultar** saldos: existencias, cuentas por cobrar y cuentas por pagar.
+- **Imprimir** y **exportar** reportes del histórico.
+- **Responder** preguntas de clientes y del contador sobre operaciones ya
+  ocurridas.
+
+### Lo que NO se puede hacer en el legacy durante la ventana
+
+- **Vender.** Ninguna venta nueva en el legacy.
+- **Comprar** ni registrar entradas de mercancia.
+- **Registrar gastos ni ingresos.**
+- **Emitir comprobantes** en el legacy.
+- **Mover caja**: ni movimientos de caja, ni arqueos, ni notas de crédito de la caja.
+- **Sincronizar**: el `sync.php` del legacy está apagado (§6).
+
+**POR QUÉ NO SE VENDE**: el legacy pasa de ser la caja a ser el archivo. Si se
+vende en el legacy, esa venta **no está en el v2**, y los saldos que el cliente
+certificó dejan de cuadrar el primer día — que es exactamente lo que el corte
+existe para evitar. Un corte con dos sistemas vendiendo es un corte que no corta
+nada.
+
+**EL PLAZO**: los 30 días son un plazo de **consulta**, no de operación. Al
+cumplirse, el legacy se apaga (o se archiva) y el histórico pasa a ser un
+respaldo.
+
+---
+
+## 3. No se mezclan bases
+
+**La regla, en una línea**: si la pregunta es de **antes** del corte, se pregunta
+al **legacy**; si es de **después**, se pregunta al **v2**. **Nunca se comparan
+las dos bases.**
+
+| La pregunta es sobre… | Se pregunta a |
+|---|---|
+| Una venta de enero, una compra de marzo, el saldo de un cliente al 31 de mayo | El **legacy** (solo lectura) |
+| Las ventas de ayer, la caja de hoy, el stock de ahora | El **v2** |
+| Un número de factura viejo frente a uno nuevo | **Ninguno**: no se comparan |
+
+**POR QUÉ**: comparar cifras de dos bases distintas produce dos verdades, y la
+que "cuadra" no es la que tiene los datos. Mezclar el histórico con lo nuevo
+inventa saldos que no existen en ninguna de las dos bases. El v2 es
+íntegro desde su fecha de corte y el legacy es íntegro hasta ella; **cada uno
+contesta por su periodo**.
+
+---
+
+## 4. El checklist de los cuatro saldos
+
+El checklist es **la hoja que se firma**: dice, por tienda y por familia, cuántos
+saldos hay, cómo se llama cada entidad, con qué importe y con qué fecha, y
+**quién lo certificó y cuándo**.
+
+### 4.1 El comando
+
+```bash
+php artisan ops:opening-balances-checklist          # la hoja que se imprime y se firma
+php artisan ops:opening-balances-checklist --json   # la evidencia que se adjunta al acta
+```
+
+**Lo que imprime**, por tienda y por familia:
+
+```
+Checklist de los saldos de apertura: los cuatro saldos que hay que certificar antes del corte con el legacy.
+
+Tienda #1: Sucursal Centro
+  SALDO DE STOCK: 1 saldo (certificados: 0, pendientes: 1, sin cargar: 0)
+    Producto: Café molido | Importe: 12.0000 | Fecha del saldo: 2026-12-01 | PENDIENTE DE CERTIFICAR
+  SALDO DE CLIENTE: 1 saldo (certificados: 1, pendientes: 0, sin cargar: 0)
+    Cliente: Ana Pérez | Importe: -150.0000 | Fecha del saldo: 2026-12-01 | Certificado por: Rosa Medina el 2026-12-01 06:17
+  SALDO DE PROVEEDOR: 1 saldo (certificados: 1, pendientes: 0, sin cargar: 0)
+    Proveedor: Distribuidora del Centro | Importe: 40.0000 | Fecha del saldo: 2026-12-01 | Certificado por: Rosa Medina el 2026-12-01 06:17
+  SALDO DE CAJA: 1 saldo (certificados: 1, pendientes: 0, sin cargar: 0)
+    Cuenta bancaria: Cuenta corriente principal | Importe: 2500.0000 | Fecha del saldo: 2026-12-01 | Certificado por: Rosa Medina el 2026-12-01 06:17
+
+Saldos: 4 | Certificados: 4 | Pendientes: 0 | Sin cargar: 0
+Todos los saldos estan certificados: el corte con el legacy puede hacerse.
+```
+
+**Los TRES estados de un saldo**, porque son tres hechos distintos:
+
+| Estado | Qué significa | En el texto |
+|---|---|---|
+| `certified` | Hay saldo, con `certified_at` **y** `certified_by` | `Certificado por: <nombre> el <fecha y hora>` |
+| `pending` | Hay saldo, pero sin certificar | `PENDIENTE DE CERTIFICAR` |
+| `missing` | **No hay saldo**: todavía no se ha cargado en el v2 | `SIN SALDO CARGADO` |
+
+**El tercero es el que hace que el checklist sirva.** Un checklist que mirara
+solo las filas de `opening_balances` —o solo el estado operativo de la tienda—
+diría "no hay nada" el día del corte, y el corte pasaría sin que nadie hubiera
+mirado un solo saldo. El checklist **une** las dos cosas: lo que el negocio
+tiene (stock, deuda, cuenta de caja) **y** lo que ya está cargado. Por eso un
+v2 recién desplegado (que no tiene ni stock ni deudas porque arranca en cero)
+sí ve los saldos que el fichero trajo.
+
+### 4.2 El código de salida es el veredicto
+
+| Código | Qué dice |
+|---|---|
+| `0` | Todos los saldos de las tiendas activas están certificados: **el corte puede hacerse** |
+| distinto de `0` | Hay saldos sin certificar o sin cargar: **el corte NO puede hacerse** |
+
+Los comprobantes son el código de salida: el comando no pregunta, verifica.
+
+**LO QUE BLOQUEA ES EL VEREDICTO DEL COMANDO, NO EL ARRANQUE**: lo que impide el
+corte es que `ops:check-opening-balances` **no salga con código 0**. La
+certificación es la condición del corte, y su forma de comprobarse es ese
+código de salida.
+
+### 4.3 La evidencia
+
+La salida `--json` es la evidencia que se archiva con el acta: es **un JSON y
+nada más** (ni una línea de texto alrededor). Esta es la **salida real** del
+comando, con un saldo por familia, tal y como sale:
+
+```json
+{
+    "generated_at": "2026-12-01T06:17:48+00:00",
+    "stores": [
+        {
+            "id": 117,
+            "name": "Sucursal Centro",
+            "families": [
+                {
+                    "kind": "stock",
+                    "label": "saldo de stock",
+                    "entity_type": "product",
+                    "entity_label": "Producto",
+                    "count": 1,
+                    "certified": 1,
+                    "pending": 0,
+                    "missing": 0,
+                    "balances": [
+                        {
+                            "entity_type": "product",
+                            "entity_id": 92,
+                            "entity_name": "Café molido",
+                            "amount": "12.0000",
+                            "as_of": "2026-12-01",
+                            "certified_at": "2026-12-01T06:17:48+00:00",
+                            "certified_by": "Rosa Medina",
+                            "certified_by_id": 73,
+                            "status": "certified"
+                        }
+                    ]
+                },
+                {
+                    "kind": "customer_balance",
+                    "label": "saldo de cliente",
+                    "entity_type": "customer",
+                    "entity_label": "Cliente",
+                    "count": 1,
+                    "certified": 1,
+                    "pending": 0,
+                    "missing": 0,
+                    "balances": [
+                        {
+                            "entity_type": "customer",
+                            "entity_id": 6,
+                            "entity_name": "Ana Pérez",
+                            "amount": "-150.0000",
+                            "as_of": "2026-12-01",
+                            "certified_at": "2026-12-01T06:17:48+00:00",
+                            "certified_by": "Rosa Medina",
+                            "certified_by_id": 73,
+                            "status": "certified"
+                        }
+                    ]
+                },
+                {
+                    "kind": "supplier_balance",
+                    "label": "saldo de proveedor",
+                    "entity_type": "supplier",
+                    "entity_label": "Proveedor",
+                    "count": 1,
+                    "certified": 1,
+                    "pending": 0,
+                    "missing": 0,
+                    "balances": [
+                        {
+                            "entity_type": "supplier",
+                            "entity_id": 4,
+                            "entity_name": "Distribuidora del Centro",
+                            "amount": "40.0000",
+                            "as_of": "2026-12-01",
+                            "certified_at": "2026-12-01T06:17:48+00:00",
+                            "certified_by": "Rosa Medina",
+                            "certified_by_id": 73,
+                            "status": "certified"
+                        }
+                    ]
+                },
+                {
+                    "kind": "cash",
+                    "label": "saldo de caja",
+                    "entity_type": "bank_account",
+                    "entity_label": "Cuenta bancaria",
+                    "count": 1,
+                    "certified": 1,
+                    "pending": 0,
+                    "missing": 0,
+                    "balances": [
+                        {
+                            "entity_type": "bank_account",
+                            "entity_id": 151,
+                            "entity_name": "Cuenta corriente principal",
+                            "amount": "2500.0000",
+                            "as_of": "2026-12-01",
+                            "certified_at": "2026-12-01T06:17:48+00:00",
+                            "certified_by": "Rosa Medina",
+                            "certified_by_id": 73,
+                            "status": "certified"
+                        }
+                    ]
+                }
+            ]
+        }
+    ],
+    "summary": {
+        "stores": 1,
+        "balances": 4,
+        "certified": 4,
+        "pending": 0,
+        "missing": 0
+    },
+    "certified": true
+}
+```
+
+### 4.4 De dónde sale la cifra de cada familia
+
+**ESTA TABLA ES LA QUE HACE QUE EL DÍA DEL CORTE NO SEA UNA ADIVINANZA.** Cada
+familia tiene su cifra en el legacy, y **el signo no siempre es el mismo**: el
+legacy guarda el crédito del cliente y su deuda en **dos columnas sin signo**, y
+el v2 guarda **una sola cantidad con signo y de sentido contrario**.
+
+| Familia | De dónde sale la cifra en el legacy | Con qué signo se carga en el v2 |
+|---|---|---|
+| `stock` | `product_to_store.quantity_in_stock` (`BASE DE DATOS/pos_moderno.sql:4285`). Es un **CONTADOR**, no un saldo: lo suma la compra (`_inc/purchase.php:255`), lo resta la venta (`_inc/model/invoice.php:294`), lo suma la devolución (`_inc/sell_return.php:207`) y lo mueven las transferencias (`_inc/transfer.php:66` y `_inc/transfer.php:119`). | **El mismo**: la cantidad de existencias, positiva. |
+| `customer_balance` | `customer_to_store.balance` (`pos_moderno.sql:543`) **y** `customer_to_store.due` (`pos_moderno.sql:544`), las dos **`UNSIGNED`**. `balance` es el **crédito que el cliente tiene con la tienda**: la venta a crédito lo **descuenta** (`_inc/model/invoice.php:322`) y el cobro lo **suma** (`_inc/customer.php:110`). `due` es **lo que debe** (`_inc/model/invoice.php:180`). Se leen en `_inc/model/customer.php:325` y `:334`. | **El signo se INVIERTE**: **`v2 = due - balance`**. El legacy con `balance = 50, due = 0` (el cliente debe 50) se carga como **−50** en el v2 (crédito a favor); con `balance = 0, due = 30` (debe 30) se carga como **+30**. El v2 tiene **una** cantidad con signo: positivo = el cliente debe (`due() = max(0, saldo)`, `app/Domain/Credit/CustomerBalanceService.php:73`). |
+| `supplier_balance` | `supplier_to_store.balance` (`pos_moderno.sql:5252`), **con signo** (no lleva `UNSIGNED`, a diferencia de las dos del cliente): lo **suma** la compra (`_inc/purchase.php:313`), lo **resta** el pago al proveedor (`_inc/purchase_payment.php:90`) y lo **resta** la devolución (`_inc/purchase_return.php:234`). Positivo = lo que la **tienda** debe al proveedor. | **El mismo sentido** (positivo = deuda con el proveedor), pero **acotado a cero**: **`v2 = max(0, balance)`**. El v2 no representa el anticipo (un proveedor al que se le pagó de más): su saldo es una deuda, y una deuda no es negativa (`app/Domain/Purchasing/SupplierService.php:130`). Lo que el legacy haya pagado de más de la deuda **no se traslada**: hay que decirlo en voz alta el día del corte. |
+| `cash` | `bank_account_to_store` **NO tiene columna de saldo**: son contadores `deposit`, `withdraw`, `transfer_from_other` y `transfer_to_other` (`pos_moderno.sql:66-69`). El legacy deriva el saldo en `_inc/model/bankaccount.php:139`: **`balance = (deposit + transfer_from_other) − (withdraw + transfer_to_other)`**. | **El mismo**: **`v2 = (deposit + transfer_from_other) − (withdraw + transfer_to_other)`**, positivo = la cuenta tiene dinero. |
+
+**DOS TRAMPAS DEL LEGACY, POR QUÉ LAS CIFRAS SE SACAN CON UNA CONSULTA Y NO A
+OJO**:
+
+- **El `due` del cliente puede quedar NEGATIVO**: una devolución de venta resta
+  al `due` sin piso (`_inc/sell_return.php:284`), y la columna es `UNSIGNED`. La
+  cifra del cliente se saca con una consulta (`due - balance`), no copiándola de
+  una pantalla.
+- **El stock del legacy es un CONTADOR que puede descuadrar**: al borrar una
+  factura el stock se devuelve a mano y **sin transacción** (`_inc/invoice.php:79`).
+  Por eso la cifra que se certifica es la que ve el cliente, y el v2 vuelve a
+  contarla desde **sus** lotes.
+
+### 4.5 Cómo se CARGAN los saldos: `ops:import-opening-balances`
+
+Los saldos **se cargan de un fichero**, no a mano: la familia de stock escala con
+el catálogo (cientos de productos), y el día del corte no puede depender de que
+alguien escriba un `tinker` por producto.
+
+```bash
+php artisan ops:import-opening-balances --store=<id> --file=<csv>
+```
+
+El fichero es un CSV con **`kind,entity_code,amount,as_of`**:
+
+```csv
+kind,entity_code,amount,as_of
+stock,CAFE-001,12.0000,2026-12-01
+customer_balance,VEN-001,-150.0000,2026-12-01
+supplier_balance,SUP-001,40.0000,2026-12-01
+cash,Cuenta corriente principal,2500.0000,2026-12-01
+```
+
+| Columna | Qué es |
+|---|---|
+| `kind` | La familia: `stock`, `customer_balance`, `supplier_balance` o `cash` |
+| `entity_code` | El **código de la entidad**: el del producto (`products.code`), el **identificativo fiscal** del cliente o del proveedor (`customers.tax_id`, `suppliers.tax_id`) y el **nombre** de la cuenta bancaria (`bank_accounts.name`, que es como se nombra en el legacy y la única columna que está siempre: el número de cuenta suele estar vacío) |
+| `amount` | El importe, **como texto decimal y CON su signo** (ver §4.4) |
+| `as_of` | La fecha del saldo (`AAAA-MM-DD`), la del corte |
+
+**LO QUE VALIDA**:
+
+- que la **entidad existe** en el catálogo, y que el `kind` corresponde a esa
+  entidad (un código de producto no se busca entre clientes);
+- que la entidad **tiene ficha en la tienda**: el saldo es por (tienda,
+  entidad), y una entidad que no está en la tienda no tiene un saldo en esa
+  tienda;
+- que el **importe es un decimal válido** y la **fecha es una fecha válida**;
+- que el saldo **no duplica** uno ya cargado (el índice único parcial lo
+  prohibe).
+
+**LA IMPORTACIÓN ES ATÓMICA**: un error en una línea **aborta el fichero
+entero** (o entra todo el fichero o no entra nada). Un saldo que **ya está
+cargado** se **salta** y se dice, en vez de pisarlo: una cifra (o una firma)
+ajena no se pisa.
+
+**LO QUE NO HACE**: la importación **no borra** y **no sobrescribe**. Para
+corregir una cifra cargada hay que borrarla (y volver a importarla) o
+corregirla a mano: es una decisión, y un comando que la tome por su cuenta
+sería una sorpresa.
+
+### 4.6 Cómo se FIRMAN los saldos: `ops:certify-opening-balances`
+
+La **firma** la firma una persona (la dirección financiera del cliente), pero el
+**acto de escribir esa firma** es de la aplicación:
+
+```bash
+# Primero, lo que va a pasar (no escribe NADA):
+php artisan ops:certify-opening-balances --store=<id> --by=<user-id>
+
+# Y luego, la firma:
+php artisan ops:certify-opening-balances --store=<id> --by=<user-id> --confirm
+```
+
+| Opción | Qué es |
+|---|---|
+| `--store=<id>` | **Obligatoria**: la tienda |
+| `--by=<user-id>` | **Obligatoria**: el usuario del v2 que firma (`certified_by` es una clave foránea a `users`) |
+| `--kind=<kind>` | Opcional: la familia a firmar. Por defecto, **las cuatro** |
+| `--confirm` | **Obligatoria para escribir**: sin ella el comando dice **QUÉ va a certificar** y no escribe nada. Una firma no se da por accidente |
+
+**LO QUE CERTIFICA**: **solo** los saldos `pending`. **Nunca** uno `missing` (un
+saldo que no está cargado no se certifica: certificarlo sería certificar un
+cero, que es justo las dos verdades que el corte evita) y **nunca** uno ya
+certificado (la firma es de una persona, y otra persona no la pisa).
+
+**EL CÓDIGO DE SALIDA ES EL VEREDICTO DE LA TIENDA**: cero cuando a esa tienda
+no le queda ningún saldo pendiente de resolver (ni sin firmar ni sin cargar),
+que es el mismo veredicto que da `ops:check-opening-balances`.
+
+### 4.7 La puerta del arranque
+
+`ops:check-opening-balances` es la puerta operativa: **mientras haya un saldo
+sin certificar, su código de salida es distinto de cero**, y el comando NOMA lo
+que falta. Los dos comandos (la puerta y el checklist) leen **los mismos
+requisitos** (la misma verdad, no dos copias): por eso el checklist y la puerta
+nunca discrepan.
+
+### 4.8 Lo que la firma NO hace
+
+**LA FIRMA DEJA LAS CIFRAS EN `opening_balances`, CON SU FECHA Y SU RESPONSABLE:
+ESO ES EL ACTA DEL CORTE.** Pero el estado operativo del v2 es **DERIVADO de
+hechos** (los lotes, el mini-libro del cliente, el libro contable), y hoy **no
+todos esos hechos tienen camino**:
+
+| Qué | Cómo llega al estado operativo del v2 |
+|---|---|
+| La **caja** | La **partida** se teclea al abrir el cajón (`cash_registers.opening_balance`) y el motor escribe el asiento de apertura. **El camino existe** |
+| La **deuda del cliente** | El mini-libro (`customer_ledger_entries`) tiene un tipo `adjustment` (`app/Domain/Credit/CustomerBalanceService.php:358`), y por ahí se puede sumar una deuda al cliente. **El camino existe, pero no hay comando que lo use** |
+| El **crédito a favor del cliente** (saldo negativo) | **NO hay camino**: el `adjustment` suma el valor **absoluto**, y los otros dos tipos (`payment`, `return`) significa "cobró" y "se le devolvió", que son cosas distintas de un saldo de partida |
+| El **stock** | El stock del v2 es la **suma de los Lotes** (`inventory_lots`), y un lote lo crea una **compra** o una **transferencia**: **NO hay camino** que convierta un saldo de apertura en el lote inicial del producto |
+
+**CONSECUENCIA, CON SUS PALABRAS**: la certificación es el **acta**, no la
+**carga**. Los caminos de aplicación que faltan (el lote inicial del stock y el
+saldo del cliente con signo) son una **deuda con nombre** del mantenedor, y el
+día del corte hay que ejecutarlos: sin ellos, el v2 arranca con los saldos
+**certificados** y con el estado operativo **en cero**, que son dos verdades.
+
+---
+
+## 5. Quién hace qué
+
+| Quién | Qué hace | Cuándo |
+|---|---|---|
+| **El mantenedor** | Extrae las cifras del legacy (§4.4), arma el **fichero CSV** y las **carga** con `ops:import-opening-balances` | Antes del corte |
+| **La dirección financiera del cliente** | **CERTIFICA** los cuatro saldos: revisa el checklist, firma, y su nombre queda en `certified_by` con su fecha. La firma la escribe `ops:certify-opening-balances` | Antes del corte, el mismo día del corte |
+| **El cliente** | **ENVÍA el aviso** a su contador y a su personal (`docs/aviso-cliente-contador.md`) | Antes del corte |
+| **El mantenedor** | **Enciende el v2**, **apaga el `sync.php` del legacy** y entrega la evidencia | El día del corte |
+| **Los terminales legacy** | Dejan de vender; el legacy pasa a archivo | Desde el corte |
+
+**El mantenedor NO certifica**: escribe lo que la dirección financiera firma. Y
+**la dirección financiera no enciende nada**: el corte es una operación, y el
+mantenedor la ejecuta. Lo que la dirección financiera aporta es la **firma**,
+que es lo único que un script no puede dar.
+
+**LA FIRMA NECESITA UN USUARIO EN EL v2**: `certified_by` es una clave foránea a
+`users`, así que la persona que firma tiene que tener su usuario creado (y con
+acceso) en el v2 antes del corte.
+
+---
+
+## 6. El apagado del `sync.php` del legacy
+
+**Es un paso MANUAL, con evidencia fechada** (D4). Lo hace una persona.
+
+### La regla: el MISMO DÍA que se enciende el v2, NUNCA ANTES
+
+**Y EL MOTIVO, escrito**: si el legacy se apaga **antes**, los terminales siguen
+**vendiendo en la base vieja** —el `sync.php` es por donde el maestro legacy
+recibe las ventas de los terminales offline— y el v2 queda con **stocks
+distintos el primer día**, que es justo lo que el corte quiere evitar. El
+corte no es un cambio de sistema: es la **congelación** de la base vieja y la
+**partida** de la nueva, y las dos cosas tienen que pasar a la misma hora. Si
+se apaga antes, el legacy sigue creciendo y los saldos certificados quedan
+viejos; si se apaga después, hay ventas que están en el v2 y no en el legacy.
+
+**El día del corte, en este orden**:
+
+1. Se enciende el v2 con los saldos ya certificados.
+2. Se apaga el `sync.php` del legacy **ese mismo día**.
+3. Se guarda la evidencia de los dos pasos, junto al checklist.
+
+### Cómo se apaga
+
+En el **servidor maestro del legacy** (la máquina que sirve `sync.php`), en su
+`.env`:
+
+```dotenv
+# El endpoint de sincronizacion del legacy: apagado el dia del corte.
+SYNC_ENABLED=false
+```
+
+Con esa variable apagada, `sync.php` responde **403** a cualquier lote
+(`Synchronization is disabled on this server`).
+
+En cada **terminal legacy**, para que dejen de registrar el log de SQL que ya
+no se va a sincronizar:
+
+```dotenv
+SYNCHRONIZATION=false
+```
+
+(`ModelCron::PushSqlToRemoteServer()` no hace nada sin `SYNCSERVERURL` o sin
+`SYNCHRONIZATION`.)
+
+**Y el v2 no toca el legacy**: es otra máquina y otra base. El adaptador de sync
+del v2 (`SYNC_LEGACY_ADAPTER_ENABLED`) es **otra cosa** —el receptor del
+protocolo en el v2— y sigue **apagado**, porque los interruptores de módulo no
+se encienden hasta que su canal está validado. **El corte no depende de él.**
+
+### La evidencia (obligatoria)
+
+```
+APAGADO DEL sync.php DEL LEGACY
+- Quién lo apagó:      <nombre, cargo y de qué empresa>
+- Cuándo:             <fecha y hora, con zona horaria>
+- Qué se cambió:      SYNC_ENABLED=false en el .env del servidor maestro del legacy
+- Referencia del cambio de configuración: <referencia del cambio: commit, ticket o versión del .env, con su fecha>
+- Cómo se comprobó:   una petición a sync.php responde 403
+                         "Synchronization is disabled on this server"
+- Firma:              _______________________________
+```
+
+**Esta nota se firma junto al checklist de los cuatro saldos.** Los dos
+papeles son la evidencia del corte: uno dice **con qué cifras** se arranca, y el
+otro dice **cuándo se congeló** la base vieja.
+
+---
+
+## 7. La FECHA, en blanco
+
+**La fecha del corte no está en esta guía, y a propósito.** Se decide **AL
+DESPLEGAR**, cuando el cliente **certifique los saldos**.
+
+**POR QUÉ NO SE FIJA AHORA**: la fecha depende de una cosa que no depende de
+nosotros: que la dirección financiera del cliente tenga sus saldos conciliados
+con el legacy. Una fecha fijada por adelantado se convierte en una fecha que se
+cumple **con saldos sin certificar**, que es la forma elegante de hacer el
+corte sin hacerlo.
+
+**La ventana de 30 días corre desde esa fecha**: 30 días después del corte, el
+legacy sale de la ventana de solo lectura.
+
+**Lo que hay que tener listo antes de fijar la fecha**:
+
+- [ ] Las cifras del legacy extraídas **en el signo del v2** (§4.4).
+- [ ] Los saldos **cargados** con `ops:import-opening-balances` (código 0).
+- [ ] Los saldos **certificados** con `ops:certify-opening-balances --confirm`.
+- [ ] `php artisan ops:opening-balances-checklist` sale con **código 0**.
+- [ ] `php artisan ops:check-opening-balances` sale con **código 0**.
+- [ ] El aviso (`docs/aviso-cliente-contador.md`) enviado por el cliente.
+- [ ] El `.env` del legacy listo para `SYNC_ENABLED=false`.
+- [ ] La nota de evidencia del apagado, preparada para firmarse.
+
+---
+
+## Anexo: el guion del día del corte
+
+1. **El legacy deja de vender** (los terminales, las cajas). Nadie opera en el legacy.
+2. Se extraen las cifras del legacy (§4.4) y se arma el **fichero CSV**.
+3. Se **cargan** los saldos: `php artisan ops:import-opening-balances --store=<id> --file=<csv>` → **código 0**.
+4. La **dirección financiera del cliente** revisa el checklist (`php artisan ops:opening-balances-checklist`) y lo firma: `php artisan ops:certify-opening-balances --store=<id> --by=<user-id> --confirm` → **código 0**.
+5. Se imprime la hoja y se guarda el `--json` como evidencia.
+6. `php artisan ops:check-opening-balances` → **código 0**. El corte puede hacerse.
+7. Se **enciende el v2**.
+8. Se **apaga el `sync.php` del legacy** (`SYNC_ENABLED=false`) — **el mismo día**.
+9. Se firma la **nota de evidencia del apagado** y se archiva con el checklist.
+10. El cliente **envía el aviso** a su contador y a su personal.
+
+---
+
+## Lo que esta guía NO decide
+
+- **Migrar el histórico**: no se migra (decidido el 2026-11-22).
+- **La fecha del corte**: se decide al desplegar.
+- **El adaptador del Portal del SENIAT**: bloqueado por el Manual Técnico del
+  art. 41 y la API; no se escribe ni una línea sin tenerlos en la mano.
+- **La remisión mensual** y el **agente LAN en .NET**: fuera de este corte.
+
+---
+
+## Referencias del repositorio
+
+| Qué | Dónde |
+|---|---|
+| El comando del checklist | `app/Console/Commands/OpeningBalancesChecklistCommand.php` |
+| El comando que carga los saldos | `app/Console/Commands/ImportOpeningBalancesCommand.php` |
+| El comando que firma los saldos | `app/Console/Commands/CertifyOpeningBalancesCommand.php` |
+| Los requisitos (la verdad única) | `app/Domain/Accounting/OpeningBalanceRequirements.php` |
+| El checklist | `app/Domain/Accounting/OpeningBalanceChecklist.php` |
+| La entidad y su código de negocio | `app/Domain/Accounting/OpeningBalanceEntityResolver.php` |
+| La puerta del arranque | `app/Console/Commands/CheckOpeningBalancesCommand.php` |
+| La tabla y la certificación | `opening_balances` (`certified_at`, `certified_by`) |
+| El aviso al cliente y al contador | `docs/aviso-cliente-contador.md` |
