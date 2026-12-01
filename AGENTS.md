@@ -35,7 +35,7 @@ What is **not** done, and why, is written down: the Portal del SENIAT adapter (b
 previous one merged**, and is implemented on the previous PR's branch, then rebased onto
 `main` after the merge. `tasks.md` §"Corte final" is the authoritative list with the
 per-PR status; the older tables in the same file are the historical measurement.
-**The repo has 147 PRs and the cut 1 is closed**: read `tasks.md` and
+**The repo has 97 PRs and the cut 1 is closed**: read `tasks.md` and
 `apply-progress.md` for where each unit landed, not the tables above.
 
 **The ceiling moved from 2500 to 10000 on 2026-11-11**, by the maintainer's decision, to
