@@ -311,12 +311,10 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {profiles.length} {profiles.length === 1 ? 'profile' : 'profiles'}
+                                {profiles.length} {profiles.length === 1 ? t('fiscal.profiles.count_one') : t('fiscal.profiles.count_many')}
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                A profile is the fiscal regime of a country: its code, its currency, who signs its documents
-                                and how the standard is written down. The regime is declared once; what is edited afterwards is
-                                the description of the standard. A profile without a currency cannot emit.
+                                {t('fiscal.profiles.body')}
                             </CardDescription>
                         </div>
 
@@ -339,7 +337,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                     <CardContent>
                         {profiles.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no fiscal profile yet. Declare one: without a regime a store has no numbering.
+                                {t('fiscal.profiles.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
@@ -396,11 +394,11 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
             <Dialog open={open} onOpenChange={(value) => (value ? setOpen(true) : setOpen(false))}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
                     <DialogHeader>
-                        <DialogTitle>{editing === null ? 'New fiscal profile' : 'Edit fiscal profile'}</DialogTitle>
+                        <DialogTitle>{editing === null ? t('fiscal.profiles.new') : t('fiscal.profiles.edit')}</DialogTitle>
                         <DialogDescription>
                             {editing === null
-                                ? 'The profile declares the fiscal regime of a country: its code is its natural key, its currency is the currency of its documents and its validity says from when the regime is in force.'
-                                : 'The regime is not mutated: the code, the country, the currency, the validity and the signing model stay as they are. What is corrected is how the standard is written down.'}
+                                ? t('fiscal.profiles.dialog_new')
+                                : t('fiscal.profiles.dialog_edit')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -645,7 +643,7 @@ export default function FiscalProfilesIndex({ profiles, countries, currencies, s
                         </Button>
                         <Button disabled={busy} onClick={save}>
                             <Landmark />
-                            {editing === null ? 'Create profile' : 'Save changes'}
+                            {editing === null ? t('fiscal.profiles.create') : t('common.save_changes')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

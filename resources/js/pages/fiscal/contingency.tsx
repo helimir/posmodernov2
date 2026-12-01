@@ -262,16 +262,18 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {forms.length} {forms.length === 1 ? 'form' : 'forms'}
+                                {forms.length} {forms.length === 1 ? t('fiscal.contingency.count_one') : t('fiscal.contingency.count_many')}
                             </CardTitle>
-                            <CardDescription className="mt-1.5">
-                                {t('fiscal.contingency.paper_of')} {store.name} is only for contingency, and the form is the paper that came from
-                                the printer: the system declares the range it carries and never renumbers it. The
-                                physical documents are registered when the contingency ends, and the PDFs are remitted the
-                                next day.{' '}
-                                {evidence.failed_issuances} {evidence.failed_issuances === 1 ? 'issuance' : 'issuances'} of
-                                this store could not go through the electronic channel.
-                            </CardDescription>
+                                <CardDescription className="mt-1.5">
+                                    {t('fiscal.contingency.paper_body', { store: store.name })}{' '}
+                                    {t('fiscal.contingency.failed_issuances_body', {
+                                        count: evidence.failed_issuances,
+                                        issuances:
+                                            evidence.failed_issuances === 1
+                                                ? t('fiscal.contingency.issuance_one')
+                                                : t('fiscal.contingency.issuance_many'),
+                                    })}
+                                </CardDescription>
                         </div>
 
                         {can('contingency.open') && (
@@ -292,7 +294,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                     <CardContent>
                         {forms.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no contingency form yet. Open one only when the electronic system cannot issue.
+                                {t('fiscal.contingency.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
@@ -388,9 +390,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                     <DialogHeader>
                         <DialogTitle>{t('fiscal.contingency.open_title')}</DialogTitle>
                         <DialogDescription>
-                            The paper comes from the printer with its numbers already on it: declare the range it carries
-                            and the taxated cause it is opened for. Opening a form issues no receipt and burns no
-                            correlative.
+                            {t('fiscal.contingency.paper_note')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -476,8 +476,7 @@ export default function ContingencyIndex({ forms, causes, store, evidence, warni
                     <DialogHeader>
                         <DialogTitle>{t('fiscal.contingency.register_used')}</DialogTitle>
                         <DialogDescription>
-                            The documents that were written on the paper are the ones the reconciliation counts. They have
-                            to be inside the range the form carries.
+                            {t('fiscal.contingency.documents_note')}
                         </DialogDescription>
                     </DialogHeader>
 

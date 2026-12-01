@@ -119,10 +119,9 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
                 {can('printing.create') && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">{editing === null ? 'New printer' : 'Edit printer'}</CardTitle>
+                            <CardTitle className="text-base">{editing === null ? t('print.printers.new') : t('print.printers.edit')}</CardTitle>
                             <CardDescription className="mt-1.5">
-                                The code is the key of the catalog: it is stored in upper case and without spaces around, and it cannot be repeated.
-                                Every change is written down in the audit log.
+                                {t('print.printers.body')}
                             </CardDescription>
                         </CardHeader>
 
@@ -160,7 +159,7 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
                                 <div className="flex items-end gap-2">
                                     <Button onClick={save} disabled={saving}>
                                         <Plus />
-                                        {editing === null ? 'Add printer' : 'Save changes'}
+                                        {editing === null ? t('print.printers.add') : t('common.save_changes')}
                                     </Button>
 
                                     {editing !== null && (
@@ -177,14 +176,14 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            {printers.length} {printers.length === 1 ? 'printer' : 'printers'}
+                            {printers.length} {printers.length === 1 ? t('print.printers.count_one') : t('print.printers.count_many')}
                         </CardTitle>
                     </CardHeader>
 
                     <CardContent>
                         {printers.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no printer in the catalog yet. Add one: a print destination always points at a printer.
+                                {t('print.printers.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
@@ -207,7 +206,7 @@ export default function PrintersIndex({ printers }: PrintersIndexProps) {
                                                 <td className="px-2 py-2 text-right tabular-nums">{printer.targets_count}</td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={printer.is_active ? 'default' : 'secondary'}>
-                                                        {printer.is_active ? 'Active' : 'Inactive'}
+                                                        {printer.is_active ? t('common.active') : t('common.inactive')}
                                                     </Badge>
                                                 </td>
 

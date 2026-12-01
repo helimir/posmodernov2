@@ -63,7 +63,7 @@ export default function SalesByProductReport({ rows, totals, ...shared }: SalesB
                     total_amount: formatAmount(row.total_amount, shared.currency),
                 }))}
                 footer={{
-                    name: 'Total',
+                    name: t('common.total'),
                     quantity: formatPlainAmount(totals.quantity, shared.currency),
                     net_amount: formatAmount(totals.net_amount, shared.currency),
                     tax_amount: formatAmount(totals.tax_amount, shared.currency),

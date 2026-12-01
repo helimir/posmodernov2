@@ -1195,6 +1195,228 @@ class LanguageCatalogSeeder extends Seeder
             // ---------------------------------------------------------------
             // `accounting.*`: el copy de esta area.
             // ---------------------------------------------------------------
+            'accounting.accounts.count_many' => ['accounts', 'cuentas'],
+            'accounting.accounts.count_one' => ['account', 'cuenta'],
+            'accounting.audit.count_many' => ['entries', 'registros'],
+            'accounting.audit.count_one' => ['entry', 'registro'],
+            'accounting.banking.count_many' => ['movements', 'movimientos'],
+            'accounting.banking.count_one' => ['movement', 'movimiento'],
+            'accounting.expenses.count_many' => ['expenses', 'gastos'],
+            'accounting.expenses.count_one' => ['expense', 'gasto'],
+            'accounting.incomes.count_many' => ['incomes', 'ingresos'],
+            'accounting.incomes.count_one' => ['income', 'ingreso'],
+
+            // ---------------------------------------------------------------
+            // `catalog.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'catalog.form.create' => ['Create product', 'Crear producto'],
+            'catalog.form.new' => ['New product', 'Nuevo producto'],
+            'catalog.index.count_many' => ['products', 'productos'],
+            'catalog.index.count_one' => ['product', 'producto'],
+
+            // ---------------------------------------------------------------
+            // `common.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'common.create' => ['Create', 'Crear'],
+            'common.overdue' => ['overdue', 'vencida'],
+            'common.recorded' => ['Recorded', 'Registrado'],
+            'common.registering' => ['Registering…', 'Registrando…'],
+            'common.revoking' => ['Revoking…', 'Revocando…'],
+            'common.save_changes' => ['Save changes', 'Guardar cambios'],
+            'common.saving_ellipsis' => ['Saving…', 'Guardando…'],
+
+            // ---------------------------------------------------------------
+            // `credit.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'credit.installments.count_many' => ['plans', 'planes'],
+            'credit.installments.count_one' => ['plan', 'plan'],
+
+            // ---------------------------------------------------------------
+            // `customers.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'customers.form.new' => ['New customer', 'Nuevo cliente'],
+            'customers.show.movement_adjustment' => ['Adjustment', 'Ajuste'],
+            'customers.show.movement_payment' => ['Payment', 'Pago'],
+            'customers.show.movement_return' => ['Return', 'Devolución'],
+            'customers.show.movement_sale' => ['Sale', 'Venta'],
+            'customers.show.register_payment' => ['Register the payment', 'Registrar el pago'],
+
+            // ---------------------------------------------------------------
+            // `fiscal.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'fiscal.contingency.count_many' => ['forms', 'talonarios'],
+            'fiscal.contingency.count_one' => ['form', 'talonario'],
+            'fiscal.profiles.count_many' => ['profiles', 'perfiles'],
+            'fiscal.profiles.count_one' => ['profile', 'perfil'],
+            'fiscal.profiles.create' => ['Create profile', 'Crear perfil'],
+            'fiscal.profiles.dialog_edit' => ['The regime is not mutated: the code, the country, the currency, the validity and the signing model stay as they are. What is corrected is how the standard is written down.', 'El régimen no se muta: el código, el país, la moneda, la validez y el modelo de firma se quedan como están. Lo que se corrige es cómo se escribe el estándar.'],
+            'fiscal.profiles.dialog_new' => ['The profile declares the fiscal regime of a country: its code is its natural key, its currency is the currency of its documents and its validity says from when the regime is in force.', 'El perfil declara el régimen fiscal de un país: su código es su clave natural, su moneda es la moneda de sus documentos y su validez dice desde cuándo está en vigor el régimen.'],
+            'fiscal.profiles.edit' => ['Edit fiscal profile', 'Editar perfil fiscal'],
+            'fiscal.providers.count_many' => ['providers', 'proveedores'],
+            'fiscal.providers.count_one' => ['provider', 'proveedor'],
+            'fiscal.providers.create' => ['Create provider', 'Crear proveedor'],
+            'fiscal.providers.dialog_edit' => ['The channel does not change: what changes is the address of the actor, its reference, the prefix of its credentials and its switch. A deactivated channel stops emitting; the numbering is not touched.', 'El canal no cambia: lo que cambia es la dirección del actor, su referencia, el prefijo de sus credenciales y su interruptor. Un canal desactivado deja de emitir; la numeración no se toca.'],
+            'fiscal.providers.dialog_new' => ['The provider declares the channel of a regime. The secret of the channel is never written here: declare the prefix of the environment variable and put the secret there.', 'El proveedor declara el canal de un régimen. El secreto del canal nunca se escribe aquí: declara el prefijo de la variable de entorno y pon el secreto ahí.'],
+            'fiscal.providers.edit' => ['Edit fiscal provider', 'Editar proveedor fiscal'],
+            'fiscal.series.count_many' => ['series', 'series'],
+            'fiscal.series.count_one' => ['series', 'serie'],
+            'fiscal.series.create' => ['Create series', 'Crear serie'],
+            'fiscal.series.dialog_edit' => ['A declared series is not renumbered: the profile, the store, the role, the authority, the prefix and the range stay as they are. What changes is the validity of the series and the reference to its authorization.', 'Una serie declarada no se renumera: el perfil, la tienda, el rol, la autoridad, el prefijo y el rango se quedan como están. Lo que cambia es la validez de la serie y la referencia a su autorización.'],
+            'fiscal.series.dialog_new' => ['The series declares the numbering of a store. The counter starts at the beginning of the range: the series does not hand out any number when it is created.', 'La serie declara la numeración de una tienda. El contador empieza al principio del rango: la serie no reparte ningún número cuando se crea.'],
+            'fiscal.series.edit' => ['Edit fiscal series', 'Editar serie fiscal'],
+
+            // ---------------------------------------------------------------
+            // `print.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'print.agents.count_many' => ['print agents', 'agentes de impresión'],
+            'print.agents.count_one' => ['print agent', 'agente de impresión'],
+            'print.agents.revoke_action' => ['Revoke the agent', 'Revocar el agente'],
+            'print.printers.add' => ['Add printer', 'Agregar impresora'],
+            'print.printers.count_many' => ['printers', 'impresoras'],
+            'print.printers.count_one' => ['printer', 'impresora'],
+            'print.printers.edit' => ['Edit printer', 'Editar impresora'],
+            'print.printers.new' => ['New printer', 'Nueva impresora'],
+            'print.targets.add' => ['Add destination', 'Agregar destino'],
+            'print.targets.answered' => ['the printer answered', 'la impresora respondió'],
+            'print.targets.count_many' => ['destinations', 'destinos'],
+            'print.targets.count_one' => ['destination', 'destino'],
+            'print.targets.edit' => ['Edit print destination', 'Editar destino de impresión'],
+            'print.targets.new' => ['New print destination', 'Nuevo destino de impresión'],
+
+            // ---------------------------------------------------------------
+            // `purchasing.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'purchasing.purchases.count_many' => ['purchases', 'compras'],
+            'purchasing.purchases.count_one' => ['purchase', 'compra'],
+            'purchasing.purchases.not_written' => ['Not written', 'No escrita'],
+            'purchasing.purchases.written' => ['Written', 'Escrita'],
+            'purchasing.suppliers.count_many' => ['suppliers', 'proveedores'],
+            'purchasing.suppliers.count_one' => ['supplier', 'proveedor'],
+
+            // ---------------------------------------------------------------
+            // `reports.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'reports.customer_aging.without_name' => ['Without name', 'Sin nombre'],
+            'reports.sales_cashiers.without_cashier' => ['Without cashier', 'Sin cajero'],
+            'reports.vat.transfer' => ['Transfer', 'Transferencia'],
+            'reports.vat.withholding' => ['Withholding', 'Retención'],
+
+            // ---------------------------------------------------------------
+            // `roles.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'roles.index.all_of_them' => ['All of them', 'Todos ellos'],
+            'roles.index.every_store' => ['Every store', 'Todas las tiendas'],
+
+            // ---------------------------------------------------------------
+            // `accounting.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'accounting.accounts.code_body' => ['The code is the natural key of the account: it is unique in the catalogue and it is stored without spaces and in upper case.', 'El código es la clave natural de la cuenta: es único en el plan y se guarda sin espacios y en mayúsculas.'],
+            'accounting.accounts.role_body' => ['A role demands its own type of account: the cash and the receivables are assets, the tax payable is a liability and the revenue is an income. The plan of a store is its own, and a role has one account.', 'Un rol exige su propio tipo de cuenta: la caja y las cuentas por cobrar son activos, la impuesto por pagar es un pasivo y los ingresos son un ingreso. El plan de una tienda es suyo, y un rol tiene una cuenta.'],
+            'accounting.banking.body' => ['The money moves from one account of the treasury to another: the till, or a bank account. A movement that touches the till needs an open cash day.', 'El dinero se mueve de una cuenta de la tesorería a otra: la caja, o una cuenta bancaria. Un movimiento que toca la caja necesita un día de caja abierto.'],
+            'accounting.expenses.body' => ['The expense is born in the register of the store and its ledger entry is written from it. Paid in cash, it takes the money of the till; paid from the bank, the money never touched the drawer.', 'El gasto nace en la gaveta de la tienda y su asiento contable se escribe desde ahí. Pagado en efectivo, toma el dinero de la caja; pagado desde el banco, el dinero nunca tocó la gaveta.'],
+            'accounting.expenses.cancel_body' => ['The expense will be MARKED, never deleted, and its ledger entry will be reversed. The reason is mandatory: an expense cancelled without a reason is an expense nobody knows why it was touched.', 'El gasto quedará MARCADO, nunca eliminado, y su asiento contable se revertirá. El motivo es obligatorio: un gasto cancelado sin motivo es un gasto que nadie sabe por qué se tocó.'],
+            'accounting.incomes.cancel_body' => ['The income will be MARKED, never deleted, and its ledger entry will be reversed. The reason is mandatory.', 'El ingreso quedará MARCADO, nunca eliminado, y su asiento contable se revertirá. El motivo es obligatorio.'],
+
+            // ---------------------------------------------------------------
+            // `catalog.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'catalog.form.no_tax_body' => ['This product has no fiscal treatment. The till will not charge a line without one: pick a tax category before selling it.', 'Este producto no tiene tratamiento fiscal. La caja no cobrará una línea sin él: elige una categoría de impuesto antes de venderlo.'],
+            'catalog.form.store_price_body' => ['The sheet of the product is opened in every active store, with price zero. The price above is the one of {store}.', 'La ficha del producto se abre en cada tienda activa, con precio cero. El precio de arriba es el de {store}.'],
+
+            // ---------------------------------------------------------------
+            // `credit.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'credit.installments.body' => ['The plan is the calendar of a credit sale. The interest is simple, it is calculated in the server, and the last quota absorbs the rounding difference. The interest is debt of the customer and income of the store.', 'El plan es el calendario de una venta a crédito. El interés es simple, lo calcula el servidor, y la última cuota absorbe la diferencia de redondeo. El interés es deuda del cliente e ingreso de la tienda.'],
+            'credit.installments.collect_body' => ['The quota is collected in cash: the money enters the cash of the day and the balance of the customer goes down. The movement of the customer book and the ledger entry are written together, or neither is written.', 'La cuota se cobra en efectivo: el dinero entra en la caja del día y el saldo del cliente baja. El movimiento del libro del cliente y el asiento contable se escriben juntos, o no se escribe ninguno.'],
+
+            // ---------------------------------------------------------------
+            // `fiscal.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'fiscal.contingency.documents_note' => ['The documents that were written on the paper are the ones the reconciliation counts. They have to be inside the range the form carries.', 'Los documentos que se escribieron en el papel son los que cuenta la conciliación. Tienen que estar dentro del rango que lleva el talonario.'],
+            'fiscal.contingency.failed_issuances_body' => ['{count} {issuances} of this store could not go through the electronic channel.', '{count} {issuances} de esta tienda no pudieron pasar por el canal electrónico.'],
+            'fiscal.contingency.issuance_many' => ['issuances', 'emisiones'],
+            'fiscal.contingency.issuance_one' => ['issuance', 'emisión'],
+            'fiscal.contingency.paper_body' => ['The paper of {store} is only for contingency, and the form is the paper that came from the printer: the system declares the range it carries and never renumbers it. The physical documents are registered when the contingency ends, and the PDFs are remitted the next day.', 'El papel de {store} es solo para contingencia, y el talonario es el papel que vino de la impresora: el sistema declara el rango que lleva y nunca lo renumera. Los documentos físicos se registran cuando termina la contingencia, y los PDF se remiten al día siguiente.'],
+            'fiscal.contingency.paper_note' => ['The paper comes from the printer with its numbers already on it: declare the range it carries and the taxated cause it is opened for. Opening a form issues no receipt and burns no correlative.', 'El papel viene de la impresora con sus números ya puestos: declara el rango que lleva y la causa taxada por la que se abre. Abrir un talonario no emite ningún comprobante y no quema ningún correlativo.'],
+            'fiscal.profiles.body' => ['A profile is the fiscal regime of a country: its code, its currency, who signs its documents and how the standard is written down. The regime is declared once; what is edited afterwards is the description of the standard. A profile without a currency cannot emit.', 'Un perfil es el régimen fiscal de un país: su código, su moneda, quién firma sus documentos y cómo se escribe el estándar. El régimen se declara una vez; después se edita la descripción del estándar. Un perfil sin moneda no puede emitir.'],
+            'fiscal.providers.body' => ['A provider is the channel a regime emits through. The channel is data and it does not change: what changes is the address of the actor, its reference and its switch. The secret of a channel is never in the database: the row declares the prefix of the environment variable and the secret lives there. A channel without implementation is not emulated: it is declared, and the screen says that it cannot emit.', 'Un proveedor es el canal por el que emite un régimen. El canal es dato y no cambia: lo que cambia es la dirección del actor, su referencia y su interruptor. El secreto de un canal nunca está en la base de datos: la fila declara el prefijo de la variable de entorno y el secreto vive ahí. Un canal sin implementación no se emula: se declara, y la pantalla dice que no puede emitir.'],
+            'fiscal.series.body' => ['A series declares the numbering of a store: the regime it belongs to, the role it plays, the authority that assigns the number, the prefix and the authorized range. The numbering is declared once: afterwards only its validity and its authorization change. The counter is moved by the system, never by hand.', 'Una serie declara la numeración de una tienda: el régimen al que pertenece, el rol que cumple, la autoridad que asigna el número, el prefijo y el rango autorizado. La numeración se declara una vez: después solo cambian su validez y su autorización. El contador lo mueve el sistema, nunca a mano.'],
+
+            // ---------------------------------------------------------------
+            // `print.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'print.agents.body' => ['A print agent is the terminal that writes the tickets of the LAN destinations. It reports the printers it can reach in its heartbeat, and a destination that its inventory does not cover is a warning, not a rejection: a printer may be off at that moment.', 'Un agente de impresión es el terminal que escribe los tickets de los destinos LAN. Informa en su latido de las impresoras que alcanza, y un destino que su inventario no cubre es una advertencia, no un rechazo: una impresora puede estar apagada en ese momento.'],
+            'print.jobs.body' => ['A failed job can be retried: it goes back to the queue with one more attempt and with the same frozen bytes. A job that already went out can be reprinted: the very same bytes, one more time, without issuing a new fiscal document.', 'Un trabajo fallido se puede reintentar: vuelve a la cola con un intento más y con los mismos bytes congelados. Un trabajo que ya salió se puede reimprimir: los mismos bytes, una vez más, sin emitir un comprobante fiscal nuevo.'],
+            'print.own_jobs.body' => ['The print jobs you queued, and the ones of the system. This is where you see whether your paper came out, and why it did not when it did not.', 'Los trabajos de impresión que encolaste, y los del sistema. Aquí ves si tu papel salió, y por qué no salió cuando no salió.'],
+            'print.printers.body' => ['The code is the key of the catalog: it is stored in upper case and without spaces around, and it cannot be repeated. Every change is written down in the audit log.', 'El código es la clave del catálogo: se guarda en mayúsculas y sin espacios alrededor, y no se puede repetir. Cada cambio queda en la auditoría.'],
+            'print.targets.agent_note' => ['The agent declares the printers it can reach in its heartbeat. A destination that its inventory does not cover is a warning, not a rejection: a printer may be off at that moment.', 'El agente declara en su latido las impresoras que alcanza. Un destino que su inventario no cubre es una advertencia, no un rechazo: una impresora puede estar apagada en ese momento.'],
+            'print.targets.body' => ['The destination declares what its printer can do: how the bytes are written, where, how wide the paper is, which code page it uses and whether it can print a QR code. The system does not guess any of it. The browser transport has no endpoint: the browser is the destination.', 'El destino declara lo que su impresora puede hacer: cómo se escriben los bytes, dónde, de qué ancho es el papel, qué página de códigos usa y si puede imprimir un QR. El sistema no adivina nada de eso. El transporte del navegador no tiene punto de conexión: el navegador es el destino.'],
+
+            // ---------------------------------------------------------------
+            // `purchasing.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'purchasing.purchases.body' => ['The purchase is born in the server: its lines, its lots, the stock that comes in and the debt with the supplier. The stock enters through the lots, so the till never writes it by hand.', 'La compra nace en el servidor: sus líneas, sus lotes, las existencias que entran y la deuda con el proveedor. Las existencias entran por los lotes, así que la caja nunca las escribe a mano.'],
+            'purchasing.purchases.cancel_body' => ['The purchase will be MARKED, never deleted, and the stock of ALL its lines will go back to its own lot. The reason is mandatory: a purchase cancelled without a reason is a purchase nobody knows why it was touched.', 'La compra quedará MARCADA, nunca eliminada, y las existencias de TODAS sus líneas volverán a su lote. El motivo es obligatorio: una compra cancelada sin motivo es una compra que nadie sabe por qué se tocó.'],
+            'purchasing.suppliers.body' => ['The supplier is born in the catalog and gets its sheet in this store. Its balance is derived from the purchases and the returns: nobody writes it by hand.', 'El proveedor nace en el catálogo y recibe su ficha en esta tienda. Su saldo se deriva de las compras y las devoluciones: nadie lo escribe a mano.'],
+
+            // ---------------------------------------------------------------
+            // `roles.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'roles.index.body' => ['A role is a contract: the permissions it has are the ones the screen of the role shows, and the superuser has every one of them without needing a matrix.', 'Un rol es un contrato: los permisos que tiene son los que enseña la pantalla del rol, y el superusuario los tiene todos sin necesitar una matriz.'],
+
+            // ---------------------------------------------------------------
+            // `settings.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'settings.delete_account.confirm_body' => ['Once your account is deleted, all of its resources and data will also be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.', 'Cuando se elimine tu cuenta, todos sus recursos y sus datos también se eliminarán de forma permanente. Escribe tu contraseña para confirmar que quieres eliminar tu cuenta definitivamente.'],
+            'settings.store.automatic_printing_note' => ['Queue the ticket of every sale as soon as it is charged. With it off, the ticket waits until somebody asks for it.', 'Encola el ticket de cada venta en cuanto se cobra. Con esto apagado, el ticket espera a que alguien lo pida.'],
+            'settings.store.cash_threshold_note' => ['A cash difference above this amount needs a reason to close the cash day. Leave it empty to use the global threshold ({global}). The threshold that applies to this store right now is {effective}.', 'Una diferencia de caja por encima de este importe necesita un motivo para cerrar la caja del día. Déjalo vacío para usar el umbral global ({global}). El umbral que se aplica a esta tienda ahora mismo es {effective}.'],
+            'settings.store.consumer_threshold_note' => ['A sale without a customer above this amount cannot be charged without the document of the final consumer. Leave it empty to never ask for it.', 'Una venta sin cliente por encima de este importe no se puede cobrar sin el comprobante de consumidor final. Déjalo vacío para no pedirlo nunca.'],
+            'settings.store.timezone_note' => ['The clock of this store: the day of the business belongs to the store, not to the server. Leave it on the default to use the timezone of the application.', 'El reloj de esta tienda: el día de negocio es de la tienda, no del servidor. Déjalo en el valor por defecto para usar la zona horaria de la aplicación.'],
+
+            // ---------------------------------------------------------------
+            // `users.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'users.index.body' => ['A person without a role cannot do anything: the permissions come from the role. Every change is written down in the audit log with its author and its address.', 'Una persona sin rol no puede hacer nada: los permisos vienen del rol. Cada cambio queda en la auditoría con su autor y su dirección.'],
+
+            // ---------------------------------------------------------------
+            // `accounting.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'accounting.accounts.empty' => ['There is no account in the catalogue yet. Create one.', 'Todavía no hay ninguna cuenta en el plan. Crea una.'],
+
+            // ---------------------------------------------------------------
+            // `catalog.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'catalog.form.stock_note' => ['The stock is derived from the lots (purchases and adjustments). It cannot be edited here.', 'Las existencias se derivan de los lotes (compras y ajustes). Aquí no se pueden editar.'],
+            'catalog.index.empty' => ['There is no product here yet. Create one, or change the filters.', 'Todavía no hay ningún producto aquí. Crea uno, o cambia los filtros.'],
+
+            // ---------------------------------------------------------------
+            // `customers.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'customers.index.empty' => ['There is no customer here yet. Create one, or change the search.', 'Todavía no hay ningún cliente aquí. Crea uno, o cambia la búsqueda.'],
+
+            // ---------------------------------------------------------------
+            // `fiscal.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'fiscal.contingency.empty' => ['There is no contingency form yet. Open one only when the electronic system cannot issue.', 'Todavía no hay ningún talonario de contingencia. Abre uno solo cuando el sistema electrónico no pueda emitir.'],
+            'fiscal.profiles.empty' => ['There is no fiscal profile yet. Declare one: without a regime a store has no numbering.', 'Todavía no hay ningún perfil fiscal. Declara uno: sin régimen una tienda no tiene numeración.'],
+            'fiscal.providers.empty' => ['There is no fiscal provider yet. Declare one: without a channel a regime has no way to emit.', 'Todavía no hay ningún proveedor fiscal. Declara uno: sin canal un régimen no tiene cómo emitir.'],
+            'fiscal.series.empty' => ['There is no fiscal series yet. Declare one: without a series the till cannot number a document.', 'Todavía no hay ninguna serie fiscal. Declara una: sin serie la caja no puede numerar un documento.'],
+
+            // ---------------------------------------------------------------
+            // `print.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'print.agents.empty' => ['There is no print agent in this store yet. An agent registers itself with the store registration secret.', 'Todavía no hay ningún agente de impresión en esta tienda. Un agente se registra con el secreto de registro de la tienda.'],
+            'print.printers.empty' => ['There is no printer in the catalog yet. Add one: a print destination always points at a printer.', 'Todavía no hay ninguna impresora en el catálogo. Agrega una: un destino de impresión siempre apunta a una impresora.'],
+            'print.targets.empty' => ['There is no print destination in this store yet. Add one: without a destination the till does not print anything.', 'Todavía no hay ningún destino de impresión en esta tienda. Agrega uno: sin destino la caja no imprime nada.'],
+
+            // ---------------------------------------------------------------
+            // `roles.*`: el copy de esta area.
+            // ---------------------------------------------------------------
+            'roles.show.stores_body' => ['The stores where this role operates. With no store marked, the role reaches every store.', 'Las tiendas donde opera este rol. Sin ninguna tienda marcada, el rol alcanza todas las tiendas.'],
+
+            // ---------------------------------------------------------------
+            // `accounting.*`: el copy de esta area.
+            // ---------------------------------------------------------------
             'accounting.accounts.activate' => ['Activate', 'Activar'],
             'accounting.accounts.activate_description' => ['It will be active again, but it will play NO role: it left the plan when it was deactivated. You have to assign the role again to put it back in the plan.', 'Volverá a estar activa, pero SIN rol: salió del plan cuando se desactivó. Hay que asignarle el rol otra vez para devolverla al plan.'],
             'accounting.accounts.activate_title' => ['Activate the account {code}?', '¿Activar la cuenta {code}?'],
@@ -1578,7 +1800,6 @@ class LanguageCatalogSeeder extends Seeder
             'fiscal.contingency.open_form' => ['Open a form', 'Abrir un talonario'],
             'fiscal.contingency.open_the_form' => ['Open the form', 'Abrir el talonario'],
             'fiscal.contingency.open_title' => ['Open a contingency form', 'Abrir un talonario de contingencia'],
-            'fiscal.contingency.paper_of' => ['The paper of', 'El papel de'],
             'fiscal.contingency.print_sheet' => ['Print the sheet', 'Imprimir la hoja'],
             'fiscal.contingency.register' => ['Register', 'Registrar'],
             'fiscal.contingency.register_used' => ['Register the physical documents used', 'Registrar los documentos físicos usados'],

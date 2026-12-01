@@ -250,14 +250,10 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {providers.length} {providers.length === 1 ? 'provider' : 'providers'}
+                                {providers.length} {providers.length === 1 ? t('fiscal.providers.count_one') : t('fiscal.providers.count_many')}
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                A provider is the channel a regime emits through. The channel is data and it does not change:
-                                what changes is the address of the actor, its reference and its switch. The secret of a
-                                channel is never in the database: the row declares the prefix of the environment variable
-                                and the secret lives there. A channel without implementation is not emulated: it is
-                                declared, and the screen says that it cannot emit.
+                                {t('fiscal.providers.body')}
                             </CardDescription>
                         </div>
 
@@ -280,7 +276,7 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                     <CardContent>
                         {providers.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no fiscal provider yet. Declare one: without a channel a regime has no way to emit.
+                                {t('fiscal.providers.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
@@ -324,7 +320,7 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={row.is_active ? 'default' : 'secondary'}>
-                                                        {row.is_active ? 'Active' : 'Inactive'}
+                                                        {row.is_active ? t('common.active') : t('common.inactive')}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-2 py-2">
@@ -350,11 +346,11 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
             <Dialog open={open} onOpenChange={(value) => (value ? setOpen(true) : setOpen(false))}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>{editing === null ? 'New fiscal provider' : 'Edit fiscal provider'}</DialogTitle>
+                        <DialogTitle>{editing === null ? t('fiscal.providers.new') : t('fiscal.providers.edit')}</DialogTitle>
                         <DialogDescription>
                             {editing === null
-                                ? 'The provider declares the channel of a regime. The secret of the channel is never written here: declare the prefix of the environment variable and put the secret there.'
-                                : 'The channel does not change: what changes is the address of the actor, its reference, the prefix of its credentials and its switch. A deactivated channel stops emitting; the numbering is not touched.'}
+                                ? t('fiscal.providers.dialog_new')
+                                : t('fiscal.providers.dialog_edit')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -477,7 +473,7 @@ export default function FiscalProvidersIndex({ providers, profiles, kinds }: Fis
                         </Button>
                         <Button disabled={busy} onClick={save}>
                             <Radio />
-                            {editing === null ? 'Create provider' : 'Save changes'}
+                            {editing === null ? t('fiscal.providers.create') : t('common.save_changes')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

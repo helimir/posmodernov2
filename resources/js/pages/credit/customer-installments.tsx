@@ -158,7 +158,7 @@ export default function CustomerInstallments({ customer, plans, aging, currency,
                                                     </td>
                                                     <td className="px-2 py-2">
                                                         <Badge variant={quota.status === 'paid' ? 'default' : 'secondary'}>
-                                                            {quota.overdue ? 'overdue' : quota.status}
+                                                            {quota.overdue ? t('common.overdue') : quota.status}
                                                         </Badge>
                                                     </td>
                                                 </tr>

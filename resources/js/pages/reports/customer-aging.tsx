@@ -71,7 +71,7 @@ export default function CustomerAgingReport({ rows, totals, ...shared }: Custome
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
-                    name: row.name ?? 'Without name',
+                    name: row.name ?? t('reports.customer_aging.without_name'),
                     store_name: row.store_name,
                     balance: formatAmount(row.balance, shared.currency),
                     due: formatAmount(row.due, shared.currency),
@@ -81,7 +81,7 @@ export default function CustomerAgingReport({ rows, totals, ...shared }: Custome
                     open_charges: row.items.map((item) => `${item.date} (${formatAmount(item.amount, shared.currency)}, ${t('reports.customer_aging.age_days', { days: item.age_days })})`).join('; '),
                 }))}
                 footer={{
-                    name: 'Total',
+                    name: t('common.total'),
                     due: formatAmount(totals.due, shared.currency),
                     credit: formatAmount(totals.credit, shared.currency),
                 }}

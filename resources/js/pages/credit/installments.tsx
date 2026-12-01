@@ -170,7 +170,7 @@ export default function Installments({ plans, sales, currency, business_date, st
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {plans.length} {plans.length === 1 ? 'plan' : 'plans'}
+                                {plans.length} {plans.length === 1 ? t('credit.installments.count_one') : t('credit.installments.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
@@ -256,7 +256,7 @@ export default function Installments({ plans, sales, currency, business_date, st
                                                             </td>
                                                             <td className="px-2 py-2">
                                                                 <Badge variant={quota.status === 'paid' ? 'default' : 'secondary'}>
-                                                                    {quota.overdue ? 'overdue' : quota.status}
+                                                                    {quota.overdue ? t('common.overdue') : quota.status}
                                                                 </Badge>
                                                             </td>
                                                             <td className="px-2 py-2 text-right">
@@ -299,9 +299,7 @@ export default function Installments({ plans, sales, currency, business_date, st
                     <DialogHeader>
                         <DialogTitle>{t('credit.installments.new_title')}</DialogTitle>
                         <DialogDescription>
-                            The plan is the calendar of a credit sale. The interest is simple, it is calculated in the
-                            server, and the last quota absorbs the rounding difference. The interest is debt of the
-                            customer and income of the store.
+                            {t('credit.installments.body')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -388,9 +386,7 @@ export default function Installments({ plans, sales, currency, business_date, st
                     <DialogHeader>
                         <DialogTitle>{t('credit.installments.collect_title')}</DialogTitle>
                         <DialogDescription>
-                            The quota is collected in cash: the money enters the cash of the day and the balance of the
-                            customer goes down. The movement of the customer book and the ledger entry are written
-                            together, or neither is written.
+                            {t('credit.installments.collect_body')}
                         </DialogDescription>
                     </DialogHeader>
 

@@ -6,34 +6,33 @@ import { cn } from '@/lib/utils';
 import { type NavItem, type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 
-
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
     const t = useTranslator();
-const sidebarNavItems: NavItem[] = [
-    {
-    title: t('common.profile'),
-    url: '/settings/profile',
-    icon: null,
-    },
-    {
-    title: t('common.password'),
-    url: '/settings/password',
-    icon: null,
-    },
-    {
-    title: t('common.appearance'),
-    url: '/settings/appearance',
-    icon: null,
-    },
-    {
-    title: t('common.store'),
-    url: '/settings/store',
-    icon: null,
-    // La configuracion de la TIENDA no es el perfil de la persona: es el
-    // COMPORTAMIENTO de la tienda, y por eso tiene su propio permiso. El
-    // enlace se oculta sin el, con el MISMO slug que protege la ruta.
-    permission: 'store.read',
-    },
+    const sidebarNavItems: NavItem[] = [
+        {
+            title: t('common.profile'),
+            url: '/settings/profile',
+            icon: null,
+        },
+        {
+            title: t('common.password'),
+            url: '/settings/password',
+            icon: null,
+        },
+        {
+            title: t('common.appearance'),
+            url: '/settings/appearance',
+            icon: null,
+        },
+        {
+            title: t('common.store'),
+            url: '/settings/store',
+            icon: null,
+            // La configuracion de la TIENDA no es el perfil de la persona: es el
+            // COMPORTAMIENTO de la tienda, y por eso tiene su propio permiso. El
+            // enlace se oculta sin el, con el MISMO slug que protege la ruta.
+            permission: 'store.read',
+        },
     ];
 
     const currentPath = window.location.pathname;

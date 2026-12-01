@@ -102,12 +102,11 @@ export default function ReportShell({ title, path, exportKey, breadcrumbs = [], 
                                 <CardTitle className="text-base">{title}</CardTitle>
                                 <p className="text-muted-foreground mt-1 text-sm">
                                     {store.name} &middot; {period.from} &rarr; {period.to} &middot;{' '}
-                                    {
-                                        scope.unlimited
-                                            ? t('reports.shell.scope_every_store', { stores: scope.stores })
-                                            : scope.stores === 1
-                                              ? t('reports.shell.scope_one', { stores: scope.stores })
-                                              : t('reports.shell.scope_many', { stores: scope.stores })
+                                    {scope.unlimited
+                                        ? t('reports.shell.scope_every_store', { stores: scope.stores })
+                                        : scope.stores === 1
+                                          ? t('reports.shell.scope_one', { stores: scope.stores })
+                                          : t('reports.shell.scope_many', { stores: scope.stores })
                                     }
                                 </p>
                             </div>

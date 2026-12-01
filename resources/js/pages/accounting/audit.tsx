@@ -121,7 +121,7 @@ export default function AuditLog({ logs, filters, pagination, actors, actions, e
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            {pagination.total} {pagination.total === 1 ? 'entry' : 'entries'} {t('accounting.audit.in_the_trail')}
+                            {pagination.total} {pagination.total === 1 ? t('accounting.audit.count_one') : t('accounting.audit.count_many')} {t('accounting.audit.in_the_trail')}
                         </CardTitle>
                     </CardHeader>
 

@@ -69,7 +69,7 @@ export default function SalesReport({ rows, totals, ...shared }: SalesReportProp
                     grand_total: formatAmount(row.grand_total, shared.currency),
                 }))}
                 footer={{
-                    date: 'Total',
+                    date: t('common.total'),
                     sales_count: totals.sales_count,
                     subtotal: formatAmount(totals.subtotal, shared.currency),
                     discount: formatAmount(totals.discount, shared.currency),

@@ -152,7 +152,7 @@ export default function CustomersIndex({ customers, pagination, filters, store, 
                     <CardContent>
                         {customers.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no customer here yet. Create one, or change the search.
+                                {t('customers.index.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">

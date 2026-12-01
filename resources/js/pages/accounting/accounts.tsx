@@ -302,13 +302,11 @@ export default function ChartOfAccounts({
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'}
+                                {accounts.length} {accounts.length === 1 ? t('accounting.accounts.count_one') : t('accounting.accounts.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                A role demands its own type of account: the cash and the receivables are assets, the tax payable
-                                is a liability and the revenue is an income. The plan of a store is its own, and a role has one
-                                account.
+                                {t('accounting.accounts.role_body')}
                             </CardDescription>
                         </div>
 
@@ -330,7 +328,7 @@ export default function ChartOfAccounts({
                     <CardContent>
                         {accounts.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no account in the catalogue yet. Create one.
+                                {t('accounting.accounts.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
@@ -390,7 +388,7 @@ export default function ChartOfAccounts({
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={account.is_active ? 'default' : 'secondary'}>
-                                                        {account.is_active ? 'Active' : 'Inactive'}
+                                                        {account.is_active ? t('common.active') : t('common.inactive')}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-2 py-2">
@@ -408,7 +406,7 @@ export default function ChartOfAccounts({
                                                                 }
                                                             >
                                                                 {account.is_active ? <PowerOff /> : <Power />}
-                                                                {account.is_active ? 'Deactivate' : 'Activate'}
+                                                                {account.is_active ? t('accounting.accounts.deactivate') : t('accounting.accounts.activate')}
                                                             </Button>
                                                         )}
 
@@ -448,8 +446,7 @@ export default function ChartOfAccounts({
                     <DialogHeader>
                         <DialogTitle>{t('accounting.accounts.new')}</DialogTitle>
                         <DialogDescription>
-                            The code is the natural key of the account: it is unique in the catalogue and it is stored without
-                            spaces and in upper case.
+                            {t('accounting.accounts.code_body')}
                         </DialogDescription>
                     </DialogHeader>
 

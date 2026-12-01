@@ -52,14 +52,14 @@ export default function SalesByCashierReport({ rows, totals, ...shared }: SalesB
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
-                    name: row.name ?? 'Without cashier',
+                    name: row.name ?? t('reports.sales_cashiers.without_cashier'),
                     sales_count: row.sales_count,
                     subtotal: formatAmount(row.subtotal, shared.currency),
                     tax_total: formatAmount(row.tax_total, shared.currency),
                     grand_total: formatAmount(row.grand_total, shared.currency),
                 }))}
                 footer={{
-                    name: 'Total',
+                    name: t('common.total'),
                     sales_count: totals.sales_count,
                     subtotal: formatAmount(totals.subtotal, shared.currency),
                     tax_total: formatAmount(totals.tax_total, shared.currency),

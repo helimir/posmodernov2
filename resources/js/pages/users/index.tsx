@@ -96,8 +96,7 @@ export default function UsersIndex({ users, roles }: UsersIndexProps) {
                     <CardHeader>
                         <CardTitle className="text-base">{t('common.people')}</CardTitle>
                         <CardDescription className="mt-1.5">
-                            A person without a role cannot do anything: the permissions come from the role. Every change is
-                            written down in the audit log with its author and its address.
+                            {t('users.index.body')}
                         </CardDescription>
                     </CardHeader>
 
@@ -138,7 +137,7 @@ export default function UsersIndex({ users, roles }: UsersIndexProps) {
                                                         </SelectContent>
                                                     </Select>
                                                 ) : (
-                                                    <Badge variant="secondary">{user.role?.name ?? 'No role'}</Badge>
+                                                    <Badge variant="secondary">{user.role?.name ?? t('common.no_role')}</Badge>
                                                 )}
                                             </td>
                                             <td className="px-2 py-2">

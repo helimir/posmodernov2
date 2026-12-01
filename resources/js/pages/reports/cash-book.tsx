@@ -68,7 +68,7 @@ export default function CashBookReport({ rows, totals, without_movement, ...shar
                     closing_balance: formatAmount(row.closing_balance, shared.currency),
                 }))}
                 footer={{
-                    date: 'Total',
+                    date: t('common.total'),
                     debit: formatAmount(totals.debit, shared.currency),
                     credit: formatAmount(totals.credit, shared.currency),
                     closing_balance: formatAmount(totals.closing_balance, shared.currency),

@@ -8,14 +8,13 @@ import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useTranslator } from '@/lib/i18n';
 
-
 export default function Appearance() {
     const t = useTranslator();
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-    title: t('settings.appearance.title'),
-    href: '/settings/appearance',
-    },
+    const breadcrumbs: BreadcrumbItem[] = [
+        {
+            title: t('settings.appearance.title'),
+            href: '/settings/appearance',
+        },
     ];
 
     return (

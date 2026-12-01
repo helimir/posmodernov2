@@ -23,7 +23,6 @@ type Props = {
     auto_print: boolean;
 };
 
-
 /**
  * The value of the selector when the store declares NO timezone: the clock of
  * the application is the one that applies.
@@ -60,11 +59,11 @@ export default function StoreSettings({
     auto_print,
 }: Props) {
     const t = useTranslator();
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-    title: t('settings.store.title'),
-    href: '/settings/store',
-    },
+    const breadcrumbs: BreadcrumbItem[] = [
+        {
+            title: t('settings.store.title'),
+            href: '/settings/store',
+        },
     ];
 
     const { data, setData, put, errors, processing, recentlySuccessful } = useForm({
@@ -106,11 +105,12 @@ const breadcrumbs: BreadcrumbItem[] = [
                                 inputMode="decimal"
                             />
 
-                            <p className="text-sm text-neutral-600">
-                                A cash difference above this amount needs a reason to close the cash day. Leave it empty to use
-                                the global threshold ({global_difference_reason_threshold}). The threshold that applies to this
-                                store right now is {effective_difference_reason_threshold}.
-                            </p>
+                                <p className="text-sm text-neutral-600">
+                                    {t('settings.store.cash_threshold_note', {
+                                        global: global_difference_reason_threshold,
+                                        effective: effective_difference_reason_threshold,
+                                    })}
+                                </p>
 
                             <InputError className="mt-2" message={errors.difference_reason_threshold} />
                         </div>
@@ -128,8 +128,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                             />
 
                             <p className="text-sm text-neutral-600">
-                                A sale without a customer above this amount cannot be charged without the document of the final
-                                consumer. Leave it empty to never ask for it.
+                                {t('settings.store.consumer_threshold_note')}
                             </p>
 
                             <InputError className="mt-2" message={errors.final_consumer_id_threshold} />
@@ -156,8 +155,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                             </Select>
 
                             <p className="text-sm text-neutral-600">
-                                The clock of this store: the day of the business belongs to the store, not to the server. Leave it
-                                on the default to use the timezone of the application.
+                                {t('settings.store.timezone_note')}
                             </p>
 
                             <InputError className="mt-2" message={errors.timezone} />
@@ -173,8 +171,7 @@ const breadcrumbs: BreadcrumbItem[] = [
                                     onCheckedChange={(checked) => setData('auto_print', checked === true)}
                                 />
                                 <p className="text-sm text-neutral-600">
-                                    Queue the ticket of every sale as soon as it is charged. With it off, the ticket waits until
-                                    somebody asks for it.
+                                    {t('settings.store.automatic_printing_note')}
                                 </p>
                             </div>
 

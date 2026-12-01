@@ -14,17 +14,15 @@ import { useTranslator } from '@/lib/i18n';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 
-
 export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
     const { auth } = usePage<SharedData>().props;
     const t = useTranslator();
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-    title: t('settings.profile.title'),
-    href: '/settings/profile',
-    },
+    const breadcrumbs: BreadcrumbItem[] = [
+        {
+            title: t('settings.profile.title'),
+            href: '/settings/profile',
+        },
     ];
-
 
     const { data, setData, patch, errors, processing, recentlySuccessful } = useForm({
         name: auth.user.name,

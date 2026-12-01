@@ -49,8 +49,7 @@ export default function RolesIndex({ roles }: RolesIndexProps) {
                     <CardHeader>
                         <CardTitle className="text-base">{t('common.roles')}</CardTitle>
                         <CardDescription className="mt-1.5">
-                            A role is a contract: the permissions it has are the ones the screen of the role shows, and the
-                            superuser has every one of them without needing a matrix.
+                            {t('roles.index.body')}
                         </CardDescription>
                     </CardHeader>
 
@@ -77,14 +76,14 @@ export default function RolesIndex({ roles }: RolesIndexProps) {
                                             </td>
                                             <td className="px-2 py-2 text-muted-foreground">{role.slug}</td>
                                             <td className="px-2 py-2 text-right tabular-nums">
-                                                {role.is_superuser ? 'All of them' : role.permissions_count}
+                                                {role.is_superuser ? t('roles.index.all_of_them') : role.permissions_count}
                                             </td>
                                             <td className="px-2 py-2 text-right tabular-nums">
-                                                {role.stores_count === 0 ? 'Every store' : role.stores_count}
+                                                {role.stores_count === 0 ? t('roles.index.every_store') : role.stores_count}
                                             </td>
                                             <td className="px-2 py-2">
                                                 <Badge variant={role.status ? 'default' : 'secondary'}>
-                                                    {role.status ? 'Active' : 'Inactive'}
+                                                    {role.status ? t('common.active') : t('common.inactive')}
                                                 </Badge>
                                             </td>
                                         </tr>

@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
-import { useTranslator } from '@/lib/i18n';
+import { useTranslator, type Translate } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { AlertTriangle, ArrowLeft, Pencil } from 'lucide-react';
@@ -75,16 +75,16 @@ export interface CustomersShowProps {
  * traduce a la palabra que lee el cajero. Un movimiento desconocido sale tal
  * cual: la pantalla no inventa lo que no sabe.
  */
-function labelDeMovimiento(type: string): string {
+function labelDeMovimiento(type: string, t: Translate): string {
     switch (type) {
         case 'sale':
-            return 'Sale';
+            return t('customers.show.movement_sale');
         case 'payment':
-            return 'Payment';
+            return t('customers.show.movement_payment');
         case 'return':
-            return 'Return';
+            return t('customers.show.movement_return');
         case 'adjustment':
-            return 'Adjustment';
+            return t('customers.show.movement_adjustment');
         default:
             return type;
     }
@@ -328,7 +328,7 @@ export default function CustomersShow({
                                             {entries.map((entry) => (
                                                 <tr key={entry.id} className="border-b last:border-0">
                                                     <td className="px-2 py-2">{entry.entry_date}</td>
-                                                    <td className="px-2 py-2">{labelDeMovimiento(entry.type)}</td>
+                                                    <td className="px-2 py-2">{labelDeMovimiento(entry.type, t)}</td>
                                                     <td className="px-2 py-2">{entry.reference_no ?? '—'}</td>
                                                     <td className="px-2 py-2 text-right tabular-nums">{formatAmount(entry.amount, currency)}</td>
                                                     <td className="px-2 py-2 text-right tabular-nums">
@@ -418,7 +418,7 @@ export default function CustomersShow({
                                     )}
 
                                     <Button type="submit" disabled={paying}>
-                                        {paying ? 'Registering…' : 'Register the payment'}
+                                        {paying ? t('common.registering') : t('customers.show.register_payment')}
                                     </Button>
                                 </form>
                             ) : (

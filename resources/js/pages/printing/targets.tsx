@@ -265,7 +265,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                     <Card>
                         <CardHeader>
                             <CardTitle className="text-base">
-                                {t('print.targets.connection_test')} {test.status === 'connected' ? 'the printer answered' : test.status}
+                                {t('print.targets.connection_test')} {test.status === 'connected' ? t('print.targets.answered') : test.status}
                             </CardTitle>
                             <CardDescription className="mt-1.5">{test.message}</CardDescription>
 
@@ -283,11 +283,9 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                 {can('printing.create') && (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">{editing === null ? 'New print destination' : 'Edit print destination'}</CardTitle>
+                            <CardTitle className="text-base">{editing === null ? t('print.targets.new') : t('print.targets.edit')}</CardTitle>
                             <CardDescription className="mt-1.5">
-                                The destination declares what its printer can do: how the bytes are written, where, how wide the paper is, which code
-                                page it uses and whether it can print a QR code. The system does not guess any of it. The browser transport has no
-                                endpoint: the browser is the destination.
+                                {t('print.targets.body')}
                             </CardDescription>
                         </CardHeader>
 
@@ -417,7 +415,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                                 <div className="flex items-end gap-2">
                                     <Button onClick={save} disabled={saving}>
                                         <Plus />
-                                        {editing === null ? 'Add destination' : 'Save changes'}
+                                        {editing === null ? t('print.targets.add') : t('common.save_changes')}
                                     </Button>
 
                                     {editing !== null && (
@@ -440,8 +438,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                             </CardTitle>
 
                             <CardDescription className="mt-1.5">
-                                The agent declares the printers it can reach in its heartbeat. A destination that its inventory does not cover is
-                                a warning, not a rejection: a printer may be off at that moment.
+                                {t('print.targets.agent_note')}
                             </CardDescription>
                         </CardHeader>
 
@@ -484,7 +481,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            {targets.length} {targets.length === 1 ? 'destination' : 'destinations'}
+                            {targets.length} {targets.length === 1 ? t('print.targets.count_one') : t('print.targets.count_many')}
                             <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                         </CardTitle>
                     </CardHeader>
@@ -492,7 +489,7 @@ export default function PrintTargetsIndex({ targets, printers, profiles, store, 
                     <CardContent>
                         {targets.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no print destination in this store yet. Add one: without a destination the till does not print anything.
+                                {t('print.targets.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">

@@ -207,7 +207,7 @@ export default function CatalogForm({
             href: '/catalogo',
         },
         {
-            title: product ? product.code : 'New product',
+            title: product ? product.code : t('catalog.form.new'),
             href: product ? `/catalogo/${product.id}` : '/catalogo/nuevo',
         },
     ];
@@ -224,15 +224,14 @@ export default function CatalogForm({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={product ? product.code : 'New product'} />
+            <Head title={product ? product.code : t('catalog.form.new')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 {product?.missing_tax_category && (
                     <div className="bg-destructive/10 text-destructive flex items-start gap-3 rounded-lg border p-3 text-sm">
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                         <p>
-                            This product has no fiscal treatment. The till will not charge a line without one: pick a tax
-                            category before selling it.
+                            {t('catalog.form.no_tax_body')}
                         </p>
                     </div>
                 )}
@@ -240,7 +239,7 @@ export default function CatalogForm({
                 <form onSubmit={submit} className="flex flex-col gap-4">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">{product ? 'Product' : 'New product'}</CardTitle>
+                            <CardTitle className="text-base">{product ? t('common.product') : t('catalog.form.new')}</CardTitle>
                         </CardHeader>
 
                         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -417,7 +416,7 @@ export default function CatalogForm({
                             <dl className="text-muted-foreground grid gap-1 text-sm">
                                 <div className="flex gap-2">
                                     <dt>{t('catalog.form.product_prefix')}</dt>
-                                    <dd className="text-foreground">{product?.tax_category_name ?? 'None'}</dd>
+                                    <dd className="text-foreground">{product?.tax_category_name ?? t('common.none')}</dd>
                                 </div>
                                 <div className="flex gap-2">
                                     <dt>{store.name}:</dt>
@@ -470,7 +469,7 @@ export default function CatalogForm({
                                 <Label htmlFor="quantity_in_stock">{t('catalog.form.stock_in')} {store.name}</Label>
                                 <Input id="quantity_in_stock" value={formatPlainAmount(product?.quantity_in_stock ?? '0.0000', currency)} disabled readOnly />
                                 <p className="text-muted-foreground text-xs">
-                                    The stock is derived from the lots (purchases and adjustments). It cannot be edited here.
+                                    {t('catalog.form.stock_note')}
                                 </p>
                             </div>
 
@@ -479,8 +478,7 @@ export default function CatalogForm({
 
                                 {product === null && (
                                     <p className="text-muted-foreground text-xs">
-                                        The sheet of the product is opened in every active store, with price zero. The price
-                                        above is the one of {store.name}.
+                                        {t('catalog.form.store_price_body', { store: store.name })}
                                     </p>
                                 )}
 
@@ -533,7 +531,7 @@ export default function CatalogForm({
                     <div className="flex items-center gap-3">
                         {can(product === null ? 'catalog.create' : 'catalog.update') && (
                             <Button type="submit" disabled={form.processing}>
-                                {form.processing ? 'Saving…' : product ? 'Save changes' : 'Create product'}
+                                {form.processing ? t('common.saving_ellipsis') : product ? t('common.save_changes') : t('catalog.form.create')}
                             </Button>
                         )}
 

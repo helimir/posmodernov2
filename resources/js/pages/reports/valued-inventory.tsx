@@ -74,7 +74,7 @@ export default function ValuedInventoryReport({ rows, totals, ...shared }: Value
                         .join('; '),
                 }))}
                 footer={{
-                    name: 'Total',
+                    name: t('common.total'),
                     quantity: formatPlainAmount(totals.quantity, shared.currency),
                     value: formatAmount(totals.value, shared.currency),
                 }}

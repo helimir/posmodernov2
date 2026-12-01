@@ -200,7 +200,7 @@ export default function Expenses({ expenses, categories, bank_accounts, currency
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {expenses.length} {expenses.length === 1 ? 'expense' : 'expenses'}
+                                {expenses.length} {expenses.length === 1 ? t('accounting.expenses.count_one') : t('accounting.expenses.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
@@ -266,11 +266,11 @@ export default function Expenses({ expenses, categories, bank_accounts, currency
                                                 <td className="px-2 py-2">{gasto.description ?? '—'}</td>
                                                 <td className="px-2 py-2 text-right tabular-nums">{formatAmount(gasto.amount, currency)}</td>
                                                 <td className="px-2 py-2">
-                                                    {gasto.payment_type === 'cash' ? 'Cash' : nombreDelBanco(gasto.bank_account_id)}
+                                                    {gasto.payment_type === 'cash' ? t('common.cash') : nombreDelBanco(gasto.bank_account_id)}
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={gasto.status === 'recorded' ? 'default' : 'secondary'}>
-                                                        {gasto.status === 'recorded' ? 'Recorded' : 'Cancelled'}
+                                                        {gasto.status === 'recorded' ? t('common.recorded') : t('common.cancelled')}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-2 py-2">
@@ -313,9 +313,7 @@ export default function Expenses({ expenses, categories, bank_accounts, currency
                     <DialogHeader>
                         <DialogTitle>{t('accounting.expenses.new')}</DialogTitle>
                         <DialogDescription>
-                            The expense is born in the register of the store and its ledger entry is written from it. Paid
-                            in cash, it takes the money of the till; paid from the bank, the money never touched the
-                            drawer.
+                            {t('accounting.expenses.body')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -431,9 +429,7 @@ export default function Expenses({ expenses, categories, bank_accounts, currency
                     <DialogHeader>
                         <DialogTitle>{t('accounting.expenses.cancel_title')}</DialogTitle>
                         <DialogDescription>
-                            The expense will be MARKED, never deleted, and its ledger entry will be reversed. The reason is
-                            mandatory: an expense cancelled without a reason is an expense nobody knows why it was
-                            touched.
+                            {t('accounting.expenses.cancel_body')}
                         </DialogDescription>
                     </DialogHeader>
 

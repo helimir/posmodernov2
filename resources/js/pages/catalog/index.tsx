@@ -183,7 +183,7 @@ export default function CatalogIndex({ products, pagination, filters, categories
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            {pagination.total} {pagination.total === 1 ? 'product' : 'products'}
+                            {pagination.total} {pagination.total === 1 ? t('catalog.index.count_one') : t('catalog.index.count_many')}
                             <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                         </CardTitle>
                     </CardHeader>
@@ -191,7 +191,7 @@ export default function CatalogIndex({ products, pagination, filters, categories
                     <CardContent>
                         {products.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no product here yet. Create one, or change the filters.
+                                {t('catalog.index.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
@@ -230,10 +230,10 @@ export default function CatalogIndex({ products, pagination, filters, categories
                                                         ? '—'
                                                         : formatPlainAmount(product.quantity_in_stock, currency)}
                                                 </td>
-                                                <td className="px-2 py-2">{product.type === 'service' ? 'Service' : 'Product'}</td>
+                                                <td className="px-2 py-2">{product.type === 'service' ? t('common.service') : t('common.product')}</td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={product.is_active ? 'default' : 'secondary'}>
-                                                        {product.is_active ? 'Active' : 'Inactive'}
+                                                        {product.is_active ? t('common.active') : t('common.inactive')}
                                                     </Badge>
                                                 </td>
                                             </tr>

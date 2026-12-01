@@ -295,13 +295,10 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {series.length} {series.length === 1 ? 'series' : 'series'}
+                                {series.length} {series.length === 1 ? t('fiscal.series.count_one') : t('fiscal.series.count_many')}
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                A series declares the numbering of a store: the regime it belongs to, the role it plays, the
-                                authority that assigns the number, the prefix and the authorized range. The numbering is
-                                declared once: afterwards only its validity and its authorization change. The counter is
-                                moved by the system, never by hand.
+                                {t('fiscal.series.body')}
                             </CardDescription>
                         </div>
 
@@ -324,7 +321,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                     <CardContent>
                         {series.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no fiscal series yet. Declare one: without a series the till cannot number a document.
+                                {t('fiscal.series.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
@@ -383,11 +380,11 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
             <Dialog open={open} onOpenChange={(value) => (value ? setOpen(true) : setOpen(false))}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
                     <DialogHeader>
-                        <DialogTitle>{editing === null ? 'New fiscal series' : 'Edit fiscal series'}</DialogTitle>
+                        <DialogTitle>{editing === null ? t('fiscal.series.new') : t('fiscal.series.edit')}</DialogTitle>
                         <DialogDescription>
                             {editing === null
-                                ? 'The series declares the numbering of a store. The counter starts at the beginning of the range: the series does not hand out any number when it is created.'
-                                : 'A declared series is not renumbered: the profile, the store, the role, the authority, the prefix and the range stay as they are. What changes is the validity of the series and the reference to its authorization.'}
+                                ? t('fiscal.series.dialog_new')
+                                : t('fiscal.series.dialog_edit')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -594,7 +591,7 @@ export default function FiscalSeriesIndex({ series, profiles, stores, providers,
                         </Button>
                         <Button disabled={busy} onClick={save}>
                             <Hash />
-                            {editing === null ? 'Create series' : 'Save changes'}
+                            {editing === null ? t('fiscal.series.create') : t('common.save_changes')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

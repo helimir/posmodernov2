@@ -56,14 +56,14 @@ export default function VatReport({ rows, totals, without_document, ...shared }:
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({
-                    tax_type: row.tax_type === 'withholding' ? 'Withholding' : 'Transfer',
+                    tax_type: row.tax_type === 'withholding' ? t('reports.vat.withholding') : t('reports.vat.transfer'),
                     tax_rate: row.tax_rate === null ? '-' : formatPlainAmount(row.tax_rate, shared.currency),
                     base_amount: formatAmount(row.base_amount, shared.currency),
                     tax_amount: formatAmount(row.tax_amount, shared.currency),
                     documents_count: row.documents_count,
                 }))}
                 footer={{
-                    tax_type: 'Total',
+                    tax_type: t('common.total'),
                     base_amount: formatAmount(totals.base_amount, shared.currency),
                     tax_amount: formatAmount(totals.tax_amount, shared.currency),
                     documents_count: totals.documents_count,

@@ -172,20 +172,20 @@ export default function CustomerForm({ customer, countries, store, currency }: C
             href: '/clientes',
         },
         {
-            title: customer ? customer.name : 'New customer',
+            title: customer ? customer.name : t('customers.form.new'),
             href: customer ? `/clientes/${customer.id}` : '/clientes/nuevo',
         },
     ];
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title={customer ? customer.name : 'New customer'} />
+            <Head title={customer ? customer.name : t('customers.form.new')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
                 <form onSubmit={submit} className="flex flex-col gap-4">
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">{customer ? 'Customer' : 'New customer'}</CardTitle>
+                            <CardTitle className="text-base">{customer ? t('common.customer') : t('customers.form.new')}</CardTitle>
                         </CardHeader>
 
                         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -301,7 +301,7 @@ export default function CustomerForm({ customer, countries, store, currency }: C
                     <div className="flex items-center gap-3">
                         {can(customer === null ? 'customer.create' : 'customer.update') && (
                             <Button type="submit" disabled={saving}>
-                                {saving ? 'Saving…' : customer ? 'Save' : 'Create'}
+                                {saving ? t('common.saving_ellipsis') : customer ? t('common.save') : t('common.create')}
                             </Button>
                         )}
 

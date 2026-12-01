@@ -198,7 +198,7 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {incomes.length} {incomes.length === 1 ? 'income' : 'incomes'}
+                                {incomes.length} {incomes.length === 1 ? t('accounting.incomes.count_one') : t('accounting.incomes.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
@@ -266,12 +266,12 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     {ingreso.payment_type === 'cash'
-                                                        ? 'Cash'
+                                                        ? t('common.cash')
                                                         : nombreDelBanco(ingreso.bank_account_id)}
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={ingreso.status === 'recorded' ? 'default' : 'secondary'}>
-                                                        {ingreso.status === 'recorded' ? 'Recorded' : 'Cancelled'}
+                                                        {ingreso.status === 'recorded' ? t('common.recorded') : t('common.cancelled')}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-2 py-2">
@@ -430,8 +430,7 @@ export default function Incomes({ incomes, sources, bank_accounts, currency, bus
                     <DialogHeader>
                         <DialogTitle>{t('accounting.incomes.cancel_title')}</DialogTitle>
                         <DialogDescription>
-                            The income will be MARKED, never deleted, and its ledger entry will be reversed. The reason is
-                            mandatory.
+                            {t('accounting.incomes.cancel_body')}
                         </DialogDescription>
                     </DialogHeader>
 

@@ -966,6 +966,10 @@ final class InterfaceCopyScanner
             return false;
         }
 
+        // El BLANCO de un texto del JSX puede ser un salto de linea: el
+        // navegador lo ensena como un espacio, y asi lo se mira.
+        $texto = (string) preg_replace('/\s+/u', ' ', $texto);
+
         // El signo final no dice nada del texto.
         $base = rtrim($texto, '?!.');
 
@@ -973,7 +977,7 @@ final class InterfaceCopyScanner
             return false;
         }
 
-        if (preg_match("/^[A-Za-z\x{00C0}-\x{024F}0-9][A-Za-z\x{00C0}-\x{024F}0-9 ,:;'’()%\x{2013}\x{2014}\x{2026}\-]*$/u", $base) !== 1) {
+        if (preg_match("/^[,.;:!?]?[A-Za-z\x{00C0}-\x{024F}0-9][A-Za-z\x{00C0}-\x{024F}0-9 ,.:;!?()\'’%\x{2013}\x{2014}\x{2026}\-]*$/u", $base) !== 1) {
             return false;
         }
 

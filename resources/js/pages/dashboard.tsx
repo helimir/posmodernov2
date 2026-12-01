@@ -4,14 +4,13 @@ import { useTranslator } from '@/lib/i18n';
 import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 
-
 export default function Dashboard() {
     const t = useTranslator();
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-    title: t('common.dashboard'),
-    href: '/dashboard',
-    },
+    const breadcrumbs: BreadcrumbItem[] = [
+        {
+            title: t('common.dashboard'),
+            href: '/dashboard',
+        },
     ];
 
     return (

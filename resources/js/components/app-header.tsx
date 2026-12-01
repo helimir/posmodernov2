@@ -17,8 +17,6 @@ import { BookOpen, Folder, LayoutGrid, Menu, Search } from 'lucide-react';
 import AppLogo from './app-logo';
 import AppLogoIcon from './app-logo-icon';
 
-
-
 const activeItemStyles = 'text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100';
 
 interface AppHeaderProps {
@@ -27,25 +25,25 @@ interface AppHeaderProps {
 
 export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
     const t = useTranslator();
-const mainNavItems: NavItem[] = [
-    {
-    title: t('common.dashboard'),
-    url: '/dashboard',
-    icon: LayoutGrid,
-    },
+    const mainNavItems: NavItem[] = [
+        {
+            title: t('common.dashboard'),
+            url: '/dashboard',
+            icon: LayoutGrid,
+        },
     ];
 
-const rightNavItems: NavItem[] = [
-    {
-    title: t('common.repository'),
-    url: 'https://github.com/laravel/react-starter-kit',
-    icon: Folder,
-    },
-    {
-    title: t('common.documentation'),
-    url: 'https://laravel.com/docs/starter-kits',
-    icon: BookOpen,
-    },
+    const rightNavItems: NavItem[] = [
+        {
+            title: t('common.repository'),
+            url: 'https://github.com/laravel/react-starter-kit',
+            icon: Folder,
+        },
+        {
+            title: t('common.documentation'),
+            url: 'https://laravel.com/docs/starter-kits',
+            icon: BookOpen,
+        },
     ];
 
     const page = usePage<SharedData>();

@@ -75,7 +75,7 @@ export default function CashCountReport({ rows, totals, without_close, ...shared
                     closed_by: row.closed_by ?? '-',
                 }))}
                 footer={{
-                    date: 'Total',
+                    date: t('common.total'),
                     difference: formatAmount(totals.difference, shared.currency),
                 }}
                 empty={t('reports.cash_count.empty')}

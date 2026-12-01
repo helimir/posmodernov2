@@ -79,7 +79,7 @@ export default function PeriodZReport({ rows, totals, without_close, ...shared }
                     verified: row.verified ? <Badge>Verified</Badge> : <Badge variant="destructive">Altered</Badge>,
                 }))}
                 footer={{
-                    date: 'Total',
+                    date: t('common.total'),
                     sales_count: totals.sales_count,
                     subtotal: formatAmount(totals.subtotal, shared.currency),
                     tax_total: formatAmount(totals.tax_total, shared.currency),

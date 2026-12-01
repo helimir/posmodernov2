@@ -133,8 +133,7 @@ export default function PrintJobsIndex({ jobs, store }: PrintJobsIndexProps) {
                     <CardHeader>
                         <CardTitle className="text-base">{t('print.jobs.of_store')} {store.name}</CardTitle>
                         <CardDescription className="mt-1.5">
-                            A failed job can be retried: it goes back to the queue with one more attempt and with the same frozen bytes. A job that
-                            already went out can be reprinted: the very same bytes, one more time, without issuing a new fiscal document.
+                            {t('print.jobs.body')}
                         </CardDescription>
                     </CardHeader>
 

@@ -65,8 +65,7 @@ export default function OwnPrintJobs({ jobs, store }: OwnPrintJobsProps) {
                     <CardHeader>
                         <CardTitle className="text-base">{t('print.own_jobs.of_store')} {store.name}</CardTitle>
                         <CardDescription className="mt-1.5">
-                            The print jobs you queued, and the ones of the system. This is where you see whether your paper came
-                            out, and why it did not when it did not.
+                            {t('print.own_jobs.body')}
                         </CardDescription>
                     </CardHeader>
 

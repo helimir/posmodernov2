@@ -141,20 +141,18 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            {agents.length} {agents.length === 1 ? 'print agent' : 'print agents'}
+                            {agents.length} {agents.length === 1 ? t('print.agents.count_one') : t('print.agents.count_many')}
                             <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                         </CardTitle>
                         <CardDescription className="mt-1.5">
-                            A print agent is the terminal that writes the tickets of the LAN destinations. It reports the printers it can reach
-                            in its heartbeat, and a destination that its inventory does not cover is a warning, not a rejection: a printer may be
-                            off at that moment.
+                            {t('print.agents.body')}
                         </CardDescription>
                     </CardHeader>
 
                     <CardContent>
                         {agents.length === 0 ? (
                             <p className="text-muted-foreground text-sm">
-                                There is no print agent in this store yet. An agent registers itself with the store registration secret.
+                                {t('print.agents.empty')}
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
@@ -190,7 +188,7 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                                                         <Badge variant="secondary">{t('catalog.index.inactive')}</Badge>
                                                     )}
                                                 </td>
-                                                <td className="px-2 py-2">{agent.last_heartbeat_at ?? 'Never'}</td>
+                                                <td className="px-2 py-2">{agent.last_heartbeat_at ?? t('common.never')}</td>
                                                 <td className="px-2 py-2">
                                                     {agent.printers.length === 0 ? (
                                                         <span className="text-muted-foreground">{t('common.not_declared')}</span>
@@ -299,7 +297,7 @@ export default function PrintAgentsIndex({ agents, store }: PrintAgentsIndexProp
                                 }
                             }}
                         >
-                            {working !== null ? 'Revoking…' : 'Revoke the agent'}
+                            {working !== null ? t('common.revoking') : t('print.agents.revoke_action')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

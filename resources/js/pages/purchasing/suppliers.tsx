@@ -100,7 +100,7 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {suppliers.length} {suppliers.length === 1 ? 'supplier' : 'suppliers'}
+                                {suppliers.length} {suppliers.length === 1 ? t('purchasing.suppliers.count_one') : t('purchasing.suppliers.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
@@ -172,8 +172,7 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
                     <DialogHeader>
                         <DialogTitle>{t('purchasing.suppliers.new')}</DialogTitle>
                         <DialogDescription>
-                            The supplier is born in the catalog and gets its sheet in this store. Its balance is
-                            derived from the purchases and the returns: nobody writes it by hand.
+                            {t('purchasing.suppliers.body')}
                         </DialogDescription>
                     </DialogHeader>
 

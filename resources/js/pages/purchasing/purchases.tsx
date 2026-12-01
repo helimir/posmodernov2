@@ -198,7 +198,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {purchases.length} {purchases.length === 1 ? 'purchase' : 'purchases'}
+                                {purchases.length} {purchases.length === 1 ? t('purchasing.purchases.count_one') : t('purchasing.purchases.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
@@ -263,11 +263,11 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     <Badge variant={compra.status === 'cancelled' ? 'secondary' : 'default'}>
-                                                        {compra.status === 'cancelled' ? 'Cancelled' : 'Received'}
+                                                        {compra.status === 'cancelled' ? t('common.cancelled') : t('common.received')}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-2 py-2">
-                                                    {compra.entry_written ? 'Written' : 'Not written'}
+                                                    {compra.entry_written ? t('purchasing.purchases.written') : t('purchasing.purchases.not_written')}
                                                 </td>
                                                 <td className="px-2 py-2">
                                                     <div className="flex justify-end">
@@ -310,9 +310,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                     <DialogHeader>
                         <DialogTitle>{t('purchasing.purchases.new')}</DialogTitle>
                         <DialogDescription>
-                            The purchase is born in the server: its lines, its lots, the stock that comes in and the
-                            debt with the supplier. The stock enters through the lots, so the till never writes it by
-                            hand.
+                            {t('purchasing.purchases.body')}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -473,9 +471,7 @@ export default function Purchases({ purchases, suppliers, products, currency, bu
                     <DialogHeader>
                         <DialogTitle>{t('purchasing.purchases.cancel_title')}</DialogTitle>
                         <DialogDescription>
-                            The purchase will be MARKED, never deleted, and the stock of ALL its lines will go back to
-                            its own lot. The reason is mandatory: a purchase cancelled without a reason is a purchase
-                            nobody knows why it was touched.
+                            {t('purchasing.purchases.cancel_body')}
                         </DialogDescription>
                     </DialogHeader>
 

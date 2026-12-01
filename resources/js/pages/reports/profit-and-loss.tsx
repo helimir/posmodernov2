@@ -55,7 +55,7 @@ export default function ProfitAndLossReport({ rows, totals, ...shared }: ProfitA
                 rows={rows.map((row) => ({
                     account_code: row.account_code,
                     account_name: row.account_name,
-                    kind: row.kind === 'income' ? 'Income' : 'Expense',
+                    kind: row.kind === 'income' ? t('reports.profit_and_loss.income') : t('reports.profit_and_loss.expense'),
                     debit: formatAmount(row.debit, shared.currency),
                     credit: formatAmount(row.credit, shared.currency),
                     amount: formatAmount(row.amount, shared.currency),

@@ -12,14 +12,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useTranslator } from '@/lib/i18n';
 
-
 export default function Password() {
     const t = useTranslator();
-const breadcrumbs: BreadcrumbItem[] = [
-    {
-    title: t('settings.password.title'),
-    href: '/settings/password',
-    },
+    const breadcrumbs: BreadcrumbItem[] = [
+        {
+            title: t('settings.password.title'),
+            href: '/settings/password',
+        },
     ];
 
     const passwordInput = useRef<HTMLInputElement>(null);

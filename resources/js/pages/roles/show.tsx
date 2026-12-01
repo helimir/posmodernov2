@@ -178,7 +178,7 @@ export default function RoleShow({ role, permissions, stores }: RoleShowProps) {
                     <CardHeader>
                         <CardTitle className="text-base">{t('common.stores')}</CardTitle>
                         <CardDescription className="mt-1.5">
-                            The stores where this role operates. With no store marked, the role reaches every store.
+                            {t('roles.show.stores_body')}
                         </CardDescription>
                     </CardHeader>
 

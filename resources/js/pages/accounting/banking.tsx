@@ -150,7 +150,7 @@ export default function Banking({
         }
 
         if (accountCode === cash_account.code) {
-            return cash_account.name ?? 'Cash';
+            return cash_account.name ?? t('common.cash');
         }
 
         return bank_accounts.find((banco) => banco.account_code === accountCode)?.name ?? accountCode;
@@ -173,7 +173,7 @@ export default function Banking({
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {movements.length} {movements.length === 1 ? 'movement' : 'movements'}
+                                {movements.length} {movements.length === 1 ? t('accounting.banking.count_one') : t('accounting.banking.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
@@ -255,8 +255,7 @@ export default function Banking({
                     <DialogHeader>
                         <DialogTitle>{t('accounting.banking.new_title')}</DialogTitle>
                         <DialogDescription>
-                            The money moves from one account of the treasury to another: the till, or a bank account. A
-                            movement that touches the till needs an open cash day.
+                            {t('accounting.banking.body')}
                         </DialogDescription>
                     </DialogHeader>
 
