@@ -2,6 +2,7 @@ import { expect, test } from './support/fixtures';
 import {
     addProductToCart,
     chooseCashPayment,
+    expectTotal,
     firstProductCode,
     login,
     openRegisterOfTheDay,
@@ -37,6 +38,7 @@ test.describe('el flujo del cajero', () => {
 
         await searchProduct(page, codigo);
         await addProductToCart(page, codigo);
+        await expectTotal(page);
         await typeReceivedAmount(page);
         await chooseCashPayment(page);
 
@@ -74,6 +76,7 @@ test.describe('el flujo del cajero', () => {
 
         await searchProduct(page, codigo);
         await addProductToCart(page, codigo);
+        await expectTotal(page);
         await typeReceivedAmount(page);
         await chooseCashPayment(page);
 

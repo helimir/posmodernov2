@@ -23,6 +23,11 @@ import { BASE_URL, HOST, PORT, e2eEnvironment } from './e2e/support/env';
  *    un verde que no es verde.
  *  - UN SOLO TRABAJADOR: los tests comparten la base de datos, y el estado de
  *    la caja del dia es el de la base, no el de cada test.
+ *  - LOS PLAZOS SON DE ESPERA, NO DE DESCANSO: la aplicacion arranca el
+ *    framework entero en cada peticion, y sin cache de opcode eso son hasta
+ *    veinte segundos (el primer `/login` despues de sembrar la base). Las
+ *    esperas miran una CONDICION, con un margen que aguanta ese arranque
+ *    lento: un plazo corto no es "rapido", es intermitente.
  */
 export default defineConfig({
     testDir: './e2e',
@@ -30,15 +35,15 @@ export default defineConfig({
     fullyParallel: false,
     workers: 1,
     retries: 0,
-    timeout: 120_000,
+    timeout: 300_000,
     expect: {
-        timeout: 15_000,
+        timeout: 45_000,
     },
     reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
     use: {
         baseURL: BASE_URL,
-        actionTimeout: 20_000,
-        navigationTimeout: 45_000,
+        actionTimeout: 45_000,
+        navigationTimeout: 90_000,
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
         video: 'off',

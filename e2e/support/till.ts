@@ -171,14 +171,31 @@ export async function addProductToCart(page: Page, code: string): Promise<void> 
  *
  * El teclado de la pantalla y el teclado de la maquina son el mismo teclado:
  * el manejador de las teclas de la pagina escribe el importe recibido. Con
- * dos decimales, los ultimos digitos son los centimos: doce nueves son
- * nueve mil millones con noventa y nueve centimos, y eso cubre cualquier
- * total del catalogo de demostracion.
+ * dos decimales, los ultimos digitos son los centimos: cinco digitos ("99900")
+ * son novecientos noventa y nueve, y eso cubre cualquier total del catalogo
+ * de demostracion.
+ *
+ * Y LA COMPROBACION mira los DIGITOS del importe, no su texto: el separador
+ * de miles es dato de la moneda, y un "0,00" (que es lo que enseña la
+ * pantalla antes de teclear) tambien tiene digitos.
  */
 export async function typeReceivedAmount(page: Page): Promise<void> {
-    await page.keyboard.type('999999999999');
+    await page.keyboard.type('99900');
 
-    await expect(page.getByTestId('pos-received')).toContainText(/\d/);
+    const texto = (await page.getByTestId('pos-received').textContent()) ?? '';
+
+    expect(texto.replace(/\D/g, '')).toContain('999');
+}
+
+/**
+ * EL TOTAL, tal y como lo dice el motor.
+ *
+ * El navegador no calcula el total: lo pide al servidor (el motor de
+ * impuestos) y lo enseña. Antes de cobrar, el total tiene que estar: cobrar
+ * sin total es cobrar a ciegas.
+ */
+export async function expectTotal(page: Page): Promise<void> {
+    await expect(page.getByTestId('pos-total')).toContainText(/\d/);
 }
 
 /**
