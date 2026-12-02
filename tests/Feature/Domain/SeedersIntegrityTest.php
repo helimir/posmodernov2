@@ -176,9 +176,49 @@ test('test_los_saldos_de_apertura_sin_certificar_no_abren_el_arranque', function
         );
     }
 
-    // 3. El arranque operativo sigue BLOQUEADO.
+    // 3. Y el arranque operativo sigue BLOQUEADO.
     $codigo = Artisan::call('ops:check-opening-balances');
 
     expect($codigo)->not->toBe(0, 'Un saldo sin certificar no puede abrir el arranque.')
         ->and(Artisan::output())->toContain('faltan saldos de apertura certificados');
+});
+
+/**
+ * F3-16 — la semilla esta COMPLETA: el canal fiscal y el destino de impresion.
+ *
+ * REGLA que fija: *una instalacion nueva puede emitir sola*. La semilla no
+ * solo deja el ESQUEMA y los catalogos: deja el CANAL por el que el sistema
+ * emite (el proveedor local y su entorno de emision) y el DESTINO de
+ * impresion de la tienda de demostracion (el del agente LAN).
+ *
+ * Y LOS CONTEOS son los que son: seis proveedores (el de la imprenta digital
+ * del perfil venezolano, mas el local de cada uno de los cinco perfiles), un
+ * entorno por perfil, una impresora del catalogo y un destino.
+ */
+test('test_la_semilla_deja_el_canal_fiscal_y_el_destino_de_impresion_del_demo', function () {
+    Artisan::call('migrate:fresh', ['--seed' => true]);
+
+    // 1. EL CANAL: un entorno por perfil, con el papel de EMISOR y su
+    //    proveedor.
+    $entornos = DB::table('fiscal_profile_environments')->get();
+
+    expect($entornos)->toHaveCount(5, 'La semilla no siembra un entorno de emision por perfil.')
+        ->and(DB::table('fiscal_providers')->count())->toBe(6);
+
+    foreach ($entornos as $entorno) {
+        expect((string) $entorno->role)->toBe('issuer')
+            ->and($entorno->provider_id)->not->toBeNull('El entorno de emision no declara su proveedor.')
+            // Y los banderas son los del DESPLIEGUE, y solo uno de los dos:
+            // un entorno que se declara de pruebas y de produccion a la vez
+            // no dice en que despliegue esta.
+            ->and((bool) $entorno->is_testing !== (bool) $entorno->is_production)->toBeTrue();
+    }
+
+    // 2. Y el DESTINO: UNO, el del agente LAN, con su impresora del catalogo.
+    $destinos = DB::table('print_targets')->get();
+
+    expect($destinos)->toHaveCount(1, 'La semilla no siembra el destino de impresion del demo.')
+        ->and(DB::table('printers')->count())->toBe(1)
+        ->and((string) $destinos->first()->transport)->toBe('lan_agent')
+        ->and((bool) $destinos->first()->is_active)->toBeTrue();
 });

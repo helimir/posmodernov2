@@ -157,7 +157,20 @@ test('test_la_semilla_siembra_el_perfil_fiscal_el_catalogo_la_tienda_y_los_saldo
 
     expect($contaContable)->toBe('1110000');
 
-    // 6. `OpeningBalancesSeeder`: el saldo de caja de la tienda, SIN
+    // 6. `FiscalProviderSeeder`: el CANAL PROPIO. Los proveedores son seis (el
+    //    de la imprenta digital del perfil venezolano, mas el local de cada
+    //    uno de los cinco perfiles) y los ENTORNOS son cinco: uno por perfil,
+    //    con el papel de emisor y su proveedor.
+    expect(DB::table('fiscal_providers')->count())->toBe(6)
+        ->and(DB::table('fiscal_profile_environments')->count())->toBe(5);
+
+    // 7. `DemoPrintTargetSeeder`: la impresora del catalogo y el DESTINO de
+    //    impresion de la tienda de demostracion. UNO de cada: el encolado del
+    //    ticket no elige destino, y con mas de uno activo no se encolaba nada.
+    expect(DB::table('printers')->count())->toBe(1)
+        ->and(DB::table('print_targets')->count())->toBe(1);
+
+    // 8. `OpeningBalancesSeeder`: el saldo de caja de la tienda, SIN
     //    certificar (la certificacion es un acto humano).
     $saldo = DB::table('opening_balances')->where('store_id', $tienda->id)->first();
 
@@ -175,8 +188,10 @@ test('test_sembrar_dos_veces_no_duplica_una_fila', function () {
         'currencies', 'countries', 'number_formats', 'fiscal_profiles',
         'fiscal_profile_document_types', 'fiscal_status_vocabularies',
         'fiscal_profile_fields', 'tax_categories', 'tax_rates', 'fiscal_series',
+        'fiscal_providers', 'fiscal_profile_environments',
         'stores', 'store_settings', 'store_fiscal_registrations',
         'bank_accounts', 'bank_account_stores',
+        'printers', 'print_targets',
         'expense_categories', 'income_sources',
         'opening_balances',
     ];

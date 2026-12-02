@@ -90,7 +90,11 @@ test('test_la_pantalla_de_la_tienda_enseña_la_configuracion_de_la_tienda_activa
             ->component('settings/store')
             ->where('store.id', $escenario['store_id'])
             ->where('timezone', 'America/Caracas')
-            ->where('auto_print', false)
+            // Y LA IMPRESION AUTOMATICA ENCEDIDA: la tienda de demostracion
+            // encola el ticket de cada cobro (F3-16), porque el demo tiene que
+            // ensayar el camino entero: la venta, el comprobante y el papel
+            // en la cola del agente LAN.
+            ->where('auto_print', true)
             ->etc());
 });
 

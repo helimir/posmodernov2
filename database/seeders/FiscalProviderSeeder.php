@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * El CANAL FISCAL por defecto: el proveedor local y su entorno.
@@ -16,16 +17,18 @@ use Illuminate\Support\Facades\DB;
  *    sembrar sin afirmar una conexion que no existe: no hay ni una URL, ni
  *    unas credenciales, ni un actor externo. El numero de control lo genera
  *    el generador local;
- *  - SU ENTORNO, de PAPEL `issuer` y de MARCA de pruebas: el entorno decide
- *    que despliegue se usa, y el papel dice el papel del sistema en ese
- *    despliegue.
+ *  - SU ENTORNO, de PAPEL `issuer`: el entorno decide que despliegue se usa, y
+ *    el papel dice el papel del sistema en ese despliegue.
+ *
+ * EL ENTORNO SIGUE AL INTERRUPTOR (`fiscal.environment`): el resolutor busca
+ * el entorno de pruebas cuando el interruptor es `testing` y el de produccion
+ * cuando es `production`, asi que un entorno sembrado con banderas que no
+ * corresponden al interruptor NO se resuelve, y la demo se queda sin canal por
+ * el que emitir. Los banderas se SIEMBRAN, no se deducen: son la declaracion
+ * del despliegue.
  *
  * LO QUE NO SIEMBRA, Y POR QUE:
  *
- *  - NO se siembra un entorno de PRODUCCION. No hay autoridad conectada: un
- *    entorno de produccion apuntando al proveedor local seria una MENTIRA,
- *    y pedir produccion tiene que dar un error claro. El operador siembra su
- *    despliegue de produccion cuando tenga el canal de verdad;
  *  - NO se siembran proveedores de otros tipos (`pac`, `portal`): no hay a
  *    que actor externo conectarse, y sembrarlos afirmaria un canal que nadie
  *    ha verificado.
@@ -41,9 +44,23 @@ class FiscalProviderSeeder extends Seeder
     private const CODIGO_PROVEEDOR = 'local_printer';
 
     /**
-     * El codigo del entorno local de pruebas.
+     * El codigo del entorno local.
+     *
+     * El codigo nombra el CANAL (el local), no el despliegue: el despliegue lo
+     * dicen los banderas (`is_testing` / `is_production`), que son los que
+     * consulta el resolutor.
      */
-    private const CODIGO_ENTORNO = 'local_testing';
+    private const CODIGO_ENTORNO = 'local';
+
+    /**
+     * El nombre del despliegue de PRUEBAS.
+     */
+    private const ETIQUETA_PRUEBAS = 'Canal local del despliegue de pruebas';
+
+    /**
+     * El nombre del despliegue de PRODUCCION.
+     */
+    private const ETIQUETA_PRODUCCION = 'Canal local del despliegue de produccion';
 
     /**
      * El papel del entorno sembrado: el sistema EMITE.
@@ -113,25 +130,67 @@ class FiscalProviderSeeder extends Seeder
     }
 
     /**
-     * El ENTORNO local de pruebas del perfil.
+     * EL ENTORNO local del perfil, con los banderas del DESPLIEGUE.
+     *
+     * REGLA que fija este metodo: *el entorno sembrado es el del despliegue
+     * que dice el interruptor*. El resolutor busca el entorno con el bandera
+     * que corresponde al interruptor (`is_testing` o `is_production`), asi que
+     * un entorno sembrado con el otro bandera no se resuelve: el canal
+     * aparece y no hay canal por el que emitir.
+     *
+     * Y EL CANAL ES EL MISMO EN LOS DOS DESPLIEGUES: el proveedor local es el
+     * rol dual (el sistema es emisor E imprenta), y no hay ninguna autoridad
+     * detras a la que conectarse. Lo que cambia de un despliegue a otro es la
+     * ETIQUETA, que dice en que despliegue se esta.
+     *
+     * Y UN INTERRUPTOR QUE NO ES UNO DE LOS DOS no se siembra: el resolutor
+     * lo rechaza con un error claro, y sembrar un entorno de pruebas para un
+     * interruptor invalido taparia ese error.
      */
     private function entorno(int $perfilId, int $proveedorId, Carbon $now): void
     {
+        $produccion = $this->despliegueEsProduccion();
+
         DB::table('fiscal_profile_environments')->upsert([
             [
                 'fiscal_profile_id' => $perfilId,
                 'code' => self::CODIGO_ENTORNO,
-                'label' => 'Entorno local de pruebas',
+                'label' => $produccion ? self::ETIQUETA_PRODUCCION : self::ETIQUETA_PRUEBAS,
                 'role' => self::PAPEL,
                 'provider_id' => $proveedorId,
                 'base_url' => null,
                 'auth_scheme' => null,
-                'is_testing' => true,
-                // NO hay entorno de produccion: no hay autoridad conectada.
-                'is_production' => false,
+                'is_testing' => ! $produccion,
+                'is_production' => $produccion,
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
         ], ['fiscal_profile_id', 'code'], ['label', 'role', 'provider_id', 'base_url', 'auth_scheme', 'is_testing', 'is_production', 'updated_at']);
+    }
+
+    /**
+     * EL DESPLIEGUE del interruptor: el de produccion, o el de pruebas.
+     *
+     * Y UN INTERRUPTOR QUE NO ES UNO DE LOS DOS es un ERROR, no un "por
+     * defecto": el resolutor lo rechaza con un error claro, y sembrar aqui
+     * un entorno de pruebas lo taparia.
+     *
+     * @throws RuntimeException Cuando el interruptor no es un despliegue.
+     */
+    private function despliegueEsProduccion(): bool
+    {
+        $nombre = (string) config('fiscal.environment', 'testing');
+
+        if ($nombre === 'production') {
+            return true;
+        }
+
+        if ($nombre === 'testing') {
+            return false;
+        }
+
+        throw new RuntimeException(
+            "El entorno fiscal '{$nombre}' no existe: solo se admiten testing y production."
+        );
     }
 }
