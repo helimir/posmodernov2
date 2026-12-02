@@ -5,11 +5,12 @@ namespace App\Domain\Purchasing;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use RuntimeException;
 
 /**
- * El PROVEEDOR: su ficha, su ficha de tienda y su DEUDA.
+ * El PROVEEDOR: su ficha, su ficha de tienda, su LIBRO y su DEUDA.
  *
  * REGLA que fija esta clase: *el maestro del proveedor guarda la IDENTIDAD y
  * su ficha de tienda guarda el ESTADO POR TIENDA* (el patron maestro/bridge
@@ -17,16 +18,25 @@ use RuntimeException;
  * tienda es su ficha en esa tienda.
  *
  * Y LA DEUDA AL PROVEEDOR es UN SALDO DERIVADO, no un contador: sale de los
- * HECHOS que la crean y la borran, que son las compras y las devoluciones.
- * El cache (`supplier_stores.balance` y `supplier_stores.due`) se refresca
- * DESPUES de cada hecho, en la MISMA transaccion: el cache se puede desfasar,
- * la verdad no.
+ * HECHOS que la crean y la borran, que son las compras, las devoluciones, los
+ * pagos y el LIBRO. El cache (`supplier_stores.balance` y
+ * `supplier_stores.due`) se refresca DESPUES de cada hecho, en la MISMA
+ * transaccion: el cache se puede desfasar, la verdad no.
  *
- * Y DONDE VIVE LA DEUDA: en el BRIDGE (`supplier_stores.balance`), que es lo
- * que el esquema tiene. El repositorio NO tiene un libro de proveedores
- * (el mini-libro que hay es el de los CLIENTES: `customer_ledger_entries`), y
- * aqui no se inventa uno: la verdad del saldo del proveedor son sus compras y
- * sus devoluciones, que son las filas que ya estan en el esquema.
+ * Y EL LIBRO (`supplier_ledger_entries`) es el MINI-LIBRO del proveedor, con
+ * la misma forma que el del cliente: el importe CON SU SIGNO (POSITIVO es lo
+ * que la tienda DEBE al proveedor, y NEGATIVO es el ANTICIPO: lo que el
+ * proveedor le debe a la tienda). El libro lleva los movimientos que NO se
+ * derivan de las compras, las devoluciones y los pagos, y el primero es el
+ * MOVIMIENTO DE APERTURA: el saldo certificado del corte con el legacy.
+ *
+ * POR QUE EL LIBRO ESTA EN LA DERIVACION: sin el, un saldo CERTIFICADO se
+ * pierde en la siguiente compra, porque la compra se sumaba a una derivacion
+ * que no sabia nada de el. Con el, la cifra certificada sobrevive.
+ *
+ * Y LA DEUDA es el `max(0, saldo)`: un saldo a favor del proveedor es un
+ * anticipo, no una deuda. El anticipo NO es un error del dato: es un hecho, y
+ * esta REGISTRADO en el libro con su signo.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
  */
@@ -89,15 +99,19 @@ final readonly class SupplierService
     }
 
     /**
-     * El SALDO del proveedor en una tienda: lo que la tienda le DEBE.
+     * El SALDO del proveedor en una tienda: lo que la tienda le debe, CON SU
+     * SIGNO.
      *
      * REGLA que fija este metodo: *el saldo del proveedor se DERIVA de sus
      * hechos*: las compras que no estan anuladas (suman), las devoluciones
-     * (restan) y los pagos (restan). El signo va en el importe: positivo es
-     * deuda, y una deuda NUNCA es negativa (un saldo a favor del proveedor es
-     * un anticipo, y no es una deuda).
+     * (restan), los pagos (restan) y el LIBRO (suma, con su signo). El signo
+     * va en el importe: positivo es deuda y NEGATIVO es un ANTICIPO (un saldo
+     * a favor del proveedor), que no es un error: es un hecho.
      *
-     * @return string El saldo, como texto decimal.
+     * Y EL LIBRO ESTA EN LA SUMA: sin el, un saldo certificado se pierde en la
+     * siguiente compra.
+     *
+     * @return string El saldo, como texto decimal, con su signo.
      */
     public function balance(int $supplierId, int $storeId): string
     {
@@ -120,18 +134,105 @@ final readonly class SupplierService
             ->where('purchases.supplier_id', $supplierId)
             ->sum('purchase_payments.amount');
 
+        // EL LIBRO: los movimientos que NO estan en las tablas de arriba. El
+        // primero es el movimiento de APERTURA (el saldo certificado del
+        // corte con el legacy).
+        $libro = $this->connection->table('supplier_ledger_entries')
+            ->where('supplier_id', $supplierId)
+            ->where('store_id', $storeId)
+            ->sum('amount');
+
         $saldo = BigDecimal::of($this->decimal($compras ?? '0'))
             ->minus(BigDecimal::of($this->decimal($devoluciones ?? '0')))
             ->minus(BigDecimal::of($this->decimal($pagos ?? '0')))
+            ->plus(BigDecimal::of($this->decimal($libro ?? '0')))
             ->toScale(self::SCALE, RoundingMode::HALF_UP);
 
-        // La DEUDA es el max(0, saldo): un saldo a favor del proveedor no es
-        // una deuda, es un anticipo.
-        if ($saldo->isNegative()) {
-            return (string) BigDecimal::zero()->toScale(self::SCALE, RoundingMode::HALF_UP);
-        }
-
         return (string) $saldo;
+    }
+
+    /**
+     * Lo que la tienda DEBE al proveedor: el max(0, saldo).
+     *
+     * REGLA que fija este metodo: *un saldo NEGATIVO es un anticipo*: no se
+     * debe nada, y la deuda es cero, no un numero negativo. El anticipo sigue
+     * REGISTRADO en el libro (con su signo) y el saldo del bridge lo dice
+     * tambien: lo que la tienda le debe al proveedor es cero, y lo que el
+     * proveedor le debe a la tienda es el anticipo.
+     */
+    public function due(int $supplierId, int $storeId): string
+    {
+        return $this->deudaDe($this->balance($supplierId, $storeId));
+    }
+
+    /**
+     * REGISTRA el MOVIMIENTO DE APERTURA del libro del proveedor y devuelve
+     * su id.
+     *
+     * REGLAS que fija este metodo:
+     *
+     *  1. El importe CON SU SIGNO: POSITIVO es lo que la tienda DEBE al
+     *     proveedor y NEGATIVO es el ANTICIPO (lo que el proveedor le debe a
+     *     la tienda). El signo NO se invierte: el llamante dice en que
+     *     sentido esta el saldo.
+     *  2. El TIPO es `opening`, el PROPIO: un saldo de partida no es una
+     *     compra, ni una devolucion, ni un pago.
+     *  3. El `balance_after` es el saldo DERIVADO tras el movimiento, y el
+     *     cache se refresca en la MISMA transaccion del movimiento.
+     *
+     * @param  string  $amount  El saldo certificado, como texto decimal, CON su signo.
+     * @param  string  $referenceNo  La traza del movimiento (el saldo que lo origina).
+     * @param  DateTimeImmutable  $entryDate  La fecha del saldo.
+     *
+     * @throws RuntimeException Cuando el proveedor no tiene ficha en la tienda.
+     */
+    public function registerOpening(
+        int $supplierId,
+        int $storeId,
+        string $amount,
+        string $referenceNo,
+        DateTimeImmutable $entryDate,
+    ): int {
+        $importe = BigDecimal::of($this->decimal($amount))->toScale(self::SCALE, RoundingMode::HALF_UP);
+
+        return $this->connection->transaction(function () use (
+            $supplierId,
+            $storeId,
+            $importe,
+            $referenceNo,
+            $entryDate
+        ): int {
+            // El proveedor tiene ficha en la tienda: sin ella no hay donde
+            // dejar ni el movimiento ni el cache del saldo.
+            $this->exigeFicha($supplierId, $storeId);
+
+            $entryId = (int) $this->connection->table('supplier_ledger_entries')->insertGetId([
+                'supplier_id' => $supplierId,
+                'store_id' => $storeId,
+                'type' => 'opening',
+                'reference_no' => $referenceNo,
+                'amount' => (string) $importe,
+                'entry_date' => $entryDate->format('Y-m-d'),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            // El `balance_after` es el saldo DERIVADO tras el movimiento: se
+            // recalcula DESDE los hechos, con este ya dentro.
+            $saldo = $this->balance($supplierId, $storeId);
+
+            $this->connection->table('supplier_ledger_entries')
+                ->where('id', $entryId)
+                ->update([
+                    'balance_after' => $saldo,
+                    'updated_at' => now(),
+                ]);
+
+            // El cache se actualiza en la MISMA transaccion del movimiento.
+            $this->refreshCache($supplierId, $storeId);
+
+            return $entryId;
+        });
     }
 
     /**
@@ -139,6 +240,9 @@ final readonly class SupplierService
      *
      * Se llama DENTRO de la transaccion del hecho que lo cambia: si el hecho
      * se revierte, el cache tambien.
+     *
+     * Y EL CACHE LLEVA LAS DOS CIFRAS, como las del cliente: el SALDO con su
+     * signo (puede ser un anticipo) y la DEUDA (el max(0, saldo)).
      */
     public function refreshCache(int $supplierId, int $storeId): void
     {
@@ -149,7 +253,7 @@ final readonly class SupplierService
             ->where('store_id', $storeId)
             ->update([
                 'balance' => $saldo,
-                'due' => $saldo,
+                'due' => $this->deudaDe($saldo),
                 'updated_at' => now(),
             ]);
     }
@@ -205,6 +309,21 @@ final readonly class SupplierService
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    /**
+     * La DEUDA que corresponde a un saldo: el max(0, saldo).
+     *
+     * Un saldo NEGATIVO es un ANTICIPO: no se debe nada, y la deuda es cero,
+     * no un numero negativo.
+     */
+    private function deudaDe(string $saldo): string
+    {
+        $balance = BigDecimal::of($saldo);
+
+        return $balance->isNegative()
+            ? (string) BigDecimal::zero()->toScale(self::SCALE, RoundingMode::HALF_UP)
+            : (string) $balance;
     }
 
     /**

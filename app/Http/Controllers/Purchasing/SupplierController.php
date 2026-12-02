@@ -18,10 +18,14 @@ use RuntimeException;
  * REGLA que fija esta clase: *la pagina es Inertia y las escrituras son
  * JSON*, como en el resto del repositorio.
  *
- * Y EL SALDO del proveedor es DERIVADO de sus hechos (sus compras y sus
- * devoluciones), no un contador que se escribe a mano: el dominio lo deriva y
- * el cache de la ficha de tienda lo refresca en la misma transaccion del
- * hecho.
+ * Y EL SALDO del proveedor es DERIVADO de sus hechos (sus compras, sus
+ * devoluciones, sus pagos y los movimientos de su libro), no un contador que
+ * se escribe a mano: el dominio lo deriva y el cache de la ficha de tienda lo
+ * refresca en la misma transaccion del hecho.
+ *
+ * Y SON DOS CIFRAS, como las del cliente: el SALDO con su signo (puede ser un
+ * anticipo: lo que el proveedor le debe a la tienda) y la DEUDA (el
+ * `max(0, saldo)`: lo que la tienda le debe al proveedor).
  */
 class SupplierController extends StoreContextController
 {
@@ -38,8 +42,8 @@ class SupplierController extends StoreContextController
      * El CONTRATO de los props es el de
      * `resources/js/pages/purchasing/suppliers.tsx`:
      *
-     *  - `suppliers`: lista de `{ id, name, email, phone, tax_id, balance }`.
-     *    Los importes son TEXTO decimal.
+     *  - `suppliers`: lista de `{ id, name, email, phone, tax_id, balance,
+     *    due }`. Los importes son TEXTO decimal.
      *  - `currency`: la moneda de la tienda.
      *  - `store`: `{ id, name, code_name }`, la tienda activa.
      */
@@ -64,7 +68,7 @@ class SupplierController extends StoreContextController
     /**
      * El ALTA de un proveedor.
      *
-     * Responde 201 con `{ id, name, balance }`.
+     * Responde 201 con `{ id, name, balance, due }`.
      *
      * Y SI EL PROVEEDOR NO SE PUEDE DAR DE ALTA, no se da de alta: el fallo
      * del dominio (un proveedor sin nombre) es un 422 con su mensaje.
@@ -106,13 +110,14 @@ class SupplierController extends StoreContextController
             'id' => $supplierId,
             'name' => trim((string) ($datos['name'] ?? '')),
             'balance' => $this->suppliers->balance($supplierId, (int) $tienda->id),
+            'due' => $this->suppliers->due($supplierId, (int) $tienda->id),
         ], 201);
     }
 
     /**
-     * Los PROVEEDORES de la tienda, con su saldo derivado.
+     * Los PROVEEDORES de la tienda, con su saldo derivado y su deuda.
      *
-     * @return list<array{id: int, name: string, email: string|null, phone: string|null, tax_id: string|null, balance: string}>
+     * @return list<array{id: int, name: string, email: string|null, phone: string|null, tax_id: string|null, balance: string, due: string}>
      */
     private function proveedores(int $storeId): array
     {
@@ -139,6 +144,7 @@ class SupplierController extends StoreContextController
                 'phone' => $fila->phone === null ? null : (string) $fila->phone,
                 'tax_id' => $fila->tax_id === null ? null : (string) $fila->tax_id,
                 'balance' => $this->suppliers->balance((int) $fila->id, $storeId),
+                'due' => $this->suppliers->due((int) $fila->id, $storeId),
             ];
         }
 
