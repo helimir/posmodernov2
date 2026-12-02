@@ -1335,6 +1335,24 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
     - **Y EL TICKET SE ENCOLA** como en la caja, para que el agente LAN se pueda probar de extremo a
       extremo contra el demo (con un unico destino activo, que es la regla del encolado).
 
+- [ ] **F3-17** **El proveedor y la cuenta bancaria LLEGAN al estado operativo.** De las cuatro
+  familias de saldos certificados, **dos no tenian camino**: el proveedor (su deuda es un saldo
+  **DERIVADO** de las compras, sin libro: una cifra certificada se perdia en la siguiente compra) y la
+  cuenta bancaria. Dep: F3-15, F3-04, F3-07
+    - **EL LIBRO DEL PROVEEDOR**: movimientos por proveedor, como el de los clientes, con el importe
+      **CON signo** (positivo = la tienda debe), y la derivacion de `SupplierService::balance()` lo
+      **SUMA**: la cifra certificada sobrevive a la siguiente compra y el cache del bridge
+      (`supplier_stores.balance`/`due`) se refresca desde la verdad. El **anticipo** queda REGISTRADO
+      (con su signo) y la deuda sigue siendo `max(0, saldo)`: un anticipo no es una deuda, pero tampoco
+      es un error que no exista. **Esto REVERTE la decision de F3-04** ("no hay libro de proveedores y
+      no se inventa"): lo pide el contrato del mantenedor.
+    - **EL ASIENTO** va a la cuenta `liability` del plan de la tienda (el **agregado**, como el
+      `receivable` de los clientes) y la caja a la cuenta `cash` de **CADA CUENTA BANCARIA** (su
+      `account_code`), con la caja del plan como reserva cuando la cuenta no declara cuenta propia. La
+      cuenta lleva el total, el libro lleva el detalle.
+    - **APLICAR DOS VECES NO DUPLICA** nada: ni un lote, ni un movimiento de libro, ni un asiento, ni
+      una linea. Y `sinCamino()` **desaparece**: las cuatro familias tienen camino.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
