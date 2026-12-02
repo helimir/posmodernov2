@@ -38,7 +38,8 @@ export interface PurchaseRow {
 }
 
 /**
- * A supplier of the store, with the balance the store owes.
+ * A supplier of the store, with its DERIVED balance (with its sign: a
+ * negative balance is an advance the store has already paid).
  */
 export interface SupplierOption {
     id: number;

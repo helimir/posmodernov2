@@ -17,8 +17,15 @@ use RuntimeException;
  * REGLA que fija: *la firma es el ACTA, y el ACTA no es la CARGA*. Los saldos
  * certificados viven en `opening_balances`, pero el v2 se deriva de HECHOS: el
  * stock es la suma de los lotes, el credito del cliente es la suma de sus
- * movimientos y el libro contable tiene sus asientos. Este comando es el
- * camino que convierte el acta en esos hechos.
+ * movimientos, la deuda del proveedor es la suma de sus hechos y de los
+ * movimientos de su libro, y el libro contable tiene sus asientos. Este
+ * comando es el camino que convierte el acta en esos hechos.
+ *
+ * Y LAS CUATRO FAMILIAS tienen camino: el stock (su lote), el cliente (su
+ * movimiento de apertura), el proveedor (su movimiento de apertura en el libro
+ * del proveedor) y la cuenta de efectivo (su asiento, en la cuenta donde vive
+ * ese dinero). El resumen por familia lo dice, y no existe el hueco de las
+ * familias "sin camino".
  *
  * `--confirm` es OBLIGATORIO para escribir: sin el, el comando dice QUE va a
  * aplicar y no escribe nada. La aplicacion es IDEMPOTENTE (aplicar dos veces
@@ -83,6 +90,7 @@ class ApplyOpeningBalancesCommand extends Command
             }
 
             $this->muestra($previo);
+            $this->muestraElResumen($previo);
             $this->muestraLosAsientos($previo->asientos);
 
             // EL DESFASE se dice en la previsualizacion tambien: el
@@ -110,13 +118,7 @@ class ApplyOpeningBalancesCommand extends Command
         $this->muestra($resultado);
 
         $this->line('');
-        $this->line(sprintf(
-            'Aplicados: %d | Ya aplicados: %d | Sin certificar: %d | Sin camino: %d',
-            count($resultado->aplicados),
-            count($resultado->yaAplicados),
-            count($resultado->sinCertificar),
-            count($resultado->sinCamino),
-        ));
+        $this->muestraElResumen($resultado);
 
         $this->muestraLosAsientos($resultado->asientos);
 
@@ -204,7 +206,7 @@ class ApplyOpeningBalancesCommand extends Command
         }
 
         $this->line('');
-        $this->line('  El asiento es un HECHO y no se reescribe: el estado operativo (los lotes y el mini-libro)');
+        $this->line('  El asiento es un HECHO y no se reescribe: el estado operativo (los lotes y los mini-libros)');
         $this->line('  ya tiene la cifra certificada, y el libro contable tiene la anterior. Corregirlo es una');
         $this->line('  DECISION del mantenedor (un asiento de correccion, o rehacer el corte).');
 
@@ -261,17 +263,48 @@ class ApplyOpeningBalancesCommand extends Command
 
             $this->line('');
         }
+    }
 
-        if ($resultado->sinCamino !== []) {
-            $this->line('Saldos CERTIFICADOS SIN CAMINO al estado operativo ('.count($resultado->sinCamino).'):');
+    /**
+     * El RESUMEN POR FAMILIA: lo que hizo la corrida, familia por familia.
+     *
+     * REGLA que fija este metodo: *las cuatro familias de saldos certificados
+     * tienen camino al estado operativo, y el comando lo dice una vez y una
+     * sola*. Antes habia una lista de "saldos sin camino" (el proveedor y la
+     * cuenta bancaria): ese hueco ya no existe, y el resumen por familia es
+     * donde se ve que las cuatro han llegado.
+     */
+    private function muestraElResumen(OpeningBalanceApplication $resultado): void
+    {
+        $this->line('Familias de saldos certificados:');
 
-            foreach ($resultado->sinCamino as $saldo) {
-                $this->line('  '.$this->lineaDelSaldo($saldo));
-            }
-
-            $this->line('  El saldo del proveedor y el de la cuenta bancaria se quedan en el acta: no hay camino al estado operativo.');
-            $this->line('');
+        foreach (array_keys(OpeningBalanceRequirements::familias()) as $familia) {
+            $this->line(sprintf(
+                '  [%s] Aplicados: %d | Ya aplicados: %d | Sin certificar: %d',
+                $familia,
+                $this->deLaFamilia($resultado->aplicados, $familia),
+                $this->deLaFamilia($resultado->yaAplicados, $familia),
+                $this->deLaFamilia($resultado->sinCertificar, $familia),
+            ));
         }
+    }
+
+    /**
+     * Los saldos de UNA familia de una lista.
+     *
+     * @param  list<array<string, mixed>>  $saldos
+     */
+    private function deLaFamilia(array $saldos, string $familia): int
+    {
+        $cuenta = 0;
+
+        foreach ($saldos as $saldo) {
+            if (($saldo['kind'] ?? null) === $familia) {
+                $cuenta++;
+            }
+        }
+
+        return $cuenta;
     }
 
     /**

@@ -17,10 +17,12 @@ import { useState } from 'react';
 /**
  * A supplier of the listing, as the backend hands it over.
  *
- * `balance` is a DECIMAL STRING: the columns are `numeric(25,4)` and a `float`
- * is not money. It is the DERIVED debt of the store with the supplier: it
- * comes from its purchases and its returns, never from a counter that is
- * written by hand.
+ * `balance` and `due` are DECIMAL STRINGS: the columns are `numeric(25,4)`
+ * and a `float` is not money. The `balance` is the DERIVED saldo of the store
+ * with the supplier, WITH ITS SIGN: it comes from its purchases, its returns,
+ * its payments and the movements of its book, never from a counter that is
+ * written by hand. A NEGATIVE balance is an ADVANCE (the supplier owes the
+ * store). The `due` is the part the store OWES: the max(0, balance).
  */
 export interface SupplierRow {
     id: number;
@@ -29,6 +31,7 @@ export interface SupplierRow {
     phone: string | null;
     tax_id: string | null;
     balance: string;
+    due: string;
 }
 
 export interface SuppliersProps {
@@ -104,9 +107,9 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">
-                                {t('common.business_date')} {business_date}. The balance is the debt the store has with the supplier,
-                                and it is DERIVED from its purchases and its returns: it is never a counter written by
-                                hand.
+                                {t('common.business_date')} {business_date}. The balance is DERIVED from the
+                                supplier's purchases, its returns and the movements of its book: it is never a
+                                counter written by hand. The due is the part the store owes.
                             </CardDescription>
                         </div>
 
@@ -137,6 +140,7 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
                                             <th className="px-2 py-2 text-left font-medium">{t('common.tax_id')}</th>
                                             <th className="px-2 py-2 text-left font-medium">{t('common.phone')}</th>
                                             <th className="px-2 py-2 text-right font-medium">{t('common.balance')}</th>
+                                            <th className="px-2 py-2 text-right font-medium">{t('common.due')}</th>
                                         </tr>
                                     </thead>
 
@@ -148,6 +152,9 @@ export default function Suppliers({ suppliers, currency, business_date, store }:
                                                 <td className="px-2 py-2">{proveedor.phone ?? '—'}</td>
                                                 <td className="px-2 py-2 text-right tabular-nums">
                                                     {formatAmount(proveedor.balance, currency)}
+                                                </td>
+                                                <td className="px-2 py-2 text-right tabular-nums">
+                                                    {formatAmount(proveedor.due, currency)}
                                                 </td>
                                             </tr>
                                         ))}
