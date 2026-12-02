@@ -2284,6 +2284,32 @@ De las **cuatro** familias de saldos certificados, **dos no tenían camino**: el
 - ⚠️ **El desfase del asiento**: se dice y sale con código 1; corregirlo sigue siendo una **decisión del mantenedor**.
 - 🔴 **GitHub Actions CAIDO** (incidente abierto, "investigating - critical"): la CI de este PR **no pudo correr**, y no es por el PR. La puerta se cruzó **en local** (la suite entera, con PostgreSQL 17), y el PR lo dice.
 
+### F3-18 — Un E2E del flujo del cajero, en un navegador de verdad (PR #201)
+
+El repo **no tenia E2E**, y la CI ya habia cazado un defecto que **solo existia en el navegador**: el finder de Inertia buscaba `resource_path('js/Pages')` con P mayuscula y el repo tiene `resources/js/pages` en minuscula → **en Linux la aplicacion no renderizaba nada**. Un E2E del cajero es lo que convierte ese tipo de defecto en algo que se ve **antes** del go-live.
+
+**Y EL E2E ENCONTRO UN P0 QUE LA SUITE DE PEST NO PUEDE VER POR CONSTRUCCION**: el token del CSRF salia del `meta` de la pagina, que es del **documento cargado**; una navegacion de Inertia cambia el cuerpo pero **no su `meta`**, y **entrar regenera la sesion y su token** → **toda escritura de la aplicacion recibia un 419** en cuanto el cajero se movia por ella (abrir la caja del dia, cobrar un cliente, registrar un gasto). Y **Laravel desactiva el middleware de CSRF en las pruebas** (`runningUnitTests()`), asi que la suite de Pest **no podia** verlo: solo un navegador lo ve. El token sale ahora de la **cookie `XSRF-TOKEN`** (que el servidor escribe en cada respuesta) y viaja en `X-XSRF-TOKEN`: la misma via que usa Inertia.
+
+**EL E2E HABLA CON EL SERVIDOR DE VERDAD**: el `webServer` de Playwright levanta `php artisan serve` y espera a que responda, y el log del servidor real muestra las peticiones del navegador (`/caja/cobrar`, `/caja/dia/abrir`, `/ventas`, `/ventas/1`). Un mock no seria un E2E.
+
+**LA CAJA DEL DIA ABIERTA ES LA PRECONDICION REAL, y el E2E la AFIRMA por las dos caras**: sin ella, el cobro **se rechaza** con su motivo (el defecto que aparecio al probar el F3-13); con ella, el cobro **entra**. Y se abre **por la pantalla**, que es el camino de verdad y ademas el que protege el arreglo del CSRF.
+
+**LOS SELECTORES SON `data-testid`, NO TEXTO** (14, los minimos del flujo): el copy esta en el catalogo y el idioma por defecto es `es`, asi que un selector por texto es un selector **fragil y que cambia con el idioma**. Y el rechazo se compara con el **catalogo que entrego la aplicacion**, no con un texto escrito en el test.
+
+**LA BASE DEL E2E ES SUYA** (`pos_moderno_v2_e2e`): el E2E **nunca** contra la base de desarrollo — si alguien lo corre en local y le borra la base de desarrollo, el E2E habria destrozado el trabajo del dia.
+
+**LA CI** gana un job con los mismos servicios, `npx playwright install --with-deps chromium`, y **si falla se suben las trazas y las capturas** (que es donde se ve por que fallo).
+
+**Suite**: 1 135 tests en verde; el E2E **verde dos veces seguidas** (y siete en total), y **sin esperas**: los plazos son condiciones, no descansos.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA CAJA NO TIENE ENLACE EN EL MENU**: se abre por URL (como un terminal). El enlace es una **decision de interfaz**, no del E2E.
+- 🟡 El E2E corre **solo en Chromium** (recursos) y **solo con la emision ENCENDIDA**: el caso "emision apagada" lo cubre la suite de Pest, no el navegador.
+- 🟡 El `meta csrf-token` de la blade **ya no lo usa nadie** (la app lee la cookie): se puede quitar en otra unidad.
+- 🟡 La semilla del E2E **no deja una caja del dia abierta**: la abre el propio test (por eso la primera prueba puede afirmar el rechazo).
+- 🟡 El `TRUNCATE` del test nuevo toca el mapa de traduccion (la semilla escribe filas con `legacy_column = '*'`): sin limpiarlas rompia el test del esquema de sync.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

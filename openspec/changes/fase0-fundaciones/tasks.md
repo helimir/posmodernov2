@@ -1353,6 +1353,26 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
     - **APLICAR DOS VECES NO DUPLICA** nada: ni un lote, ni un movimiento de libro, ni un asiento, ni
       una linea. Y `sinCamino()` **desaparece**: las cuatro familias tienen camino.
 
+- [x] **F3-18** **Un E2E del flujo del cajero, en un navegador de verdad.** El repo **no tenia E2E**, y
+  la CI ya habia cazado un defecto que **solo existia en el navegador** (el finder de Inertia buscaba
+  `js/Pages` con P mayuscula y el repo tiene `resources/js/pages` en minuscula: **en Linux la
+  aplicacion no renderizaba nada**). Dep: F3-16, F3-13
+    - **F3-18 (PR #201, fusionada)**: Playwright en `e2e/`, con su `webServer` levantando el servidor
+      de verdad, su base propia (`pos_moderno_v2_e2e`: **nunca** contra la de desarrollo) y un job
+      propio en la CI que sube las trazas y las capturas cuando falla. El flujo entero: entrar →
+      buscar → anadir al carrito → cobrar → el comprobante emitido con su numero y su numero de
+      control, con la **caja del dia abierta como precondicion real**, afirmada por las dos caras.
+    - **Y ENCONTRO UN P0 QUE LA SUITE DE PEST NO PUEDE VER POR CONSTRUCCION**: el token del CSRF salia
+      del `meta` de la pagina (que es del **documento cargado**), una navegacion de Inertia cambia el
+      cuerpo pero **no su `meta`**, y **entrar regenera la sesion y su token** → **toda escritura
+      recibia un 419** en cuanto el cajero se movia por ella. Y **Laravel desactiva el middleware de
+      CSRF en las pruebas** (`runningUnitTests()`): solo un navegador lo ve. El token sale ahora de la
+      **cookie `XSRF-TOKEN`** y viaja en `X-XSRF-TOKEN`, la misma via que usa Inertia.
+    - **Los selectores son `data-testid`, NO TEXTO** (14, los minimos del flujo): el copy esta en el
+      catalogo y el idioma por defecto es `es`, asi que un selector por texto es fragil **y cambia con
+      el idioma**. Y el rechazo se compara con el **catalogo que entrego la aplicacion**, no con un
+      texto escrito en el test.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
