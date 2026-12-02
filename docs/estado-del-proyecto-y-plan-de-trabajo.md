@@ -38,6 +38,7 @@ escribe.** La regla del canal entero está en `docs/adr/0005-bytes-escpos-en-el-
 | **Deudas con nombre** | **48**, todas escritas en `tasks.md` y `apply-progress.md` |
 | **Suite** | En verde. La CI la corre entera en 6m30s; **en local tarda 66 minutos** |
 | **Prueba de extremo a extremo** | **HECHA.** El demo vendió, el comprobante se emitió (`serie-0013`, control `00-00000003`), el ticket se encoló, y **el agente LAN escribió los 500 bytes en un socket**: el sha256 de lo recibido es **exactamente** el que el servidor congeló, y el trabajo quedó `printed`. El papel que salió dice *"Factura … Base: 25.0000 · Impuesto 16%: 4.0000 · Total: 29.0000 VES · Emitido conforme a Providencia SNAT/2026/00093"*, con el **QR siendo la URL de consulta** y el corte del papel al final |
+| **E2E del cajero** | **HECHA** (F3-18, Playwright): entrar → buscar → carrito → cobrar → comprobante emitido, en un navegador de verdad, con su job propio en la CI. Y **en su primer día cazó un P0 que la suite de Pest no puede ver por construcción**: el token del CSRF salía del `meta` del documento cargado, y una navegación de Inertia lo deja obsoleto → **toda escritura recibía un 419**. Laravel **desactiva el middleware de CSRF en las pruebas**, así que solo un navegador lo ve |
 
 ### Qué hay hecho (y funciona)
 
@@ -153,12 +154,11 @@ cliente, y un saldo sembrado no puede venir certificado.
 | 1 | **Los caminos del proveedor y de la cuenta bancaria al estado operativo** | Desbloquean el día del corte | ~600 l |
 | 2 | **El asiento de corrección** del desfase | Hoy el desfase se dice y sale con código 1; corregirlo es de dominio | ~400 l |
 | 3 | **El dominio habla códigos** (47 `errorMsg` → excepciones tipadas) | El último «copy en castellano» que llega al usuario | ~700 l |
-| 4 | **Un E2E del flujo del cajero** (Playwright) | El repo **no tiene E2E**, y la CI ya cazó un defecto que solo existía en el navegador | ~400 l + CI |
-| 5 | **La guía de despliegue** (VirtualHost, worker, planificador, usuarios reales) | El README la lista como faltante | un documento |
-| 6 | **D9 de la i18n** (los literales dentro de expresiones JS) + el coste del catálogo por página | Las dos deudas de la i18n que ni el código ni los escáneres cubren | ~400 l |
+| 4 | **La guía de despliegue** (VirtualHost, worker, planificador, usuarios reales) | El README la lista como faltante | un documento |
+| 5 | **D9 de la i18n** (los literales dentro de expresiones JS) + el coste del catálogo por página | Las dos deudas de la i18n que ni el código ni los escáneres cubren | ~400 l |
 
-*Y ya están: **F3-16** (el demo factura) y el **agente LAN** con su regla de
-loopback, que es lo que ha permitido la prueba de extremo a extremo.*
+*Y ya están: **F3-16** (el demo factura), **F3-17** (los caminos del proveedor y del banco) y
+**F3-18** (el E2E del cajero, que además cazó un P0 que la suite de Pest no puede ver).*
 
 ### 4.2 En paralelo, sin tocar el código
 
