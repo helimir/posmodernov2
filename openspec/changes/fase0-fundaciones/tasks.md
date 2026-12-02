@@ -1316,6 +1316,25 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
     - **El comando que aplica** los saldos certificados tiene que ser **IDEMPOTENTE**: el dia del
       corte se puede correr dos veces, y aplicarlos dos veces seria cargar el stock dos veces.
 
+- [ ] **F3-16** **El demo factura: el canal propio sembrado y la venta de prueba con su
+  comprobante.** Hoy la demo **no puede emitir**: el perfil fiscal del demo **no tiene entorno de
+  emision** (`fiscal_profile_environments` sin sembrar), el canal **no se puede resolver**, y el
+  `ops:smoke-sale` **pasa la emision apagada a mano** (`CheckoutInput::$emissionEnabled`, en false),
+  asi que **la venta reserva el numero y no deja borrador**: 4 ventas, 8 reservas, **0
+  documentos**. Sus verificaciones dan verde comprobando la reserva, no el comprobante, asi que
+  nadie lo ve. Dep: F3-03, F3-09, F3-14
+    - **Los SEEDERS siembran el canal propio**: el proveedor (tipo `printer`: el sistema es emisor E
+      imprenta, el rol dual) y el entorno (`fiscal_profile_environments`, `role='issuer'`, con el
+      proveedor), mas un destino de impresion `lan_agent` para la tienda de demostracion. Con eso el
+      canal **se resuelve** y el v2 emite por su cuenta, sin depender de ninguna API de terceros.
+    - **La VENTA DE PRUEBA SIGUE EL INTERRUPTOR**, no un `false` escrito a mano: con el interruptor
+      de emision encendido, el comando hace la anatomia COMPLETA, y sus comprobaciones tienen que
+      **afirmar el comprobante** (el borrador existe, el documento queda emitido, su numero es EL
+      RESERVADO — el numero ni se quema ni se renumera — y su numero de control tambien). Una
+      comprobacion que no mira el comprobante es una comprobacion que no comprueba lo que dice.
+    - **Y EL TICKET SE ENCOLA** como en la caja, para que el agente LAN se pueda probar de extremo a
+      extremo contra el demo (con un unico destino activo, que es la regla del encolado).
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
