@@ -2268,6 +2268,22 @@ La unidad que faltaba para que el corte sea de verdad mecanico: **la firma es el
 - **`PosFixture` NO siembra el destino del demo, a proposito**: las pruebas de impresion declaran sus propios destinos (el encolado no elige); meterlo rompia cinco pruebas por ambiguedad, no por verdad. Esta escrito en el fixture.
 - **El destino `lan_agent` LLEVA endpoint** (`tcp://demo-impresora.local:9100`): lo exigia el CHECK `print_targets_endpoint_admitted`, y es una **declaracion que el servidor nunca marca** (el agente es quien conoce la impresora).
 
+### F3-17 — El proveedor y la cuenta bancaria llegan al estado operativo (PR #199)
+
+De las **cuatro** familias de saldos certificados, **dos no tenían camino**: el proveedor (su deuda es un saldo **DERIVADO** de las compras, sin libro: una cifra certificada se perdía en la siguiente compra) y la cuenta bancaria. Con esto, `sinCamino()` **desaparece**.
+
+**EL LIBRO DEL PROVEEDOR**: movimientos por proveedor, como el de los clientes, con el importe **CON signo** (positivo = la tienda debe), y la derivación de `SupplierService::balance()` **lo suma**. Con eso la cifra certificada **sobrevive a la siguiente compra** y el cache del bridge (`supplier_stores.balance`/`due`) se refresca **desde la verdad**. El **anticipo** queda registrado con su signo y la deuda sigue siendo `max(0, saldo)`: un anticipo no es una deuda, pero tampoco es un error que no exista. **Esto revierte la decisión de F3-04** ("no hay libro de proveedores y no se inventa"): lo pide el contrato del mantenedor.
+
+**EL ASIENTO**: la cuenta `liability` del plan lleva el **agregado** (como el `receivable` de los clientes) y la caja va a la cuenta `cash` de **cada cuenta bancaria**. **Y el contrato de la unidad se equivocaba**: decía que "la cuenta bancaria no tiene saldo propio" y pedía una entrada por tienda; es **falso** — `bank_account_stores.account_code` es la cuenta contable de la cuenta bancaria en esa tienda, y el movimiento bancario la mueve. La decisión cambió a **una entrada por cuenta de efectivo**, con la caja del plan como reserva cuando la cuenta no declara cuenta propia. **El hecho manda sobre el contrato.**
+
+**APLICAR DOS VECES NO DUPLICA NADA**: la segunda aplicación dice `Aplicados: 0 | Ya aplicados: 1 / 1 / 1 / 2`, y el conteo no cambia (1 lote de apertura, 1 movimiento de cliente, 1 movimiento de proveedor, 5 asientos, 10 líneas). Y el desfase se sigue **diciendo** (código 1), sin reescribir el asiento: un asiento es un hecho.
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **El pago al proveedor AUN NO se registra como movimiento**: el enum del tipo del libro está cerrado en `opening`, así que el hueco (d) de F3-04 **sigue abierto** (cambia su razón, no su cierre).
+- ⚠️ **El desfase del asiento**: se dice y sale con código 1; corregirlo sigue siendo una **decisión del mantenedor**.
+- 🔴 **GitHub Actions CAIDO** (incidente abierto, "investigating - critical"): la CI de este PR **no pudo correr**, y no es por el PR. La puerta se cruzó **en local** (la suite entera, con PostgreSQL 17), y el PR lo dice.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

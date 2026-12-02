@@ -1335,7 +1335,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
     - **Y EL TICKET SE ENCOLA** como en la caja, para que el agente LAN se pueda probar de extremo a
       extremo contra el demo (con un unico destino activo, que es la regla del encolado).
 
-- [ ] **F3-17** **El proveedor y la cuenta bancaria LLEGAN al estado operativo.** De las cuatro
+- [x] **F3-17** **El proveedor y la cuenta bancaria LLEGAN al estado operativo.** De las cuatro
   familias de saldos certificados, **dos no tenian camino**: el proveedor (su deuda es un saldo
   **DERIVADO** de las compras, sin libro: una cifra certificada se perdia en la siguiente compra) y la
   cuenta bancaria. Dep: F3-15, F3-04, F3-07
