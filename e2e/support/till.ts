@@ -182,9 +182,18 @@ export async function addProductToCart(page: Page, code: string): Promise<void> 
 export async function typeReceivedAmount(page: Page): Promise<void> {
     await page.keyboard.type('99900');
 
-    const texto = (await page.getByTestId('pos-received').textContent()) ?? '';
+    // Y LA COMPROBACION mira los DIGITOS del importe, no su texto: el
+    // separador de miles es dato de la moneda, y un "0,00" (que es lo que
+    // enseña la pantalla antes de teclear) tambien tiene digitos. La espera
+    // es una CONDICION (sondeada), no un descanso: el importe llega cuando
+    // la pantalla lo pinta.
+    await expect
+        .poll(async () => {
+            const texto = (await page.getByTestId('pos-received').textContent()) ?? '';
 
-    expect(texto.replace(/\D/g, '')).toContain('999');
+            return texto.replace(/\D/g, '');
+        })
+        .toContain('999');
 }
 
 /**
