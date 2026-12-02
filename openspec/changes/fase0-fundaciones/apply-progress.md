@@ -2249,6 +2249,25 @@ La unidad que faltaba para que el corte sea de verdad mecanico: **la firma es el
 - 🟡 **El contador del stock del legacy descuadra** (sin transaccion al borrar una factura): por eso el valor lo certifica la direccion financiera del cliente y no sale del legacy.
 - 🟡 **Engram resuelve el proyecto por el cwd del servidor**, que en esta maquina es el legacy `pos_moderno`: un `mem_save` sin `project` explicito aterriza en el repo equivocado.
 
+### F3-16 — El demo factura: el canal propio sembrado y la venta de prueba con su comprobante (PR #197)
+
+**EL DIAGNOSTICO TENIA MATIZ**: los entornos de emision **si** estaban sembrados (5, uno por perfil). Lo que estaba roto eran los **banderas fijos** (`is_testing = true`, `is_production = false`): un despliegue en `production` **no resolvia canal** ("no hay canal por el que emitir"). Y el `ops:smoke-sale` ponia la emision **apagada a mano** → el checkout **nunca abria el outbox** → la venta reservaba el numero y **no dejaba borrador**: 4 ventas, 8 reservas, **0 documentos**. Sus comprobaciones dan verde porque **miran la reserva, no el comprobante**.
+
+**LO QUE HACE**:
+- Los seeders siembran el canal: el proveedor (tipo `printer`, el ROL DUAL) y el entorno con los **banderas del despliegue** que declara `fiscal.environment` (un interruptor de entorno invalido es un error en la siembra, no un "por defecto"), mas el **destino `lan_agent`** del demo con lo que el renderer consulta (perfil, CP850, 120 caracteres, QR si, 512 bytes) y `auto_print` encendido. Todo con `upsert` sobre claves naturales.
+- La venta de prueba **SIGUE EL INTERRUPTOR** del despliegue, no un `false` a mano: con la emision encendida hace la anatomia COMPLETA, y en el MISMO orden que la caja (borrador dentro de T1 → T2 fuera de la transaccion → ticket encolado despues de T2).
+- Sus comprobaciones **AFIRMAN EL COMPROBANTE**: el borrador existe, el documento queda emitido, su numero es **EL RESERVADO** (ni se quema ni se renumera: el documento lleva su `reservation_id`) y su numero de control tambien. Y el **ticket se encola** contra el unico destino activo, para que el agente LAN se pueda probar de extremo a extremo contra el demo.
+
+**El harness**: `migrate:fresh --seed` en verde · `ops:smoke-sale` sale con **codigo 0** y nombra el comprobante emitido (`serie-0011`, control `00-00000001`, reserva #1) y el ticket encolado · `ops:opening-balances-checklist` sale con **codigo 1**, y **sale bien**: su codigo de salida **es el veredicto**, y el demo no tiene saldos certificados (certificar es un acto humano de la direccion financiera del cliente, y un saldo sembrado no puede venir certificado).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL CHECKLIST DEL CORTE NO VERDE EN EL DEMO**: falta el **acto** de la certificacion (cargar los saldos del legacy y firmarlos), no el codigo. Sin ese acto, el ensayo del corte con el demo no llega al verde.
+- ⚠️ **EL COMPROBANTE VENEZOLANO NO CABE EN UNA TERMICA DE 42 CARACTERES**: la referencia de la providencia mide 119 caracteres y el papel la imprime con "Emitido conforme a" delante. El destino del demo declara **120** (como el doble de pruebas); el ancho real lo declara **la impresora de la tienda**, y el corte del papel es del mantenedor.
+- **El destino del demo es de DEMOSTRACION**: su `printers` no es el de una impresora de verdad.
+- **`PosFixture` NO siembra el destino del demo, a proposito**: las pruebas de impresion declaran sus propios destinos (el encolado no elige); meterlo rompia cinco pruebas por ambiguedad, no por verdad. Esta escrito en el fixture.
+- **El destino `lan_agent` LLEVA endpoint** (`tcp://demo-impresora.local:9100`): lo exigia el CHECK `print_targets_endpoint_admitted`, y es una **declaracion que el servidor nunca marca** (el agente es quien conoce la impresora).
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

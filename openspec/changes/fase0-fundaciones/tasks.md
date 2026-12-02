@@ -1316,7 +1316,7 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
     - **El comando que aplica** los saldos certificados tiene que ser **IDEMPOTENTE**: el dia del
       corte se puede correr dos veces, y aplicarlos dos veces seria cargar el stock dos veces.
 
-- [ ] **F3-16** **El demo factura: el canal propio sembrado y la venta de prueba con su
+- [x] **F3-16** **El demo factura: el canal propio sembrado y la venta de prueba con su
   comprobante.** Hoy la demo **no puede emitir**: el perfil fiscal del demo **no tiene entorno de
   emision** (`fiscal_profile_environments` sin sembrar), el canal **no se puede resolver**, y el
   `ops:smoke-sale` **pasa la emision apagada a mano** (`CheckoutInput::$emissionEnabled`, en false),
