@@ -25,13 +25,35 @@ export interface ApiError {
 }
 
 /**
- * El token CSRF de la pagina.
+ * El token CSRF de la SESION.
  *
- * Vive en el `meta` de la pagina: cada pagina trae el suyo, y el del login
- * deja de valer en cuanto se entra (entrar regenera la sesion).
+ * REGLA que fija esta funcion: *el token sale de la COOKIE, no del `meta`*.
+ *
+ * El `meta` de la pagina es el del DOCUMENTO que se cargo: una navegacion
+ * del cliente (Inertia) cambia el cuerpo de la pagina pero no su `meta`, y el
+ * token de la sesion SI cambia (entrar regenera la sesion, y con ella el
+ * token). Con el `meta` viejo, TODA escritura de la aplicacion recibia un
+ * 419: un fallo que solo existia en el navegador, y que solo se veia
+ * cargando la pagina.
+ *
+ * La cookie `XSRF-TOKEN` la pone el servidor en CADA respuesta, asi que
+ * siempre esta al dia. Es la misma via que usa Inertia (axios lee la cookie
+ * y la envia en `X-XSRF-TOKEN`), y el servidor la acepta descifrandola.
  */
 export function csrfToken(): string {
-    return document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+    const cookie = document.cookie.split('; ').find((item) => item.startsWith('XSRF-TOKEN='));
+
+    if (cookie === undefined) {
+        return '';
+    }
+
+    const value = cookie.substring('XSRF-TOKEN='.length);
+
+    try {
+        return decodeURIComponent(value);
+    } catch {
+        return value;
+    }
 }
 
 /**
@@ -48,7 +70,7 @@ async function request<T>(url: string, method: string, payload?: unknown): Promi
     const headers: Record<string, string> = {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
-        'X-CSRF-TOKEN': csrfToken(),
+        'X-XSRF-TOKEN': csrfToken(),
     };
 
     const init: RequestInit = {
