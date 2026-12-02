@@ -19,7 +19,7 @@
 | Rama | `main` | `main` |
 | Estado | **Las 4 fases del change cerradas** (Fase 0, 1, 2 y 3) | **Implementado y fusionado** (PR #2) |
 | CI | restore → build → manifiesto → pint → lint → typecheck → **pest** (suite entera, ~6m30s) | restore → build → **test** en Ubuntu **y** en Windows + paquete self-contained |
-| Pruebas | 242 ficheros de test | 95 pruebas (xUnit) |
+| Pruebas | 242 ficheros de test | 119 pruebas (xUnit) |
 
 El **agente** es el que hace que el sistema funcione en el mostrador: el
 servidor compone el ticket en ESC/POS, lo **congela** y lo deja en su cola; el
