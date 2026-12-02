@@ -36,6 +36,10 @@ class DatabaseSeeder extends Seeder
      *  7. `PaymentMethodSeeder`: el medio de pago de CREDITO y su vinculo por
      *     tienda. El vinculo es por tienda, asi que la tienda tiene que existir
      *     antes.
+     *  7. `DemoPaymentMethodSeeder`: el medio de pago de EFECTIVO de la tienda
+     *     de demostracion, que es lo que le permite al mostrador cobrar en
+     *     efectivo. Va despues del maestro de medios de pago y necesita la
+     *     tienda.
      *  8. `AccountingCatalogSeeder`: los CATALOGOS del modulo de gastos,
      *     ingresos y banca: las categorias de gasto, los origenes de ingreso y
      *     la cuenta bancaria de la tienda. Depende del PLAN DE CUENTAS: las
@@ -90,6 +94,7 @@ class DatabaseSeeder extends Seeder
             PermissionSeeder::class,
             ChartOfAccountsSeeder::class,
             PaymentMethodSeeder::class,
+            DemoPaymentMethodSeeder::class,
             AccountingCatalogSeeder::class,
             FiscalProfileSeeder::class,
             DemoCatalogSeeder::class,

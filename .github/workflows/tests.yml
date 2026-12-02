@@ -98,3 +98,123 @@ jobs:
 
       - name: Tests
         run: ./vendor/bin/pest
+
+  # EL E2E DEL CAJERO: el flujo del mostrador, en un navegador de verdad.
+  #
+  # Es un job APARTE porque es un job de otro tipo: la suite de Pest prueba
+  # el DOMENIO, y esta prueba el CAMINO COMPLETO en un navegador (entrar,
+  # buscar un producto, anadirlo al carrito, cobrar y consultar el
+  # comprobante). El camino tiene sus precondiciones (el navegador, el
+  # build de los assets y una base de datos PROPIA) y sus fallos (un 419 del
+  # CSRF, las mayusculas de las rutas de Inertia en Linux) que la suite de
+  # Pest no puede ver.
+  e2e:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          # LA BASE DEL E2E: la suya, y NUNCA la de desarrollo. El `.env` de
+          # la maquina (y el de la CI) apunta a `pos_moderno_v2`, y el E2E
+          # corre un `migrate:fresh`: si apuntara ahi, borraria el trabajo
+          # del dia.
+          POSTGRES_DB: pos_moderno_v2_e2e
+          POSTGRES_USER: pos
+          POSTGRES_PASSWORD: pos
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pos -d pos_moderno_v2_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.4
+          tools: composer:v2
+          # La CACHE DE OPCODE: el E2E arranca el framework entero en cada
+          # peticion, y sin cache eso son hasta veinte segundos por peticion
+          # (el primer `/login` despues de sembrar la base). Con la cache, la
+          # aplicacion responde como en produccion.
+          ini-values: opcache.enable=1, opcache.enable_cli=1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install Node Dependencies
+        run: npm ci
+
+      - name: Build Assets
+        run: npm run build
+
+      # El manifiesto es la PRECONDICION del E2E: sin el, la pagina no
+      # renderiza sus assets y el E2E falla por un fallo del pipeline.
+      - name: Verify the build manifest
+        shell: sh
+        run: |
+          if [ ! -f public/build/manifest.json ]; then
+            echo "::error::Precondition failed: public/build/manifest.json is missing. Run 'npm ci && npm run build' before the end-to-end tests."
+            exit 1
+          fi
+
+      - name: Install Dependencies
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+
+      - name: Copy Environment File
+        run: cp .env.example .env
+
+      - name: Generate Application Key
+        run: php artisan key:generate
+
+      # LA SIEMBRA de la base del E2E: el esquema y los datos, sobre la base
+      # PROPIA. El `DB_DATABASE` del entorno manda sobre el `.env` (Laravel no
+      # pisa una variable que ya existe), asi que esta siembra no puede
+      # tocar la base de desarrollo.
+      - name: Prepare the E2E database
+        run: php artisan migrate:fresh --seed --force
+        env:
+          DB_DATABASE: pos_moderno_v2_e2e
+
+      # UN SOLO NAVEGADOR: Chromium. Los demas son recursos, y un E2E que
+      # prueba un motor es un E2E que multiplica el tiempo sin probar el
+      # negocio.
+      - name: Install the Browser
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end Tests
+        run: npx playwright test
+        env:
+          DB_DATABASE: pos_moderno_v2_e2e
+
+      # LA EVIDENCIA del fallo: el informe, las trazas y las capturas. Es
+      # donde se ve POR QUE fallo, y sin el fallo es una palabra.
+      - name: Upload the E2E Report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

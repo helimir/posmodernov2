@@ -429,9 +429,10 @@ test('test_sembrar_dos_veces_el_catalogo_de_demonstracion_no_duplica_nada', func
  * verdad, el token CSRF de verdad y el enrutado real de las peticiones, contra
  * un servidor de verdad (`php artisan serve`) y una base de datos propia.
  *
- * El pago es a CREDITO, con el cliente sembrado: es el unico medio de pago
- * que trae la semilla (los demas los declara cada negocio), y es el caso que
- * ejercita el cliente, su saldo derivado y su limite de credito.
+ * El pago es a CREDITO, con el cliente sembrado: es el caso que ejercita el
+ * cliente, su saldo derivado y su limite de credito. La semilla tambien trae
+ * el EFECTIVO de la tienda de demostracion (lo usa el E2E del cajero, que
+ * cobra en efectivo como el mostrador), pero aqui hace falta el de credito.
  */
 test('test_la_caja_cobra_con_el_catalogo_sembrado', function () {
     $servidor = PosHttpServer::start();

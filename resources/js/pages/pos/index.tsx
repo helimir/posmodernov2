@@ -587,6 +587,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                         <div className="relative">
                             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
                             <Input
+                                data-testid="pos-search"
                                 value={query}
                                 onChange={(event) => setQuery(event.target.value)}
                                 placeholder={t('pos.search_placeholder')}
@@ -610,6 +611,13 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                     <button
                                         key={product.id}
                                         type="button"
+                                        // EL IDENTIFICADOR del producto: lo
+                                        // que el E2E usa para añadirlo al
+                                        // carrito. El CODIGO es dato (no
+                                        // copy), y el copy de la pantalla
+                                        // esta en el catalogo: un selector
+                                        // por texto se rompe con el idioma.
+                                        data-testid={`pos-product-${product.code}`}
                                         onClick={() => addToCart(product)}
                                         className="bg-card hover:border-primary hover:bg-accent flex min-h-28 flex-col justify-between gap-2 rounded-lg border p-3 text-left transition-colors"
                                     >
@@ -635,7 +643,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
                 {/* THE CART: on the right, the lines and the payment. */}
                 <section className="flex min-h-0 flex-col lg:col-span-5">
-                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                    <div data-testid="pos-cart" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
                         <div className="flex items-center justify-between px-3 pt-3">
                             <h2 className="font-semibold">{t('pos.cart.title')}</h2>
 
@@ -651,7 +659,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                             ) : (
                                 <div className="flex flex-col gap-2">
                                     {cart.map((line) => (
-                                        <div key={line.product.id} className="bg-card rounded-lg border p-2">
+                                        <div key={line.product.id} data-testid="pos-cart-line" className="bg-card rounded-lg border p-2">
                                             <div className="flex items-start justify-between gap-2">
                                                 <span className="font-medium">{line.product.name}</span>
 
@@ -748,7 +756,9 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                     {t('pos.totals.total')}
                                     {budgeting && <Loader2 className="text-muted-foreground size-4 animate-spin" />}
                                 </span>
-                                <span className="tabular-nums">{budget === null ? '—' : formatAmount(budget.grand_total, currency)}</span>
+                                <span data-testid="pos-total" className="tabular-nums">
+                                    {budget === null ? '—' : formatAmount(budget.grand_total, currency)}
+                                </span>
                             </div>
 
                             {budgetError !== null && (
@@ -796,7 +806,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                     <span className="text-muted-foreground text-xs uppercase">
                                         {creditMode ? t('pos.payment.on_credit') : t('pos.payment.received')}
                                     </span>
-                                    <div className="text-3xl font-semibold tabular-nums">
+                                    <div data-testid="pos-received" className="text-3xl font-semibold tabular-nums">
                                         {creditMode
                                             ? budget === null
                                                 ? '—'
@@ -820,12 +830,12 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
                                 <div className="flex items-center gap-2">
                                     <Select value={paymentMethodId} onValueChange={changePaymentMethod}>
-                                        <SelectTrigger className="h-11 flex-1">
+                                        <SelectTrigger data-testid="pos-payment-method" className="h-11 flex-1">
                                             <SelectValue placeholder={t('pos.payment.method_placeholder')} />
                                         </SelectTrigger>
                                         <SelectContent>
                                             {payment_methods.map((method) => (
-                                                <SelectItem key={method.id} value={String(method.id)}>
+                                                <SelectItem key={method.id} value={String(method.id)} data-testid={`pos-payment-option-${method.id}`}>
                                                     {method.name}
                                                 </SelectItem>
                                             ))}
@@ -884,7 +894,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                                 </Button>
 
                                 {can('sales.create') && (
-                                    <Button type="button" className="col-span-3 h-16 text-lg" onClick={charge} disabled={!canCharge}>
+                                    <Button type="button" data-testid="pos-charge" className="col-span-3 h-16 text-lg" onClick={charge} disabled={!canCharge}>
                                         {charging ? <Loader2 className="animate-spin" /> : null}
                                         {creditMode ? t('pos.payment.charge_on_credit') : t('pos.payment.charge')}
                                     </Button>
@@ -893,7 +903,9 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                         </div>
 
                         {chargeError !== null && (
-                            <p className="bg-destructive/10 text-destructive mt-2 rounded-md px-2 py-1 text-sm">{chargeError}</p>
+                            <p data-testid="pos-charge-error" className="bg-destructive/10 text-destructive mt-2 rounded-md px-2 py-1 text-sm">
+                                {chargeError}
+                            </p>
                         )}
                     </div>
                 </section>
@@ -957,7 +969,7 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
             {/* THE SUMMARY: what was sold, and the way out. */}
             <Dialog open={sale !== null} onOpenChange={(open) => !open && closeSummary()}>
-                <DialogContent className="max-w-md">
+                <DialogContent data-testid="pos-summary" className="max-w-md">
                     <DialogHeader>
                         <DialogTitle>{t('pos.summary.title')}</DialogTitle>
                         <DialogDescription>{t('pos.summary.description')}</DialogDescription>
@@ -967,7 +979,9 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
                         <>
                             <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                                 <dt className="text-muted-foreground">{t('pos.summary.document')}</dt>
-                                <dd className="font-medium">{sale.invoice_no}</dd>
+                                <dd data-testid="pos-summary-document" className="font-medium">
+                                    {sale.invoice_no}
+                                </dd>
 
                                 <dt className="text-muted-foreground">{t('pos.summary.control_number')}</dt>
                                 <dd className="font-medium">{sale.control_number ?? '—'}</dd>
@@ -985,10 +999,19 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
                                 <dt className="text-muted-foreground">{t('pos.summary.fiscal_status')}</dt>
                                 <dd>
-                                    <Badge variant={fiscalVariant(sale.fiscal.status)}>{fiscalLabel(sale.fiscal.status, t)}</Badge>
+                                    {/*
+                                      EL ESTADO FISCAL, en un atributo: la
+                                      etiqueta sale del catalogo y su texto
+                                      depende del idioma, y el E2E necesita
+                                      afirmar el ESTADO (emitido), no la
+                                      palabra que lo nombra.
+                                    */}
+                                    <Badge data-testid="pos-summary-fiscal" data-fiscal-status={sale.fiscal.status} variant={fiscalVariant(sale.fiscal.status)}>
+                                        {fiscalLabel(sale.fiscal.status, t)}
+                                    </Badge>
 
                                     {sale.fiscal.control_number && (
-                                        <span className="text-muted-foreground ml-2 text-xs tabular-nums">
+                                        <span data-testid="pos-summary-control" className="text-muted-foreground ml-2 text-xs tabular-nums">
                                             {sale.fiscal.control_number}
                                         </span>
                                     )}

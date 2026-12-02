@@ -31,3 +31,7 @@ yarn-error.log
 
 # Local CodeGraph index (per-worktree)
 .codegraph/
+
+# The E2E artifacts: the Playwright report and the traces/screenshots.
+/playwright-report
+/test-results

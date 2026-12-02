@@ -97,11 +97,45 @@ vendor/bin/pint --test            # lint de PHP
 npm run lint:check                # lint de JS (no muta: `npm run lint` sí)
 npm run typecheck                 # typecheck
 ./vendor/bin/pest                 # la suite del dominio
+npm run e2e                       # el flujo del cajero, en un navegador
 ```
 
 La suite corre contra PostgreSQL (`pos_moderno_v2_test` por defecto, lo fija
 `phpunit.xml`). El build precede a la suite: las pruebas de página necesitan el
 manifiesto de Vite.
+
+## El E2E del cajero
+
+El flujo del mostrador —**entrar, buscar un producto, añadirlo al carrito,
+cobrar y consultar el comprobante**— se prueba en un **navegador de verdad**,
+con Playwright:
+
+```bash
+npx playwright install chromium   # el navegador, una vez
+npm run e2e
+```
+
+El E2E habla con un **servidor de verdad** (el `php artisan serve` que levanta
+la propia configuración) y con una **base de datos propia**:
+`pos_moderno_v2_e2e`, sembrada antes de correr. Nunca con la base de
+desarrollo: el `.env` de la máquina apunta a `pos_moderno_v2` y el E2E corre un
+`migrate:fresh`.
+
+| Qué | Cómo |
+|---|---|
+| El navegador | Chromium, y solo Chromium: los demás son recursos |
+| El servidor | `php artisan serve`, en `http://127.0.0.1:8123` |
+| La base | `pos_moderno_v2_e2e`, sembrada por el propio E2E |
+| Los selectores | `data-testid`, nunca texto: el copy está en el catálogo y el idioma cambia |
+
+Los dos últimos puntos son los que hacen que el E2E **valga**: el copy de la
+interfaz es dato (un selector por texto se rompe con el idioma) y **la caja
+del día abierta es una precondición real**, que el E2E afirma por las dos
+caras: sin caja abierta el cobro se rechaza con su motivo, y con la caja
+abierta el cobro entra y el comprobante sale emitido.
+
+En la CI es un **job aparte** (`.github/workflows/tests.yml`, el job `e2e`),
+con los mismos servicios, y sube el informe y las trazas cuando falla.
 
 ## Interruptores de módulo
 
