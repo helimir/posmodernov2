@@ -37,6 +37,7 @@ escribe.** La regla del canal entero está en `docs/adr/0005-bytes-escpos-en-el-
 | **Issues** | **0 abiertas** (las 3 que quedaban eran obsoletas y se cerraron con su evidencia) |
 | **Deudas con nombre** | **48**, todas escritas en `tasks.md` y `apply-progress.md` |
 | **Suite** | En verde. La CI la corre entera en 6m30s; **en local tarda 66 minutos** |
+| **Prueba de extremo a extremo** | **HECHA.** El demo vendió, el comprobante se emitió (`serie-0013`, control `00-00000003`), el ticket se encoló, y **el agente LAN escribió los 500 bytes en un socket**: el sha256 de lo recibido es **exactamente** el que el servidor congeló, y el trabajo quedó `printed`. El papel que salió dice *"Factura … Base: 25.0000 · Impuesto 16%: 4.0000 · Total: 29.0000 VES · Emitido conforme a Providencia SNAT/2026/00093"*, con el **QR siendo la URL de consulta** y el corte del papel al final |
 
 ### Qué hay hecho (y funciona)
 
@@ -120,25 +121,28 @@ asincronía de la importación, los literales dentro de expresiones JavaScript,
 la auditoría de la entrega, los comandos de consola sin traducir…) está en
 `apply-progress.md`, **una lista con nombre**.
 
-### 3.5 Un hueco que la prueba de extremo a extremo destapó (y sigue abierto)
+### 3.5 El hueco que destapó la prueba de extremo a extremo: **cerrado por F3-16**
 
-**El canal fiscal propio NO está sembrado**, así que **la demo no puede emitir
-comprobantes**:
+**Lo que estaba roto** (y que el diagnóstico inicial dio medio por bueno): el perfil
+fiscal del demo **no tenía entorno de emisión** —los tenía, pero con los
+**banderas fijas** (`is_testing = true`), así que un despliegue en `production`
+**no resolvíía canal**— y el `ops:smoke-sale` ponía la emisión **apagada a
+mano**, así que el checkout nunca abría el outbox: **la venta reservaba el
+número y no dejaba borrador** (4 ventas, 8 reservas, 0 documentos). Sus
+comprobaciones daban verde porque **miraban la reserva, no el comprobante**.
 
-- El perfil fiscal del demo **no tiene entorno de emisión**
-  (`fiscal_profile_environments` sin sembrar) → el canal **no se puede
-  resolver** → `RuntimeException: el canal fiscal no se puede resolver`.
-- Y con el entorno creado a mano, la venta de prueba (`ops:smoke-sale`) deja
-  **el número reservado y SIN borrador del comprobante**: 4 ventas, 8
-  reservas, **0 documentos**. El checkout llama al outbox
-  (`CheckoutService:432`), pero el borrador no aparece en ese camino — y las
-  verificaciones del comando dan **verde sin comprobarlo**.
-- **Los seeders tienen que sembrar el entorno del canal propio**, y hay que
-  averiguar por qué el borrador no queda en el camino de la demo (los tests de
-  la CI pasan, así que el camino probado y el de la demo **no son el mismo**).
+**Lo que hizo F3-16**: los seeders siembran el canal (el proveedor de tipo
+`printer` —el rol dual— y el entorno con los **banderas del despliegue** que
+declara `fiscal.environment`), el destino `lan_agent` del demo y `auto_print`;
+la venta de prueba **sigue el interruptor** y hace la anatomía completa; y sus
+comprobaciones **afirman el comprobante** (el borrador existe, el documento
+queda emitido, su número es **el reservado**).
 
-Esto **no bloquea el código**: bloquea el **ensayo del corte**, que es lo que
-necesita el cliente para la fecha.
+**Lo que sigue abierto, y es un ACTO, no un código**: el
+`ops:opening-balances-checklist` sale con **código 1** en el demo, y **sale
+bien**: su código de salida *es* el veredicto, y el demo no tiene saldos
+certificados — certificar es un acto humano de la dirección financiera del
+cliente, y un saldo sembrado no puede venir certificado.
 
 ## 4. El plan de trabajo
 
@@ -146,13 +150,15 @@ necesita el cliente para la fecha.
 
 | # | Unidad | Por qué | Tamaño |
 |---|---|---|---|
-| 1 | **El seed del entorno del canal fiscal** + el borrador de la venta de prueba | Sin esto **no hay ensayo del corte** ni demo que facture | ~300 l |
-| 2 | **Los caminos del proveedor y de la cuenta bancaria al estado operativo** | Desbloquean el día del corte | ~600 l |
-| 3 | **El asiento de corrección** del desfase | Hoy el desfase se dice y sale con código 1; corregirlo es de dominio | ~400 l |
-| 4 | **El dominio habla códigos** (47 `errorMsg` → excepciones tipadas) | El último «copy en castellano» que llega al usuario | ~700 l |
-| 5 | **Un E2E del flujo del cajero** (Playwright) | El repo **no tiene E2E**, y la CI ya cazó un defecto que solo existía en el navegador | ~400 l + CI |
-| 6 | **La guía de despliegue** (VirtualHost, worker, planificador, usuarios reales) | El README la lista como faltante | un documento |
-| 7 | **D9 de la i18n** (los literales dentro de expresiones JS) + el coste del catálogo por página | Las dos deudas de la i18n que ni el código ni los escáneres cubren | ~400 l |
+| 1 | **Los caminos del proveedor y de la cuenta bancaria al estado operativo** | Desbloquean el día del corte | ~600 l |
+| 2 | **El asiento de corrección** del desfase | Hoy el desfase se dice y sale con código 1; corregirlo es de dominio | ~400 l |
+| 3 | **El dominio habla códigos** (47 `errorMsg` → excepciones tipadas) | El último «copy en castellano» que llega al usuario | ~700 l |
+| 4 | **Un E2E del flujo del cajero** (Playwright) | El repo **no tiene E2E**, y la CI ya cazó un defecto que solo existía en el navegador | ~400 l + CI |
+| 5 | **La guía de despliegue** (VirtualHost, worker, planificador, usuarios reales) | El README la lista como faltante | un documento |
+| 6 | **D9 de la i18n** (los literales dentro de expresiones JS) + el coste del catálogo por página | Las dos deudas de la i18n que ni el código ni los escáneres cubren | ~400 l |
+
+*Y ya están: **F3-16** (el demo factura) y el **agente LAN** con su regla de
+loopback, que es lo que ha permitido la prueba de extremo a extremo.*
 
 ### 4.2 En paralelo, sin tocar el código
 
