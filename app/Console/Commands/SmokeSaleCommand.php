@@ -13,10 +13,12 @@ use App\Domain\Checkout\CheckoutService;
 use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Fiscal\ControlNumberGenerator;
 use App\Domain\Fiscal\FiscalDocumentOutbox;
+use App\Domain\Fiscal\FiscalIssuanceRunner;
 use App\Domain\Fiscal\FiscalProviderResolver;
 use App\Domain\Fiscal\NumberSeries;
 use App\Domain\Fiscal\PublicReceiptToken;
 use App\Domain\Fiscal\TaxRateResolver;
+use App\Domain\Fiscal\ValueObjects\FiscalIssuanceOutcome;
 use App\Domain\Inventory\LotConsumer;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Sales\SalePaymentStatus;
@@ -25,9 +27,12 @@ use App\Domain\Tax\TaxDocumentInput;
 use App\Domain\Tax\TaxLineInput;
 use App\Models\FiscalProfile;
 use App\Models\PaymentMethod;
+use App\Print\CheckoutPrintQueue;
+use App\Print\PrintQueueOutcome;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Database\Seeders\ChartOfAccountsSeeder;
+use Database\Seeders\DemoPrintTargetSeeder;
 use Database\Seeders\DemoStoreSeeder;
 use Database\Seeders\FiscalProfileSeeder;
 use Database\Seeders\FiscalProviderSeeder;
@@ -63,6 +68,10 @@ use Throwable;
  *    SEMBRADORES del repo (que son idempotentes y son los duenos de esos
  *    datos). El dominio no inventa un plan de cuentas, y este comando tampoco
  *    inventa un perfil fiscal.
+ *  - NO PONE A MANO el interruptor de emision: lo lee del despliegue. Con el
+ *    interruptor encendido el comando hace la anatomia COMPLETA (el borrador,
+ *    la emision y el ticket encolado), y con el interruptor apagado no deja
+ *    borrador, porque una emision que no ocurre no deja trabajo pendiente.
  *
  * El plan de cuentas NO lo inventa el comando: es un DATO del negocio, y el
  * dominio lo recibe como entrada (`CheckoutInput::$accounts`). El plan de la
@@ -112,12 +121,21 @@ class SmokeSaleCommand extends Command
             de que cuadra;
           * las RESERVAS: la del numero de documento y la del numero de control, con su serie, su
             numero y su rol;
+          * el COMPROBANTE FISCAL: su estado, su numero, su numero de control y la reserva de la
+            que vino (con el interruptor de emision encendido, el documento queda EMITIDO y su
+            numero es el reservado: ni se quema ni se renumera);
+          * el TICKET: si se encolo, contra que destino (y si no, por que no);
           * el STOCK: el disponible del lote antes y despues de la venta.
 
         El escenario se MONTA si hace falta: la tienda de demostracion, un producto con su
         categoria fiscal, una ficha en <info>product_stores</info> y el stock, que sale de una
         COMPRA real (un lote sin su linea de compra no existe: el lote y su linea de compra son
         1:1). Los catalogues fiscales que faltan los ponen los sembradores del repo.
+
+        EL INTERRUPTOR DE EMISION lo decide el despliegue (<info>fiscal.emission_enabled</info>), y el
+        comando NO lo pone a mano: con el interruptor encendido la venta deja su borrador, el
+        comprobante se emite y el ticket se encola; con el interruptor apagado la venta reserva su
+        numero y no deja comprobante.
 
         El codigo de salida es 0 cuando todo fue bien, y distinto de cero con un mensaje claro
         cuando algo fallo.
@@ -181,8 +199,14 @@ class SmokeSaleCommand extends Command
      *  3. Las COMPROBACIONES son las de verdad: si el total no es la suma de
      *     las lineas mas el ajuste, si el asiento no cuadra o si el stock no
      *     bajo lo vendido, el comando lo dice y falla.
+     *  4. EL INTERRUPTOR DE EMISION MANDA: con el interruptor encendido la
+     *     venta deja su borrador, el comprobante se EMITE y sus
+     *     COMPROBACIONES lo AFIRMAN (el borrador existe, el documento quedo
+     *     emitido, su numero es el RESERVADO y su numero de control tambien);
+     *     con el interruptor apagado no hay borrador, y no se comprueba lo que
+     *     no hay.
      */
-    public function handle(): int
+    public function handle(FiscalIssuanceRunner $emision, CheckoutPrintQueue $tickets): int
     {
         try {
             $this->comprobarEsquema();
@@ -213,6 +237,16 @@ class SmokeSaleCommand extends Command
             // caja es una venta sin contra que contrastar.
             $this->asegurarCajaDelDia($escenario);
 
+            // EL INTERRUPTOR DE EMISION, RESUELTO UNA VEZ: lo decide el
+            // despliegue. El comando NO lo pone a mano: una venta de prueba que
+            // emite porque el comando lo decidio es una venta de prueba que no
+            // ensaya el camino real.
+            $emisionHabilitada = (bool) config('fiscal.emission_enabled');
+
+            // QUIEN REGISTRA la operacion: el comando no tiene sesion, asi que
+            // usa el primer usuario de la base de datos, si hay alguno.
+            $actor = $this->actor();
+
             $resultado = $this->servicio()->checkout(new CheckoutInput(
                 storeId: $escenario['store']->id,
                 customerId: $clienteId,
@@ -236,14 +270,39 @@ class SmokeSaleCommand extends Command
                 accounts: $cuentas,
                 issuedAt: $escenario['issued_at'],
                 businessDate: $escenario['business_date'],
-                actorId: $this->actor(),
-                // LA VENTA DEL COMANDO DE HUMO NO ESPERA SU COMPROBANTE: el
-                // comando NO emite (T2 no es parte de el), asi que no deja
-                // ningun borrador pendiente de que alguien lo emita.
-                emissionEnabled: false,
+                actorId: $actor,
+                // EL INTERRUPTOR: con el interruptor ENCENDIDO la venta deja
+                // escrito el borrador de su comprobante (el mensaje del
+                // outbox) dentro de su propia transaccion; con el interruptor
+                // apagado no deja ninguno, porque una emision que no ocurre
+                // no deja trabajo pendiente.
+                emissionEnabled: $emisionHabilitada,
             ));
 
-            $fallos = $this->pintar($escenario, $resultado, $loteAntes, $cantidad, $clienteId, $medioPagoId, $cuentas);
+            // LA EMISION FISCAL (T2), FUERA de la transaccion de T1: es el
+            // mismo camino que el de la caja, y con el mismo orden. Un
+            // fallo fiscal NO puede hacer perder una venta: la venta esta
+            // confirmada, y el comprobante queda pendiente de reintento.
+            $fiscal = $emisionHabilitada
+                ? $emision->issue((int) $resultado->saleId, $actor)
+                : FiscalIssuanceOutcome::noEmitido();
+
+            // Y EL TICKET, DESPUES de T2: el ticket es el comprobante en otro
+            // papel, y sin un comprobante EMITIDO no hay ticket. El encolado
+            // NUNCA es un fallo: la venta esta confirmada.
+            $print = $tickets->encolar((int) $resultado->saleId, $actor);
+
+            $fallos = $this->pintar(
+                $escenario,
+                $resultado,
+                $fiscal,
+                $print,
+                $loteAntes,
+                $cantidad,
+                $clienteId,
+                $medioPagoId,
+                $cuentas
+            );
 
             return $fallos === [] ? self::SUCCESS : self::FAILURE;
         } catch (Throwable $error) {
@@ -500,6 +559,12 @@ class SmokeSaleCommand extends Command
         // quien lo asigne y la venta no se puede cobrar.
         if (! $this->connection->table('fiscal_profile_environments')->exists()) {
             (new FiscalProviderSeeder)->run();
+        }
+
+        // Y EL DESTINO DE IMPRESION: el ticket se encola contra el destino de
+        // la tienda, y sin destino no hay donde imprimirlo.
+        if (! $this->connection->table('print_targets')->exists()) {
+            (new DemoPrintTargetSeeder)->run();
         }
     }
 
@@ -929,6 +994,8 @@ class SmokeSaleCommand extends Command
      * lo que quedo escrito, no lo que creia que escribio.
      *
      * @param  array<string, mixed>  $escenario
+     * @param  FiscalIssuanceOutcome  $fiscal  El resultado de la emision fiscal.
+     * @param  PrintQueueOutcome  $print  El resultado del encolado del ticket.
      * @param  array<string, string>  $stock
      * @param  array<string, string>  $cuentas  El plan de cuentas de la tienda.
      * @return list<string> Las comprobaciones que NO cuadran, si las hay.
@@ -936,6 +1003,8 @@ class SmokeSaleCommand extends Command
     private function pintar(
         array $escenario,
         CheckoutResult $resultado,
+        FiscalIssuanceOutcome $fiscal,
+        PrintQueueOutcome $print,
         array $stock,
         string $cantidad,
         ?int $clienteId,
@@ -961,9 +1030,107 @@ class SmokeSaleCommand extends Command
         $this->pintarPagos($payments);
         $this->pintarAsiento($saleId);
         $this->pintarReservas($escenario, $saleId);
+        $this->pintarComprobante($fiscal);
+        $this->pintarTicket($print);
         $this->pintarStock($stock, $saleId);
 
-        return $this->pintarComprobaciones($saleId, $items, $totals);
+        return $this->pintarComprobaciones($saleId, $items, $totals, $fiscal);
+    }
+
+    /**
+     * EL COMPROBANTE FISCAL de la venta: su estado, su numero y su control.
+     *
+     * REGLA que fija este metodo: *el comando enseña el COMPROBANTE, no solo
+     * la reserva*. Una venta que reserva el numero y no deja comprobante no
+     * ha facturado nada, y una costura que solo enseña la reserva no deja
+     * ver el defecto.
+     *
+     * Y CON EL INTERRUPTOR APAGADO lo dice: no se emite nada, y no se
+     * comprueba lo que no hay.
+     *
+     * @param  FiscalIssuanceOutcome  $fiscal  El resultado de la emision.
+     */
+    private function pintarComprobante(FiscalIssuanceOutcome $fiscal): void
+    {
+        $this->seccion('EL COMPROBANTE FISCAL');
+
+        if ($fiscal->status === FiscalIssuanceOutcome::NO_EMITIDO) {
+            $this->line('  (el interruptor de emision esta apagado: la venta no deja comprobante)');
+            $this->line('');
+
+            return;
+        }
+
+        if ($fiscal->status === FiscalIssuanceOutcome::FALLIDO) {
+            $this->line('  La emision FALLO: '.(string) $fiscal->message);
+            $this->line('  El comprobante queda en borrador, pendiente del reintento.');
+            $this->line('');
+
+            return;
+        }
+
+        $documento = $fiscal->documentId === null
+            ? null
+            : $this->connection->table('fiscal_documents')->where('id', $fiscal->documentId)->first();
+
+        $this->detalle('Documento', $documento === null
+            ? '(no encontrado)'
+            : '#'.$documento->id);
+        $this->detalle('Estado', $documento === null
+            ? '(desconocido)'
+            : (string) $documento->status);
+        $this->detalle('Numero de documento', $documento === null
+            ? '(sin numero)'
+            : (string) $this->numeroCompleto($documento));
+        $this->detalle('Numero de control', (string) ($fiscal->controlNumber ?? '(sin control)'));
+        $this->detalle('Reserva del documento', $documento === null
+            ? '(sin reserva)'
+            : '#'.$documento->reservation_id);
+        $this->line('');
+    }
+
+    /**
+     * EL TICKET de la venta: si se encolo, y contra que destino.
+     *
+     * @param  PrintQueueOutcome  $print  El resultado del encolado.
+     */
+    private function pintarTicket(PrintQueueOutcome $print): void
+    {
+        $this->seccion('EL TICKET');
+
+        if ($print->status === PrintQueueOutcome::ENCOLADO) {
+            $trabajo = $this->connection->table('print_jobs')->where('id', (int) $print->jobId)->first();
+
+            $this->detalle('Estado', 'encolado (trabajo #'.$print->jobId.')');
+            $this->detalle('Destino', $trabajo === null
+                ? '(sin destino)'
+                : (string) $this->connection->table('print_targets')
+                    ->where('id', (int) $trabajo->print_target_id)
+                    ->value('name'));
+            $this->line('');
+
+            return;
+        }
+
+        $this->detalle('Estado', 'NO se encolo');
+        $this->detalle('Motivo', (string) ($print->reason ?? '(sin motivo)'));
+        $this->detalle('Detalle', (string) ($print->message ?? ''));
+        $this->line('');
+    }
+
+    /**
+     * El numero COMPLETO del documento: el prefijo de su serie mas el
+     * secuencial, tal como lo compone la venta.
+     */
+    private function numeroCompleto(object $documento): string
+    {
+        $prefijo = $this->connection->table('fiscal_series')
+            ->where('id', (int) $documento->series_id)
+            ->value('prefix');
+
+        $prefijo = $prefijo === null ? '' : trim((string) $prefijo);
+
+        return $prefijo.(string) $documento->number;
     }
 
     /**
@@ -1029,7 +1196,7 @@ class SmokeSaleCommand extends Command
         $this->detalle('Estado', (string) $sale->status);
         $this->detalle('Registrado por', $actor);
         $this->detalle('Documento fiscal', $sale->fiscal_document_id === null
-            ? '(sin emitir: T2 no forma parte de T1)'
+            ? '(sin comprobante)'
             : '#'.$sale->fiscal_document_id);
         $this->line('');
     }
@@ -1267,9 +1434,10 @@ class SmokeSaleCommand extends Command
      * "todo bien" sin mirarlo: mira y lo dice.
      *
      * @param  Collection<int, object>  $items
+     * @param  FiscalIssuanceOutcome  $fiscal  El resultado de la emision fiscal.
      * @return list<string> Las comprobaciones que NO cuadran.
      */
-    private function pintarComprobaciones(int $saleId, $items, object $totals): array
+    private function pintarComprobaciones(int $saleId, $items, object $totals, FiscalIssuanceOutcome $fiscal): array
     {
         $this->seccion('LAS COMPROBACIONES');
 
@@ -1378,6 +1546,12 @@ class SmokeSaleCommand extends Command
             $fallos
         );
 
+        // 7. EL COMPROBANTE. Y aqui es donde la comprobacion AFIRMA el
+        //    comprobante y no la reserva: una comprobacion que mira la
+        //    reserva dice que el numero se reservo, no que el comprobante
+        //    existe.
+        $this->comprobarComprobante($saleId, $fiscal, $fallos);
+
         if ($fallos !== []) {
             $this->line('');
             $this->error('La venta se escribio, pero NO cuadra:');
@@ -1386,6 +1560,117 @@ class SmokeSaleCommand extends Command
         $this->line('');
 
         return $fallos;
+    }
+
+    /**
+     * LAS COMPROBACIONES DEL COMPROBANTE FISCAL.
+     *
+     * REGLA que fija este metodo: *el comprobante se AFIRMA*: existe el
+     * borrador que dejo la venta, el documento quedo EMITIDO, y su numero (y
+     * su numero de control) son LOS RESERVADOS: el numero ni se quema ni se
+     * renumera, y el reintento reutiliza la reserva.
+     *
+     * Y CON EL INTERRUPTOR APAGADO no se comprueba nada de esto: no hay
+     * borrador, y una comprobacion sobre algo que no hay no afirma nada.
+     *
+     * @param  list<string>  $fallos
+     */
+    private function comprobarComprobante(int $saleId, FiscalIssuanceOutcome $fiscal, array &$fallos): void
+    {
+        if ($fiscal->status === FiscalIssuanceOutcome::NO_EMITIDO) {
+            $this->comprobacion(
+                'El interruptor de emision esta apagado: la venta no deja comprobante (y no se comprueba lo que no hay)',
+                true,
+                $fallos
+            );
+
+            return;
+        }
+
+        // 1. EL BORRADOR EXISTE: el mensaje del outbox, escrito dentro de la
+        //    transaccion de la venta.
+        $documento = $fiscal->documentId === null
+            ? null
+            : $this->connection->table('fiscal_documents')->where('id', $fiscal->documentId)->first();
+
+        $this->comprobacion(
+            'La venta dejo el borrador de su comprobante fiscal',
+            $documento !== null,
+            $fallos
+        );
+
+        if ($documento === null) {
+            return;
+        }
+
+        // 2. Y el documento quedo EMITIDO.
+        $this->comprobacion(
+            'El comprobante quedo emitido (estado: '.(string) $documento->status.')',
+            (string) $documento->status === 'issued',
+            $fallos
+        );
+
+        // 3. Y su numero es EL RESERVADO: ni quemado ni renumerado.
+        $reserva = $this->connection->table('fiscal_document_reservations')
+            ->where('reference_type', 'sale')
+            ->where('reference_id', $saleId)
+            ->where('series_role', 'document')
+            ->orderBy('id')
+            ->first();
+
+        $this->comprobacion(
+            'El numero del comprobante es el RESERVADO ('.$documento->number.'), ni quemado ni renumerado',
+            $reserva !== null
+                && (int) $documento->number === (int) $reserva->number
+                && (int) $documento->reservation_id === (int) $reserva->id,
+            $fallos
+        );
+
+        // 4. Y su NUMERO DE CONTROL es el reservado tambien: una venta tiene
+        //    un numero de control, y el comprobante y el ticket llevan ese.
+        $control = $this->connection->table('fiscal_document_control_assignments')
+            ->where('fiscal_document_id', (int) $documento->id)
+            ->value('control_number');
+
+        $controlReservado = $this->controlReservado($saleId);
+
+        $this->comprobacion(
+            'El numero de control del comprobante es el RESERVADO ('.(string) ($control ?? '(sin control)').')',
+            $control !== null && $controlReservado !== null && (string) $control === $controlReservado,
+            $fallos
+        );
+    }
+
+    /**
+     * El numero de control RESERVADO por la venta, tal como lo compone la
+     * serie que lo reparte: el identificador de la serie mas el secuencial de
+     * longitud fija.
+     */
+    private function controlReservado(int $saleId): ?string
+    {
+        $reserva = $this->connection->table('fiscal_document_reservations')
+            ->where('reference_type', 'sale')
+            ->where('reference_id', $saleId)
+            ->where('series_role', 'control')
+            ->orderBy('id')
+            ->first();
+
+        if ($reserva === null) {
+            return null;
+        }
+
+        $serie = $this->connection->table('fiscal_series')->where('id', (int) $reserva->series_id)->first();
+
+        if ($serie === null) {
+            return null;
+        }
+
+        return (string) $serie->control_identifier.'-'.str_pad(
+            (string) $reserva->number,
+            (int) $serie->sequence_length,
+            '0',
+            STR_PAD_LEFT
+        );
     }
 
     /**
