@@ -113,6 +113,12 @@ class DemoStoreSeeder extends Seeder
     /**
      * La CONFIGURACION de la tienda.
      *
+     * Y LA TIENDA IMPRIME AUTOMATICAMENTE (`auto_print`): es lo que hace que
+     * el ticket del cobro se ENCOLE solo, y el demo tiene que ensayar el
+     * camino entero (la venta, el comprobante y el papel en la cola del
+     * agente LAN). Con el interruptor apagado el ticket sale desde la ficha
+     * de la venta, y el demo no llegaria al final del camino.
+     *
      * @param  Carbon  $now
      */
     private function configuracion(int $tienda, $now): void
@@ -123,7 +129,7 @@ class DemoStoreSeeder extends Seeder
                 'timezone' => 'America/Caracas',
                 'base_color' => 'skin-black',
                 'char_per_line' => 42,
-                'auto_print' => false,
+                'auto_print' => true,
                 'remote_printing' => true,
                 'sound_effect' => true,
                 'expiry_alert_enabled' => false,

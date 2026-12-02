@@ -38,6 +38,12 @@ use RuntimeException;
  * catalogo de cuentas y el rol de cada una en la tienda) lo siembra
  * `ChartOfAccountsSeeder`: sin plan, el checkout no resuelve las cuentas que
  * necesita y la caja no cobra.
+ *
+ * Y EL DESTINO DE IMPRESION DEL DEMO NO ES PARTE DEL ESCENARIO: las pruebas de
+ * impresion declaran SUS destinos (`PrintFixture`), porque el encolado del
+ * ticket NO elige destino (con mas de uno activo no se encola nada, y con
+ * ninguno tampoco). El destino sembrado lo afirman `DemoFiscalChannelSeederTest`
+ * y el comando de humo, que es donde se mira.
  */
 final class PosFixture
 {

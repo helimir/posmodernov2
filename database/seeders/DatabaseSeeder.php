@@ -51,18 +51,23 @@ class DatabaseSeeder extends Seeder
      *     tienda donde vender y las categorias fiscales de sus productos): sin
      *     catalogo, una instalacion nueva no puede cobrar nada.
      *  10. `FiscalProviderSeeder`: el canal fiscal por defecto (el proveedor
-     *     local de rol dual y su entorno de pruebas). Depende del perfil: el
+     *     local de rol dual y su entorno, con los banderas del despliegue que
+     *     dice el interruptor `fiscal.environment`). Depende del perfil: el
      *     entorno pertenece al perfil.
-     * 11. `OpeningBalancesSeeder`: el saldo de apertura de caja de la tienda,
+     *  11. `DemoPrintTargetSeeder`: el DESTINO DE IMPRESION de la tienda de
+     *     demostracion (el del agente LAN) y su impresora del catalogo.
+     *     Depende de la TIENDA, y va despues del canal fiscal porque el
+     *     destino es lo que hace que el ticket del cobro se encole.
+     *  12. `OpeningBalancesSeeder`: el saldo de apertura de caja de la tienda,
      *     SIN CERTIFICAR (la certificacion es un acto humano).
-     * 12. `DemoUsersSeeder`: las personas de demostracion CON SU ROL: el
+     *  13. `DemoUsersSeeder`: las personas de demostracion CON SU ROL: el
      *     superusuario y el cajero. Van al final porque necesitan los roles y
      *     el vinculo con la tienda.
-     * 13. `CashDenominationSeeder`: el CATALOGO de DENOMINACIONES de la
+     *  14. `CashDenominationSeeder`: el CATALOGO de DENOMINACIONES de la
      *     tienda de demostracion: las piezas de su moneda, que son DATO del
      *     negocio. Va al final porque necesita la MONEDA de la tienda, y la
      *     moneda sale del perfil fiscal.
-     * 14. `LanguageCatalogSeeder`: el CATALOGO de la i18n: los idiomas y sus
+     *  15. `LanguageCatalogSeeder`: el CATALOGO de la i18n: los idiomas y sus
      *     traducciones. El copy de la aplicacion es DATO, y va en la base:
      *     sin el, las pantallas enseñan la clave en vez del texto.
      *
@@ -89,6 +94,7 @@ class DatabaseSeeder extends Seeder
             FiscalProfileSeeder::class,
             DemoCatalogSeeder::class,
             FiscalProviderSeeder::class,
+            DemoPrintTargetSeeder::class,
             OpeningBalancesSeeder::class,
             DemoUsersSeeder::class,
             CashDenominationSeeder::class,
