@@ -1,5 +1,16 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve
+ * contra el, y el mensaje que ve la persona es su texto (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Domain\Auth\Enums\Permission;
 use App\Models\Role;
 use App\Models\Store;
@@ -218,7 +229,8 @@ test('test_dos_series_del_mismo_rol_en_la_misma_tienda_se_rechazan', function ()
 
     $mensaje = (string) $repetida->json('errorMsg');
 
-    expect($mensaje)->toBe('domain.fiscal.serie_duplicada')
+    expect($mensaje)->not->toBe('domain.fiscal.serie_duplicada')
+        ->and($mensaje)->toContain('retention_receipt')
         ->and($mensaje)->not->toContain('violacion de restriccion')
         ->and($mensaje)->not->toContain('duplicate key');
 

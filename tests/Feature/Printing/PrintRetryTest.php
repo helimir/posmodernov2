@@ -1,8 +1,20 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Domain\Auth\Enums\Permission;
 use App\Models\PrintJob;
 use App\Models\User;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Tests\Fixtures\PermissionFixture;
 use Tests\Fixtures\PosFixture;
@@ -109,7 +121,8 @@ test('test_un_trabajo_en_cola_no_se_puede_reintentar', function () {
     $mensaje = (string) $respuesta->json('errorMsg');
 
     // El mensaje dice que solo se reencola un trabajo fallido.
-    expect($mensaje)->toBe('domain.print.trabajo_no_reencolable');
+    expect($mensaje)->not->toBe('domain.print.trabajo_no_reencolable')
+        ->and($mensaje)->toContain('queued');
 
     // Y el trabajo NO se ha movido.
     expect((string) PrintJob::find($enColaId)->status)->toBe('queued');

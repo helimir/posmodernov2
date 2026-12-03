@@ -1,10 +1,22 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Domain\Accounting\CashDay;
 use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Sales\SalePaymentStatus;
 use App\Models\SalePayment;
 use App\Support\Pos\PosContext;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\CreditFixture;
 use Tests\Fixtures\PosFixture;
@@ -215,7 +227,8 @@ test('test_un_pago_parcial_sin_cliente_no_cobra_y_no_deja_venta', function () {
     // Y el mensaje es el CODIGO del dominio: el catalogo no esta sembrado en la
     // suite, y la RESOLUCION con el catalogo la prueba
     // `DomainErrorResolutionTest`.
-    expect((string) $respuesta->json('errorMsg'))->toBe('domain.checkout.pago_insuficiente');
+    expect((string) $respuesta->json('errorMsg'))->not->toBe('domain.checkout.pago_insuficiente')
+        ->and((string) $respuesta->json('errorMsg'))->toContain('28.0000');
 
     // Y NO queda nada: la venta es una unidad atomica.
     expect(DB::table('sales')->count())->toBe(0)

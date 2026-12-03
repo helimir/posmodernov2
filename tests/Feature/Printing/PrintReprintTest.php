@@ -1,8 +1,20 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Domain\Auth\Enums\Permission;
 use App\Models\PrintJob;
 use App\Models\User;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PermissionFixture;
 use Tests\Fixtures\PosFixture;
@@ -193,7 +205,8 @@ test('test_no_se_puede_reimprimir_un_trabajo_en_cola', function () {
     $mensaje = (string) $respuesta->json('errorMsg');
 
     // El mensaje DICE que el trabajo todavia no ha salido.
-    expect($mensaje)->toBe('domain.print.trabajo_no_reimprimible');
+    expect($mensaje)->not->toBe('domain.print.trabajo_no_reimprimible')
+        ->and($mensaje)->toContain('queued');
 
     // Y NO se ha creado ningun trabajo: una reimpresion rechazada no deja
     // rastro.

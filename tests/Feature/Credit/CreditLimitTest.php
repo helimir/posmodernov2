@@ -1,6 +1,18 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Domain\Credit\CustomerBalanceService;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\CreditFixture;
 use Tests\Fixtures\PosFixture;
@@ -99,7 +111,10 @@ test('test_una_venta_a_credito_que_deja_la_deuda_por_encima_del_limite_no_cobra_
 
     // El mensaje es el CODIGO del dominio (el catalogo no esta sembrado en la
     // suite): las TRES cifras viajan en sus PARAMETROS.
-    expect((string) $respuesta->json('errorMsg'))->toBe('domain.credito.limite_superado');
+    expect((string) $respuesta->json('errorMsg'))->not->toBe('domain.credito.limite_superado')
+        ->and((string) $respuesta->json('errorMsg'))->toContain('80.0000')
+        ->and((string) $respuesta->json('errorMsg'))->toContain('100.0000')
+        ->and((string) $respuesta->json('errorMsg'))->toContain('138.0000');
 
     // Y NO queda venta: ni cabecera, ni lineas, ni pago, ni asiento, ni cambio
     // de stock, ni numero quemado.
