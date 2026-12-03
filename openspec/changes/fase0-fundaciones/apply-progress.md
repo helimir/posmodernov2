@@ -2333,6 +2333,25 @@ El layout del mostrador es *"la pantalla COMPLETA, sin navegacion lateral"*: des
 - 🟡 **EL E2E NO SABE SI EL CATALOGO DE SU BASE ES EL DEL CODIGO**: `isPrepared()` mira al cajero, al efectivo y al numero de cajas, **no al copy**. Anadir una clave al catalogo obliga a un `migrate:fresh --seed` a mano en local (la CI siembra siempre, asi que la CI no lo sufre). Se topo en flesh and blood: el E2E fallo con *"El catalogo no tiene la clave 'pos.register.notice'"*.
 - 🟡 **EL CUERPO DE UN ISSUE O UN PR VIA EL ARNÉS DE POWERSHELL**: PowerShell 5.1 decodifica el stdout de un proceso con la pagina de codigos de la CONSOLA (437), no con UTF-8, y los acentos y el emoji viajan como `â` y `∡ƒôì`. El camino que funciona: **PHP escribe el JSON en un fichero** (`json_encode(..., JSON_UNESCAPED_UNICODE)`, el emoji inyectado como bytes) **y PowerShell postea los BYTES de ese fichero**; el read-back se compara en PHP. Los cuerpos de esta cadena se compararon byte a byte: identicos.
 
+### F3-20 — El asiento de correccion: un hecho corregido es otro hecho (PR #205)
+
+La deuda que F3-15/F3-17 dejaron escritas — *"corregirlo queda en la guia como decision del mantenedor"* — ya tiene decision: **un asiento es un hecho y no se reescribe; la correccion es un ASIENTO NUEVO**.
+
+**EL ASIENTO DE CORRECCION LLEVA EL DELTA**: el tipo es **nuevo en el catalogo** (`ledger_entry_types` es una TABLA: se siembra una fila; no es un cambio de esquema), las lineas son **las mismas cuentas** con el delta, y el asiento **referencia** al que corrige (`reference_type='ledger_entry'`: el hecho que origina el movimiento es *el asiento que corrige*, y por eso la familia se puede sumar). La contrapartida **se lee de las lineas del asiento de apertura**, no del plan: el espejo es exacto aunque el plan cambie despues.
+
+**UN COMANDO APARTE**: `ops:correct-opening-balances --store=<id> --reason="..." --confirm`. El aplicador **sigue siendo idempotente** (lo aplicado, aplicado) y el comando de correccion es el que hace el delta. **La correccion pide MOTIVO**, como la anulacion y la reapertura: una correccion sin motivo es un cambio de hecho sin explicacion.
+
+**LA FAMILIA SE MIDE POR LA SUMA** (el asiento de apertura + sus correcciones) sobre la **cuenta ancla**, y **con signo**: la comparacion de `main` era por importes (magnitudes), asi que una familia cuyo neto pasaba de +150 a -150 era **invisible**. Despues de corregir, el desfase es CERO y el comando de comprobacion sale con codigo 0.
+
+**El ciclo completo, en el harness**: aplicar → certificar un saldo mas → el comando dice *"los asientos suman 30.0000 y la linea neta es 37.0000"*, dice **como** corregirlo y sale con **codigo 1** → la correccion escribe el delta con su motivo → **codigo 0**, y el libro cuadra (30.0000 + 7.0000 = 37.0000 = la linea neta certificada).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL ESTADO OPERATIVO DE UN SALDO TARDIO NO SE AJUSTA**: el lote de apertura y el movimiento del mini-libro son **UNO por par (tienda, entidad)**, asi que un saldo certificado despues para una entidad **que ya tiene su hecho** se dice "ya aplicado" y **no se toca**: el lote conserva la cantidad y el valor viejos. Esta unidad cierra el desfase del **LIBRO CONTABLE**, no el del **ESTADO OPERATIVO**. Son **dos desplazamientos distintos**, y quien mide tiene que mirar los lotes y los mini-libros, no solo los asientos.
+- 🟡 **UN PLAN INCOMPLETO HACE FALLAR LA APLICACION** (tambien la previsualizacion): la comprobacion del desfase necesita la cuenta ancla, y sin ella no hay cifra que comparar.
+- 🟡 **LA GUIA TENIA DOS FILAS MENTIRAS** (§4.8: "NO hay camino" para el proveedor y la cuenta bancaria): la F3-17 ya lo habia cerrado y la guia seguia diciendo lo contrario.
+- 🟡 **EL HARNESS APAGA LA TIENDA DE DEMOSTRACION**: trae 12 requisitos sin certificar por diseño (certificar es un acto humano) y la puerta del arranque mide las tiendas **activas**.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

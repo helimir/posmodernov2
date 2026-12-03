@@ -1383,6 +1383,17 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       un enlace que no lleva a ningun sitio es una trampa. Y el E2E **abre la caja desde la caja**, sin el
       salto por el menu del backoffice.
 
+- [x] **F3-20** **El ASIENTO DE CORRECCION: un hecho corregido es otro hecho.** Si tras aplicar los
+  saldos certificados se certifica **uno mas**, el asiento se queda con la cifra vieja y el comando lo
+  dice y sale con codigo 1. La decision del mantenedor: **un asiento es un hecho y no se reescribe; la
+  correccion es un ASIENTO NUEVO**. Dep: F3-15, F3-17
+    - **F3-20 (PR #205, fusionada)**: `ops:correct-opening-balances --store=<id> --reason="..." --confirm`
+      escribe el **DELTA** (la linea neta nueva menos la vieja) en un asiento nuevo, con su tipo en el
+      catalogo, sus mismas cuentas y su **motivo** (como la anulacion y la reapertura). El aplicador
+      **sigue siendo idempotente**; la correccion tambien, y la familia se mide por la **suma** de sus
+      asientos, **con signo** (la comparacion anterior era por importes, y una familia que pasaba de
+      +150 a -150 era invisible).
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
