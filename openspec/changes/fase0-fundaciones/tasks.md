@@ -1373,6 +1373,16 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       el idioma**. Y el rechazo se compara con el **catalogo que entrego la aplicacion**, no con un
       texto escrito en el test.
 
+- [x] **F3-19** **El mostrador ofrece la caja del dia.** El layout del mostrador es "la pantalla COMPLETA, sin
+  navegacion lateral": desde `/caja` **no se llegaba a la caja del dia**, y cuando el cobro se rechazaba con
+  "La caja del dia no esta abierta" (el defecto que aparecio al probar el F3-13) el POS **pintaba el texto y
+  nada mas**. Dep: F3-18, F3-13
+    - **F3-19 (PR #203, fusionada)**: los props de la caja dicen si la caja del dia esta abierta (`register_open`)
+      y si el usuario puede abrirla (`can_open_register`, el Gate del servidor con `cash_day.open`), y el
+      mostrador **avisa antes de cobrar** con un **enlace** a `/caja/dia`. Sin permiso, el aviso es solo texto:
+      un enlace que no lleva a ningun sitio es una trampa. Y el E2E **abre la caja desde la caja**, sin el
+      salto por el menu del backoffice.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |

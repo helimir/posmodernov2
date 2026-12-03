@@ -2310,6 +2310,29 @@ El repo **no tenia E2E**, y la CI ya habia cazado un defecto que **solo existia 
 - 🟡 La semilla del E2E **no deja una caja del dia abierta**: la abre el propio test (por eso la primera prueba puede afirmar el rechazo).
 - 🟡 El `TRUNCATE` del test nuevo toca el mapa de traduccion (la semilla escribe filas con `legacy_column = '*'`): sin limpiarlas rompia el test del esquema de sync.
 
+### F3-19 — El mostrador ofrece la caja del dia (PR #203)
+
+El layout del mostrador es *"la pantalla COMPLETA, sin navegacion lateral"*: desde `/caja` **no se llegaba a la caja del dia**, y cuando el cobro se rechazaba con *"La caja del dia no esta abierta"* (el defecto que aparecio al probar el F3-13) el POS **pintaba el texto y nada mas**. El enlace existia, pero en el menu del backoffice: habia que un salto de ida y vuelta para abrir la caja con la que se cobra.
+
+**LOS PROPS DE LA CAJA LO DICEN**: `register_open` (el dominio) y `can_open_register` (el Gate del servidor, con el permiso `cash_day.open`). No es un dato de adorno: es lo que permite que el mostrador **avise antes de cobrar**.
+
+**EL AVISO, CON ENLACE**: cuando la caja del dia **no** esta abierta y el usuario **puede** abrirla, el mostrador muestra un aviso con un enlace a `/caja/dia`. Y si **no** puede abrirla (le falta el permiso), el aviso es solo texto, sin enlace: **un enlace que no lleva a ningun sitio es una trampa**. Dos claves de copy, no una: el aviso sale siempre, el enlace solo con permiso.
+
+**Y EL E2E ABRE LA CAJA DESDE LA CAJA**: el helper deja de saltar por el menu del backoffice y abre la caja **desde el propio mostrador** (el aviso → el enlace → el formulario → abrir). El log del servidor real lo dice:
+
+```
+/caja → /caja/dia → /caja/dia/abrir → /caja/dia → /caja (sin aviso)
+/caja/cobrar → RECHAZADO (sin caja)  ·  /caja/cobrar → ACEPTADO (201)
+```
+
+**Suite**: 1 140 tests en verde; el E2E en verde **tres veces**.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **EL AVISO NO DISTINGUE "NO ABIERTA" DE "CERRADA"**: un dia cerrado ensena el mismo aviso, y el enlace lleva a la pantalla del dia, donde no se puede abrir (reabrir es `cash_day.reopen`, otro permiso). El prop mas fino (`register_state`) es la mejora pendiente.
+- 🟡 **EL E2E NO SABE SI EL CATALOGO DE SU BASE ES EL DEL CODIGO**: `isPrepared()` mira al cajero, al efectivo y al numero de cajas, **no al copy**. Anadir una clave al catalogo obliga a un `migrate:fresh --seed` a mano en local (la CI siembra siempre, asi que la CI no lo sufre). Se topo en flesh and blood: el E2E fallo con *"El catalogo no tiene la clave 'pos.register.notice'"*.
+- 🟡 **EL CUERPO DE UN ISSUE O UN PR VIA EL ARNÉS DE POWERSHELL**: PowerShell 5.1 decodifica el stdout de un proceso con la pagina de codigos de la CONSOLA (437), no con UTF-8, y los acentos y el emoji viajan como `â` y `∡ƒôì`. El camino que funciona: **PHP escribe el JSON en un fichero** (`json_encode(..., JSON_UNESCAPED_UNICODE)`, el emoji inyectado como bytes) **y PowerShell postea los BYTES de ese fichero**; el read-back se compara en PHP. Los cuerpos de esta cadena se compararon byte a byte: identicos.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
