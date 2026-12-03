@@ -2393,6 +2393,27 @@ Habia **DOS desplazamientos distintos** y solo se cerraba uno. Si tras aplicar l
 - 🟡 **LA PUERTA DEL ARRANQUE NO MIRA EL ESTADO OPERATIVO**: `ops:check-opening-balances` comprueba las certificaciones, no que los hechos esten al dia.
 - 🟡 Sigue en pie el **redondeo del coste unitario del lote** (0,0001 por producto) de la F3-15: por eso la comparacion con la certificacion va por la cantidad.
 
+### F3-23 — La guia de despliegue, y un comando que comprueba que el despliegue esta listo (PR #211)
+
+El README decia, en una linea, "Lo que falta para verlo en produccion": un VirtualHost, el build, la base migrada y sembrada, el `APP_KEY`, el **trabajador de la cola** y el **planificador**. Eso es una lista de pendientes, **no una guia**: quien la siga no sabe en que orden, con que comprobacion, ni que trampas hay.
+
+**LA GUIA** (`docs/guia-de-despliegue.md`): los requisitos (PHP 8.2+ con sus extensiones, **PostgreSQL 17 — no SQLite**, Redis 7, Node para el build, un servidor web con TLS) · la instalacion paso a paso · la configuracion (las claves del `.env` que importan y **por que**) · los **servicios que tienen que correr** (el web, el trabajador de la cola, el planificador) · el agente LAN (enlazado, y con el hecho de que su canal **exige TLS**) · el corte con el legacy (enlazado) · la verificacion · el rollback. Y **enlaza** las otras guias en vez de repetirlas.
+
+**Y UN COMANDO QUE COMPRUEBA EL DESPLIEGUE** (`ops:check-deployment`, 19 comprobaciones): sale con codigo 0 si esta listo y **nombra lo que falta** si no (los comprobantes son el codigo de salida, como en `ops:check-opening-balances`).
+
+**LAS TRAMPAS, ESCRITAS**: el `APP_URL` (de el salen el **QR** y el enlace publico de la entrega: uno mal puesto es un QR que no lleva a ninguna parte) · el `APP_KEY` (cambiarlo invalida sesiones y cookies) · el horario del **servidor** (la fecha de negocio la resuelve la **tienda**, que es dato) · la cola sin trabajador (los correos de la entrega y los trabajos de impresion **no salen**) · el planificador sin correr (no se barrean leases, no se emite lo pendiente, no se entrega) · el manifiesto (sin el, las paginas no renderizan) · el agente (su canal exige TLS y su certificado tiene que ser valido para ese nombre: el agente **no** desactiva la validacion, nunca) · `storage` escribible · `MAIL_MAILER=log` **no envia correo** (el acuse diria "sent" sin que nadie lo recibiera).
+
+**Y LOS INTERRUPTORES AVISAN, NO FALLAN**: encenderlos es decision de una persona, no de un script. Y el comando **no finge**: del trabajador y del planificador solo dice que estan **configurados** y como se arrancan; de que esten vivos no puede saber, y no lo afirma.
+
+**La guia CORRIGE al README**: `bcmath` y `curl` no son requisitos (son recomendaciones) y la extension PECL `redis` no hace falta (la app usa `predis`).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL COMANDO NO VE LOS PROCESOS VIVOS**: el trabajador de la cola y el cron del planificador los mira el operador (`systemctl`, `crontab`).
+- 🔴 **EL CERTIFICADO TLS ES DEL AGENTE**: que sea valido para el nombre, y que el agente no desactive la validacion, lo dice la guia; desde el servidor no se puede comprobar.
+- 🟡 **LA BASE SEMBRADA NO SE COMPRUEBA**: «hay al menos una tienda» fallaria en una base recien migrada sin sembrar. El requisito es `migrate --seed`, y esta documentado.
+- 🟡 **UNA URL DE PRODUCCION MAL ESCRITA (una errata) NO SE DETECTA**: el comando solo reconoce el valor de ejemplo y la forma de la URL.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

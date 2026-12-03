@@ -1414,6 +1414,18 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       FIFO lo consume) · y la correccion es **atomica entre el estado operativo y el libro** (el hecho
       y el asiento, en la misma transaccion: o entra todo, o nada).
 
+- [x] **F3-23** **La GUIA DE DESPLIEGUE, y un comando que comprueba que el despliegue esta listo.** El
+  README decia en una linea "Lo que falta para verlo en produccion": un VirtualHost, el build, la base
+  migrada y sembrada, el `APP_KEY`, el trabajador de la cola y el planificador. Eso es una lista de
+  pendientes, **no una guia**. Dep: F3-14, F3-16
+    - **F3-23 (PR #211, fusionada)**: `docs/guia-de-despliegue.md` (requisitos, instalacion, configuracion
+      con **por que**, los servicios que tienen que correr, el agente LAN, el corte, la verificacion y el
+      rollback; **enlaza** las otras guias en vez de repetirlas) y `ops:check-deployment`, que hace **19
+      comprobaciones** y **nombra lo que falta** con codigo de salida. Los interruptores **avisan, no
+      fallan** (encenderlos es decision de una persona) y el comando **no finge**: del trabajador y del
+      planificador solo dice que estan configurados. La guia ademas **corrige al README**: `bcmath` y
+      `curl` no son requisitos y la extension PECL `redis` no hace falta (`predis`).
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
