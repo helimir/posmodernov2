@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Accounting\CashRegisterService;
+use App\Domain\Auth\Enums\Permission;
 use App\Domain\Checkout\CheckoutInput;
 use App\Domain\Checkout\CheckoutLineInput;
 use App\Domain\Checkout\CheckoutPaymentInput;
@@ -112,6 +113,13 @@ class PosController extends Controller
      *    thousand_separator, decimal_separator }`. El codigo solo no alcanza:
      *    un importe sin simbolo ni separadores no se lee.
      *  - `catalog_page_size`: `int`.
+     *  - `register_open`: `bool`. Si la caja del dia de la TIENDA ACTIVA esta
+     *    abierta. No es un dato de adorno: es lo que permite que el mostrador
+     *    avise ANTES de cobrar, y la caja del dia es POR TIENDA.
+     *  - `can_open_register`: `bool`. Si el usuario PUEDE abrir la caja del
+     *    dia (el permiso `cash_day.open`). Lo decide el SERVIDOR: el boton
+     *    del navegador es una cortesia, y un enlace que no lleva a ningun
+     *    sitio es una trampa.
      */
     public function index(Request $request): Response
     {
@@ -147,6 +155,15 @@ class PosController extends Controller
             'currency_code' => $currencyCode,
             'currency' => $currency,
             'catalog_page_size' => (int) config('pos.catalog_page_size', 24),
+            // LA CAJA DEL DIA: si esta abierta, y si este usuario puede
+            // abrirla. Los DOS datos los dice el servidor: el estado es del
+            // DOMINIO (la caja es por tienda y por fecha de negocio) y el
+            // permiso es del CATALOGO de permisos.
+            'register_open' => $this->registers->statusFor(
+                (int) $store->id,
+                $context->businessDate()
+            ) === 'open',
+            'can_open_register' => $request->user()?->can(Permission::CashDayOpen->value) ?? false,
         ]);
     }
 

@@ -34,6 +34,17 @@ test.describe('el flujo del cajero', () => {
         await login(page);
         await page.goto('/caja');
 
+        // EL AVISO, ANTES de cobrar: el mostrador dice que la caja del dia no
+        // esta abierta, y lo dice con el COPY DEL CATALOGO que la propia
+        // aplicacion entrego (no con un texto escrito en el test).
+        const aviso = page.getByTestId('pos-register-notice');
+
+        await expect(aviso).toBeVisible();
+
+        const textoAviso = await translation(page, 'pos.register.notice');
+
+        await expect(aviso).toContainText(textoAviso);
+
         const codigo = await firstProductCode(page);
 
         await searchProduct(page, codigo);
@@ -64,13 +75,11 @@ test.describe('el flujo del cajero', () => {
     test('con la caja del dia abierta, el cobro entra y el comprobante sale emitido', async ({ page }) => {
         await login(page);
 
-        // LA CAJA DEL DIA, por la pantalla de verdad: el menu, la caja del dia
-        // y el boton de abrir (el endpoint `POST /caja/dia/abrir`, con el
-        // permiso `cash_day.open` que el cajero tiene).
+        // LA CAJA DEL DIA, desde el propio MOSTRADOR: el aviso, el enlace y
+        // el formulario de apertura (el endpoint `POST /caja/dia/abrir`, con
+        // el permiso `cash_day.open` que el cajero tiene). El helper deja el
+        // mostrador cargado, y sin caja abierta.
         await openRegisterOfTheDay(page);
-
-        // Y la CAJA: la pantalla del mostrador.
-        await page.goto('/caja');
 
         const codigo = await firstProductCode(page);
 

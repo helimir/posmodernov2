@@ -306,6 +306,15 @@ class LanguageCatalogSeeder extends Seeder
                 'Todavía no hay un total que cobrar.',
             ],
             'pos.charge.no_method' => ['Choose a payment method.', 'Elige un medio de pago.'],
+            // La CAJA DEL DIA, desde el mostrador: el aviso que aparece
+            // cuando la caja del dia no esta abierta, y el texto del enlace
+            // que la abre. Son DOS claves porque el aviso sale siempre y el
+            // enlace solo cuando el usuario puede abrir la caja.
+            'pos.register.notice' => [
+                'The register of the day is not open: open it before charging.',
+                'La caja del día no está abierta: ábrela antes de cobrar.',
+            ],
+            'pos.register.open_link' => ['Open the register of the day', 'Abrir la caja del día'],
             'pos.summary.title' => ['Sale completed', 'Venta completada'],
             'pos.summary.description' => [
                 'The sale was written and the numbers were reserved.',
