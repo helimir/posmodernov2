@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\FiscalIssuanceCoordinator;
 use App\Domain\Fiscal\FiscalIssuanceService;
 use App\Domain\Fiscal\PublicReceiptToken;
@@ -560,6 +562,9 @@ test('test_la_emision_crea_el_borrador_del_documento_y_lo_enlaza_a_la_venta', fu
  *
  * Regla que fija: *el reintento no reserva un numero nuevo, jamais*. Si la
  * venta no tiene reserva, no hay numero que emitir: no se inventa uno.
+ *
+ * Y EL FALLO ES UN CODIGO (F3-24): el corredor lanza la excepcion base del
+ * dominio, con su codigo y sus parametros, y la frase vive en el catalogo.
  */
 test('test_una_venta_sin_reserva_no_se_puede_emitir', function () {
     $escenario = escenarioEmision();
@@ -570,8 +575,17 @@ test('test_una_venta_sin_reserva_no_se_puede_emitir', function () {
         ->where('id', $escenario['reservation_id'])
         ->update(['reference_type' => null, 'reference_id' => null]);
 
-    expect(fn () => $coordinator->issue($escenario['sale_id']))
-        ->toThrow(RuntimeException::class, 'no tiene reserva');
+    $fallo = null;
+
+    try {
+        $coordinator->issue($escenario['sale_id']);
+    } catch (DomainException $e) {
+        $fallo = $e;
+    }
+
+    expect($fallo)->toBeInstanceOf(DomainException::class)
+        ->and($fallo->errorCode())->toBe(DomainErrorCode::FISCAL_VENTA_SIN_RESERVA)
+        ->and($fallo->parameters())->toBe(['sale' => (int) $escenario['sale_id']]);
 
     // Y no se reservo nada: la serie sigue donde estaba.
     expect((int) DB::table('fiscal_series')->where('id', $escenario['series_id'])->value('next_number'))

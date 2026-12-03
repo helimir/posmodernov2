@@ -1,7 +1,9 @@
 <?php
 
+use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Fiscal\Enums\ProviderKind;
 use App\Support\Pos\PosContext;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
 
@@ -347,12 +349,19 @@ test('test_el_proveedor_local_sigue_reutilizando_la_reserva_de_control_de_la_ven
  * F2-04 — la PREMISA: el adaptador del canal externo NO esta implementado.
  *
  * REGLA que fija este test: *un canal que no esta conectado NO se emula*.
- * El error dice QUE canal es y POR QUE no se puede usar: no un fallo raro.
+ * El fallo dice QUE canal es y POR QUE no se puede usar: no un fallo raro.
  *
  * Y es el CONTRATO que cumplira el adaptador futuro: cuando exista, el
  * `assignControl()` recibira el control que devuelva la autoridad.
+ *
+ * Y EL MOTIVO ES UN CODIGO (F3-24): la auditoria guarda el codigo del
+ * dominio, y la respuesta lleva el TEXTO del catalogo.
  */
 test('test_un_canal_externo_sin_implementacion_da_un_error_util', function () {
+    // El CATALOGO es DATO: se siembra y se consulta. Sin la fila, el codigo
+    // se veria en crudo y la prueba no probaria nada.
+    $this->seed(LanguageCatalogSeeder::class);
+
     canal_externo($this->escenario, 'portal');
 
     config(['fiscal.emission_enabled' => true]);
@@ -363,11 +372,24 @@ test('test_un_canal_externo_sin_implementacion_da_un_error_util', function () {
     // 1. La VENTA se escribe: un fallo fiscal NO puede hacer perder una venta.
     $respuesta->assertCreated()->assertJsonPath('fiscal.status', 'failed');
 
-    // 2. Y el motivo dice QUE canal es y POR QUE falla.
-    expect($respuesta->json('fiscal.message'))->toContain('portal')
-        ->and($respuesta->json('fiscal.message'))->toContain('implementacion');
+    // 2. Y el motivo dice QUE canal es y POR QUE falla: el TEXTO del
+    //    catalogo, no el codigo.
+    expect($respuesta->json('fiscal.message'))->not->toBe(DomainErrorCode::FISCAL_CANAL_SIN_IMPLEMENTACION)
+        ->and($respuesta->json('fiscal.message'))->toContain('portal');
 
-    // 3. Y el numero de control sigue SIN reservarse: la autoridad no ha
+    // 3. Y la AUDITORIA guarda el codigo y sus parametros.
+    $contexto = json_decode((string) DB::table('audit_logs')
+        ->where('action', 'fiscal_issuance_failed')
+        ->where('entity_id', (int) $respuesta->json('sale_id'))
+        ->orderByDesc('id')
+        ->value('context'), true);
+
+    expect($contexto)->toHaveKey('code')
+        ->and($contexto['code'])->toBe(DomainErrorCode::FISCAL_CANAL_SIN_IMPLEMENTACION)
+        ->and($contexto['parameters'])->toHaveKey('kind')
+        ->and($contexto['parameters']['kind'])->toBe('portal');
+
+    // 4. Y el numero de control sigue SIN reservarse: la autoridad no ha
     //    asignado ninguno.
     expect(canal_reservas_de_control($this->escenario['control_series_id']))->toBe(0);
 });

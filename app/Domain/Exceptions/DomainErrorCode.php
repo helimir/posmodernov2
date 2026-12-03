@@ -189,6 +189,54 @@ final class DomainErrorCode
     public const FISCAL_CANAL_DESCONOCIDO = 'domain.fiscal.canal_desconocido';
 
     // -----------------------------------------------------------------------
+    // `domain.fiscal.*`: la EMISION. El camino del corredor, del resolutor
+    // del canal y del proveedor local: aqui es donde el cajero lee el motivo
+    // de un comprobante que no salio.
+    // -----------------------------------------------------------------------
+
+    public const FISCAL_VENTA_INEXISTENTE = 'domain.fiscal.venta_inexistente';
+
+    public const FISCAL_VENTA_SIN_RESERVA = 'domain.fiscal.venta_sin_reserva';
+
+    public const FISCAL_VENTA_SIN_TOTALES = 'domain.fiscal.venta_sin_totales';
+
+    public const FISCAL_CLIENTE_INEXISTENTE = 'domain.fiscal.cliente_inexistente';
+
+    public const FISCAL_DOCUMENTO_INEXISTENTE = 'domain.fiscal.documento_inexistente';
+
+    public const FISCAL_PERFIL_SIN_ENTORNO = 'domain.fiscal.perfil_sin_entorno';
+
+    public const FISCAL_ENTORNO_DESCONOCIDO = 'domain.fiscal.entorno_desconocido';
+
+    public const FISCAL_ENTORNO_SIN_PROVEEDOR = 'domain.fiscal.entorno_sin_proveedor';
+
+    public const FISCAL_PROVEEDOR_INACTIVO = 'domain.fiscal.proveedor_inactivo';
+
+    public const FISCAL_CANAL_SIN_IMPLEMENTACION = 'domain.fiscal.canal_sin_implementacion';
+
+    public const FISCAL_ENTREGA_NO_SOPORTADA = 'domain.fiscal.entrega_no_soportada';
+
+    public const FISCAL_ACUSE_SIN_DOCUMENTO = 'domain.fiscal.acuse_sin_documento';
+
+    public const FISCAL_PERFIL_SIN_SERIE_CONTROL = 'domain.fiscal.perfil_sin_serie_control';
+
+    public const FISCAL_PERFIL_SIN_VOCABULARIO = 'domain.fiscal.perfil_sin_vocabulario';
+
+    public const FISCAL_CONTROL_AUSENTE = 'domain.fiscal.control_ausente';
+
+    public const FISCAL_SERIE_CONTROL_INEXISTENTE = 'domain.fiscal.serie_control_inexistente';
+
+    public const FISCAL_SECUENCIAL_EXCEDIDO = 'domain.fiscal.secuencial_excedido';
+
+    public const FISCAL_FALLO_INESPERADO = 'domain.fiscal.fallo_inesperado';
+
+    public const FISCAL_PERFIL_DECLARADO_INEXISTENTE = 'domain.fiscal.perfil_declarado_inexistente';
+
+    public const FISCAL_PERFIL_DE_OTRO_PAIS = 'domain.fiscal.perfil_de_otro_pais';
+
+    public const FISCAL_PAIS_SIN_PERFIL_VIGENTE = 'domain.fiscal.pais_sin_perfil_vigente';
+
+    // -----------------------------------------------------------------------
     // `domain.print.*`: las impresoras, los destinos y los trabajos.
     // -----------------------------------------------------------------------
 
@@ -318,6 +366,28 @@ final class DomainErrorCode
             self::FISCAL_PROVEEDOR_SIN_CODIGO => true,
             self::FISCAL_PROVEEDOR_SIN_NOMBRE => true,
             self::FISCAL_CANAL_DESCONOCIDO => true,
+
+            self::FISCAL_VENTA_INEXISTENTE => true,
+            self::FISCAL_VENTA_SIN_RESERVA => true,
+            self::FISCAL_VENTA_SIN_TOTALES => true,
+            self::FISCAL_CLIENTE_INEXISTENTE => true,
+            self::FISCAL_DOCUMENTO_INEXISTENTE => true,
+            self::FISCAL_PERFIL_SIN_ENTORNO => true,
+            self::FISCAL_ENTORNO_DESCONOCIDO => true,
+            self::FISCAL_ENTORNO_SIN_PROVEEDOR => true,
+            self::FISCAL_PROVEEDOR_INACTIVO => true,
+            self::FISCAL_CANAL_SIN_IMPLEMENTACION => true,
+            self::FISCAL_ENTREGA_NO_SOPORTADA => true,
+            self::FISCAL_ACUSE_SIN_DOCUMENTO => true,
+            self::FISCAL_PERFIL_SIN_SERIE_CONTROL => true,
+            self::FISCAL_PERFIL_SIN_VOCABULARIO => true,
+            self::FISCAL_CONTROL_AUSENTE => true,
+            self::FISCAL_SERIE_CONTROL_INEXISTENTE => true,
+            self::FISCAL_SECUENCIAL_EXCEDIDO => true,
+            self::FISCAL_FALLO_INESPERADO => true,
+            self::FISCAL_PERFIL_DECLARADO_INEXISTENTE => true,
+            self::FISCAL_PERFIL_DE_OTRO_PAIS => true,
+            self::FISCAL_PAIS_SIN_PERFIL_VIGENTE => true,
 
             self::PRINT_IMPRESORA_INEXISTENTE => true,
             self::PRINT_IMPRESORA_CODIGO_DUPLICADO => true,

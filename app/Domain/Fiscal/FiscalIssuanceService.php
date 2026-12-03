@@ -2,11 +2,12 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Contracts\ElectronicInvoiceProvider;
 use App\Domain\Fiscal\ValueObjects\ControlAssignment;
 use App\Domain\Fiscal\ValueObjects\FiscalDocumentDraft;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * Orquestación de la emisión fiscal (T2).
@@ -53,9 +54,7 @@ final class FiscalIssuanceService
         $discrepancy = $this->controlDiscrepancy($requiresControlNumber, $control);
 
         if ($requiresControlNumber && $control === null) {
-            throw new RuntimeException(
-                'El perfil fiscal exige Numero de Control y el actor intermedio no devolvio ninguno.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONTROL_AUSENTE, ['document' => $documentId]);
         }
 
         $data = $this->provider->issue($draft, $control);
@@ -143,7 +142,7 @@ final class FiscalIssuanceService
             $document = $this->connection->table('fiscal_documents')->where('id', $documentId)->first();
 
             if ($document === null) {
-                throw new RuntimeException("El documento fiscal {$documentId} no existe.");
+                throw new DomainException(DomainErrorCode::FISCAL_DOCUMENTO_INEXISTENTE, ['document' => $documentId]);
             }
 
             $this->connection->table('fiscal_documents')->where('id', $documentId)->update([

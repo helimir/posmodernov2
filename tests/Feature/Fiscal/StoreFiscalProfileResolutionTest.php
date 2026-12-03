@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Models\Currency;
 use App\Models\Store;
 use App\Models\User;
@@ -165,17 +167,20 @@ function resolucion_usuario(int $storeId): int
 }
 
 /**
- * El MENSAJE de un fallo, o una cadena vacia si no hubo fallo.
+ * El FALLO del dominio, o `null` si no hubo fallo.
+ *
+ * Y EL FALLO ES UN CODIGO (F3-24): lo que se comprueba es el codigo del
+ * dominio y sus parametros, no una frase escrita en el codigo.
  */
-function resolucion_mensaje(callable $accion): string
+function resolucion_fallo(callable $accion): ?DomainException
 {
     try {
         $accion();
-    } catch (RuntimeException $fallo) {
-        return $fallo->getMessage();
+    } catch (DomainException $fallo) {
+        return $fallo;
     }
 
-    return '';
+    return null;
 }
 
 /**
@@ -261,16 +266,19 @@ test('test_la_tienda_de_un_pais_sin_perfil_vigente_falla_con_un_mensaje_util', f
 
     $contexto = new PosContext(DB::connection(), resolucion_usuario($tiendaId));
 
-    $mensaje = resolucion_mensaje(fn () => $contexto->documentSeriesId());
+    $fallo = resolucion_fallo(fn () => $contexto->documentSeriesId());
 
-    // 1. El fallo dice QUE TIENDA, QUE PAIS y que NO HAY PERFIL VIGENTE.
-    expect($mensaje)->not->toBe('')
-        ->and($mensaje)->toContain('La tienda '.$tiendaId)
-        ->and($mensaje)->toContain('pais '.$paisId)
-        ->and($mensaje)->toContain('perfil fiscal vigente');
+    // 1. El fallo dice QUE TIENDA, QUE PAIS y que NO HAY PERFIL VIGENTE: lo
+    //    dice con el CODIGO del dominio y sus parametros.
+    expect($fallo)->toBeInstanceOf(DomainException::class)
+        ->and($fallo->errorCode())->toBe(DomainErrorCode::FISCAL_PAIS_SIN_PERFIL_VIGENTE)
+        ->and($fallo->parameters())->toHaveKey('store')
+        ->and($fallo->parameters()['store'])->toBe($tiendaId)
+        ->and($fallo->parameters())->toHaveKey('country')
+        ->and($fallo->parameters()['country'])->toBe($paisId);
 
     // 2. Y la serie ajena NO se resuelve: el fallo es el fallo.
-    expect(resolucion_mensaje(fn () => $contexto->documentSeriesId()))->not->toBe('')
+    expect(resolucion_fallo(fn () => $contexto->documentSeriesId()))->not->toBeNull()
         ->and($serieAjena)->not->toBeNull();
 });
 
@@ -375,11 +383,14 @@ test('test_un_pais_cuyo_unico_perfil_esta_caducado_no_tiene_perfil_vigente', fun
 
     $contexto = new PosContext(DB::connection(), resolucion_usuario($tiendaId));
 
-    $mensaje = resolucion_mensaje(fn () => $contexto->documentSeriesId());
+    $fallo = resolucion_fallo(fn () => $contexto->documentSeriesId());
 
-    expect($mensaje)->not->toBe('')
-        ->and($mensaje)->toContain('La tienda '.$tiendaId)
-        ->and($mensaje)->toContain('pais '.$paisId);
+    expect($fallo)->toBeInstanceOf(DomainException::class)
+        ->and($fallo->errorCode())->toBe(DomainErrorCode::FISCAL_PAIS_SIN_PERFIL_VIGENTE)
+        ->and($fallo->parameters())->toHaveKey('store')
+        ->and($fallo->parameters()['store'])->toBe($tiendaId)
+        ->and($fallo->parameters())->toHaveKey('country')
+        ->and($fallo->parameters()['country'])->toBe($paisId);
 });
 
 /**
@@ -450,11 +461,16 @@ test('test_el_perfil_declarado_de_otro_pais_es_un_error_explicito', function () 
 
     $contexto = new PosContext(DB::connection(), resolucion_usuario($tiendaId));
 
-    $mensaje = resolucion_mensaje(fn () => $contexto->documentSeriesId());
+    $fallo = resolucion_fallo(fn () => $contexto->documentSeriesId());
 
-    expect($mensaje)->not->toBe('')
-        ->and($mensaje)->toContain('La tienda '.$tiendaId)
-        ->and($mensaje)->toContain('perfil fiscal '.$perfilAjenoId)
-        ->and($mensaje)->toContain('pais '.$otroPaisId)
-        ->and($mensaje)->toContain('error de datos');
+    expect($fallo)->toBeInstanceOf(DomainException::class)
+        ->and($fallo->errorCode())->toBe(DomainErrorCode::FISCAL_PERFIL_DE_OTRO_PAIS)
+        ->and($fallo->parameters())->toHaveKey('store')
+        ->and($fallo->parameters()['store'])->toBe($tiendaId)
+        ->and($fallo->parameters())->toHaveKey('profile')
+        ->and($fallo->parameters()['profile'])->toBe($perfilAjenoId)
+        ->and($fallo->parameters())->toHaveKey('profile_country')
+        ->and($fallo->parameters()['profile_country'])->toBe($otroPaisId)
+        ->and($fallo->parameters())->toHaveKey('store_country')
+        ->and($fallo->parameters()['store_country'])->toBe($paisId);
 });

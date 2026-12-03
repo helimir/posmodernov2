@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Contracts\ElectronicInvoiceProvider;
 use App\Domain\Fiscal\FiscalProviderResolver;
 use App\Domain\Fiscal\LocalPrinterProvider;
@@ -59,9 +61,9 @@ test('test_el_entorno_de_pruebas_se_resuelve_y_devuelve_el_proveedor_local', fun
 /**
  * 1.7 — pedir PRODUCCION sin un entorno de produccion da un error util.
  *
- * REGLA que fija: *un canal que no existe se dice, no se adivina*. El
- * mensaje dice QUE perfil y QUE entorno se pidio, para que el operador sepa
- * que sembrar.
+ * REGLA que fija: *un canal que no existe se dice, no se adivina*. El fallo
+ * lleva el CODIGO del dominio y sus parametros (que perfil y que entorno se
+ * pidieron), para que el operador sepa que sembrar.
  */
 test('test_pedir_el_entorno_de_produccion_sin_un_entorno_de_produccion_da_un_error_util', function () {
     // Solo existe el entorno de PRUEBAS: el de produccion no esta sembrado.
@@ -69,10 +71,20 @@ test('test_pedir_el_entorno_de_produccion_sin_un_entorno_de_produccion_da_un_err
 
     config(['fiscal.environment' => 'production']);
 
-    expect(fn () => resolutor()->resolve($this->serieDocumento))
-        ->toThrow(RuntimeException::class)
-        ->toThrow('perfil fiscal '.$this->contexto['profile_id'])
-        ->toThrow('production');
+    $fallo = null;
+
+    try {
+        resolutor()->resolve($this->serieDocumento);
+    } catch (DomainException $e) {
+        $fallo = $e;
+    }
+
+    expect($fallo)->toBeInstanceOf(DomainException::class)
+        ->and($fallo->errorCode())->toBe(DomainErrorCode::FISCAL_PERFIL_SIN_ENTORNO)
+        ->and($fallo->parameters())->toBe([
+            'profile' => (int) $this->contexto['profile_id'],
+            'environment' => 'production',
+        ]);
 });
 
 /**
@@ -91,10 +103,18 @@ test('test_un_proveedor_inactivo_da_un_error_util', function () {
 
     config(['fiscal.environment' => 'testing']);
 
-    expect(fn () => resolutor()->resolve($this->serieDocumento))
-        ->toThrow(RuntimeException::class)
-        ->toThrow('LOCAL')
-        ->toThrow('inactivo');
+    $fallo = null;
+
+    try {
+        resolutor()->resolve($this->serieDocumento);
+    } catch (DomainException $e) {
+        $fallo = $e;
+    }
+
+    expect($fallo)->toBeInstanceOf(DomainException::class)
+        ->and($fallo->errorCode())->toBe(DomainErrorCode::FISCAL_PROVEEDOR_INACTIVO)
+        ->and($fallo->parameters())->toHaveKey('provider')
+        ->and($fallo->parameters()['provider'])->toBe('LOCAL');
 });
 
 /**
@@ -113,10 +133,18 @@ test('test_un_tipo_de_proveedor_sin_implementacion_da_un_error_util', function (
 
     config(['fiscal.environment' => 'testing']);
 
-    expect(fn () => resolutor()->resolve($this->serieDocumento))
-        ->toThrow(RuntimeException::class)
-        ->toThrow('pac')
-        ->toThrow('implementacion');
+    $fallo = null;
+
+    try {
+        resolutor()->resolve($this->serieDocumento);
+    } catch (DomainException $e) {
+        $fallo = $e;
+    }
+
+    expect($fallo)->toBeInstanceOf(DomainException::class)
+        ->and($fallo->errorCode())->toBe(DomainErrorCode::FISCAL_CANAL_SIN_IMPLEMENTACION)
+        ->and($fallo->parameters())->toHaveKey('kind')
+        ->and($fallo->parameters()['kind'])->toBe('pac');
 });
 
 /**
@@ -130,9 +158,16 @@ test('test_un_entorno_sin_proveedor_da_un_error_util', function () {
 
     config(['fiscal.environment' => 'testing']);
 
-    expect(fn () => resolutor()->resolve($this->serieDocumento))
-        ->toThrow(RuntimeException::class)
-        ->toThrow('proveedor');
+    $fallo = null;
+
+    try {
+        resolutor()->resolve($this->serieDocumento);
+    } catch (DomainException $e) {
+        $fallo = $e;
+    }
+
+    expect($fallo)->toBeInstanceOf(DomainException::class)
+        ->and($fallo->errorCode())->toBe(DomainErrorCode::FISCAL_ENTORNO_SIN_PROVEEDOR);
 });
 
 /**

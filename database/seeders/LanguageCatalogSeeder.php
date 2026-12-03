@@ -2322,6 +2322,95 @@ class LanguageCatalogSeeder extends Seeder
                 'The channel {kind} does not exist: only {allowed} are admitted.',
                 'El canal {kind} no existe: solo se admiten {allowed}.',
             ],
+
+            // La EMISION: el camino del corredor, del resolutor del canal y
+            // del proveedor local. Aqui es donde el cajero lee POR QUE un
+            // comprobante no salio, asi que estas frases son las que ve la
+            // persona delante de la pantalla.
+            'domain.fiscal.venta_inexistente' => [
+                'The sale {sale} does not exist.',
+                'La venta {sale} no existe.',
+            ],
+            'domain.fiscal.venta_sin_reserva' => [
+                'The sale {sale} has no document reservation: a receipt is always issued with the number that was reserved for it, and that number is never burned to be replaced by another one.',
+                'La venta {sale} no tiene reserva de documento: un comprobante siempre se emite con el número que se reservó para ella, y ese número nunca se quema para sustituirlo por otro.',
+            ],
+            'domain.fiscal.venta_sin_totales' => [
+                'The sale {sale} has no totals: a receipt without totals is not a receipt.',
+                'La venta {sale} no tiene totales: un comprobante sin totales no es un comprobante.',
+            ],
+            'domain.fiscal.cliente_inexistente' => [
+                'The customer {customer} of the sale does not exist: a receipt needs its receiver.',
+                'El cliente {customer} de la venta no existe: un comprobante necesita a su receptor.',
+            ],
+            'domain.fiscal.documento_inexistente' => [
+                'The fiscal document {document} does not exist.',
+                'El comprobante fiscal {document} no existe.',
+            ],
+            'domain.fiscal.perfil_sin_entorno' => [
+                'The fiscal profile {profile} has no issuance environment for «{environment}»: there is no channel to issue through.',
+                'El perfil fiscal {profile} no tiene ningún entorno de emisión para «{environment}»: no hay canal por el que emitir.',
+            ],
+            'domain.fiscal.entorno_desconocido' => [
+                'The fiscal environment «{environment}» does not exist: only {allowed} are admitted.',
+                'El entorno fiscal «{environment}» no existe: solo se admiten {allowed}.',
+            ],
+            'domain.fiscal.entorno_sin_proveedor' => [
+                'The environment «{environment}» of the fiscal profile {profile} declares no provider: the fiscal channel cannot be resolved.',
+                'El entorno «{environment}» del perfil fiscal {profile} no declara proveedor: no se puede resolver el canal fiscal.',
+            ],
+            'domain.fiscal.proveedor_inactivo' => [
+                'The fiscal provider «{provider}» of the profile {profile} is inactive: nothing is issued through a channel that was turned off.',
+                'El proveedor fiscal «{provider}» del perfil {profile} está inactivo: por un canal desactivado no se emite.',
+            ],
+            'domain.fiscal.canal_sin_implementacion' => [
+                'The fiscal provider «{provider}» of the profile {profile} is of the «{kind}» kind and that channel has no implementation in this version: an external actor is not emulated.',
+                'El proveedor fiscal «{provider}» del perfil {profile} es de tipo «{kind}» y ese canal no tiene implementación en esta versión: no se emula a un actor externo.',
+            ],
+            'domain.fiscal.entrega_no_soportada' => [
+                'The «{channel}» fiscal channel does not deliver the receipt: the issuer does the delivery.',
+                'El canal fiscal «{channel}» no entrega el comprobante: la entrega la hace el emisor.',
+            ],
+            'domain.fiscal.acuse_sin_documento' => [
+                'The receipt of the local channel does not identify any document: the control number cannot be assigned.',
+                'El acuse del canal local no identifica a ningún documento: no se puede asignar el número de control.',
+            ],
+            'domain.fiscal.perfil_sin_serie_control' => [
+                'The fiscal profile {profile} has no control series in the store {store}: the control number cannot be assigned.',
+                'El perfil fiscal {profile} no tiene serie de control en la tienda {store}: no se puede asignar el número de control.',
+            ],
+            'domain.fiscal.perfil_sin_vocabulario' => [
+                'The fiscal profile {profile} does not declare the native code of the «{status}» status in its vocabulary: the document cannot be consolidated.',
+                'El perfil fiscal {profile} no declara el código nativo del estado «{status}» en su vocabulario: no se puede consolidar el documento.',
+            ],
+            'domain.fiscal.control_ausente' => [
+                'The fiscal document {document} requires a control number and the channel returned none.',
+                'El comprobante fiscal {document} exige un número de control y el canal no devolvió ninguno.',
+            ],
+            'domain.fiscal.serie_control_inexistente' => [
+                'The control series {series} does not exist.',
+                'La serie de control {series} no existe.',
+            ],
+            'domain.fiscal.secuencial_excedido' => [
+                'The sequence {number} exceeds the length {length} of the control series.',
+                'El secuencial {number} excede la longitud {length} de la serie de control.',
+            ],
+            'domain.fiscal.fallo_inesperado' => [
+                'The fiscal issuance failed for a reason the system does not know. The sale is saved and its receipt is pending: retry the issuance or call the person in charge.',
+                'La emisión fiscal falló por una razón que el sistema no conoce. La venta está guardada y su comprobante está pendiente: reintenta la emisión o avisa al responsable.',
+            ],
+            'domain.fiscal.perfil_declarado_inexistente' => [
+                'The store {store} declares the fiscal profile {profile}, which does not exist.',
+                'La tienda {store} declara el perfil fiscal {profile}, que no existe.',
+            ],
+            'domain.fiscal.perfil_de_otro_pais' => [
+                'The store {store} declares the fiscal profile {profile}, which belongs to the country {profile_country}, and the store belongs to the country {store_country}: a profile of another country is a data error, not a silent failure.',
+                'La tienda {store} declara el perfil fiscal {profile}, que es del país {profile_country}, y la tienda es del país {store_country}: un perfil de otro país es un error de datos, no un fallo silencioso.',
+            ],
+            'domain.fiscal.pais_sin_perfil_vigente' => [
+                'The store {store} has no fiscal profile in force on {date}: the country {country} declares none. Without a profile there is no document series, and a series of another country is not a series.',
+                'La tienda {store} no tiene perfil fiscal vigente el {date}: el país {country} no declara ninguno. Sin perfil no hay serie de documento, y una serie de otro país no es una serie.',
+            ],
             'domain.print.impresora_inexistente' => [
                 'The printer {printer} does not exist in the catalogue.',
                 'La impresora {printer} no existe en el catálogo.',

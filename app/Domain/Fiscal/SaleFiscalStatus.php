@@ -2,9 +2,11 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ValueObjects\FiscalIssuanceOutcome;
+use App\Support\Domain\DomainErrorResolver;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El ESTADO FISCAL de una venta, tal como lo ve la pantalla.
@@ -23,6 +25,12 @@ use RuntimeException;
  * (`audit_logs`) y se lee de ahi. Un fallo que no se explica no se puede
  * reintentar a ciegas.
  *
+ * Y EL MOTIVO AUDITADO ES EL CODIGO, NO LA FRASE: la auditoria guarda el
+ * codigo del dominio y sus parametros, y aqui se RESUELVE contra el
+ * catalogo, en el idioma de quien esta delante de la pantalla. Un texto en
+ * castellano dentro de un `jsonb` no se puede consultar, y un texto en
+ * castellano compilado no se puede traducir.
+ *
  * Y LA CONSULTA ES EN LOTE: la lista de ventas enseña el estado fiscal de
  * cada una, y una consulta por venta en una pagina de cincuenta ventas es
  * cincuenta veces la pregunta que se podia hacer una vez.
@@ -39,21 +47,24 @@ final readonly class SaleFiscalStatus
      */
     private const ENTIDAD_VENTA = 'sale';
 
-    public function __construct(private Connection $connection) {}
+    public function __construct(
+        private Connection $connection,
+        private DomainErrorResolver $resolver,
+    ) {}
 
     /**
      * El estado fiscal de UNA venta.
      *
      * @return array{status: string, document_id: int|null, control_number: string|null, message: string|null}
      *
-     * @throws RuntimeException Cuando la venta no existe.
+     * @throws DomainException Cuando la venta no existe.
      */
     public function forSale(int $saleId): array
     {
         $estados = $this->forSales([$saleId]);
 
         if (! array_key_exists($saleId, $estados)) {
-            throw new RuntimeException("La venta {$saleId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_VENTA_INEXISTENTE, ['sale' => $saleId]);
         }
 
         return $estados[$saleId];
@@ -190,7 +201,12 @@ final readonly class SaleFiscalStatus
     }
 
     /**
-     * El MENSAJE del contexto de auditoria.
+     * El MOTIVO del contexto de auditoria: el TEXTO del catalogo, resuelto
+     * del CODIGO que la auditoria guarda.
+     *
+     * Y SI LA FILA NO TIENE CODIGO: no hay motivo. Una fila vieja (de antes
+     * de que el motivo fuera un codigo) no dice nada, y se dice la verdad:
+     * no hay frase que enseñar.
      */
     private function mensajeDe(mixed $contexto): ?string
     {
@@ -202,8 +218,18 @@ final readonly class SaleFiscalStatus
             return null;
         }
 
-        $mensaje = $contexto['message'] ?? null;
+        $code = $contexto['code'] ?? null;
 
-        return $mensaje === null ? null : (string) $mensaje;
+        if (! is_string($code) || $code === '') {
+            return null;
+        }
+
+        $parameters = $contexto['parameters'] ?? [];
+
+        if (! is_array($parameters)) {
+            $parameters = [];
+        }
+
+        return $this->resolver->resolve(new DomainException($code, $parameters));
     }
 }

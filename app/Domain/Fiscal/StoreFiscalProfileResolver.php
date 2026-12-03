@@ -2,8 +2,9 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El PERFIL FISCAL DE UNA TIENDA.
@@ -58,19 +59,17 @@ final readonly class StoreFiscalProfileResolver
      *                  declara ni perfil ni pais (y entonces no hay nada mas
      *                  que saber).
      *
-     * @throws RuntimeException Cuando la tienda declara un perfil que no
-     *                          existe, cuando declara un perfil de OTRO
-     *                          pais, o cuando su pais no tiene ningun
-     *                          perfil vigente.
+     * @throws DomainException Cuando la tienda declara un perfil que no
+     *                         existe, cuando declara un perfil de OTRO
+     *                         pais, o cuando su pais no tiene ningun
+     *                         perfil vigente.
      */
     public function resolve(int $storeId, string $fecha): ?int
     {
         $tienda = $this->connection->table('stores')->where('id', $storeId)->first();
 
         if ($tienda === null) {
-            throw new RuntimeException(
-                "La tienda {$storeId} no existe: no se puede resolver su perfil fiscal."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_TIENDA_INEXISTENTE, ['store' => $storeId]);
         }
 
         $countryId = $tienda->country_id === null ? null : (int) $tienda->country_id;
@@ -91,11 +90,11 @@ final readonly class StoreFiscalProfileResolver
         $vigente = $this->vigenteDePais($countryId, $fecha);
 
         if ($vigente === null) {
-            throw new RuntimeException(
-                "La tienda {$storeId} no tiene perfil fiscal vigente: el pais {$countryId} "
-                ."no declara ninguno en vigor el {$fecha}. Sin perfil no hay serie de documento, "
-                .'y una serie de otro pais no es una serie: corrige el regimen fiscal de la tienda.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PAIS_SIN_PERFIL_VIGENTE, [
+                'store' => $storeId,
+                'country' => $countryId,
+                'date' => $fecha,
+            ]);
         }
 
         return $vigente;
@@ -153,19 +152,21 @@ final readonly class StoreFiscalProfileResolver
             ->first();
 
         if ($perfil === null) {
-            throw new RuntimeException(
-                "La tienda {$storeId} declara el perfil fiscal {$profileId}, que no existe."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_DECLARADO_INEXISTENTE, [
+                'store' => $storeId,
+                'profile' => $profileId,
+            ]);
         }
 
         $paisDelPerfil = (int) $perfil->country_id;
 
         if ($countryId !== null && $paisDelPerfil !== $countryId) {
-            throw new RuntimeException(
-                "La tienda {$storeId} declara el perfil fiscal {$profileId}, que es del pais "
-                ."{$paisDelPerfil}, y la tienda es del pais {$countryId}: un perfil de otro pais es "
-                .'un error de datos, no un fallo silencioso. Corrige el perfil declarado de la tienda o su pais.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_DE_OTRO_PAIS, [
+                'store' => $storeId,
+                'profile' => $profileId,
+                'profile_country' => $paisDelPerfil,
+                'store_country' => $countryId,
+            ]);
         }
 
         return $profileId;

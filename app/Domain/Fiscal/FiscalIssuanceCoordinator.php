@@ -2,11 +2,12 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ValueObjects\FiscalDocumentDraft;
 use App\Domain\Sales\SalePaymentStatus;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 use Throwable;
 
 /**
@@ -43,6 +44,12 @@ use Throwable;
  * `fiscal_failed` PISA el estado de pago, porque `sales.status` es un unico
  * enum. Por eso un reintento exitoso RECALCULA el estado de pago desde
  * `sale_payments` en vez de restaurarlo: el estado anterior ya no existe.
+ *
+ * Y EL DOMINIO HABLA CODIGOS: este corredor lanza la excepcion base con un
+ * codigo estable y sus parametros, y la frase vive en el CATALOGO. El
+ * `catch` TIPADO va ANTES del generico: con el orden equivocado, la
+ * excepcion tipada cae en el generico, el codigo se pierde y el cajero
+ * vuelve a leer la frase en castellano.
  */
 final readonly class FiscalIssuanceCoordinator
 {
@@ -71,7 +78,7 @@ final readonly class FiscalIssuanceCoordinator
      * @param  int  $saleId  La venta que se emite.
      * @param  int|null  $actorId  Quien emite; queda en la auditoria.
      *
-     * @throws RuntimeException Cuando la venta no existe o no tiene reserva.
+     * @throws DomainException Cuando la venta no existe o no tiene reserva.
      */
     public function issue(int $saleId, ?int $actorId = null): int
     {
@@ -130,15 +137,27 @@ final readonly class FiscalIssuanceCoordinator
                 (bool) $profile->requires_control_number,
                 $actorId
             );
-        } catch (Throwable $fallo) {
-            // 7. El proveedor fallo. El `FiscalIssuanceService` no ha
-            //    escrito nada, asi que solo queda marcar la venta: el
-            //    numero NO se libera y el documento sigue en `draft`.
+        } catch (DomainException $fallo) {
+            // 7. El proveedor fallo con un fallo del DOMINIO. El
+            //    `FiscalIssuanceService` no ha escrito nada, asi que solo
+            //    queda marcar la venta: el numero NO se libera y el documento
+            //    sigue en `draft`.
             $this->markFailed($saleId);
 
-            // La excepcion ORIGINAL, sin envolver: el llamante tiene que
-            // saber que la emision fallo.
+            // La excepcion TIPADA, sin envolver: un envoltorio perderia el
+            // codigo, y el codigo es lo que se traduce y lo que se audita.
             throw $fallo;
+        } catch (Throwable $fallo) {
+            // 7.b Un fallo que NO es del dominio: el mismo marcado de la
+            //      venta, y el fallo se ENVUELVE en un codigo del dominio,
+            //      para que el motivo que ve la persona sea siempre el
+            //      TEXTO del catalogo y no un mensaje tecnico.
+            $this->markFailed($saleId);
+
+            throw new DomainException(
+                DomainErrorCode::FISCAL_FALLO_INESPERADO,
+                ['detail' => $fallo->getMessage()],
+            );
         }
 
         // 8. El exito. El estado de pago se RECALCULA desde los pagos,
@@ -159,8 +178,10 @@ final readonly class FiscalIssuanceCoordinator
         //      lo contrario seria mentir en la auditoria.
         try {
             $this->delivery->schedule($documentId);
-        } catch (Throwable $fallo) {
-            // El fallo de la entrega se lo lleva el reproductor.
+        } catch (Throwable) {
+            // El fallo de la entrega se lo lleva el reproductor. No se
+            // nombra: aqui no hay nada que propagar, y un fallo de la
+            // entrega NO es un fallo de la emision.
         }
 
         return $documentId;
@@ -176,7 +197,7 @@ final readonly class FiscalIssuanceCoordinator
             ->value('status');
 
         if ($status === null) {
-            throw new RuntimeException("El documento fiscal {$documentId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_DOCUMENTO_INEXISTENTE, ['document' => $documentId]);
         }
 
         return (string) $status;
@@ -209,7 +230,7 @@ final readonly class FiscalIssuanceCoordinator
         $sale = $this->connection->table('sales')->where('id', $saleId)->first();
 
         if ($sale === null) {
-            throw new RuntimeException("La venta {$saleId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_VENTA_INEXISTENTE, ['sale' => $saleId]);
         }
 
         return $sale;
@@ -231,9 +252,7 @@ final readonly class FiscalIssuanceCoordinator
             ->first();
 
         if ($reservation === null) {
-            throw new RuntimeException(
-                "La venta {$saleId} no tiene reserva de documento: no se puede emitir su comprobante."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_VENTA_SIN_RESERVA, ['sale' => $saleId]);
         }
 
         return $reservation;
@@ -249,9 +268,7 @@ final readonly class FiscalIssuanceCoordinator
             ->first();
 
         if ($series === null) {
-            throw new RuntimeException(
-                "La serie {$reservation->series_id} de la reserva no existe."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_SERIE_INEXISTENTE, ['series' => (int) $reservation->series_id]);
         }
 
         return $series;
@@ -267,9 +284,7 @@ final readonly class FiscalIssuanceCoordinator
             ->first();
 
         if ($profile === null) {
-            throw new RuntimeException(
-                "El perfil fiscal {$series->fiscal_profile_id} de la serie no existe."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_INEXISTENTE, ['profile' => (int) $series->fiscal_profile_id]);
         }
 
         return $profile;
@@ -281,9 +296,7 @@ final readonly class FiscalIssuanceCoordinator
     private function currencyCode(object $profile): string
     {
         if ($profile->default_currency_id === null) {
-            throw new RuntimeException(
-                "El perfil fiscal {$profile->id} no tiene moneda: no se puede emitir su comprobante."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_SIN_MONEDA, []);
         }
 
         $code = $this->connection->table('currencies')
@@ -291,9 +304,7 @@ final readonly class FiscalIssuanceCoordinator
             ->value('code');
 
         if ($code === null) {
-            throw new RuntimeException(
-                "La moneda {$profile->default_currency_id} del perfil fiscal no existe."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_MONEDA_INEXISTENTE, ['currency' => (int) $profile->default_currency_id]);
         }
 
         return (string) $code;
@@ -307,9 +318,7 @@ final readonly class FiscalIssuanceCoordinator
         $totals = $this->connection->table('sale_totals')->where('sale_id', $saleId)->first();
 
         if ($totals === null) {
-            throw new RuntimeException(
-                "La venta {$saleId} no tiene totales: no se puede emitir su comprobante."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_VENTA_SIN_TOTALES, ['sale' => $saleId]);
         }
 
         return $totals;
@@ -343,9 +352,7 @@ final readonly class FiscalIssuanceCoordinator
             ->exists();
 
         if (! $exists) {
-            throw new RuntimeException(
-                "El cliente {$sale->customer_id} de la venta no existe: no se puede emitir su comprobante."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CLIENTE_INEXISTENTE, ['customer' => (int) $sale->customer_id]);
         }
 
         return (int) $sale->customer_id;
@@ -379,9 +386,7 @@ final readonly class FiscalIssuanceCoordinator
                 ->exists();
 
             if (! $exists) {
-                throw new RuntimeException(
-                    "La venta {$saleId} apunta al documento fiscal {$sale->fiscal_document_id}, que no existe."
-                );
+                throw new DomainException(DomainErrorCode::FISCAL_DOCUMENTO_INEXISTENTE, ['document' => (int) $sale->fiscal_document_id]);
             }
 
             return (int) $sale->fiscal_document_id;
