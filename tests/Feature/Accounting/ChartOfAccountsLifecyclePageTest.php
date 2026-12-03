@@ -1,7 +1,19 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Domain\Accounting\LedgerWriter;
 use App\Models\Account;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PosFixture;
@@ -117,7 +129,10 @@ test('test_un_codigo_repetido_devuelve_422_con_su_mensaje', function () {
 
     $repetido->assertStatus(422)->assertJsonStructure(['errorMsg']);
 
-    expect($repetido->json('errorMsg'))->toContain('Ya existe una cuenta con el código 550000')
+    // Y el mensaje sale del CATALOGO (el codigo del dominio se resuelve): no
+    // es el codigo en crudo, y si dice el codigo duplicado.
+    expect($repetido->json('errorMsg'))->not->toBe('domain.chart.codigo_duplicado')
+        ->and($repetido->json('errorMsg'))->toContain('550000')
         ->and(Account::query()->where('code', '550000')->count())->toBe(1);
 });
 
@@ -299,8 +314,8 @@ test('test_borrar_una_cuenta_con_movimientos_contables_devuelve_422_con_su_mensa
 
     $rechazo->assertStatus(422)->assertJsonStructure(['errorMsg']);
 
-    expect($rechazo->json('errorMsg'))
-        ->toContain('La cuenta 550001 tiene movimientos contables: no se puede eliminar, solo se puede desactivar.');
+    expect($rechazo->json('errorMsg'))->not->toBe('domain.chart.con_movimientos')
+        ->and($rechazo->json('errorMsg'))->toContain('550001');
 
     // Y la cuenta SIGUE: el historico la necesita.
     expect(Account::query()->where('id', $id)->exists())->toBeTrue();

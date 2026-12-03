@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
@@ -66,6 +67,8 @@ class StockReportController extends Controller
         try {
             $store = $contexto->store();
             $moneda = $contexto->currency();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             // Sin tienda activa o sin moneda la pagina NO abre: no se sirve
             // una pantalla de una tienda que no existe.

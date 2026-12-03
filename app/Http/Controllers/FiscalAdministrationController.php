@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Enums\ProviderKind;
 use App\Domain\Fiscal\Enums\RoundingRule;
 use App\Domain\Fiscal\Enums\SignerModel;
@@ -262,6 +263,8 @@ class FiscalAdministrationController extends Controller
 
         try {
             $id = $this->series->create($datos);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -308,6 +311,8 @@ class FiscalAdministrationController extends Controller
 
         try {
             $this->series->update((int) $series->id, $request->all());
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -359,6 +364,8 @@ class FiscalAdministrationController extends Controller
 
         try {
             $id = $this->profiles->create($request->all());
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -407,6 +414,8 @@ class FiscalAdministrationController extends Controller
 
         try {
             $this->profiles->update((int) $profile->id, $request->all());
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -458,6 +467,8 @@ class FiscalAdministrationController extends Controller
 
         try {
             $id = $this->providers->create($request->all());
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -510,6 +521,8 @@ class FiscalAdministrationController extends Controller
 
         try {
             $this->providers->update((int) $provider->id, $request->all());
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }

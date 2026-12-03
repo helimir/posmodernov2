@@ -99,16 +99,22 @@ test('test_la_anulacion_de_una_venta_cobrada_falla_con_422_si_la_tienda_no_tiene
     $numerosAntes = (int) DB::table('fiscal_series')->where('id', $serieId)->value('next_number');
 
     // La ANULACION falla con un 422.
+    // El CATALOGO es DATO: se siembra, y el codigo del dominio se resuelve
+    // contra el. Esta es la prueba que ve el TEXTO, no el codigo.
+    $this->seed(LanguageCatalogSeeder::class);
+
     $respuesta = $this->actingAs($contexto['usuario'])
         ->postJson('/ventas/'.$saleId.'/anulacion', ['reason' => 'Error en el monto facturado']);
 
     $respuesta->assertStatus(422)->assertJsonStructure(['errorMsg']);
 
-    // Y el mensaje dice QUE falta y COMO se resuelve.
+    // Y el mensaje sale del CATALOGO: el codigo del dominio se resuelve y
+    // dice QUE falta y COMO se resuelve.
     $mensaje = (string) $respuesta->json('errorMsg');
 
-    expect($mensaje)->toContain('liability')
-        ->and($mensaje)->toContain('chart of accounts');
+    expect($mensaje)->not->toBe('domain.sales.void.sin_pasivo')
+        ->and($mensaje)->toContain('liability')
+        ->and($mensaje)->toContain((string) $escenario['store_id']);
 
     // Y NO se anulo a medias: la venta sigue como estaba.
     expect((string) DB::table('sales')->where('id', $saleId)->value('status'))->toBe('paid');

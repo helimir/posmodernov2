@@ -4,6 +4,8 @@ namespace App\Console\Commands;
 
 use App\Domain\Accounting\OpeningBalanceEntityResolver;
 use App\Domain\Accounting\OpeningBalanceRequirements;
+use App\Domain\Exceptions\DomainException;
+use App\Support\Domain\DomainErrorResolver;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
@@ -130,6 +132,17 @@ class ImportOpeningBalancesCommand extends Command
 
                 return ['importados' => $importados, 'saltados' => $saltados];
             });
+        } catch (DomainException $fallo) {
+
+            $this->line(sprintf(
+                'Lineas leidas: %d | Importados: 0 | Saltados: 0 | Errores: 1',
+                count($lineas ?? []),
+            ));
+            $this->line('');
+            $this->error('El fichero se ha RECHAZADO y no ha entrado nada:');
+            $this->line('  '.app(DomainErrorResolver::class)->resolve($fallo));
+
+            return self::FAILURE;
         } catch (RuntimeException $fallo) {
             // NADA HA ENTRADO: la transaccion ha EXPECTADO la excepcion.
             $this->line(sprintf(

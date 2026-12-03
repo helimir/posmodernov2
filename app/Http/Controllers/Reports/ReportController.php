@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Reports\ReportPeriod;
 use App\Domain\Reports\ReportScope;
 use App\Http\Controllers\Controller;
@@ -68,6 +69,8 @@ abstract class ReportController extends Controller
 
         try {
             return ReportPeriod::between($desde, $hasta);
+        } catch (DomainException $fallo) {
+            abort(422, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(422, $fallo->getMessage());
         }
@@ -106,6 +109,8 @@ abstract class ReportController extends Controller
         try {
             $tienda = $contexto->store();
             $moneda = $contexto->currency();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             // Sin tienda activa o sin moneda la pagina NO abre: no se sirve
             // una pantalla de una tienda que no existe.

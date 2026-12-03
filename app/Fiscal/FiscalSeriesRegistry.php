@@ -2,6 +2,8 @@
 
 namespace App\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Fiscal\Enums\SeriesAuthority;
 use App\Fiscal\Enums\SeriesRole;
 use Illuminate\Database\Connection;
@@ -132,7 +134,7 @@ final readonly class FiscalSeriesRegistry
         $serie = $this->connection->table('fiscal_series')->where('id', $seriesId)->first();
 
         if ($serie === null) {
-            throw new RuntimeException("La serie fiscal {$seriesId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_SERIE_INEXISTENTE, ['series' => (int) $seriesId]);
         }
 
         $fila = ['updated_at' => now()];
@@ -176,15 +178,11 @@ final readonly class FiscalSeriesRegistry
     private function exigePerfil(int $perfilId): void
     {
         if ($perfilId <= 0) {
-            throw new RuntimeException(
-                'La serie fiscal necesita su perfil: una serie declara el regimen que la reparte.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_SERIE_SIN_PERFIL, []);
         }
 
         if (! $this->connection->table('fiscal_profiles')->where('id', $perfilId)->exists()) {
-            throw new RuntimeException(
-                "El perfil fiscal {$perfilId} no existe: una serie declara el regimen que la reparte."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_INEXISTENTE, ['profile' => (int) $perfilId]);
         }
     }
 
@@ -196,15 +194,11 @@ final readonly class FiscalSeriesRegistry
     private function exigeTienda(int $tiendaId): void
     {
         if ($tiendaId <= 0) {
-            throw new RuntimeException(
-                'La serie fiscal necesita su tienda: una serie es la numeracion de una tienda.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_SERIE_SIN_TIENDA, []);
         }
 
         if (! $this->connection->table('stores')->where('id', $tiendaId)->exists()) {
-            throw new RuntimeException(
-                "La tienda {$tiendaId} no existe: una serie es la numeracion de una tienda."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_TIENDA_INEXISTENTE, ['store' => (int) $tiendaId]);
         }
     }
 
@@ -216,10 +210,7 @@ final readonly class FiscalSeriesRegistry
     private function exigePapel(string $papel): void
     {
         if (SeriesRole::tryFrom($papel) === null) {
-            throw new RuntimeException(
-                "El papel de serie '{$papel}' no existe: solo se admiten "
-                .implode(', ', array_column(SeriesRole::cases(), 'value')).'.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PAPEL_DESCONOCIDO, ['paper' => (string) $papel, 'allowed' => implode(', ', array_column(SeriesRole::cases(), 'value'))]);
         }
     }
 
@@ -231,10 +222,7 @@ final readonly class FiscalSeriesRegistry
     private function exigeAutoridad(string $autoridad): void
     {
         if (SeriesAuthority::tryFrom($autoridad) === null) {
-            throw new RuntimeException(
-                "La autoridad '{$autoridad}' no existe: solo se admiten "
-                .implode(', ', array_column(SeriesAuthority::cases(), 'value')).'.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_AUTORIDAD_DESCONOCIDA, ['authority' => (string) $autoridad, 'allowed' => implode(', ', array_column(SeriesAuthority::cases(), 'value'))]);
         }
     }
 
@@ -252,11 +240,7 @@ final readonly class FiscalSeriesRegistry
             ->exists();
 
         if ($existe) {
-            throw new RuntimeException(
-                "La tienda {$tiendaId} ya tiene una serie de papel '{$papel}' para el perfil {$perfilId}: "
-                .'una tienda tiene UNA serie de cada papel dentro de un perfil, porque el resolutor toma '
-                .'la primera y con dos la numeracion dependeria del orden de las filas.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_SERIE_DUPLICADA, ['store' => (int) $tiendaId, 'paper' => (string) $papel, 'profile' => (int) $perfilId]);
         }
     }
 
@@ -284,16 +268,11 @@ final readonly class FiscalSeriesRegistry
         $proveedor = $this->connection->table('fiscal_providers')->where('id', $id)->first();
 
         if ($proveedor === null) {
-            throw new RuntimeException(
-                "El proveedor fiscal {$id} no existe: una serie puede decir que imprenta respalda su rango."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PROVEEDOR_INEXISTENTE, ['provider' => (int) $id]);
         }
 
         if ((int) $proveedor->fiscal_profile_id !== $perfilId) {
-            throw new RuntimeException(
-                "El proveedor fiscal '{$proveedor->code}' es del perfil {$proveedor->fiscal_profile_id} y la serie "
-                ."es del perfil {$perfilId}: la imprenta que respalda un rango es del MISMO regimen que la serie."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PROVEEDOR_DE_OTRO_PERFIL, ['provider' => (string) $proveedor->code, 'provider_profile' => (int) $proveedor->fiscal_profile_id, 'profile' => (int) $perfilId]);
         }
 
         return $id;
@@ -308,17 +287,11 @@ final readonly class FiscalSeriesRegistry
     private function exigeRango(int $desde, int $hasta): void
     {
         if ($desde < self::PRIMER_NUMERO) {
-            throw new RuntimeException(
-                "El rango autorizado empieza en {$desde} y un rango empieza en "
-                .self::PRIMER_NUMERO.' o mas.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_RANGO_DESDE, ['from' => (string) $desde, 'first' => (string) self::PRIMER_NUMERO]);
         }
 
         if ($hasta < $desde) {
-            throw new RuntimeException(
-                "El rango autorizado va de {$desde} a {$hasta} y el ultimo numero no puede ser "
-                .'anterior al primero.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_RANGO_INVERTIDO, ['from' => (string) $desde, 'to' => (string) $hasta]);
         }
     }
 
@@ -412,9 +385,7 @@ final readonly class FiscalSeriesRegistry
         }
 
         if ($hasta < $desde) {
-            throw new RuntimeException(
-                "La vigencia de la serie va de {$desde} a {$hasta} y no puede terminar antes de empezar."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_VIGENCIA_SERIE_INVERTIDA, ['from' => (string) $desde, 'to' => (string) $hasta]);
         }
     }
 

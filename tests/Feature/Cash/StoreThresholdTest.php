@@ -1,5 +1,17 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PermissionFixture;
 use Tests\Fixtures\PosFixture;
@@ -93,7 +105,10 @@ test('test_el_umbral_de_descuadre_de_la_tienda_manda_sobre_el_global', function 
 
     expect($this->actingAs($usuario)
         ->postJson('/caja/dia/cerrar', ['closing_balance' => '97.0000'])
-        ->json('errorMsg'))->toContain('supera el umbral de 1');
+        ->json('errorMsg'))->not->toBe('domain.cash_day.descuadre_umbral')
+        ->and($this->actingAs($usuario)
+            ->postJson('/caja/dia/cerrar', ['closing_balance' => '97.0000'])
+            ->json('errorMsg'))->toContain('3');
 
     // Y con el motivo, el cierre sale: la caja no se queda abierta.
     $this->actingAs($usuario)

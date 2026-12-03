@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Models\PrintJob;
 use App\Models\Store;
 use App\Print\PrintJobReprinter;
@@ -108,6 +109,8 @@ class PrintJobQueueController extends Controller
 
         try {
             $nuevoId = $this->reprinter->reprint((int) $trabajo->id, $request->user()?->id);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -137,6 +140,8 @@ class PrintJobQueueController extends Controller
 
         try {
             $this->machine->requeue((int) $trabajo->id);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -159,6 +164,8 @@ class PrintJobQueueController extends Controller
 
         try {
             return $context->store();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }

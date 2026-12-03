@@ -1,10 +1,23 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Domain\Accounting\ChartOfAccounts;
 use App\Domain\Accounting\Enums\AccountRole;
 use App\Domain\Accounting\Enums\AccountType;
+use App\Domain\Exceptions\DomainException;
 use App\Models\Account;
 use App\Models\Store;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
@@ -58,7 +71,7 @@ test('test_el_rol_exige_su_tipo_y_una_cuenta_de_ingresos_no_puede_cumplir_el_rol
     // Asignarle el rol de la caja a una cuenta de ingresos FALLA, y el
     // mensaje dice el rol, la cuenta y el tipo que esperaba.
     expect(fn () => $plan->assign((int) $escenario['store_id'], (int) $ingresos->id, AccountRole::Cash))
-        ->toThrow(RuntimeException::class, "El rol 'cash' exige una cuenta de tipo 'asset'");
+        ->toThrow(DomainException::class, 'domain.chart.tipo_incorrecto');
 
     expect(fn () => $plan->assign((int) $escenario['store_id'], (int) $ingresos->id, AccountRole::Cash))
         ->toThrow(RuntimeException::class, '4010000');
@@ -104,7 +117,7 @@ test('test_una_tienda_sin_plan_falla_con_un_mensaje_que_la_nombra', function () 
     DB::table('store_accounts')->where('store_id', $escenario['store_id'])->delete();
 
     expect(fn () => $plan->plan((int) $escenario['store_id']))
-        ->toThrow(RuntimeException::class, 'La tienda '.$escenario['store_id'].' no tiene un plan de cuentas');
+        ->toThrow(DomainException::class, 'domain.chart.plan_incompleto');
 
     // Y el mensaje dice que roles le faltan.
     expect(fn () => $plan->plan((int) $escenario['store_id']))
@@ -126,11 +139,12 @@ test('test_una_tienda_con_un_plan_incompleto_falla_tambien', function () {
         ->delete();
 
     expect(fn () => $plan->plan((int) $escenario['store_id']))
-        ->toThrow(RuntimeException::class, "le falta el rol 'revenue'");
+        ->toThrow(DomainException::class, 'domain.chart.plan_incompleto');
 
     // Y el mensaje dice los roles que SI tiene.
+    // Y el mensaje dice los roles que FALTAN: el codigo lleva su parametro.
     expect(fn () => $plan->plan((int) $escenario['store_id']))
-        ->toThrow(RuntimeException::class, 'cash');
+        ->toThrow(DomainException::class, 'roles=revenue');
 
     // Los roles que le faltan se ven: es el hueco a la vista.
     expect($plan->missingRoles((int) $escenario['store_id']))->toBe(['revenue']);
@@ -237,7 +251,7 @@ test('test_la_tienda_no_puede_cambiar_el_rol_de_una_cuenta_a_un_rol_de_otro_tipo
 
     // Dejar de ser la caja para ser el ingreso: la invariante lo prohibe.
     expect(fn () => $plan->assign((int) $escenario['store_id'], (int) $efectivo->id, AccountRole::Revenue))
-        ->toThrow(RuntimeException::class, "El rol 'revenue' exige una cuenta de tipo 'income'");
+        ->toThrow(DomainException::class, 'domain.chart.tipo_incorrecto');
 
     // Y la cuenta sigue siendo la caja: el intento no escribio nada.
     expect((string) DB::table('store_accounts')
@@ -257,7 +271,7 @@ test('test_un_rol_que_ya_cumple_otra_cuenta_no_se_puede_volver_a_asignar', funct
     $banco = cuenta_de_prueba('9900002', AccountType::Asset);
 
     expect(fn () => $plan->assign((int) $escenario['store_id'], (int) $banco->id, AccountRole::Cash))
-        ->toThrow(RuntimeException::class, "El rol 'cash' ya lo cumple la cuenta 1100000");
+        ->toThrow(DomainException::class, 'domain.chart.rol_ya_cubierto');
 
     // Y la caja sigue siendo la que era.
     expect((string) DB::table('store_accounts')
@@ -306,8 +320,8 @@ test('test_el_cobro_falla_con_un_mensaje_util_si_al_plan_de_la_tienda_le_falta_u
 
     $respuesta->assertStatus(422)->assertJsonStructure(['errorMsg']);
 
-    expect($respuesta->json('errorMsg'))->toContain('no tiene un plan de cuentas completo')
-        ->and($respuesta->json('errorMsg'))->toContain("le falta el rol 'revenue'");
+    expect($respuesta->json('errorMsg'))->not->toBe('domain.chart.plan_incompleto')
+        ->and($respuesta->json('errorMsg'))->toContain('revenue');
 
     // Y NO se cobro nada: la venta no existe.
     expect(DB::table('sales')->count())->toBe(0)

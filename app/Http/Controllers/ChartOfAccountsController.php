@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Accounting\ChartOfAccounts;
 use App\Domain\Accounting\Enums\AccountRole;
 use App\Domain\Accounting\Enums\AccountType;
+use App\Domain\Exceptions\DomainException;
 use App\Models\Account;
 use App\Models\Store;
 use App\Support\Pos\PosContext;
@@ -105,6 +106,8 @@ class ChartOfAccountsController extends Controller
 
         try {
             $store = $this->context($request)->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -117,6 +120,8 @@ class ChartOfAccountsController extends Controller
             } else {
                 $this->chart->assign((int) $store->id, (int) $account->id, AccountRole::from($rol));
             }
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             // La invariante (o la unicidad del plan) se cumple en el DOMINIO:
             // aqui solo se traduce su fallo al contrato de la API.
@@ -156,6 +161,8 @@ class ChartOfAccountsController extends Controller
                 (string) ($datos['name'] ?? ''),
                 AccountType::from((string) $datos['type']),
             );
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -182,12 +189,16 @@ class ChartOfAccountsController extends Controller
     {
         try {
             $store = $this->context($request)->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
 
         try {
             $dejados = $this->chart->deactivate((int) $account->id);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -210,12 +221,16 @@ class ChartOfAccountsController extends Controller
     {
         try {
             $store = $this->context($request)->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
 
         try {
             $this->chart->activate((int) $account->id);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -237,6 +252,8 @@ class ChartOfAccountsController extends Controller
     {
         try {
             $this->chart->delete((int) $account->id);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -401,6 +418,8 @@ class ChartOfAccountsController extends Controller
 
         try {
             $store = $context->store();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             // Sin tienda activa la pantalla NO abre: no se sirve el plan de una
             // tienda que no existe.

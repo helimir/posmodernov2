@@ -2,6 +2,8 @@
 
 namespace App\Domain\Accounting;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use App\Support\Store\StoreThresholds;
 use Brick\Math\BigDecimal;
@@ -105,9 +107,7 @@ final readonly class CashRegisterService
         $saldo = $this->decimal($openingBalance);
 
         if ($this->existeCaja($storeId, $fecha)) {
-            throw new RuntimeException(
-                "La tienda {$storeId} ya tiene una caja abierta para la fecha de negocio {$fecha}."
-            );
+            throw new DomainException(DomainErrorCode::CASH_DAY_YA_ABIERTA, ['store' => (int) $storeId, 'date' => (string) $fecha]);
         }
 
         // Las CUENTAS del plan se resuelven ANTES de abrir: una tienda sin
@@ -119,10 +119,7 @@ final readonly class CashRegisterService
         // falta contrapartida. Con partida DISTINTA DE CERO, si no hay cuenta
         // de capital, la apertura falla con un mensaje util.
         if (! BigDecimal::of($saldo)->isZero() && $cuentas['equity'] === null) {
-            throw new RuntimeException(
-                'Para asentar la partida hace falta una cuenta de capital: '
-                .'asigne el rol equity a una cuenta de tipo equity.'
-            );
+            throw new DomainException(DomainErrorCode::CASH_DAY_SIN_CUENTA_CAPITAL, []);
         }
 
         return $this->connection->transaction(function () use (
@@ -149,9 +146,7 @@ final readonly class CashRegisterService
             } catch (UniqueConstraintViolationException) {
                 // Dos cajas se abrieron a la vez: la UNIQUE lo impide, pero el
                 // mensaje sigue siendo el del dominio, no el de PostgreSQL.
-                throw new RuntimeException(
-                    "La tienda {$storeId} ya tiene una caja abierta para la fecha de negocio {$fecha}."
-                );
+                throw new DomainException(DomainErrorCode::CASH_DAY_YA_ABIERTA, ['store' => (int) $storeId, 'date' => (string) $fecha]);
             }
 
             // EL ASIENTO DE APERTURA: en la MISMA transaccion que la caja. Si
@@ -265,11 +260,11 @@ final readonly class CashRegisterService
         $caja = $this->connection->table('cash_registers')->where('id', $registerId)->first();
 
         if ($caja === null) {
-            throw new RuntimeException("La caja {$registerId} no existe.");
+            throw new DomainException(DomainErrorCode::CASH_DAY_INEXISTENTE, ['register' => (int) $registerId]);
         }
 
         if ((string) $caja->status === 'closed') {
-            throw new RuntimeException("La caja {$registerId} ya esta cerrada.");
+            throw new DomainException(DomainErrorCode::CASH_DAY_YA_CERRADA, ['register' => (int) $registerId]);
         }
 
         $storeId = (int) $caja->store_id;
@@ -287,10 +282,7 @@ final readonly class CashRegisterService
         }
 
         if ($saldo === null) {
-            throw new RuntimeException(
-                "El cierre de la caja {$registerId} necesita un saldo contado: "
-                .'o un importe, o un conteo de piezas.'
-            );
+            throw new DomainException(DomainErrorCode::CASH_DAY_CIERRE_SIN_SALDO, ['register' => (int) $registerId]);
         }
 
         $razon = $motivo === null ? null : trim($motivo);
@@ -339,7 +331,7 @@ final readonly class CashRegisterService
             // Otra caja se cerro entre la lectura y la escritura: el cierre sigue
             // siendo de una sola vez.
             if ($afectadas === 0) {
-                throw new RuntimeException("La caja {$registerId} ya esta cerrada.");
+                throw new DomainException(DomainErrorCode::CASH_DAY_YA_CERRADA, ['register' => (int) $registerId]);
             }
 
             // EL Z: el cierre HECHO, escrito en la misma transaccion. Si el
@@ -404,11 +396,7 @@ final readonly class CashRegisterService
             return;
         }
 
-        throw new RuntimeException(
-            'El descuadre de la caja es de '.PosAmount::legible($magnitud->toScale(PosAmount::SCALE, RoundingMode::HALF_UP))
-            .' y supera el umbral de '.PosAmount::legible($umbral).': '
-            .'un descuadre por encima del umbral no se cierra sin un MOTIVO.'
-        );
+        throw new DomainException(DomainErrorCode::CASH_DAY_DESCUADRE_UMBRAL, ['difference' => PosAmount::legible($magnitud->toScale(PosAmount::SCALE, RoundingMode::HALF_UP)), 'threshold' => PosAmount::legible($umbral)]);
     }
 
     /**
@@ -449,22 +437,17 @@ final readonly class CashRegisterService
         $razon = trim($motivo);
 
         if ($razon === '') {
-            throw new RuntimeException(
-                'Un cierre se puede deshacer, pero solo con un MOTIVO: '
-                .'un dia reabierto sin motivo es un dia que nadie sabe por que se toco.'
-            );
+            throw new DomainException(DomainErrorCode::CASH_DAY_REAPERTURA_SIN_MOTIVO, []);
         }
 
         $caja = $this->connection->table('cash_registers')->where('id', $registerId)->first();
 
         if ($caja === null) {
-            throw new RuntimeException("La caja {$registerId} no existe.");
+            throw new DomainException(DomainErrorCode::CASH_DAY_INEXISTENTE, ['register' => (int) $registerId]);
         }
 
         if ((string) $caja->status !== 'closed') {
-            throw new RuntimeException(
-                "La caja {$registerId} no esta cerrada: no hay un cierre que deshacer."
-            );
+            throw new DomainException(DomainErrorCode::CASH_DAY_NO_ESTA_CERRADA, ['register' => (int) $registerId]);
         }
 
         $storeId = (int) $caja->store_id;
@@ -480,9 +463,7 @@ final readonly class CashRegisterService
             $z = (new CashClose($this->connection))->current($storeId, $fecha);
 
             if ($z === null) {
-                throw new RuntimeException(
-                    "La caja {$registerId} no tiene un Z sellado que reabrir."
-                );
+                throw new DomainException(DomainErrorCode::CASH_DAY_SIN_Z_SELLADO, ['register' => (int) $registerId]);
             }
 
             // EL Z ANTERIOR NO SE BORRA: se marca. El historial es lo que deja
@@ -506,7 +487,7 @@ final readonly class CashRegisterService
                 ]);
 
             if ($afectadas === 0) {
-                throw new RuntimeException("La caja {$registerId} ya esta cerrada.");
+                throw new DomainException(DomainErrorCode::CASH_DAY_YA_CERRADA, ['register' => (int) $registerId]);
             }
         });
     }
@@ -565,15 +546,11 @@ final readonly class CashRegisterService
             ->first();
 
         if ($caja === null) {
-            throw new RuntimeException(
-                "La tienda {$storeId} no tiene caja para la fecha de negocio {$fecha}."
-            );
+            throw new DomainException(DomainErrorCode::CASH_DAY_SIN_CAJA_PARA_FECHA, ['store' => (int) $storeId, 'date' => (string) $fecha]);
         }
 
         if ((string) $caja->status === 'closed') {
-            throw new RuntimeException(
-                "La caja de la tienda {$storeId} para la fecha de negocio {$fecha} ya esta cerrada."
-            );
+            throw new DomainException(DomainErrorCode::CASH_DAY_CAJA_CERRADA_EN_FECHA, ['store' => (int) $storeId, 'date' => (string) $fecha]);
         }
 
         return $caja;
@@ -606,10 +583,7 @@ final readonly class CashRegisterService
         $capital = trim((string) ($roles['equity'] ?? ''));
 
         if ($efectivo === '') {
-            throw new RuntimeException(
-                "La tienda {$storeId} no tiene cuenta de efectivo en su plan de cuentas: "
-                .'una caja sin cuenta donde asentar no es una caja.'
-            );
+            throw new DomainException(DomainErrorCode::CASH_DAY_SIN_CUENTA_EFECTIVO, ['store' => (int) $storeId]);
         }
 
         return ['cash' => $efectivo, 'equity' => $capital === '' ? null : $capital];

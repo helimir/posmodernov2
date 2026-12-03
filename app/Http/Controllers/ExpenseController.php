@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Accounting\ExpenseService;
 use App\Domain\Accounting\TreasuryAccounts;
+use App\Domain\Exceptions\DomainException;
 use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use Illuminate\Database\Connection;
@@ -68,6 +69,8 @@ class ExpenseController extends CashFlowController
     {
         try {
             $tienda = $this->tienda($request);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
@@ -107,6 +110,8 @@ class ExpenseController extends CashFlowController
         try {
             $tienda = $this->tienda($request);
             $negocio = $this->contexto($request)->businessDate();
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -125,6 +130,8 @@ class ExpenseController extends CashFlowController
                 reference: $this->texto($datos['reference'] ?? null),
                 actorId: $request->user()?->id,
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -177,6 +184,8 @@ class ExpenseController extends CashFlowController
         try {
             $tienda = $this->tienda($request);
             $this->expenses->cancel($expense, $motivo, $request->user()?->id);
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }

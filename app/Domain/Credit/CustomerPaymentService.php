@@ -3,6 +3,8 @@
 namespace App\Domain\Credit;
 
 use App\Domain\Accounting\LedgerWriter;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
@@ -134,10 +136,7 @@ final readonly class CustomerPaymentService
         $codigo = $accounts[$role] ?? null;
 
         if ($codigo === null || trim($codigo) === '') {
-            throw new RuntimeException(
-                "La tienda {$storeId} no tiene cuenta contable de '{$role}' en su plan de cuentas: "
-                .'sin ella el cobro no se puede registrar.'
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_SIN_CUENTA, ['store' => (int) $storeId, 'role' => (string) $role]);
         }
 
         return trim($codigo);

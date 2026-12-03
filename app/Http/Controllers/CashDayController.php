@@ -6,6 +6,7 @@ use App\Domain\Accounting\CashClose;
 use App\Domain\Accounting\CashDay;
 use App\Domain\Accounting\CashDenominations;
 use App\Domain\Accounting\CashRegisterService;
+use App\Domain\Exceptions\DomainException;
 use App\Models\CashRegister;
 use App\Models\PrintTarget;
 use App\Models\User;
@@ -126,6 +127,8 @@ class CashDayController extends Controller
         try {
             $store = $contexto->store();
             $fecha = $contexto->businessDate();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -138,6 +141,8 @@ class CashDayController extends Controller
                 null,
                 $request->user()?->id
             );
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             // La tienda ya tiene caja para esa fecha, o el saldo de partida
             // no es un numero decimal: es un fallo de la OPERACION, no del
@@ -219,6 +224,8 @@ class CashDayController extends Controller
         try {
             $store = $contexto->store();
             $fecha = $contexto->businessDate();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -260,6 +267,8 @@ class CashDayController extends Controller
                         ->value('id')
                 );
             }
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             // La caja ya esta cerrada (el cierre es de UNA unidad), el Z no
             // se pudo sellar, o el descuadre exige un MOTIVO y no lo hay: en
@@ -340,6 +349,8 @@ class CashDayController extends Controller
         try {
             $store = $contexto->store();
             $fecha = $contexto->businessDate();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -360,6 +371,8 @@ class CashDayController extends Controller
 
         try {
             $this->registers->reopen((int) $caja->id, $motivo, $request->user()?->id);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             // La caja no estaba cerrada, o no tiene un Z que reabrir.
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
@@ -400,6 +413,8 @@ class CashDayController extends Controller
         try {
             $store = $contexto->store();
             $moneda = $contexto->currency();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             // Sin tienda activa o sin moneda la pagina NO abre: no se sirve
             // una pantalla de una tienda que no existe.
@@ -416,6 +431,8 @@ class CashDayController extends Controller
 
         try {
             $cifras = $this->cifras($storeId, $fecha, $this->cuentaDeEfectivo($contexto), $caja);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             // El plan de cuentas de la tienda esta incompleto: sin la cuenta de
             // efectivo no hay saldo en curso, y una pagina sin saldo en curso

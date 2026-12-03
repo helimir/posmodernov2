@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Credit;
 
 use App\Domain\Credit\InstallmentCollectionService;
 use App\Domain\Credit\InstallmentPlanService;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Reports\CustomerAgingReport;
 use App\Domain\Reports\ReportPeriod;
 use App\Domain\Reports\ReportScope;
@@ -81,6 +82,8 @@ class InstallmentController extends StoreContextController
             $tienda = $this->tienda($request);
             $contexto = $this->contexto($request);
             $moneda = $contexto->currency();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
@@ -117,6 +120,8 @@ class InstallmentController extends StoreContextController
             $tienda = $this->tienda($request);
             $contexto = $this->contexto($request);
             $moneda = $contexto->currency();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
@@ -164,6 +169,8 @@ class InstallmentController extends StoreContextController
             $tienda = $this->tienda($request);
             $contexto = $this->contexto($request);
             $negocio = $contexto->businessDate();
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -181,6 +188,8 @@ class InstallmentController extends StoreContextController
                 referenceNo: $this->texto($datos['reference_no'] ?? null),
                 actorId: $request->user()?->id,
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -233,6 +242,8 @@ class InstallmentController extends StoreContextController
             $tienda = $this->tienda($request);
             $contexto = $this->contexto($request);
             $negocio = $contexto->businessDate();
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -246,6 +257,8 @@ class InstallmentController extends StoreContextController
                 accounts: $contexto->accounts(),
                 actorId: $request->user()?->id,
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }

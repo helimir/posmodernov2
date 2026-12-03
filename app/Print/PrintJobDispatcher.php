@@ -2,6 +2,8 @@
 
 namespace App\Print;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Models\PrintJob;
 use App\Models\PrintTarget;
 use Illuminate\Database\Connection;
@@ -51,13 +53,11 @@ final readonly class PrintJobDispatcher
         $target = PrintTarget::find($printTargetId);
 
         if ($target === null) {
-            throw new RuntimeException("El destino de impresion {$printTargetId} no existe.");
+            throw new DomainException(DomainErrorCode::PRINT_DESTINO_INEXISTENTE, ['target' => (int) $printTargetId]);
         }
 
         if ((int) $target->store_id !== $storeId) {
-            throw new RuntimeException(
-                "El destino de impresion {$printTargetId} no pertenece a la tienda {$storeId}."
-            );
+            throw new DomainException(DomainErrorCode::PRINT_DESTINO_DE_OTRA_TIENDA, ['target' => (int) $printTargetId, 'store' => (int) $storeId]);
         }
 
         // Los bytes PRIMERO. Si la generacion falla, no se crea el trabajo.

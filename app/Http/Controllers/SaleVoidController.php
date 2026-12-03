@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Accounting\CashRegisterService;
 use App\Domain\Accounting\SaleReversal;
 use App\Domain\Credit\CustomerBalanceService;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Contracts\ElectronicInvoiceProvider;
 use App\Domain\Fiscal\DerivedDocumentService;
 use App\Domain\Fiscal\FiscalIssuanceService;
@@ -199,6 +200,17 @@ final class SaleVoidController extends Controller
                 (int) $venta->id,
                 (int) $venta->store_id,
             );
+        } catch (DomainException $fallo) {
+            // El LOG tambien habla el CATALOGO: el motivo queda escrito en
+            // la lengua de quien lo lee, y el codigo del dominio sigue en la
+            // excepcion (que es lo que se busca).
+            Log::warning('anulacion rechazada: '.$this->mensajeDelDominio($fallo), [
+                'store_id' => (int) $venta->store_id,
+                'sale_id' => (int) $venta->id,
+                'user_id' => $request->user()?->id,
+            ]);
+
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             // El intento NO es una anulacion: no ocurrio, y por eso no se
             // audita como tal. Lo que queda es el aviso, en el log.
@@ -297,6 +309,8 @@ final class SaleVoidController extends Controller
                     'reversal_written' => $reversaId !== null,
                 ];
             });
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             // Un fallo del dominio (la serie sin numeros, el cliente sin
             // ficha, el comprobante que no existe) es un fallo de la

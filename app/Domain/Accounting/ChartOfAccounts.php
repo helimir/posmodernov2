@@ -4,6 +4,8 @@ namespace App\Domain\Accounting;
 
 use App\Domain\Accounting\Enums\AccountRole;
 use App\Domain\Accounting\Enums\AccountType;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
 use RuntimeException;
 
@@ -97,7 +99,7 @@ final readonly class ChartOfAccounts
         $faltan = $this->missingRolesForCharge($storeId);
 
         if ($faltan !== []) {
-            throw new RuntimeException($this->mensajeIncompleto($storeId, $faltan, $roles));
+            throw new DomainException(DomainErrorCode::CHART_PLAN_INCOMPLETO, ['store' => (int) $storeId, 'roles' => implode(', ', $faltan)]);
         }
 
         return $roles;
@@ -233,17 +235,13 @@ final readonly class ChartOfAccounts
         $cuenta = $this->connection->table('accounts')->where('id', $accountId)->first();
 
         if ($cuenta === null) {
-            throw new RuntimeException(
-                "La cuenta {$accountId} no existe en el catalogo de cuentas."
-            );
+            throw new DomainException(DomainErrorCode::CHART_CUENTA_INEXISTENTE, ['account' => (int) $accountId]);
         }
 
         // Una cuenta APAGADA no admite movimientos nuevos: no puede cumplir
         // un rol.
         if (! (bool) $cuenta->is_active) {
-            throw new RuntimeException(
-                "La cuenta {$cuenta->code} esta apagada: una cuenta apagada no puede cumplir un rol."
-            );
+            throw new DomainException(DomainErrorCode::CHART_CUENTA_APAGADA, ['code' => (string) $cuenta->code]);
         }
 
         // LA INVARIANTE: el tipo de la cuenta es el que el rol exige.
@@ -251,10 +249,7 @@ final readonly class ChartOfAccounts
         $esperado = $role->requiredType()->value;
 
         if ($tipo !== $esperado) {
-            throw new RuntimeException(
-                "El rol '{$role->value}' exige una cuenta de tipo '{$esperado}' y la cuenta "
-                ."{$cuenta->code} es de tipo '{$tipo}': no se puede asignar."
-            );
+            throw new DomainException(DomainErrorCode::CHART_TIPO_INCORRECTO, ['role' => (string) $role->value, 'expected' => (string) $esperado, 'code' => (string) $cuenta->code, 'type' => (string) $tipo]);
         }
 
         // UN ROL POR TIENDA: si lo cumple otra cuenta, no se puede.
@@ -283,10 +278,7 @@ final readonly class ChartOfAccounts
                     ->where('account_id', $otro->account_id)
                     ->delete();
             } else {
-                throw new RuntimeException(
-                    "El rol '{$role->value}' ya lo cumple la cuenta {$otro->code} en la tienda {$storeId}: "
-                    .'un rol tiene una sola cuenta por tienda.'
-                );
+                throw new DomainException(DomainErrorCode::CHART_ROL_YA_CUBIERTO, ['role' => (string) $role->value, 'code' => (string) $otro->code, 'store' => (int) $storeId]);
             }
         }
 
@@ -374,9 +366,7 @@ final readonly class ChartOfAccounts
             ->exists();
 
         if ($existe) {
-            throw new RuntimeException(
-                "Ya existe una cuenta con el código {$codigo}: el código es la clave natural de la cuenta."
-            );
+            throw new DomainException(DomainErrorCode::CHART_CODIGO_DUPLICADO, ['code' => (string) $codigo]);
         }
 
         return (int) $this->connection->table('accounts')->insertGetId([
@@ -491,9 +481,7 @@ final readonly class ChartOfAccounts
 
         // 1. El HISTORICO manda: la cuenta tiene movimientos contables.
         if ($this->tieneMovimientos($codigo)) {
-            throw new RuntimeException(
-                "La cuenta {$codigo} tiene movimientos contables: no se puede eliminar, solo se puede desactivar."
-            );
+            throw new DomainException(DomainErrorCode::CHART_CON_MOVIMIENTOS, ['code' => (string) $codigo]);
         }
 
         $vinculos = $this->connection->table('store_accounts')
@@ -514,18 +502,12 @@ final readonly class ChartOfAccounts
         }
 
         if ($cumple !== null) {
-            throw new RuntimeException(
-                "La cuenta {$codigo} cumple el rol '{$cumple->role}' en la tienda {$cumple->store_id}: "
-                .'quítale el rol antes de eliminarla.'
-            );
+            throw new DomainException(DomainErrorCode::CHART_CUMPLE_ROL, ['code' => (string) $codigo, 'role' => (string) $cumple->role, 'store' => (int) $cumple->store_id]);
         }
 
         // 3. Los VINCULOS: aunque no cumpla un rol, tiene un plan.
         if ($tiene !== null) {
-            throw new RuntimeException(
-                "La cuenta {$codigo} tiene un plan en la tienda {$tiene->store_id}: "
-                .'quítale el rol antes de eliminarla.'
-            );
+            throw new DomainException(DomainErrorCode::CHART_CON_PLAN, ['code' => (string) $codigo, 'store' => (int) $tiene->store_id]);
         }
 
         $this->connection->table('accounts')
@@ -575,9 +557,7 @@ final readonly class ChartOfAccounts
             ->first();
 
         if ($cuenta === null) {
-            throw new RuntimeException(
-                "La cuenta {$accountId} no existe en el catálogo de cuentas."
-            );
+            throw new DomainException(DomainErrorCode::CHART_CUENTA_INEXISTENTE, ['account' => (int) $accountId]);
         }
 
         return $cuenta;
@@ -594,29 +574,5 @@ final readonly class ChartOfAccounts
         return $this->connection->table('ledger_lines')
             ->where('account_code', $codigo)
             ->exists();
-    }
-
-    /**
-     * El MENSAJE de un plan incompleto: que tienda, que rol falta y que roles
-     * tiene.
-     *
-     * @param  list<string>  $faltan
-     * @param  array<string, string>  $roles
-     */
-    private function mensajeIncompleto(int $storeId, array $faltan, array $roles): string
-    {
-        $losQueFaltan = count($faltan) === 1
-            ? "le falta el rol '{$faltan[0]}'"
-            : 'le faltan los roles '.implode(', ', array_map(
-                static fn (string $rol): string => "'{$rol}'",
-                $faltan
-            ));
-
-        $losQueTiene = $roles === []
-            ? 'no cumple ninguno'
-            : 'cumple: '.implode(', ', array_keys($roles));
-
-        return "La tienda {$storeId} no tiene un plan de cuentas completo: {$losQueFaltan} ({$losQueTiene}). "
-            .'Sin esas cuentas no se puede cobrar.';
     }
 }

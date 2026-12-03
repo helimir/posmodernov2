@@ -4,6 +4,7 @@ use App\Domain\Accounting\ChartOfAccounts;
 use App\Domain\Accounting\Enums\AccountRole;
 use App\Domain\Accounting\Enums\AccountType;
 use App\Domain\Accounting\LedgerWriter;
+use App\Domain\Exceptions\DomainException;
 use App\Models\Account;
 use App\Models\Store;
 use Illuminate\Database\QueryException;
@@ -91,7 +92,7 @@ test('test_un_codigo_repetido_falla_con_un_mensaje_del_dominio', function () {
     expect($fallo)->toBeInstanceOf(RuntimeException::class)
         // Y NO es el error de PostgreSQL: el dominio lo dice con sus palabras.
         ->and($fallo)->not->toBeInstanceOf(QueryException::class)
-        ->and($fallo->getMessage())->toContain('Ya existe una cuenta con el código 550000');
+        ->and($fallo->getMessage())->toContain('domain.chart.codigo_duplicado');
 
     // Y la cuenta NO se duplico: el codigo es UNIQUE en el catalogo.
     expect(Account::query()->where('code', '550000')->count())->toBe(1);
@@ -279,7 +280,7 @@ test('test_una_cuenta_con_movimientos_contables_no_se_puede_borrar', function ()
     movimiento_contable_de_la_cuenta((int) $escenario['store_id'], '550001');
 
     expect(fn () => $plan->delete($id))
-        ->toThrow(RuntimeException::class, 'La cuenta 550001 tiene movimientos contables: no se puede eliminar, solo se puede desactivar.');
+        ->toThrow(DomainException::class, 'domain.chart.con_movimientos');
 
     // Y la cuenta SIGUE: el historico la necesita.
     expect(Account::query()->where('id', $id)->exists())->toBeTrue();
@@ -296,10 +297,7 @@ test('test_una_cuenta_que_cumple_un_rol_no_se_puede_borrar', function () {
     $efectivo = Account::query()->where('code', '1100000')->firstOrFail();
 
     expect(fn () => $plan->delete((int) $efectivo->id))
-        ->toThrow(
-            RuntimeException::class,
-            "La cuenta 1100000 cumple el rol 'cash' en la tienda {$escenario['store_id']}: quítale el rol antes de eliminarla."
-        );
+        ->toThrow(DomainException::class, 'domain.chart.cumple_rol');
 
     // Quitada del plan, la cuenta ya no ata a nadie y se puede borrar.
     $plan->detach((int) $escenario['store_id'], (int) $efectivo->id);
@@ -331,10 +329,7 @@ test('test_una_cuenta_con_vinculos_sin_rol_activo_no_se_puede_borrar', function 
     ]);
 
     expect(fn () => $plan->delete($id))
-        ->toThrow(
-            RuntimeException::class,
-            "La cuenta 550002 tiene un plan en la tienda {$tienda->id}: quítale el rol antes de eliminarla."
-        );
+        ->toThrow(DomainException::class, 'domain.chart.con_plan');
 
     expect(Account::query()->where('id', $id)->exists())->toBeTrue();
 });

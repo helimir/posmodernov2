@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Models\Box;
 use App\Models\Brand;
 use App\Models\Category;
@@ -330,6 +331,8 @@ class CatalogController extends Controller
             // El perfil fiscal de la tienda, por su serie de documento: los
             // selectores ofrecen sus categorias fiscales y lo necesitan.
             $context->documentSeriesId();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }

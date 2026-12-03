@@ -2,6 +2,8 @@
 
 namespace App\Print;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Audit\AuditWriter;
 use Illuminate\Database\Connection;
 use RuntimeException;
@@ -71,11 +73,11 @@ final readonly class PrintAgentRevocation
         $agente = $this->agente($storeId, $agentId);
 
         if ($agente === null) {
-            throw new RuntimeException("El agente {$agentId} no existe en la tienda {$storeId}.");
+            throw new DomainException(DomainErrorCode::PRINT_AGENTE_INEXISTENTE, ['agent' => (int) $agentId, 'store' => (int) $storeId]);
         }
 
         if ($agente->revoked_at !== null) {
-            throw new RuntimeException("El agente {$agentId} ya esta revocado.");
+            throw new DomainException(DomainErrorCode::PRINT_AGENTE_YA_REVOCADO, ['agent' => (int) $agentId]);
         }
 
         $this->connection->table('print_agents')
@@ -117,11 +119,11 @@ final readonly class PrintAgentRevocation
         $agente = $this->agente($storeId, $agentId);
 
         if ($agente === null) {
-            throw new RuntimeException("El agente {$agentId} no existe en la tienda {$storeId}.");
+            throw new DomainException(DomainErrorCode::PRINT_AGENTE_INEXISTENTE, ['agent' => (int) $agentId, 'store' => (int) $storeId]);
         }
 
         if ($agente->revoked_at === null) {
-            throw new RuntimeException("El agente {$agentId} no esta revocado.");
+            throw new DomainException(DomainErrorCode::PRINT_AGENTE_NO_REVOCADO, ['agent' => (int) $agentId]);
         }
 
         // Un hash de un secreto que NADIE conoce: invalida el token sin

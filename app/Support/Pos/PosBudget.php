@@ -3,6 +3,8 @@
 namespace App\Support\Pos;
 
 use App\Domain\Checkout\CheckoutLineInput;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\TaxRateResolver;
 use App\Domain\Tax\TaxCalculator;
 use App\Domain\Tax\TaxDocumentInput;
@@ -94,9 +96,7 @@ final readonly class PosBudget
         $currency = $profile->defaultCurrency;
 
         if ($currency === null) {
-            throw new RuntimeException(
-                "El perfil fiscal {$profile->id} no tiene moneda: no se puede calcular el impuesto del presupuesto."
-            );
+            throw new DomainException(DomainErrorCode::POS_PERFIL_SIN_MONEDA, ['profile' => (int) $profile->id]);
         }
 
         $context = $profile->taxContext($currency);
@@ -109,10 +109,7 @@ final readonly class PosBudget
             $rate = $this->rates->resolve($categoryId, $issuedAt);
 
             if ($rate === null) {
-                throw new RuntimeException(
-                    "La categoria fiscal {$categoryId} no tiene ninguna tasa vigente el "
-                    .$issuedAt->format('Y-m-d').': no se cobra en silencio una linea sin impuesto.'
-                );
+                throw new DomainException(DomainErrorCode::POS_CATEGORIA_SIN_TASA, ['category' => (int) $categoryId, 'date' => $issuedAt->format('Y-m-d')]);
             }
 
             $taxLines[] = new TaxLineInput(
@@ -163,7 +160,7 @@ final readonly class PosBudget
             ->first();
 
         if ($series === null) {
-            throw new RuntimeException("La serie de documento {$documentSeriesId} no existe.");
+            throw new DomainException(DomainErrorCode::POS_SERIE_INEXISTENTE, ['series' => (int) $documentSeriesId]);
         }
 
         $model = (new FiscalProfile)->setConnection($this->connection->getName());
@@ -173,9 +170,7 @@ final readonly class PosBudget
             ->find((int) $series->fiscal_profile_id);
 
         if ($profile === null) {
-            throw new RuntimeException(
-                'El perfil fiscal de la serie '.$documentSeriesId.' no existe.'
-            );
+            throw new DomainException(DomainErrorCode::POS_PERFIL_DE_SERIE_INEXISTENTE, ['series' => (int) $documentSeriesId]);
         }
 
         return $profile;
@@ -211,9 +206,6 @@ final readonly class PosBudget
             return (int) $delProducto;
         }
 
-        throw new RuntimeException(
-            "El producto {$line->productId} no tiene categoria fiscal en la tienda {$storeId}: "
-            .'no se cobra en silencio una linea sin tratamiento fiscal.'
-        );
+        throw new DomainException(DomainErrorCode::POS_PRODUCTO_SIN_CATEGORIA, ['product' => (int) $line->productId, 'store' => (int) $storeId]);
     }
 }

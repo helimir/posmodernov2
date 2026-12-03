@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Domain\Accounting\OpeningBalanceCorrector;
+use App\Domain\Exceptions\DomainException;
 use App\Models\User;
+use App\Support\Domain\DomainErrorResolver;
 use Brick\Math\BigDecimal;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
@@ -100,6 +102,12 @@ class CorrectOpeningBalancesCommand extends Command
 
         try {
             $resultado = $this->corrector->correct($storeId, $motivo, $actorId);
+        } catch (DomainException $fallo) {
+            $this->line('');
+            $this->error('La correccion NO se ha hecho:');
+            $this->line('  '.app(DomainErrorResolver::class)->resolve($fallo));
+
+            return self::FAILURE;
         } catch (RuntimeException $fallo) {
             $this->line('');
             $this->error('La correccion NO se ha hecho:');

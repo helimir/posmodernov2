@@ -2,8 +2,10 @@
 
 namespace App\Print;
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ReceiptTemplate;
 use App\Models\PrintTarget;
+use App\Support\Domain\DomainErrorResolver;
 use Illuminate\Database\Connection;
 use Throwable;
 
@@ -140,6 +142,15 @@ final readonly class CheckoutPrintQueue
                 // impresora sabe hacer QR y la URL cabe en su limite.
                 ReceiptPrintPayload::fromTemplate($template, $destinos[0]),
                 $actorId
+            );
+        } catch (DomainException $fallo) {
+            // El fallo TIPADO del dominio: el mensaje sale del CATALOGO, no
+            // del codigo, porque este texto lo ve el cajero en la respuesta.
+            report($fallo);
+
+            return PrintQueueOutcome::noEncolado(
+                PrintQueueOutcome::FALLO_DEL_DESTINO,
+                'El destino de impresion no pudo generar el ticket: '.app(DomainErrorResolver::class)->resolve($fallo)
             );
         } catch (Throwable $fallo) {
             // El fallo se VE (en el log y en la respuesta) y NO tira la

@@ -3,6 +3,7 @@
 use App\Domain\Accounting\ChartOfAccounts;
 use App\Domain\Accounting\Enums\AccountRole;
 use App\Domain\Accounting\Enums\AccountType;
+use App\Domain\Exceptions\DomainException;
 use App\Models\Account;
 use App\Models\Store;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +52,7 @@ test('test_el_rol_de_pasivo_exige_una_cuenta_de_tipo_pasivo', function () {
     expect((string) $caja->type)->toBe('asset');
 
     expect(fn () => $plan->assign((int) $escenario['store_id'], (int) $caja->id, AccountRole::Liability))
-        ->toThrow(RuntimeException::class, "El rol 'liability' exige una cuenta de tipo 'liability'");
+        ->toThrow(DomainException::class, 'domain.chart.tipo_incorrecto');
 
     // Y el rechazo NO escribe nada: la cuenta sigue sin ese rol.
     expect(DB::table('store_accounts')

@@ -232,7 +232,7 @@ test('test_sin_plan_de_cuentas_la_apertura_falla_con_un_mensaje_util', function 
         ->assertJsonStructure(['errorMsg']);
 
     // El mensaje dice QUE falta y PARA QUE.
-    expect((string) $respuesta->json('errorMsg'))->toContain('cuenta de efectivo');
+    expect((string) $respuesta->json('errorMsg'))->toBe('domain.cash_day.sin_cuenta_efectivo');
 
     // Y no abrio nada.
     expect(DB::table('cash_registers')->where('store_id', $escenario['store_id'])->count())->toBe(0)

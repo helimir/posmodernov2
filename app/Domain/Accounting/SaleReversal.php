@@ -3,6 +3,8 @@
 namespace App\Domain\Accounting;
 
 use App\Domain\Accounting\Enums\AccountRole;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Collection;
@@ -199,7 +201,7 @@ final readonly class SaleReversal
             return;
         }
 
-        throw new RuntimeException($this->mensajeSinPasivo($storeId));
+        throw new DomainException(DomainErrorCode::SALES_VOID_SIN_PASIVO, ['store' => (int) $storeId]);
     }
 
     /**
@@ -223,13 +225,6 @@ final readonly class SaleReversal
      * el rol se asigna a una cuenta EXISTENTE de tipo pasivo desde el plan de
      * cuentas.
      */
-    private function mensajeSinPasivo(int $storeId): string
-    {
-        return "The store {$storeId} has no liability account and this sale cannot be voided: the reversal needs it, "
-            .'because the customer delivered money and the store owes it back as a credit. '
-            ."Assign the role 'liability' to an account of type liability in the chart of accounts and try again.";
-    }
-
     /**
      * Las LINEAS del asiento de la venta: el espejo se lee de lo que se
      * escribio.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Models\Store;
 use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
@@ -109,6 +110,8 @@ class OwnPrintJobsController extends Controller
 
         try {
             return $context->store();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }

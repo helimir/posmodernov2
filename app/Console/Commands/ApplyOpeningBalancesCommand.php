@@ -5,7 +5,9 @@ namespace App\Console\Commands;
 use App\Domain\Accounting\OpeningBalanceApplication;
 use App\Domain\Accounting\OpeningBalanceApplier;
 use App\Domain\Accounting\OpeningBalanceRequirements;
+use App\Domain\Exceptions\DomainException;
 use App\Models\User;
+use App\Support\Domain\DomainErrorResolver;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use RuntimeException;
@@ -81,6 +83,12 @@ class ApplyOpeningBalancesCommand extends Command
         if (! $this->option('confirm')) {
             try {
                 $previo = $this->applier->preview($storeId);
+            } catch (DomainException $fallo) {
+                $this->line('');
+                $this->error('Los saldos NO se pueden aplicar:');
+                $this->line('  '.app(DomainErrorResolver::class)->resolve($fallo));
+
+                return self::FAILURE;
             } catch (RuntimeException $fallo) {
                 $this->line('');
                 $this->error('Los saldos NO se pueden aplicar:');
@@ -107,6 +115,12 @@ class ApplyOpeningBalancesCommand extends Command
 
         try {
             $resultado = $this->applier->apply($storeId, $actorId);
+        } catch (DomainException $fallo) {
+            $this->line('');
+            $this->error('Los saldos NO se han aplicado:');
+            $this->line('  '.app(DomainErrorResolver::class)->resolve($fallo));
+
+            return self::FAILURE;
         } catch (RuntimeException $fallo) {
             $this->line('');
             $this->error('Los saldos NO se han aplicado:');

@@ -1,6 +1,18 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Models\Account;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PosFixture;
@@ -126,7 +138,8 @@ test('test_editar_un_rol_valido_funciona_y_uno_invalido_devuelve_422', function 
         ->putJson('/api/contabilidad/cuentas/'.$otros->id.'/rol', ['role' => 'cash'])
         ->assertStatus(422);
 
-    expect($fallo->json('errorMsg'))->toContain("El rol 'cash' exige una cuenta de tipo 'asset'");
+    expect($fallo->json('errorMsg'))->not->toBe('domain.chart.tipo_incorrecto')
+        ->and($fallo->json('errorMsg'))->toContain('cash');
 
     // Y la cuenta NO cambio de rol: el rechazo no escribe nada.
     expect((string) DB::table('store_accounts')

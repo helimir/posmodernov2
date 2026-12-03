@@ -141,7 +141,7 @@ test('test_una_venta_por_http_cobra_con_el_plan_de_cuentas_leido_de_la_base', fu
         // El rol 'cash' ya lo cumple la cuenta de efectivo: la API lo rechaza
         // con su mensaje.
         expect($edicion->status())->toBe(422)
-            ->and($edicion->json('errorMsg'))->toContain("El rol 'cash' ya lo cumple la cuenta 1100000");
+            ->and($edicion->json('errorMsg'))->toBe('domain.chart.rol_ya_cubierto');
 
         // Y la operacion VALIDA: la caja se la queda la cuenta del banco.
         $edicion = $servidor->cliente($jar, ['allow_redirects' => false])

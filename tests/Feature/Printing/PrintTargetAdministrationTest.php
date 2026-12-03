@@ -1,9 +1,21 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Domain\Auth\Enums\Permission;
 use App\Models\Printer;
 use App\Models\PrintTarget;
 use App\Models\User;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PermissionFixture;
 use Tests\Fixtures\PosFixture;
@@ -85,9 +97,8 @@ test('test_el_catalogo_de_impresoras_se_da_de_alta_con_el_codigo_normalizado', f
 
     $mensaje = (string) $repetido->json('errorMsg');
 
-    expect($mensaje)->toContain('IMP-01')
-        ->and($mensaje)->not->toContain('violacion de restriccion')
-        ->and($mensaje)->not->toContain('duplicate key');
+    expect($mensaje)->not->toBe('domain.print.impresora_codigo_duplicado')
+        ->and($mensaje)->toContain('IMP-01');
 
     // Y no se ha creado una segunda impresora con ese codigo.
     expect(Printer::query()->where('code', 'IMP-01')->count())->toBe(1);

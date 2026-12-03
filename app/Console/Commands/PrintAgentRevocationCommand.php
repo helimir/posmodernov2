@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Exceptions\DomainException;
 use App\Print\PrintAgentRevocation;
+use App\Support\Domain\DomainErrorResolver;
 use Illuminate\Console\Command;
 use RuntimeException;
 
@@ -78,6 +80,10 @@ class PrintAgentRevocationCommand extends Command
                 $this->info("Se ha revocado el agente {$agentId} de la tienda {$storeId}.");
                 $this->line('El agente deja de hablar, ni con su token ni con el anterior de la ventana de gracia.');
             }
+        } catch (DomainException $fallo) {
+            $this->error(app(DomainErrorResolver::class)->resolve($fallo));
+
+            return self::FAILURE;
         } catch (RuntimeException $fallo) {
             $this->error($fallo->getMessage());
 

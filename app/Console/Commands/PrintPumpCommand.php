@@ -2,10 +2,12 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Exceptions\DomainException;
 use App\Print\PrintPump;
 use App\Print\PrintPumpReport;
 use App\Print\PrintTransport;
 use App\Print\PrintWriteOutcome;
+use App\Support\Domain\DomainErrorResolver;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use RuntimeException;
@@ -78,6 +80,10 @@ class PrintPumpCommand extends Command
     {
         try {
             $destinoId = $this->destino();
+        } catch (DomainException $error) {
+            $this->error(app(DomainErrorResolver::class)->resolve($error));
+
+            return self::FAILURE;
         } catch (RuntimeException $error) {
             $this->error($error->getMessage());
 

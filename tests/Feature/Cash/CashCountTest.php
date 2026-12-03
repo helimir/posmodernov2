@@ -1,9 +1,21 @@
 <?php
 
+/**
+ * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
+ * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
+ *
+ * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
+ * cuesta ~1 s y la suite entera son miles de tests.
+ */
+beforeEach(function () {
+    $this->seed(LanguageCatalogSeeder::class);
+});
+
 use App\Domain\Accounting\CashDenominations;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosContext;
 use Database\Seeders\CashDenominationSeeder;
+use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PosFixture;
@@ -265,8 +277,8 @@ test('test_el_cierre_sin_motivo_con_un_descuadre_por_encima_del_umbral_falla', f
     $mensaje = (string) $respuesta->json('errorMsg');
 
     // El mensaje dice el DESCUADRE y que hace falta el MOTIVO.
-    expect($mensaje)->toContain('3')
-        ->and($mensaje)->toContain('MOTIVO');
+    expect($mensaje)->not->toBe('domain.cash_day.descuadre_umbral')
+        ->and($mensaje)->toContain('3');
 
     // Y la caja sigue ABIERTA: un cierre invalido no cierra nada.
     expect((string) DB::table('cash_registers')

@@ -2,6 +2,8 @@
 
 namespace App\Print;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
 use RuntimeException;
 
@@ -70,7 +72,7 @@ final readonly class PrintTargetRegistry
         $destino = $this->connection->table('print_targets')->where('id', $targetId)->first();
 
         if ($destino === null) {
-            throw new RuntimeException("El destino de impresion {$targetId} no existe.");
+            throw new DomainException(DomainErrorCode::PRINT_DESTINO_INEXISTENTE, ['target' => (int) $targetId]);
         }
 
         $fila = $this->prepara((int) $destino->store_id, $datos, $targetId);
@@ -138,10 +140,7 @@ final readonly class PrintTargetRegistry
         $existe = $this->connection->table('printers')->where('id', $printerId)->exists();
 
         if (! $existe) {
-            throw new RuntimeException(
-                "La impresora {$printerId} no existe en el catalogo: "
-                .'un destino declara la impresora que usa.'
-            );
+            throw new DomainException(DomainErrorCode::PRINT_DESTINO_SIN_IMPRESORA, ['printer' => (int) $printerId]);
         }
     }
 
@@ -175,10 +174,7 @@ final readonly class PrintTargetRegistry
         }
 
         if ($consulta->exists()) {
-            throw new RuntimeException(
-                "Ya existe un destino de impresion con el nombre «{$nombre}» en la tienda {$storeId}: "
-                .'el nombre del destino es unico por tienda.'
-            );
+            throw new DomainException(DomainErrorCode::PRINT_DESTINO_NOMBRE_DUPLICADO, ['name' => (string) $nombre, 'store' => (int) $storeId]);
         }
 
         return $nombre;
@@ -194,9 +190,7 @@ final readonly class PrintTargetRegistry
         $perfil = trim($perfil);
 
         if ($perfil === '') {
-            throw new RuntimeException(
-                'El destino de impresion tiene que declarar el perfil ESC/POS de su impresora.'
-            );
+            throw new DomainException(DomainErrorCode::PRINT_DESTINO_SIN_PERFIL, []);
         }
 
         if (mb_strlen($perfil) > self::PERFIL_MAXIMO) {
@@ -217,10 +211,7 @@ final readonly class PrintTargetRegistry
     private function ancho(?int $charPerLine): int
     {
         if ($charPerLine === null) {
-            throw new RuntimeException(
-                'El destino de impresion tiene que declarar el ancho de linea: '
-                .'sin ancho declarado no se puede componer un ticket.'
-            );
+            throw new DomainException(DomainErrorCode::PRINT_DESTINO_SIN_ANCHO, []);
         }
 
         if ($charPerLine < PrintWidth::ANCHO_MINIMO) {

@@ -2,6 +2,8 @@
 
 namespace App\Domain\Credit;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
@@ -183,9 +185,7 @@ final readonly class CustomerBalanceService
             return;
         }
 
-        throw new RuntimeException(
-            "El cliente debe {$actual} y su limite es {$tope}: esta venta lo dejaria en {$nuevo}."
-        );
+        throw new DomainException(DomainErrorCode::CREDITO_LIMITE_SUPERADO, ['current' => (string) $actual, 'limit' => (string) $tope, 'balance' => (string) $nuevo]);
     }
 
     /**
@@ -551,9 +551,7 @@ final readonly class CustomerBalanceService
             ->exists();
 
         if (! $existe) {
-            throw new RuntimeException(
-                "El cliente {$customerId} no tiene ficha en la tienda {$storeId}: su credito en esa tienda no existe."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_SIN_FICHA, ['customer' => (int) $customerId, 'store' => (int) $storeId]);
         }
     }
 

@@ -10,6 +10,7 @@ use App\Domain\Checkout\CheckoutPaymentInput;
 use App\Domain\Checkout\CheckoutResult;
 use App\Domain\Checkout\CheckoutService;
 use App\Domain\Credit\CustomerBalanceService;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\FinalConsumerDocument;
 use App\Domain\Fiscal\FinalConsumerRule;
 use App\Domain\Fiscal\FiscalIssuanceRunner;
@@ -134,6 +135,8 @@ class PosController extends Controller
                 1,
                 (int) config('pos.catalog_page_size', 24)
             );
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             // Sin tienda activa, sin moneda o sin series, la caja no abre: no
             // se sirve una pantalla de una caja que no puede cobrar.
@@ -182,6 +185,8 @@ class PosController extends Controller
     {
         try {
             $store = $this->context($request)->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -230,6 +235,8 @@ class PosController extends Controller
             $context = $this->context($request);
             $store = $context->store();
             $documentSeriesId = $context->documentSeriesId();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -249,6 +256,8 @@ class PosController extends Controller
                 $context->issuedAt(),
                 $this->lineas($datos),
             );
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             // Sin perfil, sin moneda, sin categoria o sin tasa vigente no hay
             // total: es un fallo de la OPERACION, no del servidor, y la
@@ -328,6 +337,8 @@ class PosController extends Controller
             // EL DOCUMENTO DEL CONSUMIDOR FINAL, tal como lo declara el
             // llamante: el sistema no lo deduce del formato.
             $consumidorFinal = $this->consumidorFinal($datos);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -405,6 +416,8 @@ class PosController extends Controller
 
                 return $this->trasLaVenta($resultado, $context, $store, $customerId);
             });
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             // Un fallo del dominio (no hay stock, falta una cuenta, la serie
             // esta agotada, la caja no esta abierta) es un fallo de la
@@ -513,6 +526,14 @@ class PosController extends Controller
     {
         try {
             $this->registers->registerFor($storeId, $context->businessDate());
+        } catch (DomainException $fallo) {
+            throw new RuntimeException(
+                app(TranslationCatalog::class)->trans('pos.cobro.caja_no_abierta', [
+                    'detalle' => $this->mensajeDelDominio($fallo),
+                ]),
+                0,
+                $fallo
+            );
         } catch (RuntimeException $fallo) {
             throw new RuntimeException(
                 app(TranslationCatalog::class)->trans('pos.cobro.caja_no_abierta', [
@@ -726,6 +747,8 @@ class PosController extends Controller
     {
         try {
             $store = $this->context($request)->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }

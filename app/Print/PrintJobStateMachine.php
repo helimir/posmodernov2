@@ -2,6 +2,8 @@
 
 namespace App\Print;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -145,7 +147,7 @@ final readonly class PrintJobStateMachine
         $trabajo = $this->connection->table('print_jobs')->where('id', $jobId)->first();
 
         if ($trabajo === null) {
-            throw new RuntimeException("El trabajo de impresion {$jobId} no existe.");
+            throw new DomainException(DomainErrorCode::PRINT_TRABAJO_INEXISTENTE, ['job' => (int) $jobId]);
         }
 
         $estado = (string) $trabajo->status;
@@ -154,10 +156,7 @@ final readonly class PrintJobStateMachine
             && strtotime((string) $trabajo->lease_expires_at) < time();
 
         if ($estado !== 'failed' && ! $leaseCaducado) {
-            throw new RuntimeException(
-                "El trabajo de impresion {$jobId} no se puede reencolar desde «{$estado}»: "
-                .'solo se reencola un trabajo fallido o con el lease caducado.'
-            );
+            throw new DomainException(DomainErrorCode::PRINT_TRABAJO_NO_REENCOLABLE, ['job' => (int) $jobId, 'state' => (string) $estado]);
         }
 
         $this->transicionar($jobId, [$estado], 'queued', [
@@ -220,12 +219,9 @@ final readonly class PrintJobStateMachine
         $estado = $this->connection->table('print_jobs')->where('id', $jobId)->value('status');
 
         if ($estado === null) {
-            throw new RuntimeException("El trabajo de impresion {$jobId} no existe.");
+            throw new DomainException(DomainErrorCode::PRINT_TRABAJO_INEXISTENTE, ['job' => (int) $jobId]);
         }
 
-        throw new RuntimeException(
-            "El trabajo de impresion {$jobId} no puede pasar de «{$estado}» a «{$destino}»: "
-            .'el estado de origen debe ser «'.implode('» o «', $origenes).'».'
-        );
+        throw new DomainException(DomainErrorCode::PRINT_TRANSICION_INVALIDA, ['job' => (int) $jobId, 'state' => (string) $estado, 'target' => (string) $destino, 'allowed' => implode('» o «', $origenes)]);
     }
 }
