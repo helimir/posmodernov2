@@ -248,3 +248,11 @@ Ambas exigen sesion (`auth`). Con la lista vacia, la pagina sugiere el comando.
 - El **planificador** (`php artisan schedule:run`, cada minuto): es lo que
   ejecuta los comandos `ops:*` (el lease de impresion, la emision fiscal y
   la entrega de los comprobantes).
+
+**Esta lista es un resumen, no una guia**: el orden, los comandos y las
+trampas estan en **`docs/guia-de-despliegue.md`**, y hay un comando que
+**comprueba** el despliegue y **nombra lo que falta**:
+
+```bash
+php artisan ops:check-deployment
+```
