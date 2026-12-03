@@ -8,7 +8,6 @@ use App\Domain\Inventory\OpeningLotService;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Purchasing\SupplierService;
 use Brick\Math\BigDecimal;
-use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use RuntimeException;
@@ -61,42 +60,24 @@ use RuntimeException;
  *  4. EL ASIENTO YA ESCRITO NO SE REESCRIBE, PERO SU DESFASE SE DICE: un
  *     asiento es un HECHO, y un hecho no se reescribe. Pero si despues se
  *     certifica un saldo mas, la linea neta de la familia deja de cuadrar con
- *     el asiento, mientras que el estado operativo (los lotes y los
- *     mini-libros) ya tiene la cifra nueva: eso son DOS VERDADES. El comando
- *     las dice, y su codigo de salida lo refleja: corregir un asiento es una
- *     DECISION del mantenedor (un asiento de correccion, o rehacer el corte),
- *     no una reescritura automatica.
+ *     los asientos de la familia, mientras que el estado operativo (los lotes
+ *     y los mini-libros) ya tiene la cifra nueva: eso son DOS VERDADES. El
+ *     comando las dice, y su codigo de salida lo refleja.
+ *
+ * Y LA COMPROBACION DEL DESFASE COMPARA LA SUMA: los asientos de la familia
+ * (el de apertura y SUS correcciones) contra la linea neta de ahora. Es la
+ * unica comparacion que vale: el ultimo asiento, no. Y la correccion la
+ * escribe el comando aparte (`ops:correct-opening-balances`), porque una
+ * correccion es un ASIENTO NUEVO con su motivo, y el aplicador no escribe
+ * hechos que nadie ha pedido.
  */
 final readonly class OpeningBalanceApplier
 {
-    /** La escala de las columnas: `numeric(25,4)`. */
-    private const SCALE = 4;
-
-    /** La familia del STOCK: su camino es el LOTE de apertura. */
-    public const FAMILIA_STOCK = 'stock';
-
-    /** La familia del CLIENTE: su camino es el MOVIMIENTO de apertura. */
-    public const FAMILIA_CLIENTE = 'customer_balance';
-
-    /** La familia del PROVEEDOR: su camino es el MOVIMIENTO de apertura. */
-    public const FAMILIA_PROVEEDOR = 'supplier_balance';
-
-    /** La familia de la CUENTA DE EFECTIVO: su camino es el ASIENTO. */
-    public const FAMILIA_CAJA = 'cash';
-
-    /** El `reference_type` del asiento de apertura del STOCK. */
-    public const ASIENTO_STOCK = 'opening_stock';
-
-    /** El `reference_type` del asiento de apertura de los CLIENTES. */
-    public const ASIENTO_CLIENTE = 'opening_customer_balance';
-
-    /** El `reference_type` del asiento de apertura de los PROVEEDORES. */
-    public const ASIENTO_PROVEEDOR = 'opening_supplier_balance';
-
-    /** El `reference_type` del asiento de apertura de las CUENTAS DE EFECTIVO. */
-    public const ASIENTO_CAJA = 'opening_cash';
-
-    public function __construct(private Connection $connection) {}
+    public function __construct(
+        private Connection $connection,
+        private OpeningBalanceFamilies $families,
+        private OpeningBalanceEntries $entries,
+    ) {}
 
     /**
      * APLICA los saldos certificados de una tienda al estado operativo.
@@ -109,15 +90,15 @@ final readonly class OpeningBalanceApplier
      */
     public function apply(int $storeId, ?int $actorId = null): OpeningBalanceApplication
     {
-        $certificados = $this->saldos($storeId, true);
-        $sinCertificar = $this->plana($this->saldos($storeId, false));
+        $certificados = $this->families->saldos($storeId, true);
+        $sinCertificar = $this->plana($this->families->saldos($storeId, false));
 
         return $this->connection->transaction(function () use ($storeId, $actorId, $certificados, $sinCertificar): OpeningBalanceApplication {
             [$aplicados, $yaAplicados] = $this->clasifica($storeId, $certificados);
 
             foreach ($aplicados as $saldo) {
                 // 1. EL STOCK: el LOTE DE APERTURA.
-                if ($saldo['kind'] === self::FAMILIA_STOCK) {
+                if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_STOCK) {
                     (new OpeningLotService($this->connection, new StockInvariant($this->connection)))->open(
                         storeId: $storeId,
                         productId: (int) $saldo['entity_id'],
@@ -131,7 +112,7 @@ final readonly class OpeningBalanceApplier
 
                 // 2. LOS CLIENTES: el MOVIMIENTO DE APERTURA del mini-libro,
                 //    con el importe CON SU SIGNO.
-                if ($saldo['kind'] === self::FAMILIA_CLIENTE) {
+                if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_CLIENTE) {
                     (new CustomerBalanceService($this->connection))->registerOpening(
                         customerId: (int) $saldo['entity_id'],
                         storeId: $storeId,
@@ -146,7 +127,7 @@ final readonly class OpeningBalanceApplier
                 // 3. LOS PROVEEDORES: el MOVIMIENTO DE APERTURA del libro,
                 //    con el importe CON SU SIGNO (un anticipo es un saldo a
                 //    favor, y no es un error).
-                if ($saldo['kind'] === self::FAMILIA_PROVEEDOR) {
+                if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_PROVEEDOR) {
                     (new SupplierService($this->connection))->registerOpening(
                         supplierId: (int) $saldo['entity_id'],
                         storeId: $storeId,
@@ -184,14 +165,14 @@ final readonly class OpeningBalanceApplier
      */
     public function preview(int $storeId): OpeningBalanceApplication
     {
-        $certificados = $this->saldos($storeId, true);
+        $certificados = $this->families->saldos($storeId, true);
 
         [$aplicados, $yaAplicados] = $this->clasifica($storeId, $certificados);
 
         return new OpeningBalanceApplication(
             aplicados: $aplicados,
             yaAplicados: $yaAplicados,
-            sinCertificar: $this->plana($this->saldos($storeId, false)),
+            sinCertificar: $this->plana($this->families->saldos($storeId, false)),
             // Y LOS ASIENTOS YA ESCRITOS, con su desfase: la previsualizacion
             // no escribe, pero si DICE lo que encuentra.
             asientos: $this->revisaLosAsientos($storeId, $certificados),
@@ -215,7 +196,7 @@ final readonly class OpeningBalanceApplier
         $aplicados = [];
         $yaAplicados = [];
 
-        foreach ($certificados[self::FAMILIA_STOCK] as $saldo) {
+        foreach ($certificados[OpeningBalanceFamilies::FAMILIA_STOCK] as $saldo) {
             // UN SALDO DE STOCK SIN UNIDADES no tiene lote: el estado
             // operativo ya es el certificado (cero unidades), asi que no hay
             // nada que aplicar. Y si el VALOR no es cero, la cifra no cuadra:
@@ -242,7 +223,7 @@ final readonly class OpeningBalanceApplier
             $aplicados[] = $saldo;
         }
 
-        foreach ($certificados[self::FAMILIA_CLIENTE] as $saldo) {
+        foreach ($certificados[OpeningBalanceFamilies::FAMILIA_CLIENTE] as $saldo) {
             if ($this->movimientoDeApertura($storeId, (int) $saldo['entity_id']) !== null) {
                 $yaAplicados[] = $saldo;
 
@@ -252,7 +233,7 @@ final readonly class OpeningBalanceApplier
             $aplicados[] = $saldo;
         }
 
-        foreach ($certificados[self::FAMILIA_PROVEEDOR] as $saldo) {
+        foreach ($certificados[OpeningBalanceFamilies::FAMILIA_PROVEEDOR] as $saldo) {
             if ($this->movimientoDeAperturaDelProveedor($storeId, (int) $saldo['entity_id']) !== null) {
                 $yaAplicados[] = $saldo;
 
@@ -262,7 +243,7 @@ final readonly class OpeningBalanceApplier
             $aplicados[] = $saldo;
         }
 
-        foreach ($certificados[self::FAMILIA_CAJA] as $saldo) {
+        foreach ($certificados[OpeningBalanceFamilies::FAMILIA_CAJA] as $saldo) {
             // UNA CUENTA DE EFECTIVO SIN DINERO no tiene nada que asentar: el
             // estado operativo ya es el certificado (cero).
             if (BigDecimal::of((string) $saldo['amount'])->isZero()) {
@@ -273,7 +254,7 @@ final readonly class OpeningBalanceApplier
 
             $vinculo = $this->vinculoDelEfectivo($storeId, (int) $saldo['entity_id']);
 
-            if ($this->asientoDeApertura($storeId, self::ASIENTO_CAJA, (int) $vinculo->id) !== null) {
+            if ($this->asientoDeApertura($storeId, OpeningBalanceFamilies::ASIENTO_CAJA, (int) $vinculo->id) !== null) {
                 $yaAplicados[] = $saldo;
 
                 continue;
@@ -289,23 +270,6 @@ final readonly class OpeningBalanceApplier
      * LOS ASIENTOS: uno por familia (y por cuenta de efectivo), con la linea
      * NETA.
      *
-     * - el STOCK: DEBE las existencias (el rol `inventory`) y ABONA el capital
-     *   (el rol `equity`). Es el mismo criterio que el saldo de partida de la
-     *   caja, con las cuentas del plan de la tienda;
-     * - los CLIENTES: la linea neta de la familia, con la cartera (el rol
-     *   `receivable`) DEBE o HABER segun el SIGNO del neto, contra el capital.
-     *   Un saldo neto NEGATIVO (credito a favor del cliente) es un HABER de la
-     *   cartera: lo que la tienda le debe;
-     * - los PROVEEDORES: lo mismo, con el PASIVO (el rol `liability`): lo que
-     *   la tienda DEBE al proveedor es un pasivo, y un anticipo (un saldo
-     *   NEGATIVO) es un HABER de ese pasivo;
-     * - las CUENTAS DE EFECTIVO: una entrada POR CUENTA, en la cuenta donde
-     *   vive ese dinero: la que declara su vinculo con la tienda, o la de la
-     *   caja del plan si no declara ninguna.
-     *
-     * Y UNA LINEA NETA DE CERO NO SE ASIENTA: el libro no admite lineas a
-     * cero, y sin movimiento no hay nada que asentar.
-     *
      * @param  array<string, list<array<string, mixed>>>  $certificados
      * @return list<array{familia: string, entry_id: int|null, amount: string, neto: string, estado: string}>
      */
@@ -313,7 +277,7 @@ final readonly class OpeningBalanceApplier
     {
         $asientos = [];
 
-        foreach ($this->asientosDeApertura($storeId, $certificados) as $descriptor) {
+        foreach ($this->families->descriptores($storeId, $certificados) as $descriptor) {
             $asiento = $this->escribeElAsiento($storeId, $descriptor, $actorId);
 
             if ($asiento !== null) {
@@ -322,145 +286,6 @@ final readonly class OpeningBalanceApplier
         }
 
         return $asientos;
-    }
-
-    /**
-     * LOS ASIENTOS DE APERTURA que hay que escribir, con sus cuentas.
-     *
-     * Es la PREPARACION de los asientos, y la comparten la escritura y la
-     * revision: las dos caminos tienen que mirar la MISMA linea neta, o el
-     * desfase que uno ve y el otro no es un desfase: es una contradiccion.
-     *
-     * @param  array<string, list<array<string, mixed>>>  $certificados
-     * @return list<array{familia: string, reference_type: string, reference_id: int, total: string, cargo_rol: AccountRole|null, cargo_cuenta: string|null, abono_rol: AccountRole|null, abono_cuenta: string|null, business_date: DateTimeImmutable, description: string}>
-     */
-    private function asientosDeApertura(int $storeId, array $certificados): array
-    {
-        $asientos = [];
-
-        $stock = $certificados[self::FAMILIA_STOCK] ?? [];
-
-        if ($stock !== []) {
-            $asientos[] = [
-                'familia' => self::FAMILIA_STOCK,
-                'reference_type' => self::ASIENTO_STOCK,
-                'reference_id' => $storeId,
-                'total' => $this->suma($stock),
-                'cargo_rol' => AccountRole::Inventory,
-                'cargo_cuenta' => null,
-                'abono_rol' => AccountRole::Equity,
-                'abono_cuenta' => null,
-                'business_date' => $this->fechaDe($stock),
-                'description' => 'Saldo de apertura del stock certificado',
-            ];
-        }
-
-        $clientes = $certificados[self::FAMILIA_CLIENTE] ?? [];
-
-        if ($clientes !== []) {
-            $neto = $this->suma($clientes);
-            $esDebito = BigDecimal::of($neto)->isPositive();
-
-            $asientos[] = [
-                'familia' => self::FAMILIA_CLIENTE,
-                'reference_type' => self::ASIENTO_CLIENTE,
-                'reference_id' => $storeId,
-                'total' => (string) BigDecimal::of($neto)->abs(),
-                'cargo_rol' => $esDebito ? AccountRole::Receivable : AccountRole::Equity,
-                'cargo_cuenta' => null,
-                'abono_rol' => $esDebito ? AccountRole::Equity : AccountRole::Receivable,
-                'abono_cuenta' => null,
-                'business_date' => $this->fechaDe($clientes),
-                'description' => 'Saldo de apertura del credito de los clientes',
-            ];
-        }
-
-        $proveedores = $certificados[self::FAMILIA_PROVEEDOR] ?? [];
-
-        if ($proveedores !== []) {
-            $neto = $this->suma($proveedores);
-            $esDebito = BigDecimal::of($neto)->isPositive();
-
-            $asientos[] = [
-                'familia' => self::FAMILIA_PROVEEDOR,
-                'reference_type' => self::ASIENTO_PROVEEDOR,
-                'reference_id' => $storeId,
-                'total' => (string) BigDecimal::of($neto)->abs(),
-                'cargo_rol' => $esDebito ? AccountRole::Liability : AccountRole::Equity,
-                'cargo_cuenta' => null,
-                'abono_rol' => $esDebito ? AccountRole::Equity : AccountRole::Liability,
-                'abono_cuenta' => null,
-                'business_date' => $this->fechaDe($proveedores),
-                'description' => 'Saldo de apertura de la deuda de los proveedores',
-            ];
-        }
-
-        // LAS CUENTAS DE EFECTIVO: una entrada POR CUENTA, porque el dinero de
-        // cada una vive en SU cuenta contable.
-        foreach ($this->cuentasDeEfectivoConSaldo($storeId, $certificados) as $cuenta) {
-            $asientos[] = $cuenta;
-        }
-
-        return $asientos;
-    }
-
-    /**
-     * LAS CUENTAS DE EFECTIVO CON SALDO CERTIFICADO, y la cuenta donde se
-     * asienta cada una.
-     *
-     * REGLA que fija este metodo: *el dinero de una cuenta de efectivo vive
-     * en SU cuenta*. El v2 le da a cada cuenta de efectivo su propia cuenta
-     * contable (`bank_account_stores.account_code`), y el movimiento bancario
-     * la mueve: si el saldo certificado se asientara en otra cuenta, el libro
-     * contable y el saldo certificado serian DOS VERDADES.
-     *
-     * Y UNA CUENTA DE EFECTIVO QUE NO DECLARA CUENTA PROPIA es la CAJA de la
-     * tienda, y su dinero es el de la cuenta de efectivo del plan: la misma
-     * donde se asienta la partida del cajon.
-     *
-     * @param  array<string, list<array<string, mixed>>>  $certificados
-     * @return list<array{familia: string, reference_type: string, reference_id: int, total: string, cargo_rol: AccountRole|null, cargo_cuenta: string|null, abono_rol: AccountRole|null, abono_cuenta: string|null, business_date: DateTimeImmutable, description: string}>
-     */
-    private function cuentasDeEfectivoConSaldo(int $storeId, array $certificados): array
-    {
-        $cuentas = [];
-
-        foreach ($certificados[self::FAMILIA_CAJA] ?? [] as $saldo) {
-            $importe = BigDecimal::of((string) $saldo['amount']);
-
-            // UNA LINEA NETA DE CERO NO SE ASIENTA: el libro no admite lineas
-            // a cero, y sin movimiento no hay nada que asentar.
-            if ($importe->isZero()) {
-                continue;
-            }
-
-            $vinculo = $this->vinculoDelEfectivo($storeId, (int) $saldo['entity_id']);
-
-            $cuenta = trim((string) ($vinculo->account_code ?? ''));
-
-            // El SIGNO decide el sentido: un saldo NEGATIVO es una cuenta de
-            // efectivo en descubierto, y es un HABER de esa cuenta.
-            $esDebito = $importe->isPositive();
-
-            $cuentas[] = [
-                'familia' => self::FAMILIA_CAJA,
-                'reference_type' => self::ASIENTO_CAJA,
-                'reference_id' => (int) $vinculo->id,
-                'total' => (string) $importe->abs(),
-                'cargo_rol' => $esDebito
-                    ? ($cuenta === '' ? AccountRole::Cash : null)
-                    : AccountRole::Equity,
-                'cargo_cuenta' => $esDebito && $cuenta !== '' ? $cuenta : null,
-                'abono_rol' => $esDebito
-                    ? AccountRole::Equity
-                    : ($cuenta === '' ? AccountRole::Cash : null),
-                'abono_cuenta' => ! $esDebito && $cuenta !== '' ? $cuenta : null,
-                'business_date' => $this->fecha((string) $saldo['as_of']),
-                'description' => 'Saldo de apertura de la cuenta de efectivo',
-            ];
-        }
-
-        return $cuentas;
     }
 
     /**
@@ -477,23 +302,18 @@ final readonly class OpeningBalanceApplier
     {
         $asientos = [];
 
-        foreach ($this->asientosDeApertura($storeId, $certificados) as $descriptor) {
-            $existente = $this->asientoDeApertura($storeId, $descriptor['reference_type'], $descriptor['reference_id']);
+        foreach ($this->families->descriptores($storeId, $certificados) as $descriptor) {
+            $existente = $this->asientoDeApertura(
+                $storeId,
+                (string) $descriptor['reference_type'],
+                (int) $descriptor['reference_id'],
+            );
 
             if ($existente === null) {
                 continue;
             }
 
-            $desfasado = ! BigDecimal::of((string) $existente->amount)
-                ->isEqualTo(BigDecimal::of($descriptor['total']));
-
-            $asientos[] = [
-                'familia' => $descriptor['familia'],
-                'entry_id' => (int) $existente->id,
-                'amount' => (string) $existente->amount,
-                'neto' => $descriptor['total'],
-                'estado' => $desfasado ? 'desfasado' : 'ya_escrito',
-            ];
+            $asientos[] = $this->estadoDelAsiento($storeId, $descriptor, (int) $existente->id);
         }
 
         return $asientos;
@@ -508,39 +328,32 @@ final readonly class OpeningBalanceApplier
      * base lo prohibe: aplicarlos dos veces no puede escribir dos asientos.
      *
      * Y EL ASIENTO YA ESCRITO NO SE REESCRIBE: un asiento es un HECHO. Pero si
-     * su importe ya no es la linea neta de la familia (porque despues se
+     * los asientos de la familia ya no suman la linea neta (porque despues se
      * certifico un saldo mas), el DESFASE se DICE: el estado operativo ya
-     * tiene la cifra nueva y el libro contable tiene la vieja, y eso son dos
-     * verdades. Corregir el asiento es una DECISION del mantenedor, no una
-     * reescritura automatica.
+     * tiene la cifra nueva y el libro contable tiene la anterior, y eso son
+     * dos verdades. Corregirlo es un ASIENTO NUEVO, y lo escribe el comando
+     * de correccion, con su motivo.
      *
-     * @param  array{familia: string, reference_type: string, reference_id: int, total: string, cargo_rol: AccountRole|null, cargo_cuenta: string|null, abono_rol: AccountRole|null, abono_cuenta: string|null, business_date: DateTimeImmutable, description: string}  $descriptor
+     * @param  array{familia: string, reference_type: string, reference_id: int, neto: string, total: string, cargo_rol: AccountRole|null, cargo_cuenta: string|null, abono_rol: AccountRole|null, abono_cuenta: string|null, ancla_rol: AccountRole|null, ancla_cuenta: string|null, business_date: DateTimeImmutable, description: string}  $descriptor
      * @return array{familia: string, entry_id: int|null, amount: string, neto: string, estado: string}|null
      */
     private function escribeElAsiento(int $storeId, array $descriptor, ?int $actorId): ?array
     {
-        $existente = $this->asientoDeApertura($storeId, $descriptor['reference_type'], $descriptor['reference_id']);
+        $existente = $this->asientoDeApertura(
+            $storeId,
+            (string) $descriptor['reference_type'],
+            (int) $descriptor['reference_id'],
+        );
 
         if ($existente !== null) {
-            // EL DESFASE: el importe del asiento ya escrito contra la linea
-            // neta de la familia AHORA.
-            $desfasado = ! BigDecimal::of((string) $existente->amount)
-                ->isEqualTo(BigDecimal::of($descriptor['total']));
-
-            return [
-                'familia' => $descriptor['familia'],
-                'entry_id' => (int) $existente->id,
-                'amount' => (string) $existente->amount,
-                'neto' => $descriptor['total'],
-                'estado' => $desfasado ? 'desfasado' : 'ya_escrito',
-            ];
+            return $this->estadoDelAsiento($storeId, $descriptor, (int) $existente->id);
         }
 
         // UNA LINEA NETA DE CERO NO SE ASIENTA: el libro no admite lineas a
         // cero, y sin movimiento no hay nada que asentar. Y aqui NO hace
         // falta cuenta donde asentar: sin partida no hay asiento ni
         // contrapartida (es el criterio de la apertura de la caja).
-        if (BigDecimal::of($descriptor['total'])->isZero()) {
+        if (BigDecimal::of((string) $descriptor['total'])->isZero()) {
             return null;
         }
 
@@ -548,14 +361,14 @@ final readonly class OpeningBalanceApplier
             $storeId,
             $descriptor['cargo_rol'],
             $descriptor['cargo_cuenta'],
-            $descriptor['cargo_rol'] === null ? 'la cuenta donde vive ese dinero' : $this->paraQue($descriptor['cargo_rol'])
+            $descriptor['cargo_rol'] === null ? 'la cuenta donde vive ese dinero' : $this->families->paraQue($descriptor['cargo_rol'])
         );
 
         $cuentaDelAbono = $this->resuelveLaCuenta(
             $storeId,
             $descriptor['abono_rol'],
             $descriptor['abono_cuenta'],
-            $descriptor['abono_rol'] === null ? 'la contrapartida del asiento' : $this->paraQue($descriptor['abono_rol'])
+            $descriptor['abono_rol'] === null ? 'la contrapartida del asiento' : $this->families->paraQue($descriptor['abono_rol'])
         );
 
         $entryId = (new LedgerWriter($this->connection))->write(
@@ -576,9 +389,37 @@ final readonly class OpeningBalanceApplier
         return [
             'familia' => $descriptor['familia'],
             'entry_id' => $entryId,
-            'amount' => $descriptor['total'],
-            'neto' => $descriptor['total'],
+            'amount' => (string) $descriptor['neto'],
+            'neto' => (string) $descriptor['neto'],
             'estado' => 'escrito',
+        ];
+    }
+
+    /**
+     * EL ESTADO de una familia en el libro: la SUMA de sus asientos (el de
+     * apertura y sus correcciones) contra la linea neta de ahora.
+     *
+     * REGLA que fija este metodo: *la familia se mide por la suma de sus
+     * asientos*. Es lo que hace que la comprobacion del desfase siga valiendo
+     * DESPUES de una correccion: el desfase es cero cuando la suma es la
+     * linea neta.
+     *
+     * @param  array<string, mixed>  $descriptor
+     * @return array{familia: string, entry_id: int, amount: string, neto: string, estado: string}
+     */
+    private function estadoDelAsiento(int $storeId, array $descriptor, int $entryId): array
+    {
+        $total = $this->entries->netoEnElLibro($storeId, $descriptor);
+        $neto = (string) $descriptor['neto'];
+
+        $desfasado = ! BigDecimal::of($total)->isEqualTo(BigDecimal::of($neto));
+
+        return [
+            'familia' => (string) $descriptor['familia'],
+            'entry_id' => $entryId,
+            'amount' => $total,
+            'neto' => $neto,
+            'estado' => $desfasado ? 'desfasado' : 'ya_escrito',
         ];
     }
 
@@ -588,12 +429,7 @@ final readonly class OpeningBalanceApplier
      */
     private function asientoDeApertura(int $storeId, string $referenceType, int $referenceId): ?object
     {
-        return $this->connection->table('ledger_entries')
-            ->where('store_id', $storeId)
-            ->where('reference_type', $referenceType)
-            ->where('reference_id', $referenceId)
-            ->orderBy('id')
-            ->first();
+        return $this->entries->original($storeId, $referenceType, $referenceId);
     }
 
     /**
@@ -605,119 +441,7 @@ final readonly class OpeningBalanceApplier
      */
     private function resuelveLaCuenta(int $storeId, ?AccountRole $rol, ?string $cuenta, string $paraQue): string
     {
-        $codigo = trim((string) ($cuenta ?? ''));
-
-        if ($codigo !== '') {
-            return $codigo;
-        }
-
-        if ($rol === null) {
-            throw new RuntimeException(
-                "El asiento de apertura de la tienda {$storeId} no tiene cuenta donde asentar "
-                ."({$paraQue}): un saldo de apertura sin cuenta donde asentar no es un saldo."
-            );
-        }
-
-        return $this->cuenta($storeId, $rol, $paraQue);
-    }
-
-    /**
-     * PARA QUE sirve cada rol, en el mensaje del fallo: la cuenta que falta
-     * y el porque de esa cuenta.
-     */
-    private function paraQue(AccountRole $rol): string
-    {
-        return match ($rol) {
-            AccountRole::Cash => 'la caja, donde se asienta el efectivo',
-            AccountRole::Inventory => 'las existencias, donde se asienta el stock',
-            AccountRole::Receivable => 'la cartera, donde se asienta lo que el cliente debe',
-            AccountRole::Liability => 'el pasivo, donde se asienta lo que la tienda debe',
-            AccountRole::Equity => 'el capital, la contrapartida del saldo de partida',
-            default => 'el rol '.$rol->value,
-        };
-    }
-
-    /**
-     * La CUENTA del plan que cumple un rol, o un fallo con mensaje util.
-     *
-     * REGLA que fija este metodo: *la contabilidad exige su cuenta*. Es el
-     * criterio de la apertura de la caja ("una caja sin cuenta donde asentar
-     * no es una caja"), y aqui es el mismo: un saldo de apertura sin cuenta
-     * donde asentar no es un saldo.
-     *
-     * @throws RuntimeException Cuando la tienda no tiene la cuenta.
-     */
-    private function cuenta(int $storeId, AccountRole $rol, string $paraQue): string
-    {
-        $roles = (new ChartOfAccounts($this->connection))->roles($storeId);
-
-        $codigo = trim((string) ($roles[$rol->value] ?? ''));
-
-        if ($codigo === '') {
-            throw new RuntimeException(
-                "La tienda {$storeId} no tiene cuenta para el rol '{$rol->value}' en su plan de cuentas "
-                ."({$paraQue}): un saldo de apertura sin cuenta donde asentar no es un saldo."
-            );
-        }
-
-        return $codigo;
-    }
-
-    /**
-     * Los SALDOS de una tienda, por familia: los certificados o los que no lo
-     * estan.
-     *
-     * @return array<string, list<array{id: int, kind: string, entity_id: int, entity_name: string, quantity: string|null, amount: string, as_of: string}>>
-     */
-    private function saldos(int $storeId, bool $certificados): array
-    {
-        $saldos = [];
-
-        foreach (OpeningBalanceRequirements::familias() as $kind => $familia) {
-            $columna = $familia['columna'];
-            $tabla = $familia['tabla'];
-
-            $consulta = $this->connection->table('opening_balances')
-                ->join($tabla, $tabla.'.id', '=', 'opening_balances.'.$columna)
-                ->where('opening_balances.store_id', $storeId)
-                ->where('opening_balances.kind', $kind)
-                ->orderBy('opening_balances.id');
-
-            if ($certificados) {
-                $consulta->whereNotNull('opening_balances.certified_at')
-                    ->whereNotNull('opening_balances.certified_by');
-            } else {
-                $consulta->where(function ($sinFirma): void {
-                    $sinFirma->whereNull('opening_balances.certified_at')
-                        ->orWhereNull('opening_balances.certified_by');
-                });
-            }
-
-            $filas = [];
-
-            foreach ($consulta->get([
-                'opening_balances.id as id',
-                'opening_balances.'.$columna.' as entity_id',
-                $tabla.'.name as entity_name',
-                'opening_balances.amount as amount',
-                'opening_balances.quantity as quantity',
-                'opening_balances.as_of as as_of',
-            ]) as $fila) {
-                $filas[] = [
-                    'id' => (int) $fila->id,
-                    'kind' => $kind,
-                    'entity_id' => (int) $fila->entity_id,
-                    'entity_name' => (string) $fila->entity_name,
-                    'quantity' => $fila->quantity === null ? null : (string) $fila->quantity,
-                    'amount' => (string) $fila->amount,
-                    'as_of' => (string) $fila->as_of,
-                ];
-            }
-
-            $saldos[$kind] = $filas;
-        }
-
-        return $saldos;
+        return $this->families->resuelveLaCuenta($storeId, $rol, $cuenta, $paraQue);
     }
 
     /**
@@ -798,38 +522,6 @@ final readonly class OpeningBalanceApplier
         }
 
         return $vinculo;
-    }
-
-    /**
-     * La SUMA de los importes de una familia: la linea neta.
-     *
-     * @param  list<array<string, mixed>>  $saldos
-     */
-    private function suma(array $saldos): string
-    {
-        $suma = BigDecimal::zero()->toScale(self::SCALE, RoundingMode::HALF_UP);
-
-        foreach ($saldos as $saldo) {
-            $suma = $suma->plus(BigDecimal::of((string) $saldo['amount']))
-                ->toScale(self::SCALE, RoundingMode::HALF_UP);
-        }
-
-        return (string) $suma;
-    }
-
-    /**
-     * La FECHA de negocio de una familia: la MAS ANTIGUA de sus cifras
-     * certificadas (el saldo es el de ese momento).
-     *
-     * @param  list<array<string, mixed>>  $saldos
-     */
-    private function fechaDe(array $saldos): DateTimeImmutable
-    {
-        $fechas = array_map(static fn (array $saldo): string => (string) $saldo['as_of'], $saldos);
-
-        sort($fechas);
-
-        return $this->fecha($fechas[0]);
     }
 
     /**

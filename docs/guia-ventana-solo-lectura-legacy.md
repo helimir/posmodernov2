@@ -1,7 +1,8 @@
 # La ventana de solo lectura del legacy: cómo se hace el corte
 
-- **Ámbito**: Fase 3 — F3-14 (el corte con el legacy, preparado) y F3-15 (los
-  saldos certificados llegan al estado operativo)
+- **Ámbito**: Fase 3 — F3-14 (el corte con el legacy, preparado), F3-15 (los
+  saldos certificados llegan al estado operativo) y F3-20 (el desfase del
+  asiento se corrige con un asiento nuevo)
 - **Estado**: la **FECHA DEL CORTE ESTÁ EN BLANCO** (ver §7). Se decide al desplegar.
 - **Decisiones del mantenedor que esta guía aplica**: la ventana es de **30 días**
   (D1); **la dirección financiera del cliente** certifica los cuatro saldos (D2);
@@ -421,8 +422,8 @@ php artisan ops:apply-opening-balances --store=<id> --confirm
 | El **stock** | El **LOTE DE APERTURA** (`inventory_lots` con `origin = 'opening'`): la cantidad certificada es la que entra, el coste unitario sale del **valor** certificado (valor ÷ cantidad) y la fecha del lote es la de la cifra certificada. **El camino existe**: `ops:apply-opening-balances` |
 | El **crédito y la deuda del cliente** | El **MOVIMIENTO DE APERTURA** del mini-libro (`customer_ledger_entries` con `type = 'opening'`), con el importe **CON SU SIGNO** (positivo = el cliente debe, negativo = la tienda le debe). El `adjustment` no servía: suma el valor **absoluto**, y un ajuste no es un saldo de partida. **El camino existe**: `ops:apply-opening-balances` |
 | El **asiento contable** | **Uno por tienda y familia**, con la **línea neta** y del tipo `opening_balance` que ya existía en el catálogo: el stock **DEBE** las existencias y **ABONA** el capital; los clientes van a la **cartera** (DEBE o HABER, según el signo) contra el capital. El detalle por producto y por cliente vive en los lotes y en el mini-libro. **El camino existe**: `ops:apply-opening-balances` |
-| El **saldo del proveedor** | **NO hay camino**: el v2 no tiene libro de proveedores (el mini-libro que hay es el de los clientes) y su saldo se deriva de las compras, las devoluciones y los pagos. Un saldo de partida de proveedor exigiría escribir un contador a mano, y un contador escrito a mano rompe la invariante que dice que el saldo se deriva de los hechos. **La cifra certificada se queda en el acta**, y hay que decirlo en voz alta el día del corte |
-| El **saldo de la cuenta bancaria** | La **partida** del cajón (el `cash_registers.opening_balance`) es el camino del dinero en efectivo; el saldo certificado de la **cuenta bancaria** es otra cosa, y llega por sus propios movimientos. **La cifra certificada se queda en el acta**, y hay que decirlo en voz alta el día del corte |
+| El **saldo del proveedor** | El **MOVIMIENTO DE APERTURA** del libro del proveedor (`supplier_ledger_entries`, con `type = 'opening'`), con el importe **CON SU SIGNO** (positivo = la tienda debe). La derivación del saldo del proveedor lo **suma**: la cifra certificada sobrevive a la compra siguiente. **El camino existe**: `ops:apply-opening-balances` |
+| El **saldo de la cuenta bancaria** | Su **asiento** en la cuenta donde vive ese dinero: la que declara la cuenta bancaria (`bank_account_stores.account_code`), y la de la caja del plan si no declara ninguna. **El camino existe**: `ops:apply-opening-balances` |
 
 **EL COMANDO ES IDEMPOTENTE**: el día del corte se puede correr dos veces, y
 aplicarlos dos veces sería cargar el stock dos veces. Un lote de apertura y un
@@ -431,21 +432,57 @@ movimiento de apertura son **uno** por par (tienda, entidad), y el asiento es
 prohíbe). La segunda vez, el comando **lo dice** ("la tienda ya está
 aplicada") y no duplica nada.
 
-**Y EL ASIENTO YA ESCRITO NO SE REESCRIBE, PERO SU DESFASE SE DICE**: un
-asiento es un **hecho**, y un hecho no se reescribe. Pero si **después** de la
-primera aplicación se certifica un saldo más, la línea neta de la familia deja
-de cuadrar con el asiento, mientras que el estado operativo (los lotes y el
-mini-libro) **ya tiene la cifra nueva**: eso son dos verdades. El comando las
-**dice** (imprime las dos cifras) y sale con **código distinto de cero**.
-Corregir el asiento es una **decisión del mantenedor** (un asiento de
-corrección, o rehacer el corte), no una reescritura automática. En el guion del
-día del corte esto no aparece: ahí se cargan, firman y aplican **todos** los
-saldos de una vez.
+**Y EL ASIENTO YA ESCRITO NO SE REESCRIBE, PERO SU DESFASE SE DICE Y SE
+CORRIGE**: un asiento es un **hecho**, y un hecho no se reescribe. Pero si
+**después** de la primera aplicación se certifica un saldo más, la línea neta
+de la familia deja de cuadrar con los asientos de la familia, mientras que el
+estado operativo (los lotes y el mini-libro) **ya tiene la cifra nueva**: eso
+son dos verdades. El comando las **dice** (imprime las dos cifras) y sale con
+**código distinto de cero**.
 
 **LO QUE EL COMANDO NO HACE**: aplica **solo** los saldos **certificados**
 (con `certified_at` **y** `certified_by`). Un saldo sin firma es un saldo que
 la dirección financiera todavía no ha firmado, y el comando lo dice en vez de
 aplicarlo.
+
+### 4.9 Cómo se CORRIGE el desfase: `ops:correct-opening-balances`
+
+La corrección es un **asiento nuevo**, no una reescritura: el asiento de
+apertura sigue en el libro, con su importe y sus líneas intactos, y al lado
+aparece **otro** asiento con la diferencia.
+
+```bash
+# Primero, lo que va a pasar (no escribe NADA):
+php artisan ops:correct-opening-balances --store=<id> --reason="<motivo>"
+
+# Y luego, la corrección:
+php artisan ops:correct-opening-balances --store=<id> --reason="<motivo>" --confirm
+```
+
+| Opción | Qué es |
+|---|---|
+| `--store=<id>` | **Obligatoria**: la tienda |
+| `--reason="..."` | **Obligatoria**: el motivo de la corrección. Una corrección sin motivo es un cambio de hecho sin explicación, y el motivo queda escrito en la descripción del asiento **y** en la auditoría de negocio |
+| `--by=<user-id>` | Opcional: el usuario del v2 que corrige |
+| `--confirm` | **Obligatoria para escribir**: sin ella el comando dice **QUÉ va a corregir** y no escribe nada |
+
+**LO QUE HACE**:
+
+- **un asiento NUEVO**, del tipo `opening_balance_correction` del catálogo, con su fecha de negocio de **hoy** (es un hecho nuevo, no el de la apertura que corrige) y con el motivo en su descripción;
+- **las MISMAS cuentas** del asiento que corrige, con el **delta**: si el delta es positivo, es un DEBE de la cuenta de la familia, y si es **negativo invierte el debe y el haber**;
+- **referencia al asiento que corrige**, y por eso se puede saber de quién es: la familia se mide por la **suma** de sus asientos (el de apertura y sus correcciones).
+
+**Y ES IDEMPOTENTE**: si los asientos de la familia ya cuadran con la línea
+neta, el comando dice que **no hay nada que corregir** y no escribe nada. Y
+**solo se corrige lo certificado**: un saldo pendiente no entra en la línea
+neta, porque una certificación es un acto humano de una persona.
+
+**Y EL COMANDO DE COMPROBACIÓN** (`ops:apply-opening-balances`) compara la
+**suma** de los asientos de la familia con la línea neta de ahora: después de
+corregir, el desfase es **cero** y el comando sale con **código 0**.
+
+En el guion del día del corte esto no aparece: ahí se cargan, firman y aplican
+**todos** los saldos de una vez, y el desfase no llega a existir.
 
 ---
 
@@ -560,7 +597,7 @@ legacy sale de la ventana de solo lectura.
 - [ ] Los saldos **certificados** con `ops:certify-opening-balances --confirm`.
 - [ ] `php artisan ops:opening-balances-checklist` sale con **código 0**.
 - [ ] `php artisan ops:check-opening-balances` sale con **código 0**.
-- [ ] Los saldos certificados **aplicados** al estado operativo: `php artisan ops:apply-opening-balances --store=<id> --confirm` (código 0).
+- [ ] Los saldos certificados **aplicados** al estado operativo: `php artisan ops:apply-opening-balances --store=<id> --confirm` (código 0). Si sale con **código 1**, hay un **desfase**: se corrige con `php artisan ops:correct-opening-balances --store=<id> --reason="<motivo>" --confirm` y se vuelve a comprobar (§4.9).
 - [ ] El aviso (`docs/aviso-cliente-contador.md`) enviado por el cliente.
 - [ ] El `.env` del legacy listo para `SYNC_ENABLED=false`.
 - [ ] La nota de evidencia del apagado, preparada para firmarse.
@@ -601,7 +638,11 @@ legacy sale de la ventana de solo lectura.
 | El comando que carga los saldos | `app/Console/Commands/ImportOpeningBalancesCommand.php` |
 | El comando que firma los saldos | `app/Console/Commands/CertifyOpeningBalancesCommand.php` |
 | **El comando que aplica los saldos al estado operativo** | `app/Console/Commands/ApplyOpeningBalancesCommand.php` |
+| **El comando que corrige el desfase** | `app/Console/Commands/CorrectOpeningBalancesCommand.php` |
 | La aplicación (el lote, el movimiento y los asientos) | `app/Domain/Accounting/OpeningBalanceApplier.php` |
+| **La corrección (el asiento de corrección)** | `app/Domain/Accounting/OpeningBalanceCorrector.php` |
+| Las familias de los saldos (la línea neta y sus cuentas) | `app/Domain/Accounting/OpeningBalanceFamilies.php` |
+| Los asientos de una familia en el libro (y sus correcciones) | `app/Domain/Accounting/OpeningBalanceEntries.php` |
 | El lote de apertura | `app/Domain/Inventory/OpeningLotService.php` |
 | El movimiento de apertura del mini-libro | `app/Domain/Credit/CustomerBalanceService.php` (`registerOpening()`) |
 | Los requisitos (la verdad única) | `app/Domain/Accounting/OpeningBalanceRequirements.php` |

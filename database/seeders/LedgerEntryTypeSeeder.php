@@ -25,12 +25,20 @@ use Illuminate\Support\Facades\DB;
  * un gasto, no es un movimiento de dinero, no es un ajuste y no es una
  * devolucion). Por eso vive en el mismo catalogo y se siembra desde aqui.
  *
- * M18 tambien deja los siete base en la migracion, y la M45 deja el de la
- * compra, y el motivo es que hay pruebas que se apoyan en el catalogo SIN
- * sembrar (`RefreshDatabase` migra pero no siembra): el 0.7.1-T comprueba que
- * el catalogo esta sembrado despues de migrar. El seeder es la lista
- * AUTORITATIVA y hace `upsert` de los mismos ocho: siembra y migracion no
- * pueden discrepar, y volver a sembrar no duplica nada.
+ * Y EL TIPO DE LA CORRECCION (`opening_balance_correction`) es el NOVENO, y es
+ * de la misma clase otra vez: la correccion de un saldo de apertura es un
+ * HECHO NUEVO (un asiento mas, con su fecha y su motivo), y no es ninguno de
+ * los otros ocho: no es una apertura (el asiento de apertura es UNO por
+ * familia), ni un ajuste (un ajuste no corrige el asiento de apertura de una
+ * familia), ni una devolucion.
+ *
+ * M18 tambien deja los siete base en la migracion, la M45 deja el de la
+ * compra y la M52 el de la correccion, y el motivo es que hay pruebas que se
+ * apoyan en el catalogo SIN sembrar (`RefreshDatabase` migra pero no siembra):
+ * el 0.7.1-T comprueba que el catalogo esta sembrado despues de migrar. El
+ * seeder es la lista AUTORITATIVA y hace `upsert` de los mismos nueve:
+ * siembra y migracion no pueden discrepar, y volver a sembrar no duplica
+ * nada.
  */
 class LedgerEntryTypeSeeder extends Seeder
 {
@@ -64,7 +72,7 @@ class LedgerEntryTypeSeeder extends Seeder
     }
 
     /**
-     * Los OCHO tipos base: `code` y `name`.
+     * Los NUEVE tipos base: `code` y `name`.
      *
      * @return list<array{0: string, 1: string}>
      */
@@ -79,6 +87,7 @@ class LedgerEntryTypeSeeder extends Seeder
             ['adjustment', 'Ajuste'],
             ['opening_balance', 'Saldo de apertura'],
             ['purchase', 'Compra'],
+            ['opening_balance_correction', 'Correccion de saldo de apertura'],
         ];
     }
 }
