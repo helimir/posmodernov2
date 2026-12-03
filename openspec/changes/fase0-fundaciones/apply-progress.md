@@ -2352,6 +2352,26 @@ La deuda que F3-15/F3-17 dejaron escritas — *"corregirlo queda en la guia como
 - 🟡 **LA GUIA TENIA DOS FILAS MENTIRAS** (§4.8: "NO hay camino" para el proveedor y la cuenta bancaria): la F3-17 ya lo habia cerrado y la guia seguia diciendo lo contrario.
 - 🟡 **EL HARNESS APAGA LA TIENDA DE DEMOSTRACION**: trae 12 requisitos sin certificar por diseño (certificar es un acto humano) y la puerta del arranque mide las tiendas **activas**.
 
+### F3-21 — El dominio habla codigos (PR #207)
+
+El dominio lanzaba `RuntimeException` **pelada** (y **no habia ni una clase de excepcion en la aplicacion**: 412 `throw`, 102 `catch`), con la frase en castellano **dentro del codigo**. El borde la reenviaba tal cual al `errorMsg` del 422: el usuario leia **castellano compilado**, que no se traduce, no se revisa y no se busca.
+
+**EL DOMINIO HABLA CODIGOS**: una clase base (`DomainException`) con un **codigo estable** (`domain.cash_day.ya_abierta`) y sus **parametros**, y **la frase no vive en el dominio** (vive en el catalogo, que es donde vive todo el copy desde el F3-13). El **respaldo** es un diagnostico, no copy: `[domain.cash_day.ya_abierta] store=7 date=2026-12-03`.
+
+**LA RESOLUCION ESTA EN UN SOLO SITIO** (`DomainErrorResolver`, en `app/Support/Domain/`, no en `app/Http/`: lo usan tambien la cola de impresion y los comandos, y un `app/Print` que dependa de `app/Http` seria una inversion de capas). Los 47 sitios delegan en el.
+
+**EL `catch` TIPADO VA ANTES DEL GENERICO** en los 96 del borde y los 7 de los comandos: con el orden equivocado la excepcion tipada cae en la generica y el codigo se pierde. Un escaner lo vigila.
+
+**Y UN CODIGO NO SEMBRADO SALE COMO CODIGO** (visible, nunca vacio) y el escaner lo avisa.
+
+**Suite**: 1 159 tests en verde.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL MOTIVO DEL FALLO FISCAL SIGUE EN CASTELLANO** (`fiscal.message` y la auditoria de `fiscal_issuance_failed`): el corredor de emision atrapa `Throwable` y copia el mensaje; `FiscalIssuanceCoordinator`, `FiscalProviderResolver` y `LocalPrinterProvider` **no** estan convertidas. **Lo ve el cajero.**
+- 🔴 **LAS CLASES DE DOMINIO QUE NO LLEGAN A LOS 47 `errorMsg`** (compras, gastos, ingresos, banca, cuotas, devoluciones, contingencias, transferencias, saldos de apertura) siguen con su frase en el codigo: para esos caminos no son copy de interfaz. Conversion pendiente de otra unidad.
+- 🟡 **EL CATALOGO NO ESTA SEMBRADO EN LA SUITE** (deuda de F3-13b, sigue viva): por eso las pruebas que afirman el mensaje **siembran el catalogo** en su `beforeEach`. Sin esa siembra, la CI (que siembra la base) y el run local (que no) darian cosas distintas — y la primera CI de esta unidad salio ROJA por eso, y se arreglo en un segundo commit del MISMO PR.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

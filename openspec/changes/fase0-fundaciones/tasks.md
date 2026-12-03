@@ -1394,6 +1394,16 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       asientos, **con signo** (la comparacion anterior era por importes, y una familia que pasaba de
       +150 a -150 era invisible).
 
+- [x] **F3-21** **El DOMINIO HABLA CODIGOS.** El dominio lanzaba `RuntimeException` **pelada** (y no
+  habia ni una clase de excepcion en la aplicacion: 412 `throw`, 102 `catch`), con la frase en
+  castellano **dentro del codigo**, y el borde la reenviaba al `errorMsg` del 422: el usuario leia
+  **castellano compilado**. Dep: F3-13, F3-13b
+    - **F3-21 (PR #207, fusionada)**: una clase base (`DomainException`) con un **codigo estable** y sus
+      **parametros**, y **la frase vive solo en el catalogo**. La resolucion esta en **un solo sitio**
+      (`DomainErrorResolver`), al que delegan los 47 `errorMsg`; el `catch` tipado va **antes** del
+      generico (si no, el codigo se pierde en el `catch` generico), y un codigo no sembrado sale **como
+      codigo** (visible, nunca vacio) y el escaner lo avisa.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
