@@ -8,6 +8,8 @@ use App\Domain\Accounting\OpeningBalanceRequirements;
 use App\Domain\Exceptions\DomainException;
 use App\Models\User;
 use App\Support\Domain\DomainErrorResolver;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 use RuntimeException;
@@ -103,7 +105,7 @@ class ApplyOpeningBalancesCommand extends Command
 
             // EL DESFASE se dice en la previsualizacion tambien: el
             // mantenedor tiene que saberlo ANTES de aplicar, no despues.
-            if ($this->diceLosDesfases($previo->asientos)) {
+            if ($this->diceLosDesfases($previo)) {
                 return self::FAILURE;
             }
 
@@ -141,7 +143,7 @@ class ApplyOpeningBalancesCommand extends Command
         // tiene una cifra y el libro contable otra. Eso se DICE, y el codigo
         // de salida lo refleja: corregir un asiento es una DECISION del
         // mantenedor.
-        if ($this->diceLosDesfases($resultado->asientos)) {
+        if ($this->diceLosDesfases($resultado)) {
             return self::FAILURE;
         }
 
@@ -190,47 +192,149 @@ class ApplyOpeningBalancesCommand extends Command
     }
 
     /**
-     * DICE los asientos DESFIASADOS, y dice si los hay.
+     * DICE los DESPLAZAMIENTOS, y dice si los hay.
      *
-     * Y EL AVISO DICE COMO CORREGIRLO: un aviso que solo dice que hay un
+     * Y EL AVISO DISTINGUE LOS DOS: el del LIBRO CONTABLE (los asientos de la
+     * familia no suman su linea neta) y el del ESTADO OPERATIVO (una
+     * certificacion no tiene su hecho: el lote o el movimiento). Son dos
+     * desplazamientos distintos, y quien mide tiene que mirar los lotes y los
+     * mini-libros, no solo los asientos.
+     *
+     * Y EL AVISO DICE COMO CORREGIRLOS: un aviso que solo dice que hay un
      * desfase deja al mantenedor sin camino. El camino es el comando de
-     * correccion, con su motivo.
-     *
-     * @param  list<array{familia: string, entry_id: int|null, amount: string, neto: string, estado: string}>  $asientos
+     * correccion, con su motivo, y los dos desplazamientos los corrige EL
+     * MISMO comando (en la misma transaccion: o entra el estado operativo y
+     * el libro, o no entra ninguno).
      */
-    private function diceLosDesfases(array $asientos): bool
+    private function diceLosDesfases(OpeningBalanceApplication $resultado): bool
     {
         $desfasados = array_values(array_filter(
-            $asientos,
+            $resultado->asientos,
             static fn (array $asiento): bool => $asiento['estado'] === 'desfasado',
         ));
 
-        if ($desfasados === []) {
+        $sinHecho = $resultado->estado->sinHecho();
+        $desfasadas = $resultado->estado->desfasadas();
+
+        if ($desfasados === [] && $sinHecho === [] && $desfasadas === []) {
             return false;
         }
 
         $this->line('');
-        $this->error('Hay asientos de apertura DESFIASADOS:');
-        $this->line('');
+        $this->error('Hay DESPLAZAMIENTOS en la tienda:');
+
+        foreach ($sinHecho as $certificacion) {
+            $this->line(sprintf(
+                '  [ESTADO OPERATIVO] La certificacion #%d (%s, %s) no tiene su hecho: %s. Se corrige con un HECHO NUEVO.',
+                $certificacion['id'],
+                $certificacion['kind'],
+                $certificacion['entity_name'],
+                $this->queFalta($certificacion),
+            ));
+        }
+
+        if ($sinHecho !== []) {
+            $this->line(sprintf(
+                '  [ESTADO OPERATIVO] El desfase del estado operativo es %s: el stock que falta por vender y la deuda que falta por cobrar.',
+                $resultado->estado->desfase,
+            ));
+        }
+
+        foreach ($desfasadas as $certificacion) {
+            $this->line(sprintf(
+                '  [CERTIFICACION] La certificacion #%d (%s, %s) dice %s y su hecho dice %s: eso NO es una certificacion nueva.',
+                $certificacion['id'],
+                $certificacion['kind'],
+                $certificacion['entity_name'],
+                $this->cifrasDeLaCertificacion($certificacion),
+                $this->cifrasDelHecho($certificacion),
+            ));
+            $this->line('                 Una certificacion no se re-certifica: es una correccion de la carga, y la carga no sobrescribe. El hecho no se toca.');
+        }
 
         foreach ($desfasados as $asiento) {
             $this->line(sprintf(
-                '  [%s] Los asientos de la familia #%s suman %s y la linea neta de la familia es %s.',
-                $asiento['familia'],
+                '  [LIBRO] Los asientos de la familia #%s suman %s y la linea neta de la familia es %s. Se corrige con un ASIENTO NUEVO, con el delta.',
                 $asiento['entry_id'] === null ? '-' : (string) $asiento['entry_id'],
                 $asiento['amount'],
                 $asiento['neto'],
             ));
         }
 
+        foreach ($desfasados as $asiento) {
+            $this->line(sprintf(
+                '  [LIBRO] El desfase del libro de la familia "%s" es %s.',
+                $asiento['familia'],
+                $this->deltaDelLibro($asiento),
+            ));
+        }
+
         $this->line('');
-        $this->line('  El asiento es un HECHO y no se reescribe: el estado operativo (los lotes y los mini-libros)');
-        $this->line('  ya tiene la cifra certificada, y el libro contable tiene la anterior. Se corrige con un');
-        $this->line('  ASIENTO NUEVO (un asiento de correccion, con su motivo):');
+        $this->line('  El HECHO es un hecho y no se reescribe, y el ASIENTO es un hecho y no se reescribe:');
+        $this->line('  lo que falta es un HECHO NUEVO (el lote o el movimiento de la certificacion) y un');
+        $this->line('  ASIENTO NUEVO (con el delta). Los dos los corrige el MISMO comando, y los dos entran');
+        $this->line('  en la MISMA transaccion: o entra el estado operativo y el libro, o no entra ninguno.');
         $this->line('');
         $this->line('    php artisan ops:correct-opening-balances --store='.$this->tiendaDelAviso().' --reason="<motivo>" --confirm');
 
         return true;
+    }
+
+    /**
+     * LO QUE LE FALTA a una certificacion: su lote o su movimiento.
+     *
+     * @param  array<string, mixed>  $certificacion
+     */
+    private function queFalta(array $certificacion): string
+    {
+        return match ($certificacion['kind']) {
+            'stock' => 'el lote de apertura no existe',
+            'customer_balance' => 'el movimiento de apertura del mini-libro del cliente no existe',
+            'supplier_balance' => 'el movimiento de apertura del libro del proveedor no existe',
+            default => 'el hecho no existe',
+        };
+    }
+
+    /**
+     * LAS CIFRAS de una certificacion, como las ve quien lee la salida.
+     *
+     * @param  array<string, mixed>  $certificacion
+     */
+    private function cifrasDeLaCertificacion(array $certificacion): string
+    {
+        if ($certificacion['quantity'] === null) {
+            return 'importe '.$certificacion['amount'];
+        }
+
+        return 'cantidad '.$certificacion['quantity'].' y valor '.$certificacion['amount'];
+    }
+
+    /**
+     * LAS CIFRAS del hecho de una certificacion.
+     *
+     * @param  array<string, mixed>  $certificacion
+     */
+    private function cifrasDelHecho(array $certificacion): string
+    {
+        if ($certificacion['hecho_cantidad'] === null) {
+            return 'importe '.$certificacion['hecho_valor'];
+        }
+
+        return 'cantidad '.$certificacion['hecho_cantidad'].' y valor '.$certificacion['hecho_valor'];
+    }
+
+    /**
+     * EL DELTA del libro: la linea neta menos lo que los asientos suman.
+     *
+     * @param  array{familia: string, entry_id: int|null, amount: string, neto: string, estado: string}  $asiento
+     */
+    private function deltaDelLibro(array $asiento): string
+    {
+        $delta = BigDecimal::of((string) $asiento['neto'])
+            ->minus(BigDecimal::of((string) $asiento['amount']))
+            ->toScale(4, RoundingMode::HALF_UP);
+
+        return (string) $delta;
     }
 
     /**

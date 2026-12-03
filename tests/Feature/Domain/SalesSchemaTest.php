@@ -72,9 +72,24 @@ test('test_la_linea_de_venta_separa_el_porcentaje_congelado_del_importe_del_impu
     // El `opening` es el QUINTO tipo canonico: el saldo de partida del
     // cliente, con su signo (el `adjustment` suma el valor absoluto, y por
     // eso no puede representar un credito a favor).
-    foreach (['sale', 'payment', 'return', 'adjustment', 'opening'] as $canonico) {
+    foreach (['sale', 'payment', 'return', 'adjustment'] as $canonico) {
         $ledger->insert($base + ['type' => $canonico]);
     }
+
+    // Y el de APERTURA dice de que CERTIFICACION viene: el hecho del estado
+    // operativo lleva la referencia a la fila de `opening_balances` que lo
+    // origino, y sin ella no se sabe que se aplico.
+    $certificacion = (int) DB::table('opening_balances')->insertGetId([
+        'store_id' => $store->id,
+        'kind' => 'customer_balance',
+        'customer_id' => $customer->id,
+        'amount' => '10.0000',
+        'as_of' => '2026-11-03',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $ledger->insert($base + ['type' => 'opening', 'opening_balance_id' => $certificacion]);
 
     // El conteo es de los movimientos DE ESTE cliente: el libro es una tabla
     // compartida y su contenido no es de este test.

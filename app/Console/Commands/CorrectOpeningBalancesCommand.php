@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Accounting\OpeningBalanceCorrection;
 use App\Domain\Accounting\OpeningBalanceCorrector;
 use App\Domain\Exceptions\DomainException;
 use App\Models\User;
@@ -84,14 +85,17 @@ class CorrectOpeningBalancesCommand extends Command
         $previo = $this->corrector->preview($storeId, $motivo);
 
         // NADA QUE CORREGIR: los asientos de cada familia cuadran con su linea
-        // neta. La correccion es idempotente, y esto es su idempotencia.
-        if ($previo->correcciones === []) {
-            $this->info('No hay nada que corregir: los asientos de cada familia cuadran con su linea neta.');
+        // neta, y todas las certificaciones tienen su hecho. La correccion es
+        // idempotente, y esto es su idempotencia.
+        if ($previo->correcciones === [] && $previo->hechos === []) {
+            $this->info('No hay nada que corregir: los asientos de cada familia cuadran con su linea neta, y cada certificacion tiene su hecho.');
+
+            $this->diceLasFamiliasSinAplicar($previo->familiasSinAplicar);
 
             return self::SUCCESS;
         }
 
-        $this->muestraElPlan($previo->correcciones);
+        $this->muestraElPlan($previo);
 
         if (! $this->option('confirm')) {
             $this->line('');
@@ -129,34 +133,74 @@ class CorrectOpeningBalancesCommand extends Command
             ));
         }
 
+        if ($resultado->hechos !== []) {
+            $this->line('');
+            $this->line('Hechos del estado operativo escritos:');
+
+            foreach ($resultado->hechos as $hecho) {
+                $this->line(sprintf(
+                    '  [%s] Certificacion #%s | %s | %s',
+                    $hecho['kind'],
+                    (string) $hecho['id'],
+                    $hecho['entity_name'],
+                    $hecho['quantity'] === null
+                        ? 'Importe: '.$hecho['amount']
+                        : 'Cantidad: '.$hecho['quantity'].' | Valor: '.$hecho['amount'],
+                ));
+            }
+        }
+
         // Y SE COMPRUEBA, no se supone: despues de corregir, los asientos de
-        // cada familia tienen que cuadrar con su linea neta.
+        // cada familia tienen que cuadrar con su linea neta, y cada
+        // certificacion tiene que tener su hecho.
         $restante = $this->corrector->preview($storeId);
 
         $this->line('');
 
-        if ($restante->correcciones === []) {
-            $this->info('Los asientos de cada familia cuadran con su linea neta: el desfase es CERO.');
+        if ($restante->correcciones === [] && $restante->hechos === []) {
+            $this->info('Los asientos de cada familia cuadran con su linea neta y cada certificacion tiene su hecho: el desfase es CERO.');
 
             return self::SUCCESS;
         }
 
-        $this->error('El desfase NO es cero: sigue habiendo familias que no cuadran con su linea neta.');
+        $this->error('El desfase NO es cero: sigue habiendo algo que no cuadra con la certificacion.');
+
+        $this->diceLasFamiliasSinAplicar($restante->familiasSinAplicar);
 
         return self::FAILURE;
     }
 
     /**
-     * El PLAN de la correccion: que asiento se corrige, con que delta y de
-     * que cifra a que cifra.
-     *
-     * @param  list<array{familia: string, entry_id: int, total: string, neto: string, delta: string}>  $correcciones
+     * EL PLAN de la correccion: que hecho del estado operativo se escribe, y
+     * que asiento se corrige, con que delta y de que cifra a que cifra.
      */
-    private function muestraElPlan(array $correcciones): void
+    private function muestraElPlan(OpeningBalanceCorrection $previo): void
     {
+        if ($previo->hechos !== []) {
+            $this->line('HECHOS DEL ESTADO OPERATIVO que se van a escribir:');
+
+            foreach ($previo->hechos as $hecho) {
+                $this->line(sprintf(
+                    '  [%s] Certificacion #%s | %s | %s',
+                    $hecho['kind'],
+                    (string) $hecho['id'],
+                    $hecho['entity_name'],
+                    $hecho['quantity'] === null
+                        ? 'Importe: '.$hecho['amount']
+                        : 'Cantidad: '.$hecho['quantity'].' | Valor: '.$hecho['amount'],
+                ));
+            }
+
+            $this->line('');
+        }
+
+        if ($previo->correcciones === []) {
+            return;
+        }
+
         $this->line('Correcciones a escribir:');
 
-        foreach ($correcciones as $correccion) {
+        foreach ($previo->correcciones as $correccion) {
             $this->line(sprintf(
                 '  [%s] Corrige el asiento #%s | Delta: %s | El total de la familia pasa de %s a %s',
                 $correccion['familia'],
@@ -164,6 +208,36 @@ class CorrectOpeningBalancesCommand extends Command
                 $this->conSigno($correccion['delta']),
                 $correccion['total'],
                 $correccion['neto'],
+            ));
+        }
+
+        $this->line('');
+        $this->line('Los hechos y las correcciones se escriben en la MISMA transaccion: o entra el estado');
+        $this->line('operativo y el libro, o no entra ninguno.');
+    }
+
+    /**
+     * LAS FAMILIAS SIN ASIENTO DE APERTURA: la tienda no esta aplicada para
+     * ellas, y eso lo hace el aplicador.
+     *
+     * @param  list<string>  $familias
+     */
+    private function diceLasFamiliasSinAplicar(array $familias): void
+    {
+        if ($familias === []) {
+            return;
+        }
+
+        $this->line('');
+        $this->line('Familias SIN ASIENTO DE APERTURA: la tienda no esta aplicada para ellas, y sus');
+        $this->line('certificaciones no se pueden corregir aqui (el aplicador escribe el hecho y el');
+        $this->line('asiento en su propia transaccion):');
+
+        foreach (array_unique($familias) as $familia) {
+            $this->line(sprintf(
+                '  [%s] Aplica primero: php artisan ops:apply-opening-balances --store=%s --confirm',
+                $familia,
+                (string) $this->option('store'),
             ));
         }
     }

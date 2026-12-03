@@ -183,6 +183,9 @@ final readonly class SupplierService
      * @param  string  $amount  El saldo certificado, como texto decimal, CON su signo.
      * @param  string  $referenceNo  La traza del movimiento (el saldo que lo origina).
      * @param  DateTimeImmutable  $entryDate  La fecha del saldo.
+     * @param  int  $openingBalanceId  La CERTIFICACION que origina el
+     *                                 movimiento: el hecho dice de que
+     *                                 certificacion viene.
      *
      * @throws RuntimeException Cuando el proveedor no tiene ficha en la tienda.
      */
@@ -192,6 +195,7 @@ final readonly class SupplierService
         string $amount,
         string $referenceNo,
         DateTimeImmutable $entryDate,
+        int $openingBalanceId,
     ): int {
         $importe = BigDecimal::of($this->decimal($amount))->toScale(self::SCALE, RoundingMode::HALF_UP);
 
@@ -200,7 +204,8 @@ final readonly class SupplierService
             $storeId,
             $importe,
             $referenceNo,
-            $entryDate
+            $entryDate,
+            $openingBalanceId
         ): int {
             // El proveedor tiene ficha en la tienda: sin ella no hay donde
             // dejar ni el movimiento ni el cache del saldo.
@@ -213,6 +218,9 @@ final readonly class SupplierService
                 'reference_no' => $referenceNo,
                 'amount' => (string) $importe,
                 'entry_date' => $entryDate->format('Y-m-d'),
+                // LA CERTIFICACION que lo origino: solo el movimiento de
+                // apertura la tiene, y sin ella no se sabe que se aplico.
+                'opening_balance_id' => $openingBalanceId,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

@@ -16,6 +16,7 @@ class CustomerLedgerEntry extends Model
         'type',
         'reference_no',
         'ref_invoice_id',
+        'opening_balance_id',
         'amount',
         'balance_after',
         'entry_date',
@@ -32,6 +33,7 @@ class CustomerLedgerEntry extends Model
             'customer_id' => 'integer',
             'store_id' => 'integer',
             'ref_invoice_id' => 'integer',
+            'opening_balance_id' => 'integer',
         ];
     }
 

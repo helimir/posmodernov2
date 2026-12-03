@@ -147,6 +147,19 @@ test('test_el_lote_declara_su_origen_y_este_no_se_puede_cambiar', function () {
         'updated_at' => now(),
     ]);
 
+    // Y EL LOTE DE APERTURA dice de que CERTIFICACION viene: sin la
+    // referencia, el estado operativo no sabe que se aplico.
+    $certificacion = (int) DB::table('opening_balances')->insertGetId([
+        'store_id' => $tienda,
+        'kind' => 'stock',
+        'product_id' => $producto,
+        'quantity' => '12.0000',
+        'amount' => '30.0000',
+        'as_of' => '2026-12-01',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
     $loteId = (int) DB::table('inventory_lots')->insertGetId([
         'product_id' => $producto,
         'store_id' => $tienda,
@@ -156,6 +169,7 @@ test('test_el_lote_declara_su_origen_y_este_no_se_puede_cambiar', function () {
         'unit_cost' => '2.5000',
         'received_at' => now(),
         'origin' => 'opening',
+        'opening_balance_id' => $certificacion,
         'created_at' => now(),
         'updated_at' => now(),
     ]);
@@ -201,12 +215,24 @@ test('test_el_mini_libro_del_cliente_acepta_el_movimiento_de_apertura', function
         'updated_at' => now(),
     ]);
 
+    // Y EL MOVIMIENTO DE APERTURA dice de que CERTIFICACION viene.
+    $certificacion = (int) DB::table('opening_balances')->insertGetId([
+        'store_id' => $tienda,
+        'kind' => 'customer_balance',
+        'customer_id' => $cliente,
+        'amount' => '-150.0000',
+        'as_of' => '2026-12-01',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
     // El movimiento de apertura, con su importe CON SIGNO.
     DB::table('customer_ledger_entries')->insert([
         'customer_id' => $cliente,
         'store_id' => $tienda,
         'type' => 'opening',
         'reference_no' => 'APERTURA-1',
+        'opening_balance_id' => $certificacion,
         'amount' => '-150.0000',
         'entry_date' => '2026-12-01',
         'created_at' => now(),
