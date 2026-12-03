@@ -151,14 +151,16 @@ cliente, y un saldo sembrado no puede venir certificado.
 
 | # | Unidad | Por qué | Tamaño |
 |---|---|---|---|
-| 1 | **Los caminos del proveedor y de la cuenta bancaria al estado operativo** | Desbloquean el día del corte | ~600 l |
-| 2 | **El asiento de corrección** del desfase | Hoy el desfase se dice y sale con código 1; corregirlo es de dominio | ~400 l |
-| 3 | **El dominio habla códigos** (47 `errorMsg` → excepciones tipadas) | El último «copy en castellano» que llega al usuario | ~700 l |
-| 4 | **La guía de despliegue** (VirtualHost, worker, planificador, usuarios reales) | El README la lista como faltante | un documento |
-| 5 | **D9 de la i18n** (los literales dentro de expresiones JS) + el coste del catálogo por página | Las dos deudas de la i18n que ni el código ni los escáneres cubren | ~400 l |
+| 1 | **La guía de despliegue** (VirtualHost, worker, planificador, usuarios reales, el apagado del legacy) | El README la lista como faltante, y es parte del guion del corte | un documento |
+| 2 | **El motivo del fallo fiscal en código** (`fiscal.message`, la auditoría de `fiscal_issuance_failed`) | Es el único texto en castellano que **ve el usuario**: el corredor de emisión atrapa `Throwable` y copia el mensaje | ~400 l |
+| 3 | **D9 de la i18n** (los literales dentro de expresiones JS) + el coste del catálogo por página (18,8 KB en cada petición) | Las dos deudas de la i18n que ni el código ni los escáneres cubren | ~400 l |
+| 4 | **El catálogo sembrado en la suite** | Hoy las pruebas que afirman un mensaje siembran el catálogo en su `beforeEach`: la CI siembra la base y el run local no, y por eso una CI salió **roja** en la F3-21 | ~200 l |
+| 5 | **Las clases de dominio que no llegan a los `errorMsg`** (compras, gastos, ingresos, banca, cuotas, devoluciones, contingencias, transferencias) | Siguen con su frase en el código: para esos caminos no son copy de interfaz | ~600 l |
 
-*Y ya están: **F3-16** (el demo factura), **F3-17** (los caminos del proveedor y del banco) y
-**F3-18** (el E2E del cajero, que además cazó un P0 que la suite de Pest no puede ver).*
+*Y ya están: **F3-16** (el demo factura) · **F3-17** (los caminos del proveedor y del banco) ·
+**F3-18** (el E2E del cajero, que cazó un P0 que la suite de Pest no puede ver) · **F3-19** (el
+mostrador ofrece la caja del día) · **F3-20** (el asiento de corrección) · **F3-21** (el dominio
+habla códigos) · **F3-22** (el saldo tardío llega al estado operativo, atómico con el libro).*
 
 ### 4.2 En paralelo, sin tocar el código
 
