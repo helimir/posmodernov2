@@ -166,7 +166,7 @@ class ApplyOpeningBalancesCommand extends Command
 
         foreach ($asientos as $asiento) {
             $this->line(sprintf(
-                '  [%s] Asiento #%s | Importe: %s | %s',
+                '  [%s] Asiento #%s | Total de la familia: %s | %s',
                 $asiento['familia'],
                 $asiento['entry_id'] === null ? '-' : (string) $asiento['entry_id'],
                 $asiento['amount'],
@@ -177,6 +177,10 @@ class ApplyOpeningBalancesCommand extends Command
 
     /**
      * DICE los asientos DESFIASADOS, y dice si los hay.
+     *
+     * Y EL AVISO DICE COMO CORREGIRLO: un aviso que solo dice que hay un
+     * desfase deja al mantenedor sin camino. El camino es el comando de
+     * correccion, con su motivo.
      *
      * @param  list<array{familia: string, entry_id: int|null, amount: string, neto: string, estado: string}>  $asientos
      */
@@ -197,7 +201,7 @@ class ApplyOpeningBalancesCommand extends Command
 
         foreach ($desfasados as $asiento) {
             $this->line(sprintf(
-                '  [%s] El asiento #%s tiene %s y la linea neta de la familia es %s.',
+                '  [%s] Los asientos de la familia #%s suman %s y la linea neta de la familia es %s.',
                 $asiento['familia'],
                 $asiento['entry_id'] === null ? '-' : (string) $asiento['entry_id'],
                 $asiento['amount'],
@@ -207,10 +211,22 @@ class ApplyOpeningBalancesCommand extends Command
 
         $this->line('');
         $this->line('  El asiento es un HECHO y no se reescribe: el estado operativo (los lotes y los mini-libros)');
-        $this->line('  ya tiene la cifra certificada, y el libro contable tiene la anterior. Corregirlo es una');
-        $this->line('  DECISION del mantenedor (un asiento de correccion, o rehacer el corte).');
+        $this->line('  ya tiene la cifra certificada, y el libro contable tiene la anterior. Se corrige con un');
+        $this->line('  ASIENTO NUEVO (un asiento de correccion, con su motivo):');
+        $this->line('');
+        $this->line('    php artisan ops:correct-opening-balances --store='.$this->tiendaDelAviso().' --reason="<motivo>" --confirm');
 
         return true;
+    }
+
+    /**
+     * La TIENDA del aviso: la que se esta mirando ahora mismo.
+     */
+    private function tiendaDelAviso(): string
+    {
+        $valor = $this->option('store');
+
+        return $valor === null ? '<id>' : (string) $valor;
     }
 
     /**
@@ -222,7 +238,7 @@ class ApplyOpeningBalancesCommand extends Command
     {
         return match ($asiento['estado']) {
             'ya_escrito' => 'ya estaba escrito',
-            'desfasado' => 'DESFIASADO: su importe ya no es la linea neta de la familia',
+            'desfasado' => 'DESFIASADO: su total ya no es la linea neta de la familia',
             default => 'escrito',
         };
     }

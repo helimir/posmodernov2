@@ -18,11 +18,15 @@ namespace App\Domain\Accounting;
  *    una persona, y un saldo sin firmar no se aplica.
  *
  * Y `asientos` lleva el estado de cada asiento de apertura: `escrito` (lo
- * acaba de escribir la corrida), `ya_escrito` (ya estaba, y su importe sigue
- * siendo la linea neta de la familia) o `desfasado` (ya estaba, pero su
- * importe YA NO es la linea neta: el estado operativo tiene la cifra nueva y
- * el libro contable la anterior). El `neto` es la linea neta que la familia
- * tiene AHORA, para que el desfase se pueda ver.
+ * acaba de escribir la corrida), `ya_escrito` (ya estaba, y los asientos de la
+ * familia suman su linea neta) o `desfasado` (ya estaban, pero su suma YA NO
+ * es la linea neta: el estado operativo tiene la cifra nueva y el libro
+ * contable la anterior).
+ *
+ * Y `amount` es el TOTAL DE LA FAMILIA en el libro (la suma de su asiento de
+ * apertura y de SUS correcciones) y `neto` es la linea neta que la familia
+ * tiene AHORA: las dos cifras son las que se comparan, y por eso el desfase
+ * se puede ver.
  *
  * Y NO HAY SALDOS "SIN CAMINO": las cuatro familias de saldos certificados
  * tienen camino al estado operativo, y el que no lo tendria se veria en el
