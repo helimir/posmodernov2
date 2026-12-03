@@ -44,21 +44,45 @@ export async function login(page: Page): Promise<void> {
 }
 
 /**
- * ABRE la caja del dia, por la PANTALLA de verdad.
+ * ABRE la caja del dia, DESDE EL MOSTRADOR.
  *
- * REGLA que fija esta funcion: *abrir la caja se hace como se hace de
- * verdad*. El cajero llega por el menu, abre la caja del dia y pulsa el
- * boton de abrir: eso llama al endpoint `POST /caja/dia/abrir` (con el
- * permiso `cash_day.open` que el cajero tiene) desde la propia aplicacion.
+ * REGLA que fija esta funcion: *la caja del dia se abre desde donde se
+ * cobra*. El mostrador es la pantalla COMPLETA, sin menu: el cajero no
+ * sale de ella, y por eso el aviso del mostrador lleva el enlace a la caja
+ * del dia. El camino es el de verdad: el aviso -> el enlace -> el formulario
+ * -> abrir, y eso llama al endpoint `POST /caja/dia/abrir` (con el permiso
+ * `cash_day.open` que el cajero tiene) desde la propia aplicacion.
  *
  * Y POR QUE POR LA PANTALLA y no por una llamada suelta: una navegacion del
  * cliente (Inertia) cambia el cuerpo de la pagina pero no su `meta` del
  * CSRF, y la escritura que sale de ahi es la que se rompia con un 419. Un
  * E2E que no recorre ese camino no ve ese defecto.
+ *
+ * Y EL COPY NO ESTA ESCRITO AQUI: el aviso se compara con el CATALOGO que
+ * la propia aplicacion entrego, y los selectores son `data-testid`: el
+ * idioma por defecto es el espanol y un selector por texto se rompe con el
+ * idioma.
  */
 export async function openRegisterOfTheDay(page: Page): Promise<void> {
-    // El MENU: el enlace a la caja del dia.
-    await page.locator('a[href="/caja/dia"]').first().click();
+    // EL MOSTRADOR: la pantalla donde se cobra.
+    await page.goto('/caja');
+
+    // EL AVISO: la caja del dia no esta abierta, y el mostrador lo dice
+    // ANTES de cobrar.
+    const aviso = page.getByTestId('pos-register-notice');
+
+    await expect(aviso).toBeVisible();
+
+    const texto = await translation(page, 'pos.register.notice');
+
+    await expect(aviso).toContainText(texto);
+
+    // EL ENLACE: el que lleva a la pantalla de la caja del dia.
+    const enlace = page.getByTestId('pos-open-register');
+
+    await expect(enlace).toBeVisible();
+    await enlace.click();
+
     await page.waitForURL(/\/caja\/dia/);
 
     // El FORMULARIO de apertura: el saldo de partida va escrito y el boton lo
@@ -69,6 +93,12 @@ export async function openRegisterOfTheDay(page: Page): Promise<void> {
     // Y la caja esta ABIERTA: el formulario de apertura solo se enseña cuando
     // NO hay caja, asi que su ausencia es la senal.
     await expect(page.locator('#opening_balance')).toHaveCount(0);
+
+    // Y EL AVISO DESAPARECE: con la caja abierta el aviso estorba, y el
+    // mostrador vuelve a ser la pantalla completa de cobro.
+    await page.goto('/caja');
+
+    await expect(page.getByTestId('pos-register-notice')).toHaveCount(0);
 }
 
 /**

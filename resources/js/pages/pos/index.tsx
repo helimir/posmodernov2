@@ -19,7 +19,7 @@ import {
     multiplyAmount,
     subtractAmount,
 } from '@/lib/pos';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { Loader2, Minus, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
@@ -87,6 +87,21 @@ export interface PosIndexProps {
     currency_code: string;
     currency: PosCurrency;
     catalog_page_size: number;
+    /**
+     * Whether the register of the day of the ACTIVE store is open.
+     *
+     * It is the state of the register of THAT store and THAT business date:
+     * the till operates where the store is active, and the register of another
+     * store says nothing about this one.
+     */
+    register_open: boolean;
+    /**
+     * Whether the user may OPEN the register of the day.
+     *
+     * The server says it (`cash_day.open`): the button of the browser is a
+     * courtesy, and a link that leads nowhere is a trap.
+     */
+    can_open_register: boolean;
 }
 
 /**
@@ -168,7 +183,15 @@ function lineAmount(line: CartLine): string {
  * says so and does NOT allow charging: charging without a total is charging
  * blind.
  */
-export default function PosIndex({ store, catalog, payment_methods, business_date, currency }: PosIndexProps) {
+export default function PosIndex({
+    store,
+    catalog,
+    payment_methods,
+    business_date,
+    currency,
+    register_open,
+    can_open_register,
+}: PosIndexProps) {
     const { can } = usePermissions();
     const t = useTranslator();
     const [products, setProducts] = useState<PosProduct[]>(catalog);
@@ -771,6 +794,35 @@ export default function PosIndex({ store, catalog, payment_methods, business_dat
 
                     {/* THE PAYMENT: the amount to charge, the amount received and the change. */}
                     <div className="bg-muted/30 shrink-0 border-t p-3">
+                        {/*
+                          LA CAJA DEL DIA: el aviso va ANTES de cobrar.
+
+                          Y SOLO sale cuando la caja del dia NO esta abierta:
+                          con la caja abierta el aviso estorba. Y el ENLACE
+                          sale SOLO cuando el usuario puede abrir la caja: un
+                          enlace que no lleva a ningun sitio es una trampa.
+
+                          Los DOS datos los dice el SERVIDOR (los props de la
+                          pagina): el estado es del dominio (la caja es por
+                          tienda y por fecha de negocio) y el permiso es del
+                          catalogo de permisos. El boton del navegador es una
+                          cortesia; la ley esta en el servidor.
+                        */}
+                        {!register_open && (
+                            <div
+                                data-testid="pos-register-notice"
+                                className="border-destructive/40 bg-destructive/10 text-destructive mb-3 rounded-md border px-3 py-2 text-sm"
+                            >
+                                <span>{t('pos.register.notice')}</span>
+
+                                {can_open_register && (
+                                    <Link href="/caja/dia" data-testid="pos-open-register" className="ml-1 font-medium underline">
+                                        {t('pos.register.open_link')}
+                                    </Link>
+                                )}
+                            </div>
+                        )}
+
                         {/* THE CUSTOMER: who buys on credit. */}
                         <div className="mb-3 flex items-center justify-between gap-3">
                             {customer === null ? (
