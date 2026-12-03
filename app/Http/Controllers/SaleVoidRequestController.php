@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Sales\SaleVoidRequests;
 use App\Models\Store;
 use App\Models\User;
@@ -475,6 +476,8 @@ class SaleVoidRequestController extends Controller
 
         try {
             return $contexto->store();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }

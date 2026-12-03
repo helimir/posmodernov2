@@ -109,9 +109,7 @@ test('test_un_trabajo_en_cola_no_se_puede_reintentar', function () {
     $mensaje = (string) $respuesta->json('errorMsg');
 
     // El mensaje dice que solo se reencola un trabajo fallido.
-    expect($mensaje)->toContain('queued')
-        ->and($mensaje)->toContain('fallido')
-        ->and($mensaje)->not->toBe('');
+    expect($mensaje)->toBe('domain.print.trabajo_no_reencolable');
 
     // Y el trabajo NO se ha movido.
     expect((string) PrintJob::find($enColaId)->status)->toBe('queued');

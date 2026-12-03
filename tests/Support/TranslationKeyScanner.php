@@ -2,6 +2,8 @@
 
 namespace Tests\Support;
 
+use App\Domain\Exceptions\DomainErrorCode;
+
 /**
  * El ESCANER de las CLAVES del catalogo de la i18n (F3-13a).
  *
@@ -104,6 +106,20 @@ final class TranslationKeyScanner
                     'clave' => $coincidencia['valor'],
                     'ruta' => self::ruta($fichero),
                     'linea' => $coincidencia['linea'],
+                ];
+            }
+        }
+
+        // Y LOS CODIGOS DEL DOMINIO son claves usadas: la lista DECLARADA de
+        // `DomainErrorCode` es el sitio del que salen, y el catalogo tiene que
+        // tenerlos. Sin esta parte, el escaner los daria por copy MUERTO (una
+        // clave sembrada que nadie pide) y no avisaria de los que faltan.
+        if ($lenguaje === self::PHP) {
+            foreach (DomainErrorCode::all() as $codigo) {
+                $usadas[] = [
+                    'clave' => $codigo,
+                    'ruta' => 'app/Domain/Exceptions/DomainErrorCode.php',
+                    'linea' => 0,
                 ];
             }
         }

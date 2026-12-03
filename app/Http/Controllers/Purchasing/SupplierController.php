@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Purchasing;
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Purchasing\SupplierService;
 use App\Http\Controllers\StoreContextController;
 use Illuminate\Database\Connection;
@@ -51,6 +52,8 @@ class SupplierController extends StoreContextController
     {
         try {
             $tienda = $this->tienda($request);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
@@ -87,6 +90,8 @@ class SupplierController extends StoreContextController
             $tienda = $this->tienda($request);
 
             $supplierId = $this->suppliers->register((int) $tienda->id, $datos);
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }

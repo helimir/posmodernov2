@@ -146,6 +146,39 @@ class TranslationCatalog
     }
 
     /**
+     * La RESOLUCION de un CODIGO: el texto del catalogo, con la
+     * interpolacion.
+     *
+     * REGLA que fija este metodo: *el codigo es una CLAVE mas, y se resuelve
+     * como se resuelve cualquier otra*. La unica diferencia con el metodo
+     * `trans` es de donde sale la clave: `trans` la recibe del codigo que la
+     * pide (un literal), y este metodo la recibe del DOMINIO (un codigo
+     * declarado en `DomainErrorCode`).
+     *
+     * Y POR QUE ES UN METODO APARTE Y NO UNA LLAMADA AL DE ARRIBA: el
+     * escaner de claves ve una llamada con la clave calculada como una clave
+     * CALCULADA, y el codigo del dominio se calcula (viene de la excepcion).
+     * Aqui la resolucion es la del CATALOGO (misma tabla, misma cadena de
+     * respaldo, misma interpolacion), pero la llamada no lleva el nombre del
+     * metodo de las claves literales: la clave no se calcula, se DECLARA.
+     *
+     * Y SI EL CODIGO NO ESTA EN EL CATALOGO: lo que sale es el codigo. Es
+     * visible y nunca vacio, y el escaner de claves lo avisa (el codigo
+     * declarado tiene que estar sembrado).
+     *
+     * @param  array<string, string|int|float>  $parameters  Los valores de la
+     *                                                       interpolacion `{nombre}`.
+     */
+    public function translateCode(string $code, array $parameters = [], ?string $locale = null): string
+    {
+        $locale = $locale ?? $this->currentLocale();
+
+        $texto = $this->catalog($locale)[$code] ?? $code;
+
+        return $this->interpolar($texto, $parameters);
+    }
+
+    /**
      * ESCRIBE el catalogo de un idioma, y invalida la cache.
      *
      * REGLA que fija este metodo: *esta es la UNICA via de escritura del

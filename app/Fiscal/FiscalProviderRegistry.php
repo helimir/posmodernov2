@@ -2,6 +2,8 @@
 
 namespace App\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Enums\ProviderKind;
 use Illuminate\Database\Connection;
 use RuntimeException;
@@ -119,7 +121,7 @@ final readonly class FiscalProviderRegistry
         $proveedor = $this->connection->table('fiscal_providers')->where('id', $providerId)->first();
 
         if ($proveedor === null) {
-            throw new RuntimeException("El proveedor fiscal {$providerId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_PROVEEDOR_INEXISTENTE, ['provider' => (int) $providerId]);
         }
 
         $fila = ['updated_at' => now()];
@@ -162,15 +164,11 @@ final readonly class FiscalProviderRegistry
     private function exigePerfil(int $perfilId): void
     {
         if ($perfilId <= 0) {
-            throw new RuntimeException(
-                'El proveedor fiscal necesita su perfil: un proveedor fiscal pertenece a un regimen.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PROVEEDOR_SIN_PERFIL, []);
         }
 
         if (! $this->connection->table('fiscal_profiles')->where('id', $perfilId)->exists()) {
-            throw new RuntimeException(
-                "El perfil fiscal {$perfilId} no existe: un proveedor fiscal pertenece a un regimen."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_INEXISTENTE, ['profile' => (int) $perfilId]);
         }
     }
 
@@ -187,10 +185,7 @@ final readonly class FiscalProviderRegistry
             ->exists();
 
         if ($existe) {
-            throw new RuntimeException(
-                "El perfil {$perfilId} ya tiene un proveedor con el codigo «{$codigo}»: "
-                .'el codigo es la clave natural del proveedor y es unico dentro del perfil.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PROVEEDOR_CODIGO_DUPLICADO, ['profile' => (int) $perfilId, 'code' => (string) $codigo]);
         }
     }
 
@@ -204,7 +199,7 @@ final readonly class FiscalProviderRegistry
         $valor = $codigo === null ? '' : trim((string) $codigo);
 
         if ($valor === '') {
-            throw new RuntimeException('El proveedor fiscal necesita un codigo: es su clave natural.');
+            throw new DomainException(DomainErrorCode::FISCAL_PROVEEDOR_SIN_CODIGO, []);
         }
 
         if (mb_strlen($valor) > self::CODIGO_MAXIMO) {
@@ -227,7 +222,7 @@ final readonly class FiscalProviderRegistry
         $valor = $nombre === null ? '' : trim((string) $nombre);
 
         if ($valor === '') {
-            throw new RuntimeException('El proveedor fiscal necesita un nombre.');
+            throw new DomainException(DomainErrorCode::FISCAL_PROVEEDOR_SIN_NOMBRE, []);
         }
 
         if (mb_strlen($valor) > self::NOMBRE_MAXIMO) {
@@ -250,10 +245,7 @@ final readonly class FiscalProviderRegistry
         $valor = $canal === null ? '' : trim((string) $canal);
 
         if (ProviderKind::tryFrom($valor) === null) {
-            throw new RuntimeException(
-                "El canal '{$valor}' no existe: solo se admiten "
-                .implode(', ', array_column(ProviderKind::cases(), 'value')).'.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CANAL_DESCONOCIDO, ['kind' => (string) $valor, 'allowed' => implode(', ', array_column(ProviderKind::cases(), 'value'))]);
         }
 
         return $valor;

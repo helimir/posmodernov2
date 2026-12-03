@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ContingencyFormRenderer;
 use App\Domain\Fiscal\ContingencyFormTemplate;
 use App\Domain\Fiscal\ContingencyService;
@@ -108,6 +109,8 @@ class ContingencyController extends StoreContextController
     {
         try {
             $tienda = $this->tienda($request);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
@@ -160,6 +163,8 @@ class ContingencyController extends StoreContextController
         try {
             $contexto = $this->contexto($request);
             $tienda = $contexto->store();
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -188,6 +193,8 @@ class ContingencyController extends StoreContextController
                 (int) $datos['document_to'],
                 $contexto->issuedAt(),
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -236,6 +243,8 @@ class ContingencyController extends StoreContextController
                 (int) $datos['control_from'],
                 (int) $datos['control_to'],
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -267,6 +276,8 @@ class ContingencyController extends StoreContextController
                 $form,
                 now()->toDateTimeImmutable(),
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -507,6 +518,8 @@ class ContingencyController extends StoreContextController
 
         try {
             $tienda = $this->tienda($request);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }

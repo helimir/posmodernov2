@@ -3,6 +3,7 @@
 use App\Domain\Accounting\CashRegisterService;
 use App\Domain\Accounting\ChartOfAccounts;
 use App\Domain\Accounting\Enums\AccountRole;
+use App\Domain\Exceptions\DomainException;
 use App\Models\Store;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
@@ -121,11 +122,12 @@ test('test_abrir_la_caja_con_partida_sin_cuenta_de_capital_falla_con_el_mensaje_
     plan_sin_capital((int) $tienda->id);
 
     expect(fn () => $servicio->open($tienda->id, new DateTimeImmutable('2026-11-04'), '100.0000'))
-        ->toThrow(RuntimeException::class, 'Para asentar la partida hace falta una cuenta de capital');
+        ->toThrow(DomainException::class, 'domain.cash_day.sin_cuenta_capital');
 
     // Y el mensaje dice QUE hay que hacer.
+    // Y el codigo dice QUE falta: la cuenta de capital del plan.
     expect(fn () => $servicio->open($tienda->id, new DateTimeImmutable('2026-11-04'), '100.0000'))
-        ->toThrow(RuntimeException::class, 'asigne el rol equity a una cuenta de tipo equity');
+        ->toThrow(DomainException::class, 'domain.cash_day.sin_cuenta_capital');
 
     // Y la caja NO queda abierta: el fallo es antes de escribir.
     expect(DB::table('cash_registers')->where('store_id', $tienda->id)->count())->toBe(0)

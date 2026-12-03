@@ -218,7 +218,7 @@ test('test_dos_series_del_mismo_rol_en_la_misma_tienda_se_rechazan', function ()
 
     $mensaje = (string) $repetida->json('errorMsg');
 
-    expect($mensaje)->toContain('retention_receipt')
+    expect($mensaje)->toBe('domain.fiscal.serie_duplicada')
         ->and($mensaje)->not->toContain('violacion de restriccion')
         ->and($mensaje)->not->toContain('duplicate key');
 

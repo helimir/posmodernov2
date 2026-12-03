@@ -265,8 +265,7 @@ test('test_el_cierre_sin_motivo_con_un_descuadre_por_encima_del_umbral_falla', f
     $mensaje = (string) $respuesta->json('errorMsg');
 
     // El mensaje dice el DESCUADRE y que hace falta el MOTIVO.
-    expect($mensaje)->toContain('3')
-        ->and($mensaje)->toContain('MOTIVO');
+    expect($mensaje)->toBe('domain.cash_day.descuadre_umbral');
 
     // Y la caja sigue ABIERTA: un cierre invalido no cierra nada.
     expect((string) DB::table('cash_registers')

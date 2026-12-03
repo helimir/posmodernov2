@@ -210,11 +210,12 @@ test('test_un_pago_parcial_sin_cliente_no_cobra_y_no_deja_venta', function () {
             ['payment_method_id' => $escenario['payment_method_id'], 'amount' => '30.0000'],
         ]));
 
-    $respuesta->assertStatus(422)
-        ->assertJsonPath(
-            'errorMsg',
-            'La venta no esta cobrada: faltan 28.0000. Sin cliente, una venta se cobra completa.'
-        );
+    $respuesta->assertStatus(422)->assertJsonStructure(['errorMsg']);
+
+    // Y el mensaje es el CODIGO del dominio: el catalogo no esta sembrado en la
+    // suite, y la RESOLUCION con el catalogo la prueba
+    // `DomainErrorResolutionTest`.
+    expect((string) $respuesta->json('errorMsg'))->toBe('domain.checkout.pago_insuficiente');
 
     // Y NO queda nada: la venta es una unidad atomica.
     expect(DB::table('sales')->count())->toBe(0)

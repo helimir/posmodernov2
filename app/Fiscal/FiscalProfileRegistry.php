@@ -2,6 +2,8 @@
 
 namespace App\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Enums\RoundingRule;
 use App\Domain\Fiscal\Enums\SignerModel;
 use Illuminate\Database\Connection;
@@ -132,7 +134,7 @@ final readonly class FiscalProfileRegistry
         $perfil = $this->connection->table('fiscal_profiles')->where('id', $profileId)->first();
 
         if ($perfil === null) {
-            throw new RuntimeException("El perfil fiscal {$profileId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_INEXISTENTE, ['profile' => (int) $profileId]);
         }
 
         $fila = ['updated_at' => now()];
@@ -182,15 +184,11 @@ final readonly class FiscalProfileRegistry
     private function exigePais(int $paisId): void
     {
         if ($paisId <= 0) {
-            throw new RuntimeException(
-                'El perfil fiscal necesita su pais: un perfil fiscal es el regimen de un pais.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_SIN_PAIS, []);
         }
 
         if (! $this->connection->table('countries')->where('id', $paisId)->exists()) {
-            throw new RuntimeException(
-                "El pais {$paisId} no existe: un perfil fiscal es el regimen de un pais."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PAIS_INEXISTENTE, ['country' => (int) $paisId]);
         }
     }
 
@@ -207,10 +205,7 @@ final readonly class FiscalProfileRegistry
             ->exists();
 
         if ($existe) {
-            throw new RuntimeException(
-                "El pais {$paisId} ya tiene un perfil con el codigo «{$codigo}»: "
-                .'el codigo es la clave natural del perfil y es unico dentro del pais.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_CODIGO_DUPLICADO, ['country' => (int) $paisId, 'code' => (string) $codigo]);
         }
     }
 
@@ -224,7 +219,7 @@ final readonly class FiscalProfileRegistry
         $valor = $codigo === null ? '' : trim((string) $codigo);
 
         if ($valor === '') {
-            throw new RuntimeException('El perfil fiscal necesita un codigo: es su clave natural.');
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_SIN_CODIGO, []);
         }
 
         if (mb_strlen($valor) > self::CODIGO_MAXIMO) {
@@ -247,7 +242,7 @@ final readonly class FiscalProfileRegistry
         $valor = $nombre === null ? '' : trim((string) $nombre);
 
         if ($valor === '') {
-            throw new RuntimeException('El perfil fiscal necesita un nombre.');
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_SIN_NOMBRE, []);
         }
 
         if (mb_strlen($valor) > self::NOMBRE_MAXIMO) {
@@ -287,16 +282,13 @@ final readonly class FiscalProfileRegistry
     private function moneda(mixed $monedaId): int
     {
         if ($monedaId === null || $monedaId === '') {
-            throw new RuntimeException(
-                'El perfil fiscal necesita su moneda: el emisor la toma del perfil, y un perfil '
-                .'sin moneda no puede emitir.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_SIN_MONEDA, []);
         }
 
         $id = (int) $monedaId;
 
         if (! $this->connection->table('currencies')->where('id', $id)->exists()) {
-            throw new RuntimeException("La moneda {$id} no existe en el catalogo.");
+            throw new DomainException(DomainErrorCode::FISCAL_MONEDA_INEXISTENTE, ['currency' => (int) $id]);
         }
 
         return $id;
@@ -361,9 +353,7 @@ final readonly class FiscalProfileRegistry
         }
 
         if ($hasta < $desde) {
-            throw new RuntimeException(
-                "La vigencia del perfil va de {$desde} a {$hasta} y no puede terminar antes de empezar."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_VIGENCIA_PERFIL_INVERTIDA, ['from' => (string) $desde, 'to' => (string) $hasta]);
         }
     }
 

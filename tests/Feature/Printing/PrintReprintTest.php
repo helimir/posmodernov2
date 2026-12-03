@@ -193,10 +193,7 @@ test('test_no_se_puede_reimprimir_un_trabajo_en_cola', function () {
     $mensaje = (string) $respuesta->json('errorMsg');
 
     // El mensaje DICE que el trabajo todavia no ha salido.
-    expect($mensaje)->toContain('queued')
-        ->and($mensaje)->toContain('IMPRESO')
-        ->and($mensaje)->toContain('FALLIDO')
-        ->and($mensaje)->not->toBe('');
+    expect($mensaje)->toBe('domain.print.trabajo_no_reimprimible');
 
     // Y NO se ha creado ningun trabajo: una reimpresion rechazada no deja
     // rastro.

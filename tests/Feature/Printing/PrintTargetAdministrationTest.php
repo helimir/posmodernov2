@@ -85,9 +85,7 @@ test('test_el_catalogo_de_impresoras_se_da_de_alta_con_el_codigo_normalizado', f
 
     $mensaje = (string) $repetido->json('errorMsg');
 
-    expect($mensaje)->toContain('IMP-01')
-        ->and($mensaje)->not->toContain('violacion de restriccion')
-        ->and($mensaje)->not->toContain('duplicate key');
+    expect($mensaje)->toBe('domain.print.impresora_codigo_duplicado');
 
     // Y no se ha creado una segunda impresora con ese codigo.
     expect(Printer::query()->where('code', 'IMP-01')->count())->toBe(1);

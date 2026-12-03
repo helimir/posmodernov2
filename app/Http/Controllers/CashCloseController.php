@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Accounting\CashClose;
 use App\Domain\Accounting\CashCloseRenderer;
 use App\Domain\Accounting\CashCloseTemplate;
+use App\Domain\Exceptions\DomainException;
 use App\Models\PrintJob;
 use App\Models\PrintTarget;
 use App\Print\CashClosePrintPayload;
@@ -51,6 +52,8 @@ class CashCloseController extends Controller
     {
         try {
             $contexto = $this->contexto($request);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
@@ -94,6 +97,8 @@ class CashCloseController extends Controller
     {
         try {
             $contexto = $this->contexto($request);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -160,6 +165,8 @@ class CashCloseController extends Controller
                 PrintJob::KIND_CASH_CLOSE_Z,
                 (int) $z->id,
             );
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }

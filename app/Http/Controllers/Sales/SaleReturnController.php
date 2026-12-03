@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Sales;
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Sales\SaleReturnService;
 use App\Http\Controllers\StoreContextController;
 use App\Support\I18n\TranslationCatalog;
@@ -67,6 +68,8 @@ class SaleReturnController extends StoreContextController
     {
         try {
             $tienda = $this->tienda($request);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
@@ -93,6 +96,8 @@ class SaleReturnController extends StoreContextController
         try {
             $tienda = $this->tienda($request);
             $this->ventaDeLaTienda((int) $tienda->id, $sale);
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -139,6 +144,8 @@ class SaleReturnController extends StoreContextController
                 referenceNo: $this->texto($datos['reference_no'] ?? null),
                 actorId: $request->user()?->id,
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }

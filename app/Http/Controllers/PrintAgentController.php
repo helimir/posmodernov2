@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Models\PrintAgent;
 use App\Models\PrintJob;
 use App\Print\PrintAgentInventory;
@@ -553,6 +554,33 @@ final class PrintAgentController extends Controller
                 } else {
                     $this->stateMachine->markFailed($id, $error);
                 }
+            } catch (DomainException $fallo) {
+                $actual = PrintJob::find($id);
+
+                if ($actual === null) {
+                    return $this->error(app(TranslationCatalog::class)->trans('print.agent.trabajo_no_existe', [
+                        'job' => $id,
+                    ]));
+                }
+
+                if (in_array($actual->status, ['printed', 'failed'], true)) {
+                    return response()->json([
+                        'status' => 'ok',
+                        'job_status' => $actual->status,
+                    ]);
+                }
+
+                if ($actual->agent_id !== null && (int) $actual->agent_id !== $agentId) {
+                    return $this->error(app(TranslationCatalog::class)->trans('print.agent.trabajo_de_otro_agente', [
+                        'job' => $id,
+                    ]));
+                }
+
+                if ($ronda === 0 && $actual->status === 'queued' && $actual->agent_id === null) {
+                    continue;
+                }
+
+                return $this->error($this->mensajeDelDominio($fallo));
             } catch (RuntimeException $fallo) {
                 // La maquina de estados decidio que el trabajo ya no esta
                 // donde estaba. Se vuelve a leer y se decide con el estado

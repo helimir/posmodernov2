@@ -2040,6 +2040,356 @@ class LanguageCatalogSeeder extends Seeder
             'welcome.suggestion' => ['We suggest you start with the following.', 'Te sugerimos empezar por lo siguiente.'],
             'welcome.title' => ['Welcome', 'Bienvenido'],
             'welcome.watch_tutorials' => ['Watch video tutorials at', 'Mira tutoriales en video en'],
+
+            // ---------------------------------------------------------------
+            // `domain.*`: el COPY de los CODIGOS que lanza el DOMINIO.
+            //
+            // Y ESTA SECCION ES LA FRASE QUE VER LA PERSONA: el dominio
+            // lanza un codigo (`domain.cash_day.ya_abierta`) y el BORDE lo
+            // resuelve contra estas filas. El codigo no se translates: se
+            // busca, se revisa y se traduce aqui, en los dos idiomas.
+            //
+            // Y EL PARAMETRO es el que la FRASE usa: `{store}`, `{date}`,
+            // `{job}`. Un parametro que la frase no usa se ve a la vista
+            // (mejor que un texto mudo), y una frase con un parametro que el
+            // dominio no manda deja el marcador a la vista tambien.
+            // ---------------------------------------------------------------
+            'domain.pos.sin_tienda_activa' => [
+                'There is no active store: the point of sale cannot open. Create a store and activate it before selling.',
+                'No hay ninguna tienda activa: la caja no puede abrirse. Crea una tienda y actívala antes de cobrar.',
+            ],
+            'domain.pos.sin_serie_documento' => [
+                'The store {store} has no document series: without a series there is no fiscal channel to resolve.',
+                'La tienda {store} no tiene serie de documento: sin serie no hay canal fiscal que resolver.',
+            ],
+            'domain.pos.sin_moneda' => [
+                'The store {store} has no currency: without a currency the sale cannot be charged.',
+                'La tienda {store} no tiene moneda: sin moneda no se puede cobrar.',
+            ],
+            'domain.pos.moneda_inexistente' => [
+                'The currency {currency} of the store {store} does not exist in the catalogue.',
+                'La moneda {currency} de la tienda {store} no existe en el catálogo.',
+            ],
+            'domain.pos.perfil_sin_moneda' => [
+                'The fiscal profile {profile} has no currency: the tax of the quote cannot be calculated.',
+                'El perfil fiscal {profile} no tiene moneda: no se puede calcular el impuesto del presupuesto.',
+            ],
+            'domain.pos.categoria_sin_tasa' => [
+                'The tax category {category} has no rate in force on {date}: a line is never charged without tax.',
+                'La categoría fiscal {category} no tiene ninguna tasa vigente el {date}: no se cobra en silencio una línea sin impuesto.',
+            ],
+            'domain.pos.serie_inexistente' => [
+                'The document series {series} does not exist.',
+                'La serie de documento {series} no existe.',
+            ],
+            'domain.pos.perfil_de_serie_inexistente' => [
+                'The fiscal profile of the series {series} does not exist.',
+                'El perfil fiscal de la serie {series} no existe.',
+            ],
+            'domain.pos.producto_sin_categoria' => [
+                'The product {product} has no tax category in the store {store}: a line is never charged without tax treatment.',
+                'El producto {product} no tiene categoría fiscal en la tienda {store}: no se cobra en silencio una línea sin tratamiento fiscal.',
+            ],
+            'domain.cash_day.ya_abierta' => [
+                'The store {store} already has a cash register open for the business date {date}.',
+                'La tienda {store} ya tiene una caja abierta para la fecha de negocio {date}.',
+            ],
+            'domain.cash_day.sin_cuenta_capital' => [
+                'To post the opening balance the store needs an equity account: assign the equity role to an account of type equity.',
+                'Para asentar la partida hace falta una cuenta de capital: asigne el rol equity a una cuenta de tipo equity.',
+            ],
+            'domain.cash_day.inexistente' => [
+                'The cash register {register} does not exist.',
+                'La caja {register} no existe.',
+            ],
+            'domain.cash_day.ya_cerrada' => [
+                'The cash register {register} is already closed.',
+                'La caja {register} ya está cerrada.',
+            ],
+            'domain.cash_day.cierre_sin_saldo' => [
+                'The closing of the cash register {register} needs a counted balance: either an amount or a count of pieces.',
+                'El cierre de la caja {register} necesita un saldo contado: o un importe, o un conteo de piezas.',
+            ],
+            'domain.cash_day.descuadre_umbral' => [
+                'The difference of the cash register is {difference} and it is above the threshold of {threshold}: a difference above the threshold is not closed without a REASON.',
+                'El descuadre de la caja es de {difference} y supera el umbral de {threshold}: un descuadre por encima del umbral no se cierra sin un MOTIVO.',
+            ],
+            'domain.cash_day.reapertura_sin_motivo' => [
+                'A closing can be undone, but only with a REASON: a day reopened without a reason is a day nobody knows why it was touched.',
+                'Un cierre se puede deshacer, pero solo con un MOTIVO: un día reabierto sin motivo es un día que nadie sabe por qué se tocó.',
+            ],
+            'domain.cash_day.no_esta_cerrada' => [
+                'The cash register {register} is not closed: there is no closing to undo.',
+                'La caja {register} no está cerrada: no hay un cierre que deshacer.',
+            ],
+            'domain.cash_day.sin_z_sellado' => [
+                'The cash register {register} has no sealed Z to reopen.',
+                'La caja {register} no tiene un Z sellado que reabrir.',
+            ],
+            'domain.cash_day.sin_caja_para_fecha' => [
+                'The store {store} has no cash register for the business date {date}.',
+                'La tienda {store} no tiene caja para la fecha de negocio {date}.',
+            ],
+            'domain.cash_day.caja_cerrada_en_fecha' => [
+                'The cash register of the store {store} for the business date {date} is already closed.',
+                'La caja de la tienda {store} para la fecha de negocio {date} ya está cerrada.',
+            ],
+            'domain.cash_day.sin_cuenta_efectivo' => [
+                'The store {store} has no cash account in its chart of accounts: a register with no account to post to is not a register.',
+                'La tienda {store} no tiene cuenta de efectivo en su plan de cuentas: una caja sin cuenta donde asentar no es una caja.',
+            ],
+            'domain.chart.plan_incompleto' => [
+                'The store {store} has no complete chart of accounts: the roles {roles} are missing. Without those accounts the sale cannot be charged.',
+                'La tienda {store} no tiene un plan de cuentas completo: faltan los roles {roles}. Sin esas cuentas no se puede cobrar.',
+            ],
+            'domain.chart.cuenta_inexistente' => [
+                'The account {account} does not exist in the chart of accounts.',
+                'La cuenta {account} no existe en el catálogo de cuentas.',
+            ],
+            'domain.chart.cuenta_apagada' => [
+                'The account {code} is switched off: a switched off account cannot take a role.',
+                'La cuenta {code} está apagada: una cuenta apagada no puede cumplir un rol.',
+            ],
+            'domain.chart.tipo_incorrecto' => [
+                'The role {role} requires an account of type {expected} and the account {code} is of type {type}: it cannot be assigned.',
+                'El rol {role} exige una cuenta de tipo {expected} y la cuenta {code} es de tipo {type}: no se puede asignar.',
+            ],
+            'domain.chart.rol_ya_cubierto' => [
+                'The role {role} is already taken by the account {code} in the store {store}: a role has one account per store.',
+                'El rol {role} ya lo cumple la cuenta {code} en la tienda {store}: un rol tiene una sola cuenta por tienda.',
+            ],
+            'domain.chart.codigo_duplicado' => [
+                'There is already an account with the code {code}: the code is the natural key of the account.',
+                'Ya existe una cuenta con el código {code}: el código es la clave natural de la cuenta.',
+            ],
+            'domain.chart.con_movimientos' => [
+                'The account {code} has accounting entries: it cannot be deleted, only switched off.',
+                'La cuenta {code} tiene movimientos contables: no se puede eliminar, solo se puede desactivar.',
+            ],
+            'domain.chart.cumple_rol' => [
+                'The account {code} plays the role {role} in the store {store}: take the role away before deleting it.',
+                'La cuenta {code} cumple el rol {role} en la tienda {store}: quítale el rol antes de eliminarla.',
+            ],
+            'domain.chart.con_plan' => [
+                'The account {code} has a plan in the store {store}: take the role away before deleting it.',
+                'La cuenta {code} tiene un plan en la tienda {store}: quítale el rol antes de eliminarla.',
+            ],
+            'domain.credito.sin_cuenta' => [
+                'The store {store} has no accounting account for {role} in its chart of accounts: without it the payment cannot be recorded.',
+                'La tienda {store} no tiene cuenta contable de {role} en su plan de cuentas: sin ella el cobro no se puede registrar.',
+            ],
+            'domain.credito.limite_superado' => [
+                'The customer owes {current} and the limit is {limit}: this sale would leave the customer at {balance}.',
+                'El cliente debe {current} y su límite es {limit}: esta venta lo dejaría en {balance}.',
+            ],
+            'domain.credito.sin_ficha' => [
+                'The customer {customer} has no record in the store {store}: their credit in that store does not exist.',
+                'El cliente {customer} no tiene ficha en la tienda {store}: su crédito en esa tienda no existe.',
+            ],
+            'domain.checkout.serie_inexistente' => [
+                'The document series {series} does not exist.',
+                'La serie de documento {series} no existe.',
+            ],
+            'domain.checkout.perfil_sin_moneda' => [
+                'The fiscal profile {profile} has no currency: the tax of the sale cannot be calculated.',
+                'El perfil fiscal {profile} no tiene moneda: no se puede calcular el impuesto de la venta.',
+            ],
+            'domain.checkout.categoria_sin_tasa' => [
+                'The tax category {category} has no rate in force on {date}: a line is never charged without tax.',
+                'La categoría fiscal {category} no tiene ninguna tasa vigente el {date}: no se cobra en silencio una línea sin impuesto.',
+            ],
+            'domain.checkout.pago_insuficiente' => [
+                'The sale is not paid: {amount} is missing. Without a customer, a sale is charged in full.',
+                'La venta no está cobrada: faltan {amount}. Sin cliente, una venta se cobra completa.',
+            ],
+            'domain.checkout.perfil_inexistente' => [
+                'The fiscal profile {profile} does not exist.',
+                'El perfil fiscal {profile} no existe.',
+            ],
+            'domain.checkout.producto_sin_categoria' => [
+                'The product {product} has no tax category in the store {store}: a line is never charged without tax treatment.',
+                'El producto {product} no tiene categoría fiscal en la tienda {store}: no se cobra en silencio una línea sin tratamiento fiscal.',
+            ],
+            'domain.checkout.sin_cuenta_rol' => [
+                'The operation needs the accounting account of the role {role} and the entry does not carry it.',
+                'La operación necesita la cuenta contable del rol {role} y la entrada no la trae.',
+            ],
+            'domain.sales.void.sin_pasivo' => [
+                'The store {store} has no liability account and this sale cannot be voided: the reversal needs it, because the customer delivered money and the store owes it back as a credit. Assign the role liability to an account of type liability in the chart of accounts and try again.',
+                'La tienda {store} no tiene cuenta de pasivo y esta venta no se puede anular: la reversa la necesita, porque el cliente entregó dinero y la tienda lo debe devolver como crédito. Asigne el rol liability a una cuenta de tipo liability en el plan de cuentas y vuelva a intentarlo.',
+            ],
+            'domain.fiscal.serie_inexistente' => [
+                'The fiscal series {series} does not exist.',
+                'La serie fiscal {series} no existe.',
+            ],
+            'domain.fiscal.serie_sin_perfil' => [
+                'The fiscal series needs its profile: a series declares the regime that issues it.',
+                'La serie fiscal necesita su perfil: una serie declara el régimen que la reparte.',
+            ],
+            'domain.fiscal.perfil_inexistente' => [
+                'The fiscal profile {profile} does not exist.',
+                'El perfil fiscal {profile} no existe.',
+            ],
+            'domain.fiscal.serie_sin_tienda' => [
+                'The fiscal series needs its store: a series is the numbering of a store.',
+                'La serie fiscal necesita su tienda: una serie es la numeración de una tienda.',
+            ],
+            'domain.fiscal.tienda_inexistente' => [
+                'The store {store} does not exist: a series is the numbering of a store.',
+                'La tienda {store} no existe: una serie es la numeración de una tienda.',
+            ],
+            'domain.fiscal.papel_desconocido' => [
+                'The paper of the series {paper} does not exist: only {allowed} are admitted.',
+                'El papel de serie {paper} no existe: solo se admiten {allowed}.',
+            ],
+            'domain.fiscal.autoridad_desconocida' => [
+                'The authority {authority} does not exist: only {allowed} are admitted.',
+                'La autoridad {authority} no existe: solo se admiten {allowed}.',
+            ],
+            'domain.fiscal.serie_duplicada' => [
+                'The store {store} already has a {paper} series for the profile {profile}: a store has ONE series of each paper within a profile.',
+                'La tienda {store} ya tiene una serie de papel {paper} para el perfil {profile}: una tienda tiene UNA serie de cada papel dentro de un perfil.',
+            ],
+            'domain.fiscal.proveedor_inexistente' => [
+                'The fiscal provider {provider} does not exist.',
+                'El proveedor fiscal {provider} no existe.',
+            ],
+            'domain.fiscal.proveedor_de_otro_perfil' => [
+                'The fiscal provider {provider} belongs to the profile {provider_profile} and the series belongs to the profile {profile}: the printer that backs a range is of the SAME regime as the series.',
+                'El proveedor fiscal {provider} es del perfil {provider_profile} y la serie es del perfil {profile}: la imprenta que respalda un rango es del MISMO régimen que la serie.',
+            ],
+            'domain.fiscal.rango_desde' => [
+                'The authorised range starts at {from} and a range starts at {first} or later.',
+                'El rango autorizado empieza en {from} y un rango empieza en {first} o más.',
+            ],
+            'domain.fiscal.rango_invertido' => [
+                'The authorised range goes from {from} to {to} and the last number cannot be before the first.',
+                'El rango autorizado va de {from} a {to} y el último número no puede ser anterior al primero.',
+            ],
+            'domain.fiscal.vigencia_serie_invertida' => [
+                'The validity of the series goes from {from} to {to} and it cannot end before it starts.',
+                'La vigencia de la serie va de {from} a {to} y no puede terminar antes de empezar.',
+            ],
+            'domain.fiscal.vigencia_perfil_invertida' => [
+                'The validity of the profile goes from {from} to {to} and it cannot end before it starts.',
+                'La vigencia del perfil va de {from} a {to} y no puede terminar antes de empezar.',
+            ],
+            'domain.fiscal.perfil_sin_pais' => [
+                'The fiscal profile needs its country: a fiscal profile is the regime of a country.',
+                'El perfil fiscal necesita su país: un perfil fiscal es el régimen de un país.',
+            ],
+            'domain.fiscal.pais_inexistente' => [
+                'The country {country} does not exist: a fiscal profile is the regime of a country.',
+                'El país {country} no existe: un perfil fiscal es el régimen de un país.',
+            ],
+            'domain.fiscal.perfil_codigo_duplicado' => [
+                'The country {country} already has a profile with the code {code}: the code is the natural key of the profile.',
+                'El país {country} ya tiene un perfil con el código {code}: el código es la clave natural del perfil.',
+            ],
+            'domain.fiscal.perfil_sin_codigo' => [
+                'The fiscal profile needs a code: it is its natural key.',
+                'El perfil fiscal necesita un código: es su clave natural.',
+            ],
+            'domain.fiscal.perfil_sin_nombre' => [
+                'The fiscal profile needs a name.',
+                'El perfil fiscal necesita un nombre.',
+            ],
+            'domain.fiscal.perfil_sin_moneda' => [
+                'The fiscal profile needs its currency: the issuer takes it from the profile, and a profile without a currency cannot issue.',
+                'El perfil fiscal necesita su moneda: el emisor la toma del perfil, y un perfil sin moneda no puede emitir.',
+            ],
+            'domain.fiscal.moneda_inexistente' => [
+                'The currency {currency} does not exist in the catalogue.',
+                'La moneda {currency} no existe en el catálogo.',
+            ],
+            'domain.fiscal.proveedor_sin_perfil' => [
+                'The fiscal provider needs its profile: a fiscal provider belongs to a regime.',
+                'El proveedor fiscal necesita su perfil: un proveedor fiscal pertenece a un régimen.',
+            ],
+            'domain.fiscal.proveedor_codigo_duplicado' => [
+                'The profile {profile} already has a provider with the code {code}: the code is the natural key of the provider.',
+                'El perfil {profile} ya tiene un proveedor con el código {code}: el código es la clave natural del proveedor.',
+            ],
+            'domain.fiscal.proveedor_sin_codigo' => [
+                'The fiscal provider needs a code: it is its natural key.',
+                'El proveedor fiscal necesita un código: es su clave natural.',
+            ],
+            'domain.fiscal.proveedor_sin_nombre' => [
+                'The fiscal provider needs a name.',
+                'El proveedor fiscal necesita un nombre.',
+            ],
+            'domain.fiscal.canal_desconocido' => [
+                'The channel {kind} does not exist: only {allowed} are admitted.',
+                'El canal {kind} no existe: solo se admiten {allowed}.',
+            ],
+            'domain.print.impresora_inexistente' => [
+                'The printer {printer} does not exist in the catalogue.',
+                'La impresora {printer} no existe en el catálogo.',
+            ],
+            'domain.print.impresora_codigo_duplicado' => [
+                'There is already a printer with the code {code}: the code is the natural key of the printer catalogue.',
+                'Ya existe una impresora con el código {code}: el código es la clave natural del catálogo de impresoras.',
+            ],
+            'domain.print.destino_inexistente' => [
+                'The print target {target} does not exist.',
+                'El destino de impresión {target} no existe.',
+            ],
+            'domain.print.destino_sin_impresora' => [
+                'The printer {printer} does not exist in the catalogue: a target declares the printer it uses.',
+                'La impresora {printer} no existe en el catálogo: un destino declara la impresora que usa.',
+            ],
+            'domain.print.destino_nombre_duplicado' => [
+                'There is already a print target named {name} in the store {store}: the name of a target is unique per store.',
+                'Ya existe un destino de impresión con el nombre {name} en la tienda {store}: el nombre del destino es único por tienda.',
+            ],
+            'domain.print.destino_sin_perfil' => [
+                'The print target has to declare the ESC/POS profile of its printer.',
+                'El destino de impresión tiene que declarar el perfil ESC/POS de su impresora.',
+            ],
+            'domain.print.destino_sin_ancho' => [
+                'The print target has to declare the line width: without a declared width a ticket cannot be composed.',
+                'El destino de impresión tiene que declarar el ancho de línea: sin ancho declarado no se puede componer un ticket.',
+            ],
+            'domain.print.destino_de_otra_tienda' => [
+                'The print target {target} does not belong to the store {store}.',
+                'El destino de impresión {target} no pertenece a la tienda {store}.',
+            ],
+            'domain.print.agente_inexistente' => [
+                'The agent {agent} does not exist in the store {store}.',
+                'El agente {agent} no existe en la tienda {store}.',
+            ],
+            'domain.print.agente_ya_revocado' => [
+                'The agent {agent} is already revoked.',
+                'El agente {agent} ya está revocado.',
+            ],
+            'domain.print.agente_no_revocado' => [
+                'The agent {agent} is not revoked.',
+                'El agente {agent} no está revocado.',
+            ],
+            'domain.print.trabajo_inexistente' => [
+                'The print job {job} does not exist.',
+                'El trabajo de impresión {job} no existe.',
+            ],
+            'domain.print.trabajo_no_reimprimible' => [
+                'The print job {job} cannot be reprinted from {state}: only a job that already went out, printed or failed, can be reprinted.',
+                'El trabajo de impresión {job} no se puede reimprimir desde {state}: solo se reimprime un trabajo ya IMPRESO o FALLIDO.',
+            ],
+            'domain.print.trabajo_es_z' => [
+                'The print job {job} is the Z of a cash closing: a Z is reprinted from the cash day screen, and with a REASON.',
+                'El trabajo de impresión {job} es el Z de un cierre de caja: un Z se reimprime desde la pantalla de la caja del día, y con un MOTIVO.',
+            ],
+            'domain.print.trabajo_sin_bytes' => [
+                'The print job {job} has no frozen bytes: it cannot be reprinted.',
+                'El trabajo de impresión {job} no tiene bytes congelados: no se puede reimprimir.',
+            ],
+            'domain.print.trabajo_no_reencolable' => [
+                'The print job {job} cannot be requeued from {state}: only a failed job or one with an expired lease can be requeued.',
+                'El trabajo de impresión {job} no se puede reencolar desde {state}: solo se reencola un trabajo fallido o con el lease caducado.',
+            ],
+            'domain.print.transicion_invalida' => [
+                'The print job {job} cannot go from {state} to {target}: the source state must be one of {allowed}.',
+                'El trabajo de impresión {job} no puede pasar de {state} a {target}: el estado de origen debe ser {allowed}.',
+            ],
         ];
     }
 }

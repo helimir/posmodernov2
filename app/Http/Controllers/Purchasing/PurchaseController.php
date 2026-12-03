@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Purchasing;
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Purchasing\PurchaseService;
 use App\Domain\Purchasing\SupplierService;
 use App\Http\Controllers\StoreContextController;
@@ -77,6 +78,8 @@ class PurchaseController extends StoreContextController
     {
         try {
             $tienda = $this->tienda($request);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
@@ -120,6 +123,8 @@ class PurchaseController extends StoreContextController
             $tienda = $this->tienda($request);
             $contexto = $this->contexto($request);
             $negocio = $contexto->businessDate();
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -135,6 +140,8 @@ class PurchaseController extends StoreContextController
                 lineas: $this->lineas($datos['lines'] ?? []),
                 actorId: $request->user()?->id,
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -192,6 +199,8 @@ class PurchaseController extends StoreContextController
             $this->comprasDeLaTienda($tienda->id, $purchase);
 
             $resultado = $this->purchases->cancel($purchase, $motivo, $request->user()?->id);
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -251,6 +260,8 @@ class PurchaseController extends StoreContextController
                 referenceNo: $this->texto($datos['reference_no'] ?? null),
                 actorId: $request->user()?->id,
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }

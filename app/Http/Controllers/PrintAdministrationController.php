@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Models\Printer;
 use App\Models\PrintTarget;
 use App\Models\Store;
@@ -167,6 +168,8 @@ class PrintAdministrationController extends Controller
 
         try {
             $id = $this->printers->create((string) $datos['code'], (string) $datos['name']);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -210,6 +213,8 @@ class PrintAdministrationController extends Controller
                 (string) $datos['name'],
                 (bool) $datos['is_active'],
             );
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -247,6 +252,8 @@ class PrintAdministrationController extends Controller
 
         try {
             $id = $this->targets->create((int) $tienda->id, $datos);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -281,6 +288,8 @@ class PrintAdministrationController extends Controller
 
         try {
             $this->targets->update((int) $target->id, $datos);
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -379,6 +388,8 @@ class PrintAdministrationController extends Controller
 
         try {
             return $context->store();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }

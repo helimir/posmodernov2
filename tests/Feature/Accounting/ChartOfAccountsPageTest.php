@@ -126,7 +126,7 @@ test('test_editar_un_rol_valido_funciona_y_uno_invalido_devuelve_422', function 
         ->putJson('/api/contabilidad/cuentas/'.$otros->id.'/rol', ['role' => 'cash'])
         ->assertStatus(422);
 
-    expect($fallo->json('errorMsg'))->toContain("El rol 'cash' exige una cuenta de tipo 'asset'");
+    expect($fallo->json('errorMsg'))->toBe('domain.chart.tipo_incorrecto');
 
     // Y la cuenta NO cambio de rol: el rechazo no escribe nada.
     expect((string) DB::table('store_accounts')

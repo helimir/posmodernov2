@@ -117,7 +117,9 @@ test('test_un_codigo_repetido_devuelve_422_con_su_mensaje', function () {
 
     $repetido->assertStatus(422)->assertJsonStructure(['errorMsg']);
 
-    expect($repetido->json('errorMsg'))->toContain('Ya existe una cuenta con el código 550000')
+    // Y el mensaje es el CODIGO del dominio (el catalogo no esta sembrado en
+    // la suite): la frase vive en el catalogo.
+    expect($repetido->json('errorMsg'))->toBe('domain.chart.codigo_duplicado')
         ->and(Account::query()->where('code', '550000')->count())->toBe(1);
 });
 
@@ -299,8 +301,7 @@ test('test_borrar_una_cuenta_con_movimientos_contables_devuelve_422_con_su_mensa
 
     $rechazo->assertStatus(422)->assertJsonStructure(['errorMsg']);
 
-    expect($rechazo->json('errorMsg'))
-        ->toContain('La cuenta 550001 tiene movimientos contables: no se puede eliminar, solo se puede desactivar.');
+    expect($rechazo->json('errorMsg'))->toBe('domain.chart.con_movimientos');
 
     // Y la cuenta SIGUE: el historico la necesita.
     expect(Account::query()->where('id', $id)->exists())->toBeTrue();

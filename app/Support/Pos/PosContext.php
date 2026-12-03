@@ -3,6 +3,8 @@
 namespace App\Support\Pos;
 
 use App\Domain\Accounting\ChartOfAccounts;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Enums\ProviderKind;
 use App\Domain\Fiscal\FiscalProviderResolver;
 use App\Domain\Fiscal\StoreFiscalProfileResolver;
@@ -141,10 +143,7 @@ final class PosContext
         $store = $this->resolveStore();
 
         if ($store === null) {
-            throw new RuntimeException(
-                'No hay ninguna tienda activa: la caja no puede abrirse. '
-                .'Crea una tienda y activala antes de cobrar.'
-            );
+            throw new DomainException(DomainErrorCode::POS_SIN_TIENDA_ACTIVA, []);
         }
 
         return $this->store = $store;
@@ -205,10 +204,7 @@ final class PosContext
         $seriesId = $this->documentSeriesId();
 
         if ($seriesId === null) {
-            throw new RuntimeException(
-                'La tienda '.$this->store()->id.' no tiene serie de documento: '
-                .'sin serie no hay canal fiscal que resolver.'
-            );
+            throw new DomainException(DomainErrorCode::POS_SIN_SERIE_DOCUMENTO, ['store' => (int) $this->store()->id]);
         }
 
         return $this->providerKind = (new FiscalProviderResolver($this->connection))
@@ -256,10 +252,7 @@ final class PosContext
             return $this->currencyCode = $delPais;
         }
 
-        throw new RuntimeException(
-            'La tienda '.$this->store()->id.' no tiene moneda: ni su perfil fiscal '
-            .'ni su pais declaran una. Sin moneda no se puede cobrar.'
-        );
+        throw new DomainException(DomainErrorCode::POS_SIN_MONEDA, ['store' => (int) $this->store()->id]);
     }
 
     /**
@@ -285,9 +278,7 @@ final class PosContext
         $row = $this->connection->table('currencies')->where('code', $code)->first();
 
         if ($row === null) {
-            throw new RuntimeException(
-                'La moneda '.$code.' de la tienda '.$this->store()->id.' no existe en el catalogo.'
-            );
+            throw new DomainException(DomainErrorCode::POS_MONEDA_INEXISTENTE, ['currency' => (string) $code, 'store' => (int) $this->store()->id]);
         }
 
         return [

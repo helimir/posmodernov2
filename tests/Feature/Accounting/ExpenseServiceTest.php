@@ -2,6 +2,7 @@
 
 use App\Domain\Accounting\CashDay;
 use App\Domain\Accounting\ExpenseService;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosContext;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
@@ -280,7 +281,7 @@ test('test_un_gasto_en_efectivo_de_un_dia_sin_caja_abierta_no_se_registra', func
         businessDate: $negocio,
         paymentType: 'cash',
         expenseCategoryId: $categoria,
-    ))->toThrow(RuntimeException::class, 'no tiene caja para la fecha de negocio');
+    ))->toThrow(DomainException::class, 'domain.cash_day.sin_caja_para_fecha');
 
     expect(DB::table('expenses')->count())->toBe(0)
         ->and(DB::table('ledger_entries')->count())->toBe(0);

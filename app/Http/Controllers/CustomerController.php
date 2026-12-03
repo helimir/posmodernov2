@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Credit\CustomerPaymentService;
+use App\Domain\Exceptions\DomainException;
 use App\Models\Customer;
 use App\Models\Store;
 use App\Support\Audit\AuditWriter;
@@ -90,6 +91,8 @@ class CustomerController extends Controller
     {
         try {
             $store = $this->context($request)->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -138,6 +141,8 @@ class CustomerController extends Controller
     {
         try {
             $store = $this->context($request)->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -178,6 +183,8 @@ class CustomerController extends Controller
 
         try {
             $store = $this->context($request)->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -272,6 +279,8 @@ class CustomerController extends Controller
 
         try {
             $store = $this->context($request)->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -368,6 +377,8 @@ class CustomerController extends Controller
         try {
             $context = $this->context($request);
             $store = $context->store();
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }
@@ -393,6 +404,8 @@ class CustomerController extends Controller
                 actorId: $request->user()?->id,
                 occurredAt: $context->issuedAt(),
             );
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             // El cliente no tiene ficha en la tienda, o el plan de cuentas no
             // declara la cuenta que el cobro necesita: su credito en ella no
@@ -524,6 +537,8 @@ class CustomerController extends Controller
         try {
             $store = $context->store();
             $currency = $context->currency();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }

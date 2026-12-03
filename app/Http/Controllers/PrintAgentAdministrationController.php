@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Models\Store;
 use App\Print\PrintAgentDirectory;
 use App\Print\PrintAgentRevocation;
@@ -107,6 +108,10 @@ final class PrintAgentAdministrationController extends Controller
                 $request->user()?->id,
                 $request->ip(),
             );
+        } catch (DomainException $fallo) {
+            return response()->json([
+                'errorMsg' => $this->mensajeDelDominio($fallo),
+            ], 422);
         } catch (RuntimeException $fallo) {
             return response()->json([
                 'errorMsg' => $fallo->getMessage(),
@@ -146,6 +151,10 @@ final class PrintAgentAdministrationController extends Controller
                 $request->user()?->id,
                 $request->ip(),
             );
+        } catch (DomainException $fallo) {
+            return response()->json([
+                'errorMsg' => $this->mensajeDelDominio($fallo),
+            ], 422);
         } catch (RuntimeException $fallo) {
             return response()->json([
                 'errorMsg' => $fallo->getMessage(),
@@ -178,6 +187,8 @@ final class PrintAgentAdministrationController extends Controller
 
         try {
             return $context->store();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }

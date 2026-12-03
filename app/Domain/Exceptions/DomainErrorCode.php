@@ -1,0 +1,341 @@
+<?php
+
+namespace App\Domain\Exceptions;
+
+/**
+ * La LISTA DECLARADA de los codigos que el DOMINIO puede lanzar.
+ *
+ * REGLA que fija esta clase: *el codigo del fallo es DATO, y esta clase es
+ * su declaracion*.
+ *
+ * EL PROBLEMA que esta clase cierra: cuando el codigo del fallo es un literal
+ * suelto en el `throw`, NADA lo ata al catalogo. Si el seeder pierde la clave,
+ * la pantalla ensena `domain.cash_day.ya_abierta` en vez del texto, y la
+ * suite sigue en VERDE: nadie mira la pantalla y el seeder no sabe quien lo
+ * lee. Un codigo y un catalogo que no se hablan son dos verdades.
+ *
+ * Y POR QUE UNA LISTA Y NO UN ESCANER DE TEXTO: el codigo tiene que poder
+ * LEERSE (por el que opera, por el que escribe el log) y tiene que poder
+ * COMPROBARSE. Una constante con nombre se lee en el `throw` y se comprueba
+ * contra el catalogo; un literal suelto solo se comprueba.
+ *
+ * Y LA LISTA CRECE CON EL DOMINIO: un codigo nuevo es una constante nueva
+ * aqui, una fila nueva en el catalogo (en los dos idiomas) y nada mas. Y el
+ * test que la vigila afirma las DOS direcciones: todo codigo declarado esta
+ * sembrado, y ninguna clave del catalogo sobra.
+ */
+final class DomainErrorCode
+{
+    // -----------------------------------------------------------------------
+    // `domain.pos.*`: el CONTEXTO de la tienda y el calculo del presupuesto.
+    // -----------------------------------------------------------------------
+
+    public const POS_SIN_TIENDA_ACTIVA = 'domain.pos.sin_tienda_activa';
+
+    public const POS_SIN_SERIE_DOCUMENTO = 'domain.pos.sin_serie_documento';
+
+    public const POS_SIN_MONEDA = 'domain.pos.sin_moneda';
+
+    public const POS_MONEDA_INEXISTENTE = 'domain.pos.moneda_inexistente';
+
+    public const POS_PERFIL_SIN_MONEDA = 'domain.pos.perfil_sin_moneda';
+
+    public const POS_CATEGORIA_SIN_TASA = 'domain.pos.categoria_sin_tasa';
+
+    public const POS_SERIE_INEXISTENTE = 'domain.pos.serie_inexistente';
+
+    public const POS_PERFIL_DE_SERIE_INEXISTENTE = 'domain.pos.perfil_de_serie_inexistente';
+
+    public const POS_PRODUCTO_SIN_CATEGORIA = 'domain.pos.producto_sin_categoria';
+
+    // -----------------------------------------------------------------------
+    // `domain.cash_day.*`: la caja del dia.
+    // -----------------------------------------------------------------------
+
+    public const CASH_DAY_YA_ABIERTA = 'domain.cash_day.ya_abierta';
+
+    public const CASH_DAY_SIN_CUENTA_CAPITAL = 'domain.cash_day.sin_cuenta_capital';
+
+    public const CASH_DAY_INEXISTENTE = 'domain.cash_day.inexistente';
+
+    public const CASH_DAY_YA_CERRADA = 'domain.cash_day.ya_cerrada';
+
+    public const CASH_DAY_CIERRE_SIN_SALDO = 'domain.cash_day.cierre_sin_saldo';
+
+    public const CASH_DAY_DESCUADRE_UMBRAL = 'domain.cash_day.descuadre_umbral';
+
+    public const CASH_DAY_REAPERTURA_SIN_MOTIVO = 'domain.cash_day.reapertura_sin_motivo';
+
+    public const CASH_DAY_NO_ESTA_CERRADA = 'domain.cash_day.no_esta_cerrada';
+
+    public const CASH_DAY_SIN_Z_SELLADO = 'domain.cash_day.sin_z_sellado';
+
+    public const CASH_DAY_SIN_CAJA_PARA_FECHA = 'domain.cash_day.sin_caja_para_fecha';
+
+    public const CASH_DAY_CAJA_CERRADA_EN_FECHA = 'domain.cash_day.caja_cerrada_en_fecha';
+
+    public const CASH_DAY_SIN_CUENTA_EFECTIVO = 'domain.cash_day.sin_cuenta_efectivo';
+
+    // -----------------------------------------------------------------------
+    // `domain.chart.*`: el plan de cuentas.
+    // -----------------------------------------------------------------------
+
+    public const CHART_PLAN_INCOMPLETO = 'domain.chart.plan_incompleto';
+
+    public const CHART_CUENTA_INEXISTENTE = 'domain.chart.cuenta_inexistente';
+
+    public const CHART_CUENTA_APAGADA = 'domain.chart.cuenta_apagada';
+
+    public const CHART_TIPO_INCORRECTO = 'domain.chart.tipo_incorrecto';
+
+    public const CHART_ROL_YA_CUBIERTO = 'domain.chart.rol_ya_cubierto';
+
+    public const CHART_CODIGO_DUPLICADO = 'domain.chart.codigo_duplicado';
+
+    public const CHART_CON_MOVIMIENTOS = 'domain.chart.con_movimientos';
+
+    public const CHART_CUMPLE_ROL = 'domain.chart.cumple_rol';
+
+    public const CHART_CON_PLAN = 'domain.chart.con_plan';
+
+    // -----------------------------------------------------------------------
+    // `domain.credito.*`: el libro del cliente.
+    // -----------------------------------------------------------------------
+
+    public const CREDITO_SIN_CUENTA = 'domain.credito.sin_cuenta';
+
+    public const CREDITO_LIMITE_SUPERADO = 'domain.credito.limite_superado';
+
+    public const CREDITO_SIN_FICHA = 'domain.credito.sin_ficha';
+
+    // -----------------------------------------------------------------------
+    // `domain.checkout.*`: el cobro de la venta.
+    // -----------------------------------------------------------------------
+
+    public const CHECKOUT_SERIE_INEXISTENTE = 'domain.checkout.serie_inexistente';
+
+    public const CHECKOUT_PERFIL_SIN_MONEDA = 'domain.checkout.perfil_sin_moneda';
+
+    public const CHECKOUT_CATEGORIA_SIN_TASA = 'domain.checkout.categoria_sin_tasa';
+
+    public const CHECKOUT_PAGO_INSUFICIENTE = 'domain.checkout.pago_insuficiente';
+
+    public const CHECKOUT_PERFIL_INEXISTENTE = 'domain.checkout.perfil_inexistente';
+
+    public const CHECKOUT_PRODUCTO_SIN_CATEGORIA = 'domain.checkout.producto_sin_categoria';
+
+    public const CHECKOUT_SIN_CUENTA_ROL = 'domain.checkout.sin_cuenta_rol';
+
+    // -----------------------------------------------------------------------
+    // `domain.sales.void.*`: la anulacion de la venta.
+    // -----------------------------------------------------------------------
+
+    public const SALES_VOID_SIN_PASIVO = 'domain.sales.void.sin_pasivo';
+
+    // -----------------------------------------------------------------------
+    // `domain.fiscal.*`: las series, los perfiles y los proveedores.
+    // -----------------------------------------------------------------------
+
+    public const FISCAL_SERIE_INEXISTENTE = 'domain.fiscal.serie_inexistente';
+
+    public const FISCAL_SERIE_SIN_PERFIL = 'domain.fiscal.serie_sin_perfil';
+
+    public const FISCAL_PERFIL_INEXISTENTE = 'domain.fiscal.perfil_inexistente';
+
+    public const FISCAL_SERIE_SIN_TIENDA = 'domain.fiscal.serie_sin_tienda';
+
+    public const FISCAL_TIENDA_INEXISTENTE = 'domain.fiscal.tienda_inexistente';
+
+    public const FISCAL_PAPEL_DESCONOCIDO = 'domain.fiscal.papel_desconocido';
+
+    public const FISCAL_AUTORIDAD_DESCONOCIDA = 'domain.fiscal.autoridad_desconocida';
+
+    public const FISCAL_SERIE_DUPLICADA = 'domain.fiscal.serie_duplicada';
+
+    public const FISCAL_PROVEEDOR_INEXISTENTE = 'domain.fiscal.proveedor_inexistente';
+
+    public const FISCAL_PROVEEDOR_DE_OTRO_PERFIL = 'domain.fiscal.proveedor_de_otro_perfil';
+
+    public const FISCAL_RANGO_DESDE = 'domain.fiscal.rango_desde';
+
+    public const FISCAL_RANGO_INVERTIDO = 'domain.fiscal.rango_invertido';
+
+    public const FISCAL_VIGENCIA_SERIE_INVERTIDA = 'domain.fiscal.vigencia_serie_invertida';
+
+    public const FISCAL_VIGENCIA_PERFIL_INVERTIDA = 'domain.fiscal.vigencia_perfil_invertida';
+
+    public const FISCAL_PERFIL_SIN_PAIS = 'domain.fiscal.perfil_sin_pais';
+
+    public const FISCAL_PAIS_INEXISTENTE = 'domain.fiscal.pais_inexistente';
+
+    public const FISCAL_PERFIL_CODIGO_DUPLICADO = 'domain.fiscal.perfil_codigo_duplicado';
+
+    public const FISCAL_PERFIL_SIN_CODIGO = 'domain.fiscal.perfil_sin_codigo';
+
+    public const FISCAL_PERFIL_SIN_NOMBRE = 'domain.fiscal.perfil_sin_nombre';
+
+    public const FISCAL_PERFIL_SIN_MONEDA = 'domain.fiscal.perfil_sin_moneda';
+
+    public const FISCAL_MONEDA_INEXISTENTE = 'domain.fiscal.moneda_inexistente';
+
+    public const FISCAL_PROVEEDOR_SIN_PERFIL = 'domain.fiscal.proveedor_sin_perfil';
+
+    public const FISCAL_PROVEEDOR_CODIGO_DUPLICADO = 'domain.fiscal.proveedor_codigo_duplicado';
+
+    public const FISCAL_PROVEEDOR_SIN_CODIGO = 'domain.fiscal.proveedor_sin_codigo';
+
+    public const FISCAL_PROVEEDOR_SIN_NOMBRE = 'domain.fiscal.proveedor_sin_nombre';
+
+    public const FISCAL_CANAL_DESCONOCIDO = 'domain.fiscal.canal_desconocido';
+
+    // -----------------------------------------------------------------------
+    // `domain.print.*`: las impresoras, los destinos y los trabajos.
+    // -----------------------------------------------------------------------
+
+    public const PRINT_IMPRESORA_INEXISTENTE = 'domain.print.impresora_inexistente';
+
+    public const PRINT_IMPRESORA_CODIGO_DUPLICADO = 'domain.print.impresora_codigo_duplicado';
+
+    public const PRINT_DESTINO_INEXISTENTE = 'domain.print.destino_inexistente';
+
+    public const PRINT_DESTINO_SIN_IMPRESORA = 'domain.print.destino_sin_impresora';
+
+    public const PRINT_DESTINO_NOMBRE_DUPLICADO = 'domain.print.destino_nombre_duplicado';
+
+    public const PRINT_DESTINO_SIN_PERFIL = 'domain.print.destino_sin_perfil';
+
+    public const PRINT_DESTINO_SIN_ANCHO = 'domain.print.destino_sin_ancho';
+
+    public const PRINT_DESTINO_DE_OTRA_TIENDA = 'domain.print.destino_de_otra_tienda';
+
+    public const PRINT_AGENTE_INEXISTENTE = 'domain.print.agente_inexistente';
+
+    public const PRINT_AGENTE_YA_REVOCADO = 'domain.print.agente_ya_revocado';
+
+    public const PRINT_AGENTE_NO_REVOCADO = 'domain.print.agente_no_revocado';
+
+    public const PRINT_TRABAJO_INEXISTENTE = 'domain.print.trabajo_inexistente';
+
+    public const PRINT_TRABAJO_NO_REIMPRIMIBLE = 'domain.print.trabajo_no_reimprimible';
+
+    public const PRINT_TRABAJO_ES_Z = 'domain.print.trabajo_es_z';
+
+    public const PRINT_TRABAJO_SIN_BYTES = 'domain.print.trabajo_sin_bytes';
+
+    public const PRINT_TRABAJO_NO_REENCOLABLE = 'domain.print.trabajo_no_reencolable';
+
+    public const PRINT_TRANSICION_INVALIDA = 'domain.print.transicion_invalida';
+
+    /**
+     * Los CODIGOS declarados: la lista que el catalogo tiene que hablar.
+     *
+     * @return list<string>
+     */
+    public static function all(): array
+    {
+        return array_keys(self::declarados());
+    }
+
+    /**
+     * Los codigos declarados, SIN repetir: un codigo declarado dos veces es
+     * una fila del catalogo de mas, y el catalogo no admite filas de mas.
+     *
+     * @return array<string, true>
+     */
+    private static function declarados(): array
+    {
+        return [
+            self::POS_SIN_TIENDA_ACTIVA => true,
+            self::POS_SIN_SERIE_DOCUMENTO => true,
+            self::POS_SIN_MONEDA => true,
+            self::POS_MONEDA_INEXISTENTE => true,
+            self::POS_PERFIL_SIN_MONEDA => true,
+            self::POS_CATEGORIA_SIN_TASA => true,
+            self::POS_SERIE_INEXISTENTE => true,
+            self::POS_PERFIL_DE_SERIE_INEXISTENTE => true,
+            self::POS_PRODUCTO_SIN_CATEGORIA => true,
+
+            self::CASH_DAY_YA_ABIERTA => true,
+            self::CASH_DAY_SIN_CUENTA_CAPITAL => true,
+            self::CASH_DAY_INEXISTENTE => true,
+            self::CASH_DAY_YA_CERRADA => true,
+            self::CASH_DAY_CIERRE_SIN_SALDO => true,
+            self::CASH_DAY_DESCUADRE_UMBRAL => true,
+            self::CASH_DAY_REAPERTURA_SIN_MOTIVO => true,
+            self::CASH_DAY_NO_ESTA_CERRADA => true,
+            self::CASH_DAY_SIN_Z_SELLADO => true,
+            self::CASH_DAY_SIN_CAJA_PARA_FECHA => true,
+            self::CASH_DAY_CAJA_CERRADA_EN_FECHA => true,
+            self::CASH_DAY_SIN_CUENTA_EFECTIVO => true,
+
+            self::CHART_PLAN_INCOMPLETO => true,
+            self::CHART_CUENTA_INEXISTENTE => true,
+            self::CHART_CUENTA_APAGADA => true,
+            self::CHART_TIPO_INCORRECTO => true,
+            self::CHART_ROL_YA_CUBIERTO => true,
+            self::CHART_CODIGO_DUPLICADO => true,
+            self::CHART_CON_MOVIMIENTOS => true,
+            self::CHART_CUMPLE_ROL => true,
+            self::CHART_CON_PLAN => true,
+
+            self::CREDITO_SIN_CUENTA => true,
+            self::CREDITO_LIMITE_SUPERADO => true,
+            self::CREDITO_SIN_FICHA => true,
+
+            self::CHECKOUT_SERIE_INEXISTENTE => true,
+            self::CHECKOUT_PERFIL_SIN_MONEDA => true,
+            self::CHECKOUT_CATEGORIA_SIN_TASA => true,
+            self::CHECKOUT_PAGO_INSUFICIENTE => true,
+            self::CHECKOUT_PERFIL_INEXISTENTE => true,
+            self::CHECKOUT_PRODUCTO_SIN_CATEGORIA => true,
+            self::CHECKOUT_SIN_CUENTA_ROL => true,
+
+            self::SALES_VOID_SIN_PASIVO => true,
+
+            self::FISCAL_SERIE_INEXISTENTE => true,
+            self::FISCAL_SERIE_SIN_PERFIL => true,
+            self::FISCAL_PERFIL_INEXISTENTE => true,
+            self::FISCAL_SERIE_SIN_TIENDA => true,
+            self::FISCAL_TIENDA_INEXISTENTE => true,
+            self::FISCAL_PAPEL_DESCONOCIDO => true,
+            self::FISCAL_AUTORIDAD_DESCONOCIDA => true,
+            self::FISCAL_SERIE_DUPLICADA => true,
+            self::FISCAL_PROVEEDOR_INEXISTENTE => true,
+            self::FISCAL_PROVEEDOR_DE_OTRO_PERFIL => true,
+            self::FISCAL_RANGO_DESDE => true,
+            self::FISCAL_RANGO_INVERTIDO => true,
+            self::FISCAL_VIGENCIA_SERIE_INVERTIDA => true,
+            self::FISCAL_VIGENCIA_PERFIL_INVERTIDA => true,
+            self::FISCAL_PERFIL_SIN_PAIS => true,
+            self::FISCAL_PAIS_INEXISTENTE => true,
+            self::FISCAL_PERFIL_CODIGO_DUPLICADO => true,
+            self::FISCAL_PERFIL_SIN_CODIGO => true,
+            self::FISCAL_PERFIL_SIN_NOMBRE => true,
+            self::FISCAL_PERFIL_SIN_MONEDA => true,
+            self::FISCAL_MONEDA_INEXISTENTE => true,
+            self::FISCAL_PROVEEDOR_SIN_PERFIL => true,
+            self::FISCAL_PROVEEDOR_CODIGO_DUPLICADO => true,
+            self::FISCAL_PROVEEDOR_SIN_CODIGO => true,
+            self::FISCAL_PROVEEDOR_SIN_NOMBRE => true,
+            self::FISCAL_CANAL_DESCONOCIDO => true,
+
+            self::PRINT_IMPRESORA_INEXISTENTE => true,
+            self::PRINT_IMPRESORA_CODIGO_DUPLICADO => true,
+            self::PRINT_DESTINO_INEXISTENTE => true,
+            self::PRINT_DESTINO_SIN_IMPRESORA => true,
+            self::PRINT_DESTINO_NOMBRE_DUPLICADO => true,
+            self::PRINT_DESTINO_SIN_PERFIL => true,
+            self::PRINT_DESTINO_SIN_ANCHO => true,
+            self::PRINT_DESTINO_DE_OTRA_TIENDA => true,
+            self::PRINT_AGENTE_INEXISTENTE => true,
+            self::PRINT_AGENTE_YA_REVOCADO => true,
+            self::PRINT_AGENTE_NO_REVOCADO => true,
+            self::PRINT_TRABAJO_INEXISTENTE => true,
+            self::PRINT_TRABAJO_NO_REIMPRIMIBLE => true,
+            self::PRINT_TRABAJO_ES_Z => true,
+            self::PRINT_TRABAJO_SIN_BYTES => true,
+            self::PRINT_TRABAJO_NO_REENCOLABLE => true,
+            self::PRINT_TRANSICION_INVALIDA => true,
+        ];
+    }
+}

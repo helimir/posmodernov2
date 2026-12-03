@@ -2,6 +2,8 @@
 
 namespace App\Print;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Models\PrintJob;
 use Illuminate\Database\Connection;
 use RuntimeException;
@@ -43,17 +45,13 @@ final readonly class PrintJobReprinter
         $original = PrintJob::find($originalJobId);
 
         if ($original === null) {
-            throw new RuntimeException("El trabajo de impresion {$originalJobId} no existe.");
+            throw new DomainException(DomainErrorCode::PRINT_TRABAJO_INEXISTENTE, ['job' => (int) $originalJobId]);
         }
 
         $estado = (string) $original->status;
 
         if (! in_array($estado, ['printed', 'failed'], true)) {
-            throw new RuntimeException(
-                "El trabajo de impresion {$originalJobId} no se puede reimprimir desde «{$estado}»: "
-                .'solo se reimprime un trabajo ya IMPRESO o FALLIDO. '
-                .'Un trabajo en cola todavia no ha salido, y reimprimirlo duplicaria el ticket.'
-            );
+            throw new DomainException(DomainErrorCode::PRINT_TRABAJO_NO_REIMPRIMIBLE, ['job' => (int) $originalJobId, 'state' => (string) $estado]);
         }
 
         // UN Z NO SE REIMPRIME COMO UN COMPROBANTE: el Z es el documento del
@@ -61,18 +59,13 @@ final readonly class PrintJobReprinter
         // Por eso la reimpresion del Z se hace desde la pantalla de la caja
         // del dia, que pide el motivo y apunta al Z.
         if ((string) $original->document_kind === PrintJob::KIND_CASH_CLOSE_Z) {
-            throw new RuntimeException(
-                "El trabajo de impresion {$originalJobId} es el Z de un cierre de caja: "
-                .'un Z se reimprime desde la pantalla de la caja del dia, y con un MOTIVO.'
-            );
+            throw new DomainException(DomainErrorCode::PRINT_TRABAJO_ES_Z, ['job' => (int) $originalJobId]);
         }
 
         $bytes = $original->payload_bytes;
 
         if ($bytes === null || $bytes === '') {
-            throw new RuntimeException(
-                "El trabajo de impresion {$originalJobId} no tiene bytes congelados: no se puede reimprimir."
-            );
+            throw new DomainException(DomainErrorCode::PRINT_TRABAJO_SIN_BYTES, ['job' => (int) $originalJobId]);
         }
 
         // El trabajo NUEVO: mismos bytes, mismo hash, `reason='reprint'` y el

@@ -11,6 +11,7 @@ use App\Domain\Checkout\CheckoutPaymentInput;
 use App\Domain\Checkout\CheckoutResult;
 use App\Domain\Checkout\CheckoutService;
 use App\Domain\Credit\CustomerBalanceService;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ControlNumberGenerator;
 use App\Domain\Fiscal\FiscalDocumentOutbox;
 use App\Domain\Fiscal\FiscalIssuanceRunner;
@@ -29,6 +30,7 @@ use App\Models\FiscalProfile;
 use App\Models\PaymentMethod;
 use App\Print\CheckoutPrintQueue;
 use App\Print\PrintQueueOutcome;
+use App\Support\Domain\DomainErrorResolver;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Database\Seeders\ChartOfAccountsSeeder;
@@ -305,6 +307,10 @@ class SmokeSaleCommand extends Command
             );
 
             return $fallos === [] ? self::SUCCESS : self::FAILURE;
+        } catch (DomainException $error) {
+            $this->error('La prueba de humo ha FALLADO: '.app(DomainErrorResolver::class)->resolve($error));
+
+            return self::FAILURE;
         } catch (Throwable $error) {
             $this->error('La prueba de humo ha FALLADO: '.$error->getMessage());
 

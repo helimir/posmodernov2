@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Accounting\BankMovementService;
 use App\Domain\Accounting\TreasuryAccounts;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -65,6 +66,8 @@ class BankMovementController extends CashFlowController
     {
         try {
             $tienda = $this->tienda($request);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }
@@ -102,6 +105,8 @@ class BankMovementController extends CashFlowController
         try {
             $tienda = $this->tienda($request);
             $negocio = $this->contexto($request)->businessDate();
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }
@@ -119,6 +124,8 @@ class BankMovementController extends CashFlowController
                 reference: $this->texto($datos['reference'] ?? null),
                 actorId: $request->user()?->id,
             );
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
             return $this->fallo($fallo);
         }

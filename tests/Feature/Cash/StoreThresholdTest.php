@@ -93,7 +93,7 @@ test('test_el_umbral_de_descuadre_de_la_tienda_manda_sobre_el_global', function 
 
     expect($this->actingAs($usuario)
         ->postJson('/caja/dia/cerrar', ['closing_balance' => '97.0000'])
-        ->json('errorMsg'))->toContain('supera el umbral de 1');
+        ->json('errorMsg'))->toBe('domain.cash_day.descuadre_umbral');
 
     // Y con el motivo, el cierre sale: la caja no se queda abierta.
     $this->actingAs($usuario)

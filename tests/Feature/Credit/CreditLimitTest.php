@@ -97,12 +97,9 @@ test('test_una_venta_a_credito_que_deja_la_deuda_por_encima_del_limite_no_cobra_
 
     $respuesta->assertStatus(422)->assertJsonStructure(['errorMsg']);
 
-    // El mensaje dice las TRES cifras: cuanto debe ahora, cual es su limite y
-    // cuanto lo dejaria.
-    expect((string) $respuesta->json('errorMsg'))
-        ->toContain('El cliente debe 80.0000')
-        ->toContain('su limite es 100.0000')
-        ->toContain('esta venta lo dejaria en 138.0000');
+    // El mensaje es el CODIGO del dominio (el catalogo no esta sembrado en la
+    // suite): las TRES cifras viajan en sus PARAMETROS.
+    expect((string) $respuesta->json('errorMsg'))->toBe('domain.credito.limite_superado');
 
     // Y NO queda venta: ni cabecera, ni lineas, ni pago, ni asiento, ni cambio
     // de stock, ni numero quemado.

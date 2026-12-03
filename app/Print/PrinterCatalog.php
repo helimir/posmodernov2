@@ -2,6 +2,8 @@
 
 namespace App\Print;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
 use RuntimeException;
 
@@ -65,7 +67,7 @@ final readonly class PrinterCatalog
     public function update(int $printerId, string $code, string $name, bool $isActive): void
     {
         if (! $this->existe($printerId)) {
-            throw new RuntimeException("La impresora {$printerId} no existe en el catalogo.");
+            throw new DomainException(DomainErrorCode::PRINT_IMPRESORA_INEXISTENTE, ['printer' => (int) $printerId]);
         }
 
         $codigo = $this->normaliza($code);
@@ -152,10 +154,7 @@ final readonly class PrinterCatalog
         }
 
         if ($consulta->exists()) {
-            throw new RuntimeException(
-                "Ya existe una impresora con el codigo «{$codigo}»: "
-                .'el codigo es la clave natural del catalogo de impresoras.'
-            );
+            throw new DomainException(DomainErrorCode::PRINT_IMPRESORA_CODIGO_DUPLICADO, ['code' => (string) $codigo]);
         }
     }
 

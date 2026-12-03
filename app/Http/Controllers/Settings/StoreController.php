@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Domain\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Support\Audit\AuditWriter;
@@ -253,6 +254,8 @@ class StoreController extends Controller
 
         try {
             return $contexto->store();
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
         } catch (RuntimeException $fallo) {
             abort(409, $fallo->getMessage());
         }

@@ -4,6 +4,8 @@ namespace App\Domain\Checkout;
 
 use App\Domain\Accounting\LedgerWriter;
 use App\Domain\Credit\CustomerBalanceService;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ControlNumberGenerator;
 use App\Domain\Fiscal\FinalConsumerRule;
 use App\Domain\Fiscal\FiscalDocumentOutbox;
@@ -130,18 +132,14 @@ final readonly class CheckoutService
                 ->first();
 
             if ($series === null) {
-                throw new RuntimeException(
-                    "La serie de documento {$input->documentSeriesId} no existe."
-                );
+                throw new DomainException(DomainErrorCode::CHECKOUT_SERIE_INEXISTENTE, ['series' => (int) $input->documentSeriesId]);
             }
 
             $profile = $this->profile((int) $series->fiscal_profile_id);
             $currency = $profile->defaultCurrency;
 
             if ($currency === null) {
-                throw new RuntimeException(
-                    "El perfil fiscal {$profile->id} no tiene moneda: no se puede calcular el impuesto de la venta."
-                );
+                throw new DomainException(DomainErrorCode::CHECKOUT_PERFIL_SIN_MONEDA, ['profile' => (int) $profile->id]);
             }
 
             $context = $profile->taxContext($currency);
@@ -162,10 +160,7 @@ final readonly class CheckoutService
                 $rate = $this->taxRateResolver->resolve($categoryId, $input->issuedAt);
 
                 if ($rate === null) {
-                    throw new RuntimeException(
-                        "La categoria fiscal {$categoryId} no tiene ninguna tasa vigente el "
-                        .$input->issuedAt->format('Y-m-d').': no se cobra en silencio una linea sin impuesto.'
-                    );
+                    throw new DomainException(DomainErrorCode::CHECKOUT_CATEGORIA_SIN_TASA, ['category' => (int) $categoryId, 'date' => $input->issuedAt->format('Y-m-d')]);
                 }
 
                 $taxLines[] = new TaxLineInput(
@@ -227,10 +222,7 @@ final readonly class CheckoutService
                 $faltan = $total->minus($cobrado);
 
                 if ($faltan->isPositive()) {
-                    throw new RuntimeException(
-                        'La venta no esta cobrada: faltan '.$faltan->toScale(4, RoundingMode::HALF_UP).'. '
-                        .'Sin cliente, una venta se cobra completa.'
-                    );
+                    throw new DomainException(DomainErrorCode::CHECKOUT_PAGO_INSUFICIENTE, ['amount' => (string) $faltan->toScale(4, RoundingMode::HALF_UP)]);
                 }
             } else {
                 // EL LIMITE DE CREDITO BLOQUEA la venta que dejaria al cliente
@@ -459,7 +451,7 @@ final readonly class CheckoutService
             ->find($profileId);
 
         if ($profile === null) {
-            throw new RuntimeException("El perfil fiscal {$profileId} no existe.");
+            throw new DomainException(DomainErrorCode::CHECKOUT_PERFIL_INEXISTENTE, ['profile' => (int) $profileId]);
         }
 
         return $profile;
@@ -495,10 +487,7 @@ final readonly class CheckoutService
             return (int) $delProducto;
         }
 
-        throw new RuntimeException(
-            "El producto {$line->productId} no tiene categoria fiscal en la tienda {$storeId}: "
-            .'no se cobra en silencio una linea sin tratamiento fiscal.'
-        );
+        throw new DomainException(DomainErrorCode::CHECKOUT_PRODUCTO_SIN_CATEGORIA, ['product' => (int) $line->productId, 'store' => (int) $storeId]);
     }
 
     /**
@@ -547,9 +536,7 @@ final readonly class CheckoutService
         $code = $input->accounts[$role] ?? null;
 
         if ($code === null || trim($code) === '') {
-            throw new RuntimeException(
-                "La operacion necesita la cuenta contable del rol '{$role}' y la entrada no la trae."
-            );
+            throw new DomainException(DomainErrorCode::CHECKOUT_SIN_CUENTA_ROL, ['role' => (string) $role]);
         }
 
         return trim($code);

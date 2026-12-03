@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ReceiptTemplate;
 use App\Http\ReceiptView;
 use App\Models\PrintTarget;
@@ -96,6 +97,8 @@ final class ReceiptController extends Controller
                 ReceiptPrintPayload::fromTemplate($template, $target),
                 $request->user()?->id,
             );
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $fallo->getMessage()], 422);
         }

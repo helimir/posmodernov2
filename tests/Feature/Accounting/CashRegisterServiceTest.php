@@ -2,6 +2,7 @@
 
 use App\Domain\Accounting\CashRegisterService;
 use App\Domain\Accounting\LedgerWriter;
+use App\Domain\Exceptions\DomainException;
 use App\Models\CashRegister;
 use App\Models\Store;
 use App\Models\User;
@@ -113,7 +114,7 @@ test('test_una_tienda_no_abre_dos_cajas_para_la_misma_fecha_de_negocio', functio
     // La segunda apertura de la MISMA fecha es un error con mensaje util, no
     // un error de PostgreSQL.
     expect(fn () => $servicio->open($tienda->id, new DateTimeImmutable('2026-11-04'), '250.0000'))
-        ->toThrow(RuntimeException::class, 'ya tiene una caja abierta');
+        ->toThrow(DomainException::class, 'domain.cash_day.ya_abierta');
 
     // Y no dejo una segunda caja: la tienda tiene UNA caja por fecha.
     expect(DB::table('cash_registers')->where('store_id', $tienda->id)->count())->toBe(1)
@@ -143,11 +144,11 @@ test('test_una_caja_cerrada_no_admite_mas_movimientos', function () {
 
     // Cerrada, NO admite mas movimientos.
     expect(fn () => $servicio->registerFor($tienda->id, new DateTimeImmutable('2026-11-04')))
-        ->toThrow(RuntimeException::class, 'ya esta cerrada');
+        ->toThrow(DomainException::class, 'domain.cash_day.caja_cerrada_en_fecha');
 
     // Y NO se puede cerrar dos veces.
     expect(fn () => $servicio->close($caja, '180.0000'))
-        ->toThrow(RuntimeException::class, 'ya esta cerrada');
+        ->toThrow(DomainException::class, 'domain.cash_day.ya_cerrada');
 
     // El cierre guardo el saldo OBSERVADO al contar, no uno derivado.
     $registro = DB::table('cash_registers')->where('id', $caja)->first();
@@ -158,7 +159,7 @@ test('test_una_caja_cerrada_no_admite_mas_movimientos', function () {
 
     // Cerrar una caja que no existe tambien es un error, no un silencio.
     expect(fn () => $servicio->close($caja + 999, '10.0000'))
-        ->toThrow(RuntimeException::class, 'no existe');
+        ->toThrow(DomainException::class, 'domain.cash_day.inexistente');
 });
 
 test('test_el_estado_del_dia_es_el_de_su_caja', function () {
