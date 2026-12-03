@@ -28,6 +28,12 @@ namespace App\Domain\Accounting;
  * tiene AHORA: las dos cifras son las que se comparan, y por eso el desfase
  * se puede ver.
  *
+ * Y `estado` es el ESTADO OPERATIVO de las certificaciones: que certificacion
+ * tiene su hecho (el lote, el movimiento) y cual no. El desfase del ESTADO
+ * OPERATIVO y el del LIBRO son DOS desplazamientos distintos, y el comando los
+ * dice por separado: uno se mira en los lotes y los mini-libros, y el otro en
+ * los asientos.
+ *
  * Y NO HAY SALDOS "SIN CAMINO": las cuatro familias de saldos certificados
  * tienen camino al estado operativo, y el que no lo tendria se veria en el
  * hueco de la familia, no en una lista aparte.
@@ -45,5 +51,6 @@ final readonly class OpeningBalanceApplication
         public array $yaAplicados,
         public array $sinCertificar,
         public array $asientos,
+        public OpeningBalanceState $estado,
     ) {}
 }

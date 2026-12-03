@@ -63,6 +63,10 @@ final readonly class OpeningLotService
      * @param  string  $quantity  La cantidad certificada, como texto decimal.
      * @param  string  $value  El valor certificado, como texto decimal.
      * @param  DateTimeImmutable  $asOf  La fecha de la cifra certificada.
+     * @param  int  $openingBalanceId  La CERTIFICACION que origina el lote: el
+     *                                 lote dice de que certificacion viene, y
+     *                                 sin esa referencia el aplicador no sabe
+     *                                 que ha aplicado.
      *
      * @throws RuntimeException Cuando la cantidad no es positiva o el valor
      *                          es negativo.
@@ -73,6 +77,7 @@ final readonly class OpeningLotService
         string $quantity,
         string $value,
         DateTimeImmutable $asOf,
+        int $openingBalanceId,
     ): int {
         $cantidad = BigDecimal::of($quantity)->toScale(self::SCALE, RoundingMode::HALF_UP);
         $importe = BigDecimal::of($value)->toScale(self::SCALE, RoundingMode::HALF_UP);
@@ -110,6 +115,8 @@ final readonly class OpeningLotService
             'unit_cost' => (string) $coste,
             'received_at' => $asOf->format('Y-m-d H:i:sP'),
             'origin' => self::ORIGEN,
+            // LA CERTIFICACION que lo origino: el hecho dice de donde vino.
+            'opening_balance_id' => $openingBalanceId,
             'created_at' => now(),
             'updated_at' => now(),
         ]);

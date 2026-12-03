@@ -10,41 +10,52 @@ use Illuminate\Database\Connection;
 use RuntimeException;
 
 /**
- * La CORRECCION del desfase de los asientos de apertura: un ASIENTO NUEVO.
+ * La CORRECCION del desfase de los saldos certificados: el HECHO DEL ESTADO
+ * OPERATIVO Y EL ASIENTO, en la misma transaccion.
  *
- * EL HUECO QUE ESTA CLASE CIERRA: un asiento es un HECHO y no se reescribe.
- * Aplicados los saldos certificados, si DESPUES se certifica uno mas, el
- * asiento se queda con la cifra vieja mientras que el estado operativo (los
- * lotes y los mini-libros) ya tiene la nueva: son DOS VERDADES, y hasta ahora
- * el unico camino era que el mantenedor lo arreglara a mano.
+ * EL HUECO QUE ESTA CLASE CIERRA: hay DOS desplazamientos distintos y solo se
+ * cerraba uno. La F3-20 cerro el del LIBRO CONTABLE (un asiento de correccion
+ * con el delta). Este cierra el del ESTADO OPERATIVO (el lote de apertura y el
+ * movimiento del mini-libro): un saldo certificado TARDIO se quedaba sin su
+ * hecho, y el stock quedaba corto y el cliente no podia vender lo que tenia.
  *
- * LA DECISION DEL MANTENEDOR: *la correccion es un ASIENTO NUEVO, con el
- * DELTA*. No se reescribe el asiento viejo: se escribe OTRO que lleva la
- * diferencia, y los dos se suman.
+ * Y LA DECISION DEL MANTENEDOR: *un hecho es un hecho y no se reescribe; la
+ * correccion es un HECHO NUEVO*. El lote que ya existe no se toca (el FIFO lo
+ * consume, y el valor de un lote consumido no se reescribe): el saldo tardio
+ * produce SU propio lote, con su propia cantidad y su propio valor. Y el
+ * asiento de correccion es un ASIENTO NUEVO, con el DELTA y con su MOTIVO.
  *
  * REGLAS que fija esta clase:
  *
- *  1. LA CORRECCION ES UN HECHO NUEVO: tiene su propio tipo en el catalogo
- *     (`opening_balance_correction`), su propia fecha de negocio (la de HOY,
- *     no la de la apertura que corrige) y su propio motivo.
- *  2. LAS LINEAS SON LAS MISMAS CUENTAS del asiento que corrige, con el
+ *  1. LA CORRECCION ES ATOMICA ENTRE EL ESTADO OPERATIVO Y EL LIBRO: el lote
+ *     o el movimiento Y el asiento de correccion se escriben en la MISMA
+ *     transaccion. O entra el estado operativo y el libro, o no entra ninguno:
+ *     un estado operativo corregido con un libro sin corregir (o al reves) es
+ *     LA MITAD DE LA VERDAD, que es justo lo que esta unidad existe para matar.
+ *  2. LA CORRECCION DEL ESTADO OPERATIVO es un HECHO NUEVO: la certificacion
+ *     que aun no tiene su hecho lo recibe, y el que ya existe NO se toca.
+ *  3. LAS LINEAS SON LAS MISMAS CUENTAS del asiento que corrige, con el
  *     DELTA: el delta POSITIVO es un DEBE de la cuenta de la familia, y el
  *     delta NEGATIVO INVIERTE el debe y el haber. Y una linea de importe CERO
  *     no se escribe: el libro no admite lineas a cero.
- *  3. EL DELTA es la linea neta de AHORA menos la linea neta que el libro
+ *  4. EL DELTA es la linea neta de AHORA menos la linea neta que el libro
  *     tiene de esa familia (la SUMA de su asiento de apertura y sus
  *     correcciones). Si el delta es CERO, no hay nada que corregir.
- *  4. LA CORRECCION REFERENCIA al asiento que corrige (`reference_type` y
+ *  5. LA CORRECCION REFERENCIA al asiento que corrige (`reference_type` y
  *     `reference_id`), y por eso se puede saber de quien es: la familia se
  *     mide por la SUMA de sus asientos.
- *  5. SOLO SE CORRIGE LO CERTIFICADO: la linea neta sale de los saldos
+ *  6. SOLO SE CORRIGE LO CERTIFICADO: la linea neta sale de los saldos
  *     certificados, y una certificacion es un ACTO humano: sin firma no hay
  *     hecho, y un hecho sin firma no se corrige.
- *  6. LA CORRECCION ES IDEMPOTENTE: correrla dos veces no duplica nada,
- *     porque la segunda vez el delta ya es cero.
- *  7. Y EL MOTIVO NO ES OPCIONAL: sin el, el cambio de hecho no tiene
+ *  7. LA CORRECCION ES IDEMPOTENTE: correrla dos veces no duplica nada,
+ *     porque la segunda vez el delta ya es cero y las certificaciones ya
+ *     tienen su hecho.
+ *  8. Y EL MOTIVO NO ES OPCIONAL: sin el, el cambio de hecho no tiene
  *     explicacion. Queda escrito en la descripcion del asiento y en la
  *     auditoria de negocio.
+ *  9. Y UNA FAMILIA SIN ASIENTO DE APERTURA no se corrige aqui: la tienda no
+ *     esta aplicada para esa familia, y eso lo hace el aplicador (que escribe
+ *     el hecho y el asiento en su propia transaccion).
  */
 final readonly class OpeningBalanceCorrector
 {
@@ -57,10 +68,14 @@ final readonly class OpeningBalanceCorrector
     /** La accion de la auditoria de negocio. */
     public const ACCION = 'opening_balance.corrected';
 
+    /** La accion de la auditoria de negocio del HECHO del estado operativo. */
+    public const ACCION_APLICADO = 'opening_balance.applied';
+
     public function __construct(
         private Connection $connection,
         private OpeningBalanceFamilies $families,
         private OpeningBalanceEntries $entries,
+        private OpeningBalanceFacts $facts,
     ) {}
 
     /**
@@ -73,11 +88,19 @@ final readonly class OpeningBalanceCorrector
      */
     public function preview(int $storeId, string $motivo = ''): OpeningBalanceCorrection
     {
-        return new OpeningBalanceCorrection($this->plan($storeId), trim($motivo));
+        $plan = $this->plan($storeId);
+
+        return new OpeningBalanceCorrection(
+            correcciones: $plan['correcciones'],
+            motivo: trim($motivo),
+            hechos: $plan['hechos'],
+            familiasSinAplicar: $plan['familiasSinAplicar'],
+        );
     }
 
     /**
-     * CORRIGE los asientos desfasados de una tienda.
+     * CORRIGE los desfases de una tienda: los HECHOS del estado operativo y
+     * los ASIENTOS del libro.
      *
      * @param  int  $storeId  La tienda.
      * @param  string  $motivo  Por que se corrige. NO es opcional: una
@@ -100,17 +123,25 @@ final readonly class OpeningBalanceCorrector
 
         $plan = $this->plan($storeId);
 
-        if ($plan === []) {
-            return new OpeningBalanceCorrection([], $razon);
+        if ($plan['hechos'] === [] && $plan['correcciones'] === []) {
+            return new OpeningBalanceCorrection([], $razon, [], $plan['familiasSinAplicar']);
         }
 
-        // LOS ASIENTOS DE CORRECCION se escriben en UNA SOLA TRANSACCION: o
-        // se corrigen todas las familias, o no se corrige ninguna. Un
-        // desplazamiento a medias es un desplazamiento a medias.
+        // LOS HECHOS Y LOS ASIENTOS se escriben en UNA SOLA TRANSACCION: o
+        // se corrigen todos, o no se corrige ninguno. Un desplazamiento a
+        // medias es un desplazamiento a medias.
         $escritas = $this->connection->transaction(function () use ($storeId, $plan, $razon, $actorId): array {
             $escritas = [];
 
-            foreach ($plan as $correccion) {
+            // 1. EL ESTADO OPERATIVO: el lote o el movimiento de las
+            //    certificaciones que aun no tienen su hecho. El que ya existe
+            //    NO se toca: un hecho es un hecho.
+            foreach ($plan['hechos'] as $hecho) {
+                $this->facts->escribeElHecho($storeId, $hecho);
+            }
+
+            // 2. EL LIBRO: los asientos de correccion, con el delta.
+            foreach ($plan['correcciones'] as $correccion) {
                 $escritas[] = $this->escribe($storeId, $correccion, $razon, $actorId);
             }
 
@@ -121,6 +152,23 @@ final readonly class OpeningBalanceCorrector
         // el cambio NO se deshace (el cambio ya esta hecho, y el hueco en la
         // auditoria se ve).
         $auditor = new AuditWriter($this->connection);
+
+        foreach ($plan['hechos'] as $hecho) {
+            $auditor->record(
+                self::ACCION_APLICADO,
+                'opening_balance',
+                (int) $hecho['id'],
+                [
+                    'family' => (string) $hecho['kind'],
+                    'entity_id' => (int) $hecho['entity_id'],
+                    'amount' => (string) $hecho['amount'],
+                    'quantity' => $hecho['quantity'],
+                    'reason' => $razon,
+                ],
+                $actorId,
+                $storeId,
+            );
+        }
 
         foreach ($escritas as $correccion) {
             $auditor->record(
@@ -139,24 +187,71 @@ final readonly class OpeningBalanceCorrector
             );
         }
 
-        return new OpeningBalanceCorrection($escritas, $razon);
+        return new OpeningBalanceCorrection($escritas, $razon, $plan['hechos'], $plan['familiasSinAplicar']);
     }
 
     /**
-     * EL PLAN de la correccion: las correcciones que hay que escribir.
+     * EL PLAN de la correccion: los HECHOS que hay que escribir y las
+     * CORRECCIONES del libro.
      *
      * REGLA que fija este metodo: *el delta es la linea neta de ahora menos
      * la linea neta del libro*. Y la linea neta del libro es la SUMA de los
      * asientos de la familia (el de apertura y sus correcciones): el ultimo
      * asiento, no.
      *
-     * @return list<array{familia: string, entry_id: int, total: string, neto: string, delta: string, ancla: string, contraparte: string}>
+     * Y EL PLAN SE CALCULA ANTES de escribir: es la mitad de SOLO LECTURA del
+     * comando, y lo que no se puede corregir (una familia sin asiento de
+     * apertura) se DICE en vez de escribirse a medias.
+     *
+     * @return array{hechos: list<array<string, mixed>>, correcciones: list<array{familia: string, entry_id: int, total: string, neto: string, delta: string, ancla: string, contraparte: string}>, familiasSinAplicar: list<string>}
      */
     private function plan(int $storeId): array
     {
-        $plan = [];
+        $certificados = $this->families->saldos($storeId, true);
+        $descriptores = $this->families->forStore($storeId);
 
-        foreach ($this->families->forStore($storeId) as $descriptor) {
+        // LAS FAMILIAS YA APLICADAS: las que tienen asiento de apertura. Una
+        // familia sin asiento no esta aplicada, y sus certificaciones las
+        // lleva el aplicador (que escribe el hecho y el asiento en su propia
+        // transaccion).
+        $aplicadas = [];
+
+        foreach ($descriptores as $descriptor) {
+            if ($this->entries->original(
+                $storeId,
+                (string) $descriptor['reference_type'],
+                (int) $descriptor['reference_id'],
+            ) === null) {
+                continue;
+            }
+
+            $aplicadas[(string) $descriptor['familia']] = true;
+        }
+
+        $estado = $this->facts->estado($storeId, $certificados, array_keys($aplicadas));
+
+        // LOS HECHOS que hay que escribir, y las familias que todavia no se
+        // pueden corregir.
+        $hechos = [];
+        $familiasSinAplicar = [];
+
+        foreach ($estado->certificaciones as $certificacion) {
+            if ($certificacion['estado'] !== 'sin_aplicar') {
+                continue;
+            }
+
+            if (in_array((string) $certificacion['kind'], array_keys($aplicadas), true)) {
+                $hechos[] = $certificacion;
+
+                continue;
+            }
+
+            $familiasSinAplicar[(string) $certificacion['kind']] = true;
+        }
+
+        $correcciones = [];
+
+        foreach ($descriptores as $descriptor) {
             $original = $this->entries->original(
                 $storeId,
                 (string) $descriptor['reference_type'],
@@ -182,7 +277,7 @@ final readonly class OpeningBalanceCorrector
                 continue;
             }
 
-            $plan[] = [
+            $correcciones[] = [
                 'familia' => (string) $descriptor['familia'],
                 'entry_id' => (int) $original->id,
                 'total' => $total,
@@ -194,7 +289,11 @@ final readonly class OpeningBalanceCorrector
             ];
         }
 
-        return $plan;
+        return [
+            'hechos' => $hechos,
+            'correcciones' => $correcciones,
+            'familiasSinAplicar' => array_keys($familiasSinAplicar),
+        ];
     }
 
     /**

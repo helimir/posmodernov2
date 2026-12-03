@@ -123,21 +123,35 @@ test('test_el_tipo_del_libro_del_proveedor_es_un_enum_de_postgres_y_su_conjunto_
 });
 
 /**
- * EL MOVIMIENTO DE APERTURA es UNO por proveedor y tienda.
+ * EL MOVIMIENTO DE APERTURA es UNO por proveedor, tienda y CERTIFICACION.
  *
  * REGLA que fija este test: *aplicar los saldos certificados dos veces no
  * puede cargar la deuda del proveedor dos veces*. Y la idempotencia se apoya
  * en la base, no en el cuidado del que llama: el indice es PARCIAL, como los
  * de `opening_balances`.
+ *
+ * Y EL MOVIMIENTO DICE DE QUE CERTIFICACION VIENE: sin la referencia, el
+ * estado operativo no sabe que se aplico, y la idempotencia se cae.
  */
 test('test_el_libro_del_proveedor_admite_un_solo_movimiento_de_apertura_por_proveedor_y_tienda', function () {
     $escena = tienda_y_proveedor_del_libro();
+
+    $certificacion = (int) DB::table('opening_balances')->insertGetId([
+        'store_id' => $escena['store_id'],
+        'kind' => 'supplier_balance',
+        'supplier_id' => $escena['supplier_id'],
+        'amount' => '120.0000',
+        'as_of' => '2026-12-02',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
 
     $movimiento = [
         'supplier_id' => $escena['supplier_id'],
         'store_id' => $escena['store_id'],
         'type' => 'opening',
         'reference_no' => 'APERTURA-1',
+        'opening_balance_id' => $certificacion,
         'amount' => '120.0000',
         'entry_date' => '2026-12-02',
         'created_at' => now(),
@@ -146,8 +160,8 @@ test('test_el_libro_del_proveedor_admite_un_solo_movimiento_de_apertura_por_prov
 
     DB::table('supplier_ledger_entries')->insert($movimiento);
 
-    // El SEGUNDO movimiento de apertura del MISMO proveedor y tienda no
-    // entra: el indice unico parcial lo prohibe.
+    // El SEGUNDO movimiento de apertura del MISMO proveedor, tienda y
+    // certificacion no entra: el indice unico parcial lo prohibe.
     expect(fn () => DB::table('supplier_ledger_entries')->insert($movimiento))
         ->toThrow(QueryException::class);
 
@@ -169,6 +183,16 @@ test('test_el_libro_del_proveedor_guarda_el_importe_con_signo_y_el_saldo_despues
 
     $escena = tienda_y_proveedor_del_libro();
 
+    $certificacion = (int) DB::table('opening_balances')->insertGetId([
+        'store_id' => $escena['store_id'],
+        'kind' => 'supplier_balance',
+        'supplier_id' => $escena['supplier_id'],
+        'amount' => '-80.0000',
+        'as_of' => '2026-12-02',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
     // El ANTICIPO: negativo es lo que el proveedor le debe a la tienda. Es un
     // hecho, y el libro lo guarda CON SU SIGNO.
     DB::table('supplier_ledger_entries')->insert([
@@ -176,6 +200,7 @@ test('test_el_libro_del_proveedor_guarda_el_importe_con_signo_y_el_saldo_despues
         'store_id' => $escena['store_id'],
         'type' => 'opening',
         'reference_no' => 'APERTURA-2',
+        'opening_balance_id' => $certificacion,
         'amount' => '-80.0000',
         'balance_after' => '-80.0000',
         'entry_date' => '2026-12-02',

@@ -398,6 +398,9 @@ final readonly class CustomerBalanceService
      * @param  string  $amount  El saldo certificado, como texto decimal, CON su signo.
      * @param  string  $referenceNo  La traza del movimiento (el saldo que lo origina).
      * @param  DateTimeImmutable  $entryDate  La fecha del saldo.
+     * @param  int  $openingBalanceId  La CERTIFICACION que origina el
+     *                                 movimiento: el hecho dice de que
+     *                                 certificacion viene.
      *
      * @throws RuntimeException Cuando el cliente no tiene ficha en la tienda.
      */
@@ -407,6 +410,7 @@ final readonly class CustomerBalanceService
         string $amount,
         string $referenceNo,
         DateTimeImmutable $entryDate,
+        int $openingBalanceId,
     ): int {
         $importe = BigDecimal::of($this->decimal($amount))
             ->toScale(self::SCALE, RoundingMode::HALF_UP);
@@ -419,6 +423,7 @@ final readonly class CustomerBalanceService
             referenceNo: $referenceNo,
             entryDate: $entryDate,
             saleId: null,
+            openingBalanceId: $openingBalanceId,
         );
     }
 
@@ -463,7 +468,8 @@ final readonly class CustomerBalanceService
         string $amount,
         string $referenceNo,
         DateTimeImmutable $entryDate,
-        ?int $saleId
+        ?int $saleId,
+        ?int $openingBalanceId = null,
     ): int {
         return $this->connection->transaction(function () use (
             $customerId,
@@ -472,7 +478,8 @@ final readonly class CustomerBalanceService
             $amount,
             $referenceNo,
             $entryDate,
-            $saleId
+            $saleId,
+            $openingBalanceId
         ): int {
             // El credito del cliente vive en su ficha de tienda: sin ella no
             // hay donde dejar el cache del saldo.
@@ -486,6 +493,9 @@ final readonly class CustomerBalanceService
                 'ref_invoice_id' => $saleId,
                 'amount' => $amount,
                 'entry_date' => $entryDate->format('Y-m-d'),
+                // LA CERTIFICACION que lo origino: solo el movimiento de
+                // apertura la tiene, y sin ella no se sabe que se aplico.
+                'opening_balance_id' => $openingBalanceId,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

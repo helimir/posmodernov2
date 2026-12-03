@@ -3,10 +3,6 @@
 namespace App\Domain\Accounting;
 
 use App\Domain\Accounting\Enums\AccountRole;
-use App\Domain\Credit\CustomerBalanceService;
-use App\Domain\Inventory\OpeningLotService;
-use App\Domain\Inventory\StockInvariant;
-use App\Domain\Purchasing\SupplierService;
 use Brick\Math\BigDecimal;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
@@ -60,16 +56,17 @@ use RuntimeException;
  *  4. EL ASIENTO YA ESCRITO NO SE REESCRIBE, PERO SU DESFASE SE DICE: un
  *     asiento es un HECHO, y un hecho no se reescribe. Pero si despues se
  *     certifica un saldo mas, la linea neta de la familia deja de cuadrar con
- *     los asientos de la familia, mientras que el estado operativo (los lotes
- *     y los mini-libros) ya tiene la cifra nueva: eso son DOS VERDADES. El
- *     comando las dice, y su codigo de salida lo refleja.
+ *     los asientos de la familia: eso son DOS VERDADES. El comando las dice, y
+ *     su codigo de salida lo refleja.
  *
- * Y LA COMPROBACION DEL DESFASE COMPARA LA SUMA: los asientos de la familia
- * (el de apertura y SUS correcciones) contra la linea neta de ahora. Es la
- * unica comparacion que vale: el ultimo asiento, no. Y la correccion la
- * escribe el comando aparte (`ops:correct-opening-balances`), porque una
- * correccion es un ASIENTO NUEVO con su motivo, y el aplicador no escribe
- * hechos que nadie ha pedido.
+ * Y LA UNIDAD DE APLICACION es la CERTIFICACION (la fila de `opening_balances`),
+ * no la entidad: cada hecho del estado operativo lleva la referencia a la
+ * certificacion que lo origino, y la idempotencia se apoya en la base con un
+ * indice unico por (tienda, entidad, certificacion). Asi un saldo certificado
+ * TARDE produce SU propio hecho (un lote mas, un movimiento mas), con su
+ * propia cantidad y su propio valor, y NUNCA modifica el hecho que ya
+ * existe: un lote es un hecho, el FIFO lo consume, y el valor de un lote
+ * consumido no se toca.
  */
 final readonly class OpeningBalanceApplier
 {
@@ -77,6 +74,7 @@ final readonly class OpeningBalanceApplier
         private Connection $connection,
         private OpeningBalanceFamilies $families,
         private OpeningBalanceEntries $entries,
+        private OpeningBalanceFacts $facts,
     ) {}
 
     /**
@@ -97,51 +95,16 @@ final readonly class OpeningBalanceApplier
             [$aplicados, $yaAplicados] = $this->clasifica($storeId, $certificados);
 
             foreach ($aplicados as $saldo) {
-                // 1. EL STOCK: el LOTE DE APERTURA.
-                if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_STOCK) {
-                    (new OpeningLotService($this->connection, new StockInvariant($this->connection)))->open(
-                        storeId: $storeId,
-                        productId: (int) $saldo['entity_id'],
-                        quantity: (string) $saldo['quantity'],
-                        value: (string) $saldo['amount'],
-                        asOf: $this->fecha((string) $saldo['as_of']),
-                    );
-
+                // LA CUENTA DE EFECTIVO no tiene hecho: su camino es el
+                // ASIENTO, en la cuenta donde vive ese dinero. El efectivo no
+                // tiene mini-libro, tiene el libro contable.
+                if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_CAJA) {
                     continue;
                 }
 
-                // 2. LOS CLIENTES: el MOVIMIENTO DE APERTURA del mini-libro,
-                //    con el importe CON SU SIGNO.
-                if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_CLIENTE) {
-                    (new CustomerBalanceService($this->connection))->registerOpening(
-                        customerId: (int) $saldo['entity_id'],
-                        storeId: $storeId,
-                        amount: (string) $saldo['amount'],
-                        referenceNo: 'APERTURA-'.$saldo['id'],
-                        entryDate: $this->fecha((string) $saldo['as_of']),
-                    );
-
-                    continue;
-                }
-
-                // 3. LOS PROVEEDORES: el MOVIMIENTO DE APERTURA del libro,
-                //    con el importe CON SU SIGNO (un anticipo es un saldo a
-                //    favor, y no es un error).
-                if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_PROVEEDOR) {
-                    (new SupplierService($this->connection))->registerOpening(
-                        supplierId: (int) $saldo['entity_id'],
-                        storeId: $storeId,
-                        amount: (string) $saldo['amount'],
-                        referenceNo: 'APERTURA-'.$saldo['id'],
-                        entryDate: $this->fecha((string) $saldo['as_of']),
-                    );
-
-                    continue;
-                }
-
-                // 4. LA CUENTA DE EFECTIVO: su camino es el ASIENTO, en la
-                //    cuenta donde vive ese dinero. No hay movimiento: el
-                //    efectivo no tiene mini-libro, tiene el libro contable.
+                // El HECHO de la certificacion: el lote de apertura (stock), el
+                // movimiento de apertura del mini-libro (cliente y proveedor).
+                $this->facts->escribeElHecho($storeId, $saldo);
             }
 
             // 5. LOS ASIENTOS: uno por familia (y por cuenta de efectivo).
@@ -152,6 +115,14 @@ final readonly class OpeningBalanceApplier
                 yaAplicados: $yaAplicados,
                 sinCertificar: $sinCertificar,
                 asientos: $asientos,
+                // Y EL ESTADO OPERATIVO, DESPUES de la corrida: lo que queda
+                // sin hecho en las familias ya aplicadas es un desfase, y lo
+                // que quedo en una familia sin aplicar es pendiente.
+                estado: $this->facts->estado(
+                    $storeId,
+                    $certificados,
+                    $this->familiasAplicadas($storeId, $certificados),
+                ),
             );
         });
     }
@@ -176,17 +147,58 @@ final readonly class OpeningBalanceApplier
             // Y LOS ASIENTOS YA ESCRITOS, con su desfase: la previsualizacion
             // no escribe, pero si DICE lo que encuentra.
             asientos: $this->revisaLosAsientos($storeId, $certificados),
+            // Y EL ESTADO OPERATIVO: que certificaciones tienen su hecho y
+            // cuales no. La previsualizacion no escribe, asi que el desfase del
+            // estado operativo es el de AHORA.
+            estado: $this->facts->estado(
+                $storeId,
+                $certificados,
+                $this->familiasAplicadas($storeId, $certificados),
+            ),
         );
+    }
+
+    /**
+     * LAS FAMILIAS YA APLICADAS: las que tienen asiento de apertura.
+     *
+     * REGLA que fija este metodo: *antes de la primera aplicacion, una
+     * certificacion sin hecho no es un desplazamiento, es PENDIENTE*. El
+     * desplazamiento del estado operativo solo cuenta las certificaciones sin
+     * hecho de las familias que ya estan abiertas.
+     *
+     * @param  array<string, list<array<string, mixed>>>  $certificados
+     * @return list<string>
+     */
+    private function familiasAplicadas(int $storeId, array $certificados): array
+    {
+        $aplicadas = [];
+
+        foreach ($this->families->descriptores($storeId, $certificados) as $descriptor) {
+            if ($this->asientoDeApertura(
+                $storeId,
+                (string) $descriptor['reference_type'],
+                (int) $descriptor['reference_id'],
+            ) === null) {
+                continue;
+            }
+
+            $aplicadas[(string) $descriptor['familia']] = true;
+        }
+
+        return array_keys($aplicadas);
     }
 
     /**
      * CLASIFICA los saldos certificados: los que hay que aplicar y los que ya
      * estan en el estado operativo.
      *
-     * REGLA que fija este metodo: *un lote de apertura y un movimiento de
-     * apertura son UNO por par (tienda, entidad)*. Un saldo que ya tiene su
-     * hecho en el estado operativo NO se vuelve a aplicar: aplicarlo dos veces
-     * seria cargar el stock dos veces.
+     * REGLA que fija este metodo: *la unidad de aplicacion es la
+     * CERTIFICACION*. Un hecho del estado operativo (un lote de apertura, un
+     * movimiento de apertura) es UNO por (tienda, entidad, certificacion): si
+     * la certificacion ya tiene su hecho, NO se vuelve a aplicar, porque
+     * aplicarlo dos veces seria cargar el stock dos veces. Y si la
+     * certificacion es TARDIA (la entidad aun no tiene su hecho), se aplica:
+     * produce SU propio hecho, y el que ya existe no se toca.
      *
      * @param  array<string, list<array<string, mixed>>>  $certificados
      * @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>}
@@ -214,7 +226,7 @@ final readonly class OpeningBalanceApplier
                 continue;
             }
 
-            if ($this->loteDeApertura($storeId, (int) $saldo['entity_id']) !== null) {
+            if ($this->facts->hechoDe($storeId, $saldo) !== null) {
                 $yaAplicados[] = $saldo;
 
                 continue;
@@ -224,7 +236,7 @@ final readonly class OpeningBalanceApplier
         }
 
         foreach ($certificados[OpeningBalanceFamilies::FAMILIA_CLIENTE] as $saldo) {
-            if ($this->movimientoDeApertura($storeId, (int) $saldo['entity_id']) !== null) {
+            if ($this->facts->hechoDe($storeId, $saldo) !== null) {
                 $yaAplicados[] = $saldo;
 
                 continue;
@@ -234,7 +246,7 @@ final readonly class OpeningBalanceApplier
         }
 
         foreach ($certificados[OpeningBalanceFamilies::FAMILIA_PROVEEDOR] as $saldo) {
-            if ($this->movimientoDeAperturaDelProveedor($storeId, (int) $saldo['entity_id']) !== null) {
+            if ($this->facts->hechoDe($storeId, $saldo) !== null) {
                 $yaAplicados[] = $saldo;
 
                 continue;
@@ -464,45 +476,6 @@ final readonly class OpeningBalanceApplier
     }
 
     /**
-     * El LOTE de apertura de un producto en una tienda, si ya existe.
-     */
-    private function loteDeApertura(int $storeId, int $productId): ?object
-    {
-        return $this->connection->table('inventory_lots')
-            ->where('store_id', $storeId)
-            ->where('product_id', $productId)
-            ->where('origin', OpeningLotService::ORIGEN)
-            ->orderBy('id')
-            ->first();
-    }
-
-    /**
-     * El MOVIMIENTO de apertura de un cliente en una tienda, si ya existe.
-     */
-    private function movimientoDeApertura(int $storeId, int $customerId): ?object
-    {
-        return $this->connection->table('customer_ledger_entries')
-            ->where('store_id', $storeId)
-            ->where('customer_id', $customerId)
-            ->where('type', 'opening')
-            ->orderBy('id')
-            ->first();
-    }
-
-    /**
-     * El MOVIMIENTO de apertura de un PROVEEDOR en una tienda, si ya existe.
-     */
-    private function movimientoDeAperturaDelProveedor(int $storeId, int $supplierId): ?object
-    {
-        return $this->connection->table('supplier_ledger_entries')
-            ->where('store_id', $storeId)
-            ->where('supplier_id', $supplierId)
-            ->where('type', 'opening')
-            ->orderBy('id')
-            ->first();
-    }
-
-    /**
      * El VINCULO de una cuenta de efectivo con la tienda.
      *
      * @throws RuntimeException Cuando la cuenta de efectivo no es de la tienda.
@@ -522,19 +495,5 @@ final readonly class OpeningBalanceApplier
         }
 
         return $vinculo;
-    }
-
-    /**
-     * Una fecha del saldo, a la medianoche: el instante del hecho.
-     */
-    private function fecha(string $asOf): DateTimeImmutable
-    {
-        $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', $asOf);
-
-        if ($fecha === false) {
-            throw new RuntimeException("La fecha del saldo '{$asOf}' no es una fecha valida.");
-        }
-
-        return $fecha;
     }
 }
