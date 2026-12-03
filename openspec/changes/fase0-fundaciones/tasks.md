@@ -1404,6 +1404,16 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       generico (si no, el codigo se pierde en el `catch` generico), y un codigo no sembrado sale **como
       codigo** (visible, nunca vacio) y el escaner lo avisa.
 
+- [x] **F3-22** **El saldo tardio tambien llega al ESTADO OPERATIVO.** Habia **dos desplazamientos
+  distintos** y solo se cerraba uno: si tras aplicar se certificaba **uno mas**, el comando decia "ya
+  aplicado" y **no tocaba nada** (el lote y el movimiento son **uno por par (tienda, entidad)**) → el
+  stock quedaba corto. Dep: F3-15, F3-17, F3-20
+    - **F3-22 (PR #209, fusionada)**: la **certificacion es la unidad de aplicacion** (el lote y los
+      dos mini-libros llevan su referencia, y la idempotencia es por tienda, entidad y certificacion) ·
+      la entidad tarde llega como **otro hecho**, nunca como una modificacion (un lote es un hecho: el
+      FIFO lo consume) · y la correccion es **atomica entre el estado operativo y el libro** (el hecho
+      y el asiento, en la misma transaccion: o entra todo, o nada).
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |

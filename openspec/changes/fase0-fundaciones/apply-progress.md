@@ -2372,6 +2372,27 @@ El dominio lanzaba `RuntimeException` **pelada** (y **no habia ni una clase de e
 - 🔴 **LAS CLASES DE DOMINIO QUE NO LLEGAN A LOS 47 `errorMsg`** (compras, gastos, ingresos, banca, cuotas, devoluciones, contingencias, transferencias, saldos de apertura) siguen con su frase en el codigo: para esos caminos no son copy de interfaz. Conversion pendiente de otra unidad.
 - 🟡 **EL CATALOGO NO ESTA SEMBRADO EN LA SUITE** (deuda de F3-13b, sigue viva): por eso las pruebas que afirman el mensaje **siembran el catalogo** en su `beforeEach`. Sin esa siembra, la CI (que siembra la base) y el run local (que no) darian cosas distintas — y la primera CI de esta unidad salio ROJA por eso, y se arreglo en un segundo commit del MISMO PR.
 
+### F3-22 — El saldo tardio tambien llega al estado operativo (PR #209)
+
+Habia **DOS desplazamientos distintos** y solo se cerraba uno. Si tras aplicar los saldos certificados **se certificaba uno mas**, el comando decia "ya aplicado" y **no tocaba nada**: el lote de apertura y el movimiento del mini-libro son **UNO por par (tienda, entidad)**, asi que el lote conservaba la cantidad y el valor viejos → **el stock quedaba corto y el cliente no podia vender lo que tenia**. La F3-20 arreglo el desfase del **LIBRO CONTABLE**; este, el del **ESTADO OPERATIVO**.
+
+**LA CERTIFICACION ES LA UNIDAD DE APLICACION**: el lote y los dos mini-libros llevan la **referencia** a la certificacion que los produjo (`opening_balance_id`, FK real) y la idempotencia se apoya en la base por **(tienda, entidad, certificacion)**. Sin esa referencia el aplicador no sabe **que aplico**, y la idempotencia se cae.
+
+**LA ENTIDAD TARDE LLEGA COMO OTRO HECHO, NUNCA COMO UNA MODIFICACION**: un lote de apertura **mas** o un movimiento de mini-libro **mas**. Un lote es un hecho: el FIFO lo consume y `available` es una columna GENERADA, y tocar las cantidades de un lote ya consumido corrompe el inventario valorado.
+
+**LA CORRECCION ES ATOMICA ENTRE EL ESTADO OPERATIVO Y EL LIBRO**: el comando escribe **el hecho Y el asiento de correccion** en la **misma transaccion** — o entra el estado operativo y el libro, o no entra ninguno. Un estado operativo corregido con un libro sin corregir es **la mitad de la verdad**.
+
+**Y EL AVISO DISTINGUE LOS DOS DESPLAZAMIENTOS** (el del estado operativo y el del libro) y dice como se corrige cada uno. Los **dos deltas coinciden**: 77.0000 = 7.0000 + 70.0000.
+
+**Suite**: 1 168 tests en verde.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **CAMBIAR LAS CIFRAS DE UNA CERTIFICACION YA APLICADA NO TIENE CAMINO**: el comando lo dice, pero el camino es una **decision del mantenedor** (una certificacion no se re-certifica y la carga no sobrescribe).
+- 🟡 **EL APLICADOR NO AUDITA**: la correccion anota `opening_balance.applied`, pero el aplicador, que escribe el lote y el movimiento en la primera corrida, no deja rastro en `audit_logs`.
+- 🟡 **LA PUERTA DEL ARRANQUE NO MIRA EL ESTADO OPERATIVO**: `ops:check-opening-balances` comprueba las certificaciones, no que los hechos esten al dia.
+- 🟡 Sigue en pie el **redondeo del coste unitario del lote** (0,0001 por producto) de la F3-15: por eso la comparacion con la certificacion va por la cantidad.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
