@@ -77,14 +77,54 @@ class LanguageCatalogSeeder extends Seeder
     /**
      * Los IDIOMAS del catalogo: `slug => nombre`.
      *
+     * Y EL ORDEN es el del PAR: el primer idioma es el INGLES (la fuente) y el
+     * segundo es el ESPANOL (la traduccion), que es el orden de los pares de
+     * `catalogo()`. Los dos son la MISMA verdad, y por eso el indice del
+     * idioma sale de aqui y no de una lista aparte.
+     *
      * @return array<string, string>
      */
-    private function idiomas(): array
+    public function idiomas(): array
     {
         return [
             'en' => 'English',
             'es' => 'Español',
         ];
+    }
+
+    /**
+     * EL CATALOGO DEL CODIGO, en un idioma: las claves y sus textos.
+     *
+     * REGLA que fija este metodo: *el catalogo del CODIGO es el de este
+     * fichero*. El copy vive aqui, y lo que se SIEMBRA es lo que el codigo
+     * DECLARA. Y ESTE METODO LO HACE LEGIBLE: el que vigila que la base de
+     * una instalacion tenga el catalogo del codigo (la del E2E, la de un
+     * despliegue) necesita saber QUE claves declara el codigo, y contarlas a
+     * mano en el fichero no es una garantia.
+     *
+     * Y UN IDIOMA QUE NO ESTA DECLARADO DEVUELVE UN CATALOGO VACIO: un idioma
+     * que el codigo no declara no tiene copy, y el que lo pida tiene que
+     * enterarse.
+     *
+     * @return array<string, string>
+     */
+    public function catalogoDe(string $locale): array
+    {
+        $posiciones = array_flip(array_keys($this->idiomas()));
+
+        $indice = $posiciones[$locale] ?? null;
+
+        if ($indice === null) {
+            return [];
+        }
+
+        $catalogo = [];
+
+        foreach ($this->catalogo() as $clave => $par) {
+            $catalogo[$clave] = $par[$indice];
+        }
+
+        return $catalogo;
     }
 
     /**
