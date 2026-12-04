@@ -2480,6 +2480,33 @@ Hoy, cada prueba que afirma un mensaje **siembra el catalogo en su `beforeEach`*
 - 🟡 **EL CAMINO POR HTTP TIENE 17 BASES PROPIAS**: cada servidor levanta y siembra la suya (~0,5 s cada una).
 - 🟡 **TRES PRUEBAS PASABAN POR ACCIDENTE** (sin catalogo sembrado): una afirmaba el codigo en crudo, otra tropezaba con el `*` de la fila de tabla al caminar el mapa sembrado, y las que siembran para ver el texto. Las tres **afirman hoy** lo que el borde dice de verdad.
 
+### El job `e2e` de la CI, ROJO en `main`, arreglado en su propio PR (PR #220)
+
+La regla de la cadena es que **una unidad con la puerta en rojo se arregla en su propio PR**, y el rojo no se hereda. El job `e2e` estaba rojo en `main` (y **identico** en el PR #218) con `Error: El catalogo no tiene la clave 'pos.register.notice'`.
+
+**LA CAUSA NO ERA LA BASE: ERA LA VIA.** La base del E2E **tenia el catalogo completo** (2 230 filas, la clave en `en` y en `es`). El fallo salia de `e2e/support/till.ts:150`, que leia el copy de **`props.i18n.translations`**; y desde la F3-25 (la particion por area) la prop compartida lleva **solo el `common.*`** → las claves `pos.*` no estan ahi. El navegador **ya pedia** `/i18n/es/pos`: **el E2E miraba en el sitio equivocado**.
+
+**Y EL AGUJERO HONESTO QUE LA F3-25 DEJO ESCRITO**: `e2e/support/database.ts:147` → `isPrepared()` miraba el cajero, el efectivo y el numero de cajas y **daba el catalogo por bueno**.
+
+**AHORA LA PUERTA ES HONESTA**: el E2E lee el copy **por el area, por el mismo recurso que pide el navegador** (si lo leyera por la base, compararia consigo mismo: leerlo por la pantalla es lo que **prueba a la aplicacion**) · y **comprueba que el catalogo de su base es el del codigo**, nombrando la clave que falta **con su area** y **como se arregla**:
+
+```
+[e2e] El catalogo de la base del E2E esta atrasado: faltan 1 clave(s) del catalogo del codigo (idioma 'es'). Se vuelve a sembrar.
+[e2e]   - pos.register.notice (area 'pos')
+```
+
+Y si tras sembrar **sigue** faltando, el E2E **falla** diciendo que falta y como arreglarlo ✅ (no con un error generico ✅).
+
+**Suite**: el job `ci` verde · el E2E verde **dos veces seguidas** ✅.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **`DeploymentReadiness` NO comprueba el catalogo**: una instalacion real con el catalogo atrasado sigue sin avisar. La clase ya sirve: es plug-and-play en la lista de comprobaciones.
+- 🟡 **La comparacion es del catalogo RESUELTO** (idioma + respaldo): una clave que solo existe en el idioma de respaldo **no** se reporta como ausente (por diseño: la aplicacion si puede servirla).
+- 🟡 **El E2E sigue cubriendo solo el area `pos`**: `cash` y `sales` se pintan en pantalla pero no se comparan con el catalogo.
+- 🟡 **La preparacion cuesta un `tinker` extra** (~3-5 s) y el estado se lee con una **marca**, no con "el ultimo `{`": con objetos anidados ese truco partia el JSON ✅ (se detecto porque el mensaje salia como "no se pudo leer").
+- 🔴 **EL `e2e` NO COMPRUEBA TODAS LAS AREAS**: el area `pos` es la que el flujo del cajero necesita ✅; las demas se pintan pero no se comparan ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
