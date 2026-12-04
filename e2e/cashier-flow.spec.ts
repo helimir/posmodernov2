@@ -1,3 +1,4 @@
+import { translation } from './support/catalog';
 import { expect, test } from './support/fixtures';
 import {
     addProductToCart,
@@ -7,7 +8,6 @@ import {
     login,
     openRegisterOfTheDay,
     searchProduct,
-    translation,
     typeReceivedAmount,
 } from './support/till';
 
@@ -36,7 +36,9 @@ test.describe('el flujo del cajero', () => {
 
         // EL AVISO, ANTES de cobrar: el mostrador dice que la caja del dia no
         // esta abierta, y lo dice con el COPY DEL CATALOGO que la propia
-        // aplicacion entrego (no con un texto escrito en el test).
+        // aplicacion entrego (no con un texto escrito en el test). El copy se
+        // lee POR EL AREA (`pos`), que es el recurso que pide el navegador: la
+        // prop compartida solo lleva el `common.*`.
         const aviso = page.getByTestId('pos-register-notice');
 
         await expect(aviso).toBeVisible();
@@ -58,7 +60,8 @@ test.describe('el flujo del cajero', () => {
         // EL RECHAZO: el motivo del servidor esta a la vista. El motivo se
         // compara con el CATALOGO que la propia aplicacion entrego (no con
         // un texto escrito en el test): el copy es dato, y el E2E no depende
-        // del idioma.
+        // del idioma. Y sale del MISMO recurso que ve el navegador, que es lo
+        // que hace que la comparacion pruebe a la aplicacion y no al E2E.
         const error = page.getByTestId('pos-charge-error');
 
         await expect(error).toBeVisible();

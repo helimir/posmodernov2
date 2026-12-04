@@ -1,6 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
+import { translation } from './catalog';
 import { CASHIER } from './env';
+import { inertiaProps } from './inertia';
 
 /**
  * EL MOSTRADOR, paso a paso: las piezas del flujo del cajero.
@@ -102,24 +104,6 @@ export async function openRegisterOfTheDay(page: Page): Promise<void> {
 }
 
 /**
- * Los PROPS de Inertia de la pagina actual.
- *
- * Los props son lo que la aplicacion entrego al navegador: leerlos es leer
- * la verdad de la pagina, sin depender del texto que se ve.
- */
-export async function inertiaProps(page: Page): Promise<Record<string, unknown>> {
-    const crudo = await page.locator('#app').getAttribute('data-page');
-
-    if (crudo === null || crudo === '') {
-        throw new Error('La pagina no trae los props de Inertia.');
-    }
-
-    const pagina = JSON.parse(crudo) as { props?: Record<string, unknown> };
-
-    return pagina.props ?? {};
-}
-
-/**
  * Los MEDIOS DE PAGO de la caja, con su tipo.
  */
 export async function paymentMethods(page: Page): Promise<TillPaymentMethod[]> {
@@ -131,26 +115,6 @@ export async function paymentMethods(page: Page): Promise<TillPaymentMethod[]> {
     }
 
     return metodos as TillPaymentMethod[];
-}
-
-/**
- * La TRADUCCION de una clave del catalogo, tal y como la aplicacion la
- * resolvio.
- *
- * Es la forma de comprobar un MOTIVO sin escribirlo en el test: el mensaje
- * que ve el cajero sale del catalogo, y el catalogo es el que la aplicacion
- * entrego en los props.
- */
-export async function translation(page: Page, clave: string): Promise<string> {
-    const props = await inertiaProps(page);
-    const i18n = props.i18n as { translations?: Record<string, string> } | undefined;
-    const texto = i18n?.translations?.[clave];
-
-    if (texto === undefined) {
-        throw new Error(`El catalogo no tiene la clave '${clave}'.`);
-    }
-
-    return texto;
 }
 
 /**
