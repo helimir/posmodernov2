@@ -1,22 +1,10 @@
 <?php
 
-/**
- * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
- * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
- *
- * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
- * cuesta ~1 s y la suite entera son miles de tests.
- */
-beforeEach(function () {
-    $this->seed(LanguageCatalogSeeder::class);
-});
-
 use App\Domain\Accounting\CashDay;
 use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Sales\SalePaymentStatus;
 use App\Models\SalePayment;
 use App\Support\Pos\PosContext;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\CreditFixture;
 use Tests\Fixtures\PosFixture;

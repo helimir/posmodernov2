@@ -3,7 +3,6 @@
 use App\Domain\Auth\Enums\Permission;
 use App\Models\User;
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PermissionFixture;
@@ -254,8 +253,6 @@ test('test_registrar_y_remitir_los_pdfs_del_talonario_deja_constancia_en_la_audi
 });
 
 test('test_imprimir_la_hoja_por_segunda_vez_pide_un_motivo_y_deja_constancia', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     $escenario = PosFixture::escenario();
 

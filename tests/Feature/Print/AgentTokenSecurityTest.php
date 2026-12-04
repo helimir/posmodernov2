@@ -3,7 +3,6 @@
 use App\Domain\Auth\Enums\Permission;
 use App\Models\User;
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PermissionFixture;
 use Tests\Fixtures\PosFixture;
@@ -156,8 +155,6 @@ test('test_el_token_en_claro_no_se_persiste_en_ninguna_fila', function () {
  * revocacion se levante a mano.
  */
 test('test_un_agente_revocado_no_autentica_y_solo_un_operador_lo_puede_levantar', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     config(['print.lan_agent_enabled' => true]);
 
@@ -295,8 +292,6 @@ test('test_un_registro_con_un_instance_id_existente_reemplaza_la_fila_y_el_token
  * F2-09 — un registro SIN `instance_id` se rechaza, con un mensaje util.
  */
 test('test_un_registro_sin_instance_id_se_rechaza_con_un_mensaje_util', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     config(['print.lan_agent_enabled' => true]);
 
@@ -375,8 +370,6 @@ test('test_la_ventana_de_gracia_respeta_la_fecha', function () {
  * Y el rechazo lo dice: el mensaje dice COMO resolverlo.
  */
 test('test_con_tls_exigido_una_peticion_sin_tls_se_rechaza_antes_de_mirar_el_token', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     config(['print.lan_agent_enabled' => true, 'print.require_tls' => true]);
 

@@ -6,6 +6,13 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/*
+ * `SuiteCatalog` es el CATALOGO DE LA SUITE: el copy de la i18n y el mapa de
+ * traduccion del sync. Vive en `tests/Support/` y no en `database/seeders/`
+ * porque es DATO DE LAS PRUEBAS, no de la instalacion: la instalacion siembra
+ * la tienda de demostracion, y la suite no la necesita.
+ */
+
 /**
  * El ARNES de datos de las pruebas de concurrencia (design §E.1).
  *
@@ -68,6 +75,11 @@ final class DatabaseMigrations
      * `CASCADE` vacia tambien las tablas que dependan de estas. Sin el, una
      * prueba que espera el `id = 1` de una tabla receives el `id = 57` de la
      * prueba anterior.
+     *
+     * Y EL CATALOGO DE LA SUITE VUELVE: el `TRUNCATE` se lleva las tablas que
+     * declara, y el catalogo (y el mapa de traduccion del sync) NO son de la
+     * prueba: son de la suite. Sin esta vuelta, una prueba que declara el
+     * catalogo entre sus tablas deja la suite entera sin copy.
      */
     public function vaciar(): void
     {
@@ -85,25 +97,31 @@ final class DatabaseMigrations
         }
 
         DB::statement('TRUNCATE '.implode(', ', $existentes).' RESTART IDENTITY CASCADE');
+
+        SuiteCatalog::asegurar();
     }
 
     /**
      * Se ASEGURA de que el esquema esta: si la base no tiene la tabla de
      * migraciones, todavia no esta migrada, y se migra. Es idempotente y solo
      * se comprueba una vez por proceso.
+     *
+     * Y EL CATALOGO DE LA SUITE VUELVE: un `migrate` deja la base con el
+     * ESQUEMA y sin los DATOS, y el catalogo (y el mapa de traduccion del
+     * sync) son datos. Sin esta vuelta, el arnes deja la suite sin copy.
      */
     public static function asegurarEsquema(): void
     {
         static $asegurado = false;
 
-        if ($asegurado) {
-            return;
+        if (! $asegurado) {
+            $asegurado = true;
+
+            if (! Schema::hasTable('migrations')) {
+                Artisan::call('migrate', ['--force' => true]);
+            }
         }
 
-        $asegurado = true;
-
-        if (! Schema::hasTable('migrations')) {
-            Artisan::call('migrate', ['--force' => true]);
-        }
+        SuiteCatalog::asegurar();
     }
 }

@@ -1,7 +1,6 @@
 <?php
 
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
 
@@ -51,8 +50,6 @@ function caja_cobro_pedido(array $escenario): array
  * ninguna venta: la transaccion revierte entera.
  */
 test('test_el_cobro_sin_caja_abierta_falla_con_422_y_no_deja_venta', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     $escenario = PosFixture::escenario();
     $usuario = PosFixture::usuarioSinCaja($escenario['store_id']);
@@ -88,8 +85,6 @@ test('test_el_cobro_sin_caja_abierta_falla_con_422_y_no_deja_venta', function ()
  * movimientos.
  */
 test('test_el_cobro_con_la_caja_cerrada_falla_igual', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     $escenario = PosFixture::escenario();
     $usuario = PosFixture::usuarioSinCaja($escenario['store_id']);

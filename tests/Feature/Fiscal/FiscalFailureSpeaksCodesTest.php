@@ -5,7 +5,6 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\FiscalProviderResolver;
 use App\Support\Domain\DomainErrorResolver;
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -45,8 +44,7 @@ beforeEach(function () {
         'fiscal.environment' => 'testing',
     ]);
 
-    // El CATALOGO es DATO: se siembra y se consulta.
-    $this->seed(LanguageCatalogSeeder::class);
+    // El CATALOGO es DATO: lo siembra la suite, una vez por suite.
 });
 
 /**

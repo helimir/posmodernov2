@@ -3,6 +3,8 @@
 use App\Domain\Accounting\CashRegisterService;
 use App\Domain\Accounting\ChartOfAccounts;
 use App\Domain\Accounting\LedgerWriter;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -231,8 +233,24 @@ test('test_sin_plan_de_cuentas_la_apertura_falla_con_un_mensaje_util', function 
     $respuesta->assertStatus(422)
         ->assertJsonStructure(['errorMsg']);
 
-    // El mensaje dice QUE falta y PARA QUE.
-    expect((string) $respuesta->json('errorMsg'))->toBe('domain.cash_day.sin_cuenta_efectivo');
+    // El mensaje dice QUE falta y PARA QUE: es el TEXTO del catalogo, con el
+    // parametro puesto.
+    //
+    // Y NO es el codigo: el codigo es lo que viaja por dentro (el dominio lo
+    // lanza y la auditoria lo guarda), y lo que ve la persona es el texto.
+    // Esta prueba afirmaba el codigo en crudo y PASABA POR ACCIDENTE: el
+    // catalogo no estaba sembrado, y sin catalogo no hay texto. Con el
+    // catalogo sembrado (una vez por suite), lo que sale es la frase.
+    $esperado = app(TranslationCatalog::class)->translateCode(
+        DomainErrorCode::CASH_DAY_SIN_CUENTA_EFECTIVO,
+        ['store' => (int) $escenario['store_id']],
+        (string) config('app.locale'),
+    );
+
+    expect($esperado)->not->toBe('')
+        ->and((string) $respuesta->json('errorMsg'))->toBe($esperado)
+        ->and((string) $respuesta->json('errorMsg'))
+        ->not->toBe(DomainErrorCode::CASH_DAY_SIN_CUENTA_EFECTIVO);
 
     // Y no abrio nada.
     expect(DB::table('cash_registers')->where('store_id', $escenario['store_id'])->count())->toBe(0)

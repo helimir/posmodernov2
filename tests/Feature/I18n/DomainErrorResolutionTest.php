@@ -5,7 +5,6 @@ use App\Domain\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
 use App\Support\Domain\DomainErrorResolver;
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 
@@ -41,8 +40,7 @@ beforeEach(function () {
         'i18n.fallback_locale' => 'en',
     ]);
 
-    // El CATALOGO es DATO: se siembra y se consulta.
-    $this->seed(LanguageCatalogSeeder::class);
+    // El CATALOGO es DATO: lo siembra la suite, una vez por suite.
 });
 
 /**

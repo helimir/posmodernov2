@@ -1,6 +1,8 @@
 <?php
 
+use App\Domain\Exceptions\DomainErrorCode;
 use App\Models\Account;
+use App\Support\I18n\TranslationCatalog;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\WithoutWrappingTransaction;
@@ -140,8 +142,19 @@ test('test_una_venta_por_http_cobra_con_el_plan_de_cuentas_leido_de_la_base', fu
 
         // El rol 'cash' ya lo cumple la cuenta de efectivo: la API lo rechaza
         // con su mensaje.
+        //
+        // Y el mensaje es el TEXTO del catalogo, no el codigo: el camino por
+        // HTTP y la prueba en el proceso DICEN LO MISMO, y para eso los dos
+        // ven el mismo catalogo.
+        $esperado = app(TranslationCatalog::class)->translateCode(
+            DomainErrorCode::CHART_ROL_YA_CUBIERTO,
+            ['role' => 'cash', 'code' => '1100000', 'store' => (int) $escenario['store_id']],
+            (string) config('app.locale'),
+        );
+
         expect($edicion->status())->toBe(422)
-            ->and($edicion->json('errorMsg'))->toBe('domain.chart.rol_ya_cubierto');
+            ->and($edicion->json('errorMsg'))->toBe($esperado)
+            ->and($edicion->json('errorMsg'))->not->toBe(DomainErrorCode::CHART_ROL_YA_CUBIERTO);
 
         // Y la operacion VALIDA: la caja se la queda la cuenta del banco.
         $edicion = $servidor->cliente($jar, ['allow_redirects' => false])

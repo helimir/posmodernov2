@@ -1,7 +1,6 @@
 <?php
 
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -41,7 +40,6 @@ beforeEach(function () {
  * El area de la POS devuelve SUS claves y SOLO las suyas.
  */
 test('test_el_area_de_la_caja_devuelve_sus_claves_y_solo_las_suyas', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $respuesta = $this->get('/i18n/es/pos');
 
@@ -64,7 +62,6 @@ test('test_el_area_de_la_caja_devuelve_sus_claves_y_solo_las_suyas', function ()
  * El area se PIDE por el idioma, y el idioma que no existe no se sirve.
  */
 test('test_un_area_de_un_idioma_que_no_existe_no_se_sirve', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     // 1. El idioma que no esta en el catalogo de idiomas: un 404, y no una
     //    pagina vacia.
@@ -78,7 +75,6 @@ test('test_un_area_de_un_idioma_que_no_existe_no_se_sirve', function () {
  * El area VIAJA CON CACHE: el navegador la pide una vez y la reutiliza.
  */
 test('test_el_area_del_catalogo_viaja_con_cache_y_con_un_etag', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $respuesta = $this->get('/i18n/es/pos');
 
@@ -107,7 +103,6 @@ test('test_el_area_del_catalogo_viaja_con_cache_y_con_un_etag', function () {
  * viajar en cada pagina.
  */
 test('test_la_propiedad_compartida_lleva_el_common_y_solo_el_common', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $respuesta = $this->get('/');
 
@@ -141,7 +136,6 @@ test('test_la_propiedad_compartida_lleva_el_common_y_solo_el_common', function (
  * que inventar un esquema nuevo.
  */
 test('test_el_motor_resuelve_el_area_de_una_clave_por_su_prefijo', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $catalogo = app(TranslationCatalog::class);
 

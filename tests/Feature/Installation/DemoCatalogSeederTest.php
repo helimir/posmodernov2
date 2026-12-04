@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Concerns\WithoutWrappingTransaction;
 use Tests\Fixtures\PosFixture;
 use Tests\Support\PosHttpServer;
+use Tests\Support\SuiteCatalog;
 
 /**
  * 1.9 — el CATALOGO DE DEMOSTRACION SIEMBRADO.
@@ -69,8 +70,14 @@ afterEach(function () {
     DB::statement(
         'TRUNCATE users, stores, countries, currencies, fiscal_profiles, tax_categories,'
         .' fiscal_providers, categories, brands, units, boxes, products, customers,'
-        .' payment_methods, legacy_translation_map RESTART IDENTITY CASCADE'
+        .' payment_methods, payment_method_stores, legacy_translation_map RESTART IDENTITY CASCADE'
     );
+
+    // Y EL CATALOGO DE LA SUITE VUELVE: el `TRUNCATE` se ha llevado el mapa de
+    // traduccion del sync, y ese mapa es de la suite, no de la prueba. Sin esta
+    // vuelta, la suite se queda sin el mapa y el test del esquema del sync ve
+    // una tabla vacia.
+    SuiteCatalog::asegurar();
 });
 
 /**

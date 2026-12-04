@@ -35,8 +35,11 @@ use Throwable;
  *    ocupado.
  *  - Levanta una base de datos PROPIA, sembrada y migrada al vuelo, y la
  *    tira al terminar. El camino del navegador no puede usar la base de
- *    pruebas: los datos del servidor tienen que estar COMMITEADOS para que
+ *    pruebas: los datos del servidor tienen que estar COMMITTEADOS para que
  *    los vea, y una transaccion abierta no se ve desde otra conexion.
+ *  - Y SIEMBRA EL CATALOGO en esa base: una base sin catalogo muestra el
+ *    CODIGO del dominio donde la persona deberia ver el TEXTO, y el camino por
+ *    HTTP tiene que DECIR LO MISMO que la prueba en el proceso.
  *  - NO depende de Redis: la sesion va a la base de datos y la cache a la
  *    memoria. Un camino que necesita Redis no es un camino que se pueda
  *    probar en cualquier parte.
@@ -133,6 +136,13 @@ final class PosHttpServer
 
         // 3. El esquema: el servidor tiene que encontrar lo que espera.
         Artisan::call('migrate', ['--force' => true]);
+
+        // 3 bis. Y EL CATALOGO: la base del camino es una base NUEVA, y una
+        // base sin catalogo muestra el CODIGO del dominio donde la persona
+        // deberia ver el TEXTO. El camino por HTTP y la prueba en el proceso
+        // tienen que DECIR LO MISMO, y para eso los dos ven el mismo
+        // catalogo.
+        SuiteCatalog::sembrar();
 
         // 4. El servidor, en un puerto libre.
         $port = self::freePort();
