@@ -1,20 +1,8 @@
 <?php
 
-/**
- * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve contra
- * el, y el mensaje que ve la persona es su TEXTO (y no el codigo).
- *
- * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
- * cuesta ~1 s y la suite entera son miles de tests.
- */
-beforeEach(function () {
-    $this->seed(LanguageCatalogSeeder::class);
-});
-
 use App\Domain\Auth\Enums\Permission;
 use App\Models\PrintJob;
 use App\Models\User;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Tests\Fixtures\PermissionFixture;
 use Tests\Fixtures\PosFixture;

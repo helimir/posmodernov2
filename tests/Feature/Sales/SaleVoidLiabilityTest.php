@@ -99,9 +99,8 @@ test('test_la_anulacion_de_una_venta_cobrada_falla_con_422_si_la_tienda_no_tiene
     $numerosAntes = (int) DB::table('fiscal_series')->where('id', $serieId)->value('next_number');
 
     // La ANULACION falla con un 422.
-    // El CATALOGO es DATO: se siembra, y el codigo del dominio se resuelve
+    // El CATALOGO es DATO: lo siembra la suite, y el codigo del dominio se resuelve
     // contra el. Esta es la prueba que ve el TEXTO, no el codigo.
-    $this->seed(LanguageCatalogSeeder::class);
 
     $respuesta = $this->actingAs($contexto['usuario'])
         ->postJson('/ventas/'.$saleId.'/anulacion', ['reason' => 'Error en el monto facturado']);

@@ -4,7 +4,6 @@ use App\Domain\Auth\Enums\Permission;
 use App\Models\User;
 use App\Models\UserSetting;
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PermissionFixture;
@@ -41,8 +40,7 @@ beforeEach(function () {
         'i18n.fallback_locale' => 'en',
     ]);
 
-    // El CATALOGO es DATO: se siembra y se consulta.
-    $this->seed(LanguageCatalogSeeder::class);
+    // El CATALOGO es DATO: lo siembra la suite, una vez por suite.
 });
 
 /**

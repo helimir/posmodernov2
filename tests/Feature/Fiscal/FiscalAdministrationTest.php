@@ -1,22 +1,10 @@
 <?php
 
-/**
- * El CATALOGO es DATO y se siembra: el codigo del dominio se resuelve
- * contra el, y el mensaje que ve la persona es su texto (y no el codigo).
- *
- * Y se siembra aqui, y no en un `beforeEach` global, porque sembrar por test
- * cuesta ~1 s y la suite entera son miles de tests.
- */
-beforeEach(function () {
-    $this->seed(LanguageCatalogSeeder::class);
-});
-
 use App\Domain\Auth\Enums\Permission;
 use App\Models\Role;
 use App\Models\Store;
 use App\Models\User;
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PermissionFixture;
@@ -591,8 +579,6 @@ test('test_el_proveedor_creado_aparece_en_el_listado_con_su_perfil_y_su_canal', 
  * cofre de copias.
  */
 test('test_el_proveedor_no_acepta_una_contrasena_porque_el_secreto_vive_en_el_entorno', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     $escenario = PosFixture::escenario();
 
@@ -829,8 +815,6 @@ test('test_los_cambios_fiscales_quedan_auditados', function () {
  * ambito y el alta se rechaza fuera de el.
  */
 test('test_una_serie_no_se_declara_en_una_tienda_fuera_del_ambito', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     $escenario = PosFixture::escenario();
 

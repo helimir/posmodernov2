@@ -3,7 +3,6 @@
 use App\Domain\Auth\Enums\Permission;
 use App\Models\Role;
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PermissionFixture;
@@ -77,8 +76,6 @@ function tienda_de_al_lado_del_ambito(int $profileId, ?int $countryId): int
  * no se acota, y no que el servidor le ha rehusado por sorpresa.
  */
 test('test_un_rol_de_alcance_global_no_tiene_ambito_y_no_se_le_puede_acotar', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     $escenario = PosFixture::escenario();
 

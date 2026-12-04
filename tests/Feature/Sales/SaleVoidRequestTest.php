@@ -1,7 +1,6 @@
 <?php
 
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\CreditFixture;
 use Tests\Fixtures\PermissionFixture;
@@ -412,8 +411,6 @@ test('test_la_anulacion_de_una_venta_con_solicitud_pendiente_usa_el_motivo_de_qu
  * historial).
  */
 test('test_la_anulacion_de_una_venta_de_un_dia_cerrado_falla_y_exige_reabrir_el_dia', function () {
-    // El CATALOGO es DATO: sin el, el mensaje del servidor seria la clave.
-    $this->seed(LanguageCatalogSeeder::class);
 
     $contexto = VoidRequestFixture::escenario();
 

@@ -3,7 +3,6 @@
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Fiscal\Enums\ProviderKind;
 use App\Support\Pos\PosContext;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
 
@@ -358,9 +357,8 @@ test('test_el_proveedor_local_sigue_reutilizando_la_reserva_de_control_de_la_ven
  * dominio, y la respuesta lleva el TEXTO del catalogo.
  */
 test('test_un_canal_externo_sin_implementacion_da_un_error_util', function () {
-    // El CATALOGO es DATO: se siembra y se consulta. Sin la fila, el codigo
+    // El CATALOGO es DATO: lo siembra la suite, una vez por suite. Sin la fila, el codigo
     // se veria en crudo y la prueba no probaria nada.
-    $this->seed(LanguageCatalogSeeder::class);
 
     canal_externo($this->escenario, 'portal');
 

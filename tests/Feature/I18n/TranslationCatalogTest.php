@@ -3,7 +3,6 @@
 use App\Models\User;
 use App\Models\UserSetting;
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -54,7 +53,6 @@ beforeEach(function () {
  * codigo.
  */
 test('test_el_catalogo_se_siembra_con_los_idiomas_y_sus_traducciones', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     // 1. Los IDIOMAS: el ingles (la fuente) y el español (la traduccion).
     expect(DB::table('languages')->pluck('slug')->all())->toContain('en', 'es');
@@ -83,7 +81,6 @@ test('test_el_catalogo_se_siembra_con_los_idiomas_y_sus_traducciones', function 
  * un idioma de la tabla `languages`.
  */
 test('test_el_idioma_activo_es_el_ajuste_del_usuario_y_luego_el_por_defecto', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $catalogo = app(TranslationCatalog::class);
 
@@ -119,7 +116,6 @@ test('test_el_idioma_activo_es_el_ajuste_del_usuario_y_luego_el_por_defecto', fu
  * solo enunciada.
  */
 test('test_la_cadena_de_respaldo_es_el_idioma_activo_luego_el_de_respaldo_y_luego_la_clave', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $catalogo = app(TranslationCatalog::class);
 
@@ -169,7 +165,6 @@ test('test_la_cadena_de_respaldo_es_el_idioma_activo_luego_el_de_respaldo_y_lueg
  * escribe.
  */
 test('test_el_catalogo_se_cachea_y_la_cache_se_invalida_cuando_se_escribe', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $catalogo = app(TranslationCatalog::class);
 
@@ -200,7 +195,6 @@ test('test_el_catalogo_se_cachea_y_la_cache_se_invalida_cuando_se_escribe', func
  * particion, y paga 2 825.
  */
 test('test_la_propiedad_compartida_entrega_el_idioma_activo_y_su_catalogo', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $usuario = User::factory()->create();
     UserSetting::query()->create(['user_id' => $usuario->id, 'language' => 'es']);
@@ -241,7 +235,6 @@ test('test_la_propiedad_compartida_entrega_el_idioma_activo_y_su_catalogo', func
  * crudo (`auth.failed`), y eso es un defecto vivo.
  */
 test('test_los_mensajes_de_autenticacion_vienen_del_catalogo_y_no_de_la_clave', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $usuario = User::factory()->create();
 
@@ -261,7 +254,6 @@ test('test_los_mensajes_de_autenticacion_vienen_del_catalogo_y_no_de_la_clave', 
  * ajuste de la persona, como la apariencia.
  */
 test('test_el_usuario_cambia_su_idioma_en_su_perfil', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $usuario = User::factory()->create();
 
@@ -286,7 +278,6 @@ test('test_el_usuario_cambia_su_idioma_en_su_perfil', function () {
  * apuntar a un idioma de verdad.
  */
 test('test_un_idioma_que_no_existe_no_se_acepta', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $usuario = User::factory()->create();
 

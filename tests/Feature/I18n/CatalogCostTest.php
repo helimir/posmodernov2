@@ -1,7 +1,6 @@
 <?php
 
 use App\Support\I18n\TranslationCatalog;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
@@ -47,7 +46,6 @@ beforeEach(function () {
  * ser mas largo).
  */
 test('test_el_catalogo_entero_no_pasa_del_techo', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $catalogo = app(TranslationCatalog::class);
 
@@ -75,7 +73,6 @@ test('test_el_catalogo_entero_no_pasa_del_techo', function () {
  * paginas, y la diferencia es lo que la particion reduce.
  */
 test('test_la_pagina_del_mostrador_no_paga_el_catalogo_entero', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $escenario = PosFixture::escenario();
     $usuario = PosFixture::usuario($escenario['store_id']);
@@ -136,7 +133,6 @@ test('test_la_pagina_del_mostrador_no_paga_el_catalogo_entero', function () {
  * Y EL `common` (lo que viaja en cada pagina) tampoco se dispara.
  */
 test('test_el_common_que_viaja_en_cada_pagina_no_pasa_del_techo', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $comun = app(TranslationCatalog::class)->bundle('en', 'common');
 

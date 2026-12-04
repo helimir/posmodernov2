@@ -4,7 +4,6 @@ use App\Domain\Accounting\CashRegisterService;
 use App\Domain\Auth\Enums\Permission;
 use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
-use Database\Seeders\LanguageCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PermissionFixture;
@@ -186,7 +185,6 @@ test('test_la_caja_del_dia_es_por_tienda', function () {
  * escrito en el test.
  */
 test('test_el_copy_del_aviso_y_del_enlace_esta_en_el_catalogo_en_los_dos_idiomas', function () {
-    $this->seed(LanguageCatalogSeeder::class);
 
     $catalogo = app(TranslationCatalog::class);
 
