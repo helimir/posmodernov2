@@ -2437,6 +2437,28 @@ Es el **unico texto en castellano que VE EL USUARIO**. Las clases fiscales lanza
 - 🟡 **LAS FILAS DE AUDITORIA ANTERIORES NO TIENEN CODIGO**: la pantalla de la venta las lee y **no enseña motivo** (la verdad: no hay frase que enseñar).
 - 🟡 **EL FALLO FISCAL NO ES UN 422**: el cobro responde **201** con `fiscal.message`. Es deliberado (un fallo fiscal no puede hacer perder una venta) y no se toca el contrato de la API.
 
+### F3-25 — D9: el escaner vigila el copy de las expresiones, y el coste del catalogo queda medido (PR #215)
+
+Dos cosas que el repo nombro y que no viginaba nadie. (a) **D9**: el escaner de la interfaz veia el copy de los **atributos** del JSX, pero no el de las **expresiones**: un literal de copy en un objeto de JavaScript (`{ label: 'Cuentas por cobrar' }`) no lo veia nadie y volvia sin avisar. (b) **El coste del catalogo**: el catalogo entero viajaba en el prop compartido de Inertia en **cada pagina**, y **crecia con cada unidad** que anadia claves: nadie lo media y nadie lo vigilaba.
+
+**EL ESCANER VE AHORA EL COPY DE LOS OBJETOS**: la **misma lista positiva** de props de copy que ya usaba para el JSX, pero tambien en los **objetos y arrays** de JavaScript. La regla que lo hace preciso: **en una prop de copy, un literal es un hallazgo** (el valor tiene que venir de `t(...)` o de una variable; una variable no se puede juzgar). Verificado: `{ label: 'Cuentas por cobrar' }` → **1 hallazgo** con fichero y linea; `{ type: 'active', method: 'GET' }` → **0**.
+
+**Y LAS EXPRESIONES CONDICIONALES NO SE JUZGAN**: distinguir un literal de copy de un token tecnico dentro de un `cond ? 'a' : 'b'` es **adivinar**, y adivinar en un escaner es peor que no mirar (un `GET`/`POST` o un `active`/`inactive` son tokens, no copy). El limite queda **escrito** en el escaner y fijado por su test.
+
+**Y LA MEDICION DIJO QUE EL COSTE SI ERA RELEVANTE**: el catalogo entero pagaba **23 052 B con gzip en cada pagina** (el **68 %** de la pagina del mostrador, que pesaba 34 098 B). Se partio **por el prefijo de la clave** (`common.`, `pos.`, `sales.`, `fiscal.`, `domain.`…), que ya existia: el prop compartido lleva el `common.*` y cada area viaja en `GET /i18n/{locale}/{area}`, con `ETag` y `Cache-Control`. **El copy paso de 23 052 a 2 424 B con gzip por pagina (−88 %), y la pagina de 34 098 a 13 489 B.** Las areas se declaran **en un solo sitio** (`resources/js/lib/i18n-areas.json`), que leen el navegador y el escaner.
+
+**Y EL TECHO, CON SU MOTIVO**: 100 000 B de JSON · 25 000 B con gzip · **5 000 B en la pagina del mostrador** (el margen sobre lo que mide hoy es del 77 %). El techo es un test: el catalogo no puede crecer en silencio.
+
+**Y EL CONTRATO DE LA F3-13a CAMBIO** (el catalogo ya no viaja entero, sino por area; sigue siendo **un idioma**) y quedo **escrito** en la guia y en el `AGENTS.md`, porque es un cambio de un contrato del mantenedor.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL SSR NO PIDE LOS PAQUETES**: `resources/js/ssr.jsx` renderizaria sin el copy de las areas. No se arregla aqui porque **no hay `bootstrap/ssr.js`** y la CI no construye esa entrada; queda escrito en el propio fichero.
+- 🟡 **EL `common` SIGUE VIAJANDO EN LA PROP COMPARTIDA**: paga 2 424 B con gzip por pagina (el JSON de la prop se escapa en el HTML: cada comilla son 6 bytes). Servirlo como un area mas, con cache, dejaria la pagina en 11 065 B: son ~10 lineas.
+- 🟡 **LA MEDICION DEL CATALOGO DEPENDE DEL IDIOMA**: el techo se comprueba en `en` y en `es` (el espanol pesa 1 552 B mas de JSON); un idioma mas largo tendria que revisar el techo.
+- 🟡 **EL CAMBIO DE IDIOMA RECARGA LA PAGINA ENTERA**: es lo que exige la cache por idioma (el idioma va en la URL).
+- ⚠️ **UNA MEDICION QUE CASI ME ENGANA**: la primera salio contaminada por el script de Ziggy (`BladeRouteGenerator::$generated` es un *flag estatico*: la primera pagina de un proceso lleva el script entero, ~20 KB mas) y el delta salia 9 358 en vez de 2 424. Hay que **resetear el flag antes de cada render**: esta en el test, y es la razon de que la cifra argumentada sea la buena y no la primera.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

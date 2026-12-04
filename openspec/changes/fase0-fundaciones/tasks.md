@@ -1437,6 +1437,16 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       convirtieron **diez** clases (no las cuatro del contrato): el camino de la emision llama a otras
       que seguian con la frase, y sin ellas el cajero leia castellano **por otra puerta**.
 
+- [x] **F3-25** **D9: el escaner vigila el copy de las EXPRESIONES, y el coste del catalogo queda
+  MEDIDO.** El escaner veia el copy de los **atributos** del JSX, no el de los **objetos** de
+  JavaScript; y el catalogo entero viajaba en el prop compartido de **cada pagina** (23 052 B con gzip:
+  el 68 % del mostrador) y **crecia sin que nadie lo midiera**. Dep: F3-13c, F3-24
+    - **F3-25 (PR #215, fusionada)**: el escaner ve el copy de los **objetos y arrays** con la misma
+      lista positiva de props (y **no** juzga las condicionales: adivinar en un escaner es peor que no
+      mirar) · el catalogo se **parte por area** (el prefijo de la clave, que ya existia): el prop
+      compartido lleva `common.*` y cada area viaja en `GET /i18n/{locale}/{area}` con cache · **el copy
+      paso de 23 052 a 2 424 B con gzip por pagina (−88 %)** · y el coste queda con **techo y test**.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
