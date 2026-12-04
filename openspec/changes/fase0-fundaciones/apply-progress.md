@@ -2459,6 +2459,27 @@ Dos cosas que el repo nombro y que no viginaba nadie. (a) **D9**: el escaner de 
 - 🟡 **EL CAMBIO DE IDIOMA RECARGA LA PAGINA ENTERA**: es lo que exige la cache por idioma (el idioma va en la URL).
 - ⚠️ **UNA MEDICION QUE CASI ME ENGANA**: la primera salio contaminada por el script de Ziggy (`BladeRouteGenerator::$generated` es un *flag estatico*: la primera pagina de un proceso lleva el script entero, ~20 KB mas) y el delta salia 9 358 en vez de 2 424. Hay que **resetear el flag antes de cada render**: esta en el test, y es la razon de que la cifra argumentada sea la buena y no la primera.
 
+### F3-26 — El catalogo se siembra UNA VEZ en la suite, y la CI y el local dicen lo MISMO (PR #218)
+
+Hoy, cada prueba que afirma un mensaje **siembra el catalogo en su `beforeEach`** (unas 380 filas x 2 idiomas por prueba). La CI **siembra la base** y el run local **no**: por eso la primera CI de la F3-21 salio **ROJA** (la prueba veía el codigo en local y el texto en la CI), y por eso el resultado de una prueba **dependia de como se ejecuto**. Eso no es una garantia: es una loteria.
+
+**LA SIEMBRA VA EN EL PASO DE MIGRACION, NO EN UN `beforeEach`**: `Tests\TestCase` declara su sembrador, y el `migrate:fresh` que **ya** hacia `RefreshDatabase` corre con el: el catalogo queda **CONFIRMADO fuera de la transaccion** que envuelve cada prueba, **una vez por suite**. Sin conexion nueva, sin cirugia de traits, sin tienda de demostracion.
+
+**Y LAS PRUEBAS QUE BORRAN LA BASE LO RECUPERAN**: las que vuelven a migrar y las que hacen `TRUNCATE` (el arnes de concurrencia) tienen que **volver a tener el catalogo**, y la vuelta vive **donde el borrado** (esos puntos van sin transaccion envolvente, asi que la vuelta queda confirmada).
+
+**44 SIEMRAS POR PRUEBA QUITADAS**, en 27 ficheros ✅.
+
+**Y QUEDA FIJADO QUE LA SUITE TIENE CATALOGO**: una prueba lo afirma, para que la diferencia entre la CI y el local **no pueda volver**.
+
+**Suite**: el job `ci` en verde (la suite completa).
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **EL MAPA DE TRADUCCION DEL SYNC NO ESTA SIEMPRE COMPLETO**: las pruebas del sync borran el mapa y escriben el suyo (3 filas); el mapa completo vuelve cuando el arnes o los tests de instalacion lo devuelven. El **catalogo del copy si esta siempre completo**.
+- 🔴 **EL JOB `e2e` DE LA CI ESTA ROJO EN `main`**: `Error: El catalogo no tiene la clave 'pos.register.notice'` — **identico** en `main` y en este PR (deuda de la particion por area de la F3-25). El job `ci` de `main` estaba verde; el de este PR, verde.
+- 🟡 **EL CAMINO POR HTTP TIENE 17 BASES PROPIAS**: cada servidor levanta y siembra la suya (~0,5 s cada una).
+- 🟡 **TRES PRUEBAS PASABAN POR ACCIDENTE** (sin catalogo sembrado): una afirmaba el codigo en crudo, otra tropezaba con el `*` de la fila de tabla al caminar el mapa sembrado, y las que siembran para ver el texto. Las tres **afirman hoy** lo que el borde dice de verdad.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

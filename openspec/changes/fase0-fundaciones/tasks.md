@@ -1447,6 +1447,15 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       compartido lleva `common.*` y cada area viaja en `GET /i18n/{locale}/{area}` con cache · **el copy
       paso de 23 052 a 2 424 B con gzip por pagina (−88 %)** · y el coste queda con **techo y test**.
 
+- [x] **F3-26** **El catalogo se siembra UNA VEZ en la suite, y la CI y el local dicen lo MISMO.** Cada
+  prueba que afirma un mensaje **siembra el catalogo en su `beforeEach`**: la CI siembra la base y el run
+  local no, y por eso el resultado de una prueba **dependia de como se ejecuto**. Dep: F3-13b, F3-21
+    - **F3-26 (PR #218, fusionada)**: la siembra va en el **paso de migracion** (fuera de la transaccion
+      que envuelve cada prueba, **una vez por suite**) · las pruebas que **borran** la base (migrar otra
+      vez, `TRUNCATE`) la **recuperan** · y **44 siembras por prueba quedan quitadas** en 27 ficheros,
+      con una prueba que afirma que la suite tiene catalogo, para que la diferencia entre la CI y el local
+      no pueda volver.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
