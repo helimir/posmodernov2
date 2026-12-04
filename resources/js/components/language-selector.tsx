@@ -2,7 +2,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { putJson } from '@/lib/api';
 import { useTranslator } from '@/lib/i18n';
 import { type SharedData } from '@/types';
-import { router, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { Languages } from 'lucide-react';
 import { useState } from 'react';
 
@@ -30,9 +30,15 @@ export function LanguageSelector({ showLabel = false, className = '' }: { showLa
     const disponibles = languages ?? [];
 
     /**
-     * CAMBIA el idioma: la escritura sale por la API y la pagina se recarga,
-     * que es el camino de la aplicacion (el catalogo viaja en los datos
-     * compartidos, y la recarga es la que los vuelve a traer).
+     * CAMBIA el idioma: la escritura sale por la API y la pagina se recarga
+     * COMPLETA, que es el camino de la aplicacion (el catalogo viaja en los
+     * datos compartidos, y la recarga es la que los vuelve a traer).
+     *
+     * Y POR QUE UNA RECARGA COMPLETA Y NO UNA DE INERTIA: el catalogo viaja
+     * por areas, y el navegador GUARDA cada area en su cache (con el idioma
+     * en la URL). Una recarga de Inertia solo cambiaria el `common`, y la
+     * pantalla se quedaria con el `common` en el idioma nuevo y las areas en
+     * el viejo: dos idiomas en la misma pantalla.
      *
      * Y EL FALLO SE ENSEÑA: un `try/finally` sin `catch` se lo traga, y una
      * promesa rechazada sin capturar deja la pantalla sin decir nada: el
@@ -49,7 +55,7 @@ export function LanguageSelector({ showLabel = false, className = '' }: { showLa
         try {
             await putJson('/settings/language', { language: slug });
 
-            router.reload();
+            window.location.reload();
         } catch (failure) {
             setError(failure instanceof Error ? failure.message : t('common.language_error'));
         } finally {

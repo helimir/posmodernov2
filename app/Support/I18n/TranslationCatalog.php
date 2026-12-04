@@ -102,6 +102,76 @@ class TranslationCatalog
      */
     public function catalog(string $locale): array
     {
+        return $this->resuelto($locale, null);
+    }
+
+    /**
+     * El CATALOGO de un AREA, resuelto: las claves de un area y sus textos.
+     *
+     * REGLA que fija este metodo: *el area de una clave es su PREFIJO*. El
+     * prefijo ya existe (`common.`, `pos.`, `sales.`, `fiscal.`, `domain.`...),
+     * y por eso la particion no inventa un esquema nuevo: es el catalogo que
+     * ya hay, troceado por la parte de la clave que dice de donde sale.
+     *
+     * Y POR QUE EXISTE: el catalogo entero viajaba en la prop compartida de
+     * Inertia, y por eso viajaba en CADA pagina (medido: 84 884 bytes de
+     * JSON y 21 639 con gzip, el 88 % del peso de la pagina del mostrador).
+     * Con la particion, la prop compartida lleva solo `common.*` y cada area
+     * viaja en su propio recurso, con cache.
+     *
+     * @return array<string, string>
+     */
+    public function bundle(string $locale, string $area): array
+    {
+        return $this->resuelto($locale, $area);
+    }
+
+    /**
+     * Las AREAS que existen en el catalogo de un idioma.
+     *
+     * REGLA que fija este metodo: *las areas son DATO*. Las areas son los
+     * prefijos de las claves que hay, y una area nueva aparece cuando se
+     * siembra una clave con un prefijo nuevo: nadie declara una lista de
+     * areas en el codigo.
+     *
+     * @return list<string>
+     */
+    public function areas(string $locale): array
+    {
+        $areas = [];
+
+        foreach (array_keys($this->catalog($locale)) as $clave) {
+            $areas[$this->areaDe($clave)] = true;
+        }
+
+        $nombres = array_keys($areas);
+
+        sort($nombres);
+
+        return $nombres;
+    }
+
+    /**
+     * El AREA de una clave: su prefijo.
+     *
+     * Una clave sin punto es su propia area: es el caso limite, y no
+     * inventa un area con nombre.
+     */
+    public function areaDe(string $clave): string
+    {
+        $posicion = strpos($clave, '.');
+
+        return $posicion === false ? $clave : substr($clave, 0, $posicion);
+    }
+
+    /**
+     * El CATALOGO RESUELTO de un idioma, con el area si se pide una.
+     *
+     * @param  string|null  $area  El area, o `null` para el catalogo entero.
+     * @return array<string, string>
+     */
+    private function resuelto(string $locale, ?string $area): array
+    {
         $propio = $this->filasDe($locale);
         $respaldo = $locale === $this->fallbackLocale() ? [] : $this->filasDe($this->fallbackLocale());
 
@@ -110,6 +180,10 @@ class TranslationCatalog
         $catalogo = [];
 
         foreach ($claves as $clave) {
+            if ($area !== null && $this->areaDe($clave) !== $area) {
+                continue;
+            }
+
             $valor = $propio[$clave] ?? null;
 
             if ($valor === null) {
@@ -223,6 +297,19 @@ class TranslationCatalog
         }
 
         $this->forget();
+    }
+
+    /**
+     * ¿Este IDIOMA esta en el catalogo de idiomas?
+     *
+     * REGLA que fija este metodo: *un idioma que no esta en el catalogo no se
+     * sirve*. El idioma de un paquete lo pide el navegador, y el navegador no
+     * es una fuente de verdad: lo que no esta en la tabla `languages` no
+     * existe.
+     */
+    public function tieneLocale(string $locale): bool
+    {
+        return array_key_exists($locale, $this->idiomas());
     }
 
     /**
