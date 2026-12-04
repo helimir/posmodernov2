@@ -35,6 +35,23 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | La CACHE del NAVEGADOR, por area
+    |--------------------------------------------------------------------------
+    |
+    | El catalogo viaja por areas (F3-25): el navegador pide un area y la
+    | reutiliza. Este es el tiempo que la guarda el navegador, y con el
+    | `ETag` que manda la respuesta, un area que no ha cambiado se resuelve
+    | con un 304 (cero bytes de copy).
+    |
+    | Y NO ES UN DIA: el copy se corrige, y un texto viejo en pantalla es un
+    | texto que nadie revisa. Una hora es lo que tarda en notarse un cambio
+    | de copy, y es menos que el TTL del servidor.
+    |
+    */
+    'bundle_max_age' => (int) env('I18N_BUNDLE_MAX_AGE', 3600),
+
+    /*
+    |--------------------------------------------------------------------------
     | El prefijo de las claves de cache
     |--------------------------------------------------------------------------
     */

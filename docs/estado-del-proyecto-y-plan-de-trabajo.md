@@ -58,7 +58,10 @@ escribe.** La regla del canal entero está en `docs/adr/0005-bytes-escpos-en-el-
   compras, devoluciones, el libro del cliente, las cuotas.
 - **Los reportes**: diez, cada uno diciendo de dónde sale su dato.
 - **La i18n**: el catálogo **es la base**, el idioma es del usuario, y dos
-  escáneres atan el código al dato en las dos direcciones.
+  escáneres atan el código al dato en las dos direcciones. El catálogo
+  **viaja por áreas** (el `common.*` en la prop compartida y cada área en su
+  propio recurso, con cache), **su coste está medido y tiene un techo**, y
+  cada pantalla **declara** las áreas que usa.
 - **El corte con el legacy**: el checklist que se firma, la guía de la ventana
   de solo lectura, la carta para el cliente, el apagado del `sync.php` con
   evidencia fechada, y **los saldos certificados llegando al estado operativo**.
@@ -116,11 +119,37 @@ Y dos que son **fiscales** (del mantenedor con el PSCE):
 - ⚠️ **El anticipo del proveedor**: el `max(0, saldo)` no traslada lo que el
   legacy pagó de más.
 
-El resto (el coste del catálogo por página, la caché vieja ante una escritura
+El resto (la caché vieja ante una escritura
 por SQL, la ventana de 30 días sin puerta técnica en el legacy, la
-asincronía de la importación, los literales dentro de expresiones JavaScript,
-la auditoría de la entrega, los comandos de consola sin traducir…) está en
+asincronía de la importación, la auditoría de la entrega, los comandos de
+consola sin traducir…) está en
 `apply-progress.md`, **una lista con nombre**.
+
+**Las dos deudas de la i18n que había aquí están cerradas** (F3-25):
+
+- **El coste del catálogo por página**: el catálogo entero viajaba en la prop
+  compartida de Inertia y, por tanto, **en cada página** (1 220 claves, 83 332
+  bytes de JSON y 20 835 con gzip; **23 052 bytes con gzip** en la página del
+  mostrador, el 68 % de su peso). Ahora el catálogo **viaja por áreas** —el
+  `common.*` en la prop compartida y cada área en su propio recurso, con
+  cache— y el copy paga **2 424 bytes con gzip** en la página del mostrador.
+  **El coste está medido y tiene un techo** (`tests/Feature/I18n/CatalogCostTest.php`):
+  100 000 bytes de JSON, 25 000 con gzip y 5 000 en la página.
+- **Los literales dentro de expresiones JavaScript**: el escaner de la interfaz
+  veía el copy de los atributos del JSX y de tres propiedades de los objetos
+  de configuración, y **no veía** el copy de las expresiones. Ahora ve **la
+  misma lista positiva** de props de copy en los objetos y en los arrays, y
+  **el límite está escrito**: un condicional (`cond ? 'a' : 'b'`) **no se
+  juzga**, porque distinguir un literal de copy de un token técnico es
+  adivinar, y adivinar en un escaner es peor que no mirar.
+
+**Y EL CONTRATO DE LA F3-13a CAMBIÓ, y aquí está escrito**: el contrato era
+*"por el cable viaja un idioma, el activo, y su catálogo ya resuelto"* (el
+catálogo entero, sin filtrar por página). **Ahora el catálogo se filtra por
+área**: la prop compartida lleva el `common.*` y cada área se pide por su
+prefijo (`common.`, `pos.`, `sales.`, `fiscal.`, `domain.`…), en un recurso
+con cache. Sigue siendo **un idioma** (nunca los dos), y el área es un
+**prefijo que ya existía**: no hay un esquema nuevo.
 
 ### 3.5 El hueco que destapó la prueba de extremo a extremo: **cerrado por F3-16**
 
@@ -152,7 +181,7 @@ cliente, y un saldo sembrado no puede venir certificado.
 | # | Unidad | Por qué | Tamaño |
 |---|---|---|---|
 | 1 | **El motivo del fallo fiscal en código** (`fiscal.message`, la auditoría de `fiscal_issuance_failed`) | Es el único texto en castellano que **ve el usuario**: el corredor de emisión atrapa `Throwable` y copia el mensaje | ~400 l |
-| 2 | **D9 de la i18n** (los literales dentro de expresiones JS) + el coste del catálogo por página (18,8 KB en cada petición) | Las dos deudas de la i18n que ni el código ni los escáneres cubren | ~400 l |
+| 2 | ~~**D9 de la i18n** (los literales dentro de expresiones JS) + el coste del catálogo por página (18,8 KB en cada petición)~~ | **HECHO (F3-25)**: el escaner ve el copy de las expresiones (con el límite del condicional escrito) y el catálogo **viaja por áreas**, con su coste **medido y con techo** | — |
 | 3 | **El catálogo sembrado en la suite** | Hoy las pruebas que afirman un mensaje siembran el catálogo en su `beforeEach`: la CI siembra la base y el run local no, y por eso una CI salió **roja** en la F3-21 | ~200 l |
 | 4 | **Las clases de dominio que no llegan a los `errorMsg`** (compras, gastos, ingresos, banca, cuotas, devoluciones, contingencias, transferencias) | Siguen con su frase en el código: para esos caminos no son copy de interfaz | ~600 l |
 

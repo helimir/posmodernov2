@@ -92,6 +92,16 @@ class HandleInertiaRequests extends Middleware
     /**
      * El IDIOMA ACTIVO y el CATALOGO que la interfaz consume.
      *
+     * REGLA que fija este metodo: *la prop compartida lleva el `common.*` y
+     * solo el `common.*`*. El resto del catalogo viaja por areas, en recursos
+     * aparte que el navegador pide una vez y reutiliza (F3-25).
+     *
+     * Y POR QUE: el catalogo entero viajava en CADA pagina, y eso se pagaba
+     * en cada pagina (medido: 1 220 claves, 84 884 bytes de JSON y 21 639
+     * con gzip; el 88 % del peso con gzip de la pagina del mostrador era
+     * copy). El `common.*` es la base que todas las pantallas necesitan, y lo
+     * demas se pide cuando la pantalla lo necesita.
+     *
      * @return array{locale: string, translations: array<string, string>}
      */
     private function i18n(?User $usuario): array
@@ -102,7 +112,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'locale' => $locale,
-            'translations' => $catalogo->catalog($locale),
+            'translations' => $catalogo->bundle($locale, 'common'),
         ];
     }
 

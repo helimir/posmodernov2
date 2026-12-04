@@ -26,24 +26,32 @@ namespace Tests\Support;
  *    familia del repositorio: `setChargeError`, `setFiscalError`,
  *    `setVoidError`, `setRequestError`, `setRejectError`, `setBudgetError`,
  *    `setCancelError`, `setSearchError`...).
- *  - `titulo-de-objeto-a-pelo`: un literal en la propiedad `title` (o
- *    `label`, o `description`) de un objeto de CONFIGURACION: los titulos
- *    del menu viven ahi, no en un atributo.
+ *  - `copy-de-objeto-a-pelo`: un literal en una PROP DE COPY de un objeto de
+ *    JavaScript (`{ label: 'Cuentas por cobrar' }`): los titulos del menu y
+ *    las etiquetas de una configuracion viven ahi, no en un atributo.
  *
- * Y LA LISTA DE ATRIBUTOS DE COPY ES POSITIVA, no negativa: lo que el
+ * Y LA LISTA DE PROPS DE COPY ES POSITIVA, no negativa: lo que el
  * escaner EXAMINA es lo que lleva copy en este repositorio, y lo demas
  * (`className`, `href`, `type`, `id`, `value`, `key`, `data-*`, `role`,
  * `method`, `action`, `autoComplete`...) NO se examina. Por eso los atributos
  * TECNICOS y los del SVG no pueden dar falsos positivos: no hay ningun
  * filtro que los deje pasar, sencillamente no se miran.
  *
+ * Y LA REGLA QUE HACE PRECISO AL ESCANER DE LAS EXPRESIONES: *en una prop de
+ * copy, un LITERAL es un hallazgo*. El valor tiene que venir del catalogo
+ * (`t('...')`) o de una VARIABLE: una variable no se puede juzgar, y por eso
+ * no es un hallazgo.
+ *
  * Y EL ESCANER NO ES VACIO: lleva un fixture con una forma de cada tipo, y
  * la prueba comprueba que las ve todas.
  *
- * Y LO QUE EL ESCANER NO VE, con nombre: los literales de cadena del
- * JavaScript que NO se pasan a una `set...Error` (un mensaje guardado en una
- * variable, por ejemplo). Distinguir un mensaje de un token tecnico en
- * JavaScript es adivinar, y adivinar en un escaner es peor que no mirar.
+ * Y LO QUE EL ESCANER NO VE, con nombre (D9, F3-25): un CONDICIONAL de
+ * JavaScript (`cond ? 'Cuentas por cobrar' : 'Ventas'`). Distinguir un
+ * literal de copy de un token tecnico dentro de un condicional es ADIVINAR
+ * (`'GET'` y `'POST'`, `'active'` y `'inactive'`, `'asc'` y `'desc'` son
+ * tokens, no copy), y adivinar en un escaner es peor que no mirar: un falso
+ * positivo en la CI es ruido, y el ruido apaga al guardian. EL LIMITE ESTA
+ * ESCRITO, y la prueba lo fija.
  */
 final class InterfaceCopyScanner
 {
@@ -92,15 +100,35 @@ final class InterfaceCopyScanner
     ];
 
     /**
-     * Las PROPIEDADES de un objeto de CONFIGURACION que llevan copy.
+     * Las PROPS de un objeto de CONFIGURACION que llevan copy.
      *
-     * Son menos que los atributos: aqui viven los TITULOS DEL MENU (la
-     * `title` de un `NavItem`), las ETIQUETAS de las columnas de un reporte
-     * (`label`) y las DESCRIPCIONES de una ficha (`description`).
+     * Son las MISMAS que las de los atributos del JSX, y la lista es
+     * POSITIVA: son las props que EXAMINA el escaner. Las tecnicas (`type`,
+     * `method`, `value`, `url`, `icon`...) no estan aqui, y por eso no
+     * pueden dar falsos positivos: no se miran.
+     *
+     * De donde sale cada una:
+     *
+     *  - `title`, `label`, `description`: los titulos del menu (la `title` de
+     *    un `NavItem`), las cabeceras de las columnas de un reporte (la
+     *    `label`) y las fichas (la `description`).
+     *  - `placeholder`, `heading`, `tooltip`, `message`, `empty`, `caption`,
+     *    `subtitle`: la CONVENCION del repositorio para el resto del copy.
      *
      * @var list<string>
      */
-    public const PROPIEDADES_DE_CONFIGURACION = ['title', 'label', 'description'];
+    public const PROPIEDADES_DE_COPY_EN_OBJETOS = [
+        'label',
+        'title',
+        'description',
+        'placeholder',
+        'heading',
+        'tooltip',
+        'message',
+        'empty',
+        'caption',
+        'subtitle',
+    ];
 
     /**
      * Los TIPOS de hallazgo: uno por forma de escribir copy.
@@ -111,7 +139,7 @@ final class InterfaceCopyScanner
         'texto-jsx-a-pelo',
         'atributo-a-pelo',
         'set-error-a-pelo',
-        'titulo-de-objeto-a-pelo',
+        'copy-de-objeto-a-pelo',
     ];
 
     /**
@@ -219,10 +247,10 @@ final class InterfaceCopyScanner
             ];
         }
 
-        // 4. El literal de la propiedad de un objeto de CONFIGURACION.
-        foreach (self::coincidencias($sinComentarios, self::patronDeConfiguracion()) as $coincidencia) {
+        // 4. El literal de la PROP DE COPY de un objeto de JavaScript.
+        foreach (self::coincidencias($sinComentarios, self::patronDeCopyEnObjeto()) as $coincidencia) {
             $hallazgos[] = [
-                'tipo' => 'titulo-de-objeto-a-pelo',
+                'tipo' => 'copy-de-objeto-a-pelo',
                 'ruta' => $ruta,
                 'linea' => self::lineaDe($codigo, $coincidencia['inicio']),
                 'texto' => $coincidencia['valor'],
@@ -418,17 +446,21 @@ final class InterfaceCopyScanner
     }
 
     /**
-     * El PATRON de un literal en la propiedad de un objeto de CONFIGURACION.
+     * El PATRON de un literal en una PROP DE COPY de un objeto de JavaScript.
      *
-     * El nombre de la propiedad tiene que ser uno de los tres: `title`,
-     * `label` o `description`. Y el valor tiene que ser un LITERAL: una
-     * declaracion de tipo (`title: string`) no es copy.
+     * El nombre de la prop tiene que ser uno de la lista POSITIVA de props de
+     * copy, y el valor tiene que ser un LITERAL DIRECTO: una declaracion de
+     * tipo (`title: string`) no es copy, una RESOLUCION del catalogo
+     * (`label: t('...')`) es la clave que se pide al catalogo, una VARIABLE
+     * (`label: variable`) no se puede juzgar, y un CONDICIONAL
+     * (`label: cond ? 'a' : 'b'`) no se juzga porque distinguirlo de un token
+     * tecnico seria adivinar (D9).
      */
-    private static function patronDeConfiguracion(): string
+    private static function patronDeCopyEnObjeto(): string
     {
         $propiedades = implode('|', array_map(
             static fn (string $propiedad): string => preg_quote($propiedad, '/'),
-            self::PROPIEDADES_DE_CONFIGURACION
+            self::PROPIEDADES_DE_COPY_EN_OBJETOS
         ));
 
         return '/(?<![\w$])('.$propiedades.')\s*:\s*([\'"`])([^\'"`\\\\]*)\2/';

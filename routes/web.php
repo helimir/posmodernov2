@@ -10,6 +10,7 @@ use App\Http\Controllers\ChartOfAccountsController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FiscalIssuanceController;
+use App\Http\Controllers\I18nBundleController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PublicReceiptController;
@@ -72,6 +73,23 @@ Route::get('comprobante/{token}', [PublicReceiptController::class, 'show'])
     ->where('token', '[A-Za-z0-9_-]+')
     ->middleware('throttle:60,1')
     ->name('comprobante.publico');
+
+// El PAQUETE del catalogo de un AREA: el recurso que el navegador pide una
+// vez y reutiliza.
+//
+// ES UNA PUERTA PUBLICA, y no por descuido: el copy es COPY, no un dato de
+// negocio. La pantalla del acceso lo necesita (y ahi no hay sesion todavia),
+// y el mismo texto ya viaja en la prop compartida de la pagina del acceso.
+//
+// Y EL IDIOMA VA EN LA URL: el paquete se cachea en el navegador, y la cache
+// se tiene que distinguir por idioma (si no, un cambio de idioma serviria el
+// texto viejo). El area tambien: el paquete es de un area, y un area que no
+// existe es un 404, no un paquete vacio.
+Route::get('i18n/{locale}/{area}', [I18nBundleController::class, 'show'])
+    ->where('locale', '[a-z]{2}')
+    ->where('area', '[a-z]+')
+    ->middleware('throttle:120,1')
+    ->name('i18n.area');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', function () {

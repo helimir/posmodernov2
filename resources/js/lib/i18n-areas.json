@@ -1,0 +1,175 @@
+{
+    "accounting/accounts": [
+        "accounting"
+    ],
+    "accounting/audit": [
+        "accounting"
+    ],
+    "accounting/banking": [
+        "accounting"
+    ],
+    "accounting/expenses": [
+        "accounting"
+    ],
+    "accounting/incomes": [
+        "accounting"
+    ],
+    "auth/confirm-password": [
+        "auth",
+        "settings"
+    ],
+    "auth/forgot-password": [
+        "auth"
+    ],
+    "auth/login": [
+        "auth"
+    ],
+    "auth/register": [
+        "accounting",
+        "auth",
+        "settings"
+    ],
+    "auth/reset-password": [
+        "auth",
+        "settings"
+    ],
+    "auth/verify-email": [
+        "auth"
+    ],
+    "cash/day": [
+        "cash"
+    ],
+    "catalog/form": [
+        "catalog"
+    ],
+    "catalog/index": [
+        "catalog"
+    ],
+    "credit/customer-installments": [
+        "credit"
+    ],
+    "credit/installments": [
+        "credit"
+    ],
+    "customers/form": [
+        "catalog",
+        "customers"
+    ],
+    "customers/index": [
+        "customers"
+    ],
+    "customers/show": [
+        "customers"
+    ],
+    "dashboard": [],
+    "fiscal/contingency": [
+        "fiscal"
+    ],
+    "fiscal/profiles": [
+        "catalog",
+        "fiscal"
+    ],
+    "fiscal/providers": [
+        "fiscal"
+    ],
+    "fiscal/series": [
+        "fiscal"
+    ],
+    "pos/index": [
+        "pos"
+    ],
+    "printing/agents": [
+        "catalog",
+        "print"
+    ],
+    "printing/jobs": [
+        "print"
+    ],
+    "printing/own-jobs": [
+        "print"
+    ],
+    "printing/printers": [
+        "print"
+    ],
+    "printing/targets": [
+        "fiscal",
+        "print"
+    ],
+    "purchasing/purchases": [
+        "accounting",
+        "purchasing"
+    ],
+    "purchasing/suppliers": [
+        "purchasing"
+    ],
+    "reports/cash-book": [
+        "reports"
+    ],
+    "reports/cash-count": [
+        "reports"
+    ],
+    "reports/customer-aging": [
+        "reports"
+    ],
+    "reports/period-z": [
+        "reports"
+    ],
+    "reports/profit-and-loss": [
+        "reports"
+    ],
+    "reports/sales": [
+        "reports"
+    ],
+    "reports/sales-cashiers": [
+        "reports"
+    ],
+    "reports/sales-products": [
+        "reports"
+    ],
+    "reports/stock": [
+        "reports"
+    ],
+    "reports/valued-inventory": [
+        "reports"
+    ],
+    "reports/vat": [
+        "reports"
+    ],
+    "roles/index": [
+        "roles"
+    ],
+    "roles/show": [
+        "roles"
+    ],
+    "sales/index": [
+        "sales"
+    ],
+    "sales/returns": [
+        "sales"
+    ],
+    "sales/show": [
+        "sales"
+    ],
+    "sales/void-requests": [
+        "sales"
+    ],
+    "settings/appearance": [
+        "settings"
+    ],
+    "settings/password": [
+        "settings"
+    ],
+    "settings/profile": [
+        "settings"
+    ],
+    "settings/store": [
+        "settings"
+    ],
+    "users/index": [
+        "users"
+    ],
+    "welcome": [
+        "auth",
+        "welcome"
+    ]
+}

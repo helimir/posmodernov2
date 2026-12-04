@@ -116,6 +116,39 @@ Three switches, all **off until the channel is validated**:
 `FISCAL_EMISSION_ENABLED` (`config/fiscal.php`), `SYNC_LEGACY_ADAPTER_ENABLED`
 (`config/sync.php`), `PRINT_LAN_AGENT_ENABLED` (`config/print.php`).
 
+## The i18n: the catalogue is data, it travels by area, and its cost has a ceiling
+
+The copy does not live in the code: it lives in `language_translations`
+(M25) and the server resolves it. The browser asks for it by **key**, never
+for a text.
+
+**THE CATALOGUE TRAVELS BY AREA** (F3-25). The shared prop of Inertia carries
+the `common.*`; every other area travels in **its own resource** with cache
+(`GET /i18n/{locale}/{area}`, with an `ETag` and a `Cache-Control`): the
+browser asks once and reuses it. The area of a key is **its prefix**
+(`common.`, `pos.`, `sales.`, `fiscal.`, `domain.`…), which already existed:
+no new scheme was invented. This changed the F3-13a contract ("one language
+on the wire, never the two") only in the *filtering*: it is still **one
+language**, but the catalogue is now split by area instead of travelling
+whole.
+
+**EVERY SCREEN DECLARES ITS AREAS**, in `resources/js/lib/i18n-areas.json` —
+one declaration, read by the browser and by `tests/Support/CatalogAreaScanner.php`.
+A screen that uses an area it does not declare would show the key instead of
+the text, and the suite would stay green.
+
+**THE COST IS MEASURED AND HAS A CEILING**
+(`tests/Support/CatalogCost.php`): the JSON of the catalogue (≤ 100 000 B),
+its weight with gzip (≤ 25 000 B) and what the copy pays on a page of the
+counter (≤ 5 000 B with gzip). Today: 1 220 keys, 83 332 B of JSON, 20 835 B
+with gzip, and 2 424 B on the page of the counter (it used to pay 23 052 B).
+
+**AND THE SCANNER HAS A WRITTEN LIMIT**: it judges a **direct literal** in a
+copy property (`{ label: 'Cuentas por cobrar' }` is a finding), and it does
+**not** judge a **conditional** (`cond ? 'a' : 'b'`): telling a literal of
+copy from a technical token there is guessing, and guessing in a scanner is
+worse than not looking.
+
 ## Layout
 
 ```
