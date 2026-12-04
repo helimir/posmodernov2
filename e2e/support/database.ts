@@ -64,7 +64,8 @@ const CREATE = `${GUARD}
  * EL ESTADO de la base: si esta PREPARADA para el E2E o no.
  *
  * REGLA que fija este fragmento: *preparada es con el cajero sembrado, con el
- * efectivo de la tienda y SIN caja del dia abierta*.
+ * efectivo de la tienda, SIN caja del dia abierta Y CON EL CATALOGO DEL
+ * CODIGO*.
  *
  * La caja abierta es la senal de que el E2E ya corrio (el flujo abre la caja
  * del dia para cobrar). Sin esa senal, una corrida interrupted deja la base a
@@ -74,6 +75,14 @@ const CREATE = `${GUARD}
  * Y EL EFECTIVO entra en la comprobacion porque es parte del ESCENARIO: si la
  * semilla cambia (o si la base es de antes de un cambio), el E2E vuelve a
  * sembrar y no se prueba contra una instalacion vieja.
+ *
+ * Y EL CATALOGO entra porque es lo que la F3-25 dejo escrito: *"EL E2E NO
+ * SABE SI EL CATALOGO DE SU BASE ES EL DEL CODIGO"*. Mirando el cajero, el
+ * efectivo y el numero de cajas, el E2E daba el catalogo por bueno: una base
+ * con el catalogo VIEJO pasaba la preparacion y se caia despues, con un
+ * error que no decia que faltaba ni como se arreglaba. Aqui el catalogo se
+ * COMPRUEBA contra el del codigo (el que declara el sembrador), y lo que
+ * falta se DEVUELVE CON SU NOMBRE y su area.
  */
 const STATE = `${GUARD}
     try {
@@ -86,9 +95,35 @@ const STATE = `${GUARD}
                 ->select('payment_method_id'))
             ->exists();
 
-        echo json_encode(['cashier' => $cajero, 'registers' => $cajas, 'cash' => $efectivo]);
+        // EL CATALOGO: el de la base y el del codigo. El idioma es el del
+        // CAJERO (el ajuste de la persona), que es el idioma en el que el
+        // E2E va a comparar el copy con la pantalla.
+        $motor = app(\\App\\Support\\I18n\\TranslationCatalog::class);
+        $integridad = app(\\App\\Support\\I18n\\CatalogIntegrity::class);
+        $persona = \\App\\Models\\User::where('email', 'cashier@example.com')->first();
+        $idioma = $motor->locale($persona);
+        $faltan = $integridad->missingKeys($idioma);
+
+        echo 'E2E_STATE:'.json_encode([
+            'cashier' => $cajero,
+            'registers' => $cajas,
+            'cash' => $efectivo,
+            'locale' => $idioma,
+            'missing' => $faltan,
+            'error' => '',
+        ]);
     } catch (\\Throwable $fallo) {
-        echo json_encode(['cashier' => false, 'registers' => 0, 'cash' => false]);
+        // EL ERROR SE DEVUELVE: una base que no se puede mirar NO es una base
+        // preparada, y se dice por que (un error sin texto es un fallo que no
+        // se puede arreglar).
+        echo 'E2E_STATE:'.json_encode([
+            'cashier' => false,
+            'registers' => 0,
+            'cash' => false,
+            'locale' => '',
+            'missing' => [],
+            'error' => $fallo->getMessage(),
+        ]);
     }
 `;
 
@@ -123,28 +158,78 @@ export function ensureDatabase(): void {
 
 /**
  * El ESTADO de la base del E2E.
- *
- * @return {{ cashier: boolean; registers: number; cash: boolean }}
  */
-export function databaseState(): { cashier: boolean; registers: number; cash: boolean } {
+export interface DatabaseState {
+    /** El cajero de la semilla esta sembrado. */
+    cashier: boolean;
+    /** Las cajas del dia abiertas: cero, porque el E2E todavia no corrio. */
+    registers: number;
+    /** El efectivo de la tienda esta sembrado. */
+    cash: boolean;
+    /** El idioma en el que el E2E va a comparar el copy. */
+    locale: string;
+    /** Las claves del catalogo del codigo que la base NO tiene, con su area. */
+    missing: { key: string; area: string }[];
+    /** El error al mirar la base, si hubo. */
+    error: string;
+}
+
+/**
+ * La MARCA del estado: lo que separa la salida de `tinker` del JSON.
+ *
+ * Y POR QUE UNA MARCA y no "el ultimo `{`": el estado lleva las claves que
+ * faltan CON su area, y un area es un objeto (`{"key":…,"area":…}`): el
+ * ultimo `{` caeria DENTRO del JSON y lo partiria. Una marca es lo que dice
+ * "aquí empieza el estado", y no depende de la forma del JSON.
+ */
+const MARCA = 'E2E_STATE:';
+
+/**
+ * El ESTADO de la base del E2E.
+ */
+export function databaseState(): DatabaseState {
     const salida = php(STATE).trim();
-    const ultimo = salida.slice(salida.lastIndexOf('{'));
+    const posicion = salida.lastIndexOf(MARCA);
+
+    if (posicion === -1) {
+        return {
+            cashier: false,
+            registers: 0,
+            cash: false,
+            locale: '',
+            missing: [],
+            error: 'El estado de la base no se pudo leer.',
+        };
+    }
 
     try {
-        return JSON.parse(ultimo) as { cashier: boolean; registers: number; cash: boolean };
+        const json = salida
+            .slice(posicion + MARCA.length)
+            .split('\n')[0]
+            .trim();
+
+        return JSON.parse(json) as DatabaseState;
     } catch {
-        return { cashier: false, registers: 0, cash: false };
+        return { cashier: false, registers: 0, cash: false, locale: '', missing: [], error: 'El estado de la base no se pudo leer.' };
     }
 }
 
 /**
  * La base del E2E esta PREPARADA: con el cajero sembrado, con el efectivo de
- * la tienda y sin caja del dia abierta.
+ * la tienda, sin caja del dia abierta y con el catalogo del codigo.
  */
-export function isPrepared(): boolean {
-    const estado = databaseState();
+export function isPrepared(estado: DatabaseState): boolean {
+    return estado.cashier && estado.cash && estado.registers === 0 && estado.error === '' && estado.missing.length === 0;
+}
 
-    return estado.cashier && estado.cash && estado.registers === 0;
+/**
+ * El CATALOGO de la base es el del CODIGO: no falta ninguna clave declarada.
+ *
+ * Y ESTO SE COMPRUEBA DESPUES DE SEMBRAR: sembrar es lo que deja la base con
+ * el catalogo del codigo, y comprobarlo es lo que dice si lo ha conseguido.
+ */
+export function catalogueComplete(estado: DatabaseState): boolean {
+    return estado.error === '' && estado.missing.length === 0;
 }
 
 /**
