@@ -2,8 +2,9 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * Las PARTES del comprobante fiscal: quien emite y quien recibe.
@@ -32,7 +33,7 @@ use RuntimeException;
  * duplicar las partes. Se resuelve con el `ON CONFLICT` de PostgreSQL, que
  * actualiza la fila existente en vez de insertar una segunda.
  *
- * LIMITACION CONOCIDA — EL TIPO DEL IDENTIFICATIVO DEL RECEPTOR: el POS NO
+ * LIMITACION CONOCIDA â€” EL TIPO DEL IDENTIFICATIVO DEL RECEPTOR: el POS NO
  * distingue un RIF de una cedula, porque el cliente tiene un unico campo
  * `tax_id` (su documento). Por eso el tipo del receptor es el que DECLARA EL
  * PERFIL para el identificativo del PAIS, y no uno que se adivine. Distinguir
@@ -68,20 +69,20 @@ final readonly class FiscalDocumentParties
      * @param  int  $documentId  El documento fiscal.
      * @param  int  $saleId  La venta que lo origino.
      *
-     * @throws RuntimeException Cuando el documento o la venta no existen.
+     * @throws DomainException Cuando el documento o la venta no existen.
      */
     public function write(int $documentId, int $saleId): void
     {
         $document = $this->connection->table('fiscal_documents')->where('id', $documentId)->first();
 
         if ($document === null) {
-            throw new RuntimeException("El documento fiscal {$documentId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_DOCUMENTO_INEXISTENTE, ['document' => $documentId]);
         }
 
         $sale = $this->connection->table('sales')->where('id', $saleId)->first();
 
         if ($sale === null) {
-            throw new RuntimeException("La venta {$saleId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_VENTA_INEXISTENTE, ['sale' => $saleId]);
         }
 
         // 1. El EMISOR: la tienda y su inscripcion fiscal primaria.
@@ -108,7 +109,7 @@ final readonly class FiscalDocumentParties
         $store = $this->connection->table('stores')->where('id', $storeId)->first();
 
         if ($store === null) {
-            throw new RuntimeException("La tienda {$storeId} del documento fiscal no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_TIENDA_INEXISTENTE, ['store' => $storeId]);
         }
 
         $inscripcion = $this->connection->table('store_fiscal_registrations')
@@ -141,9 +142,7 @@ final readonly class FiscalDocumentParties
             $customer = $this->connection->table('customers')->where('id', $sale->customer_id)->first();
 
             if ($customer === null) {
-                throw new RuntimeException(
-                    "El cliente {$sale->customer_id} de la venta no existe: no se puede emitir su comprobante."
-                );
+                throw new DomainException(DomainErrorCode::FISCAL_CLIENTE_INEXISTENTE, ['customer' => (int) $sale->customer_id]);
             }
 
             $documento = $customer->tax_id === null ? null : (string) $customer->tax_id;

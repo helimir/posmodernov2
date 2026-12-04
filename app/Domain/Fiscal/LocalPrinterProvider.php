@@ -2,6 +2,8 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Contracts\ElectronicInvoiceProvider;
 use App\Domain\Fiscal\ValueObjects\CancellationReason;
 use App\Domain\Fiscal\ValueObjects\CancellationReceipt;
@@ -15,7 +17,6 @@ use App\Domain\Fiscal\ValueObjects\SubmissionReceipt;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El PROVEEDOR LOCAL: el camino de ROL DUAL.
@@ -199,9 +200,7 @@ final class LocalPrinterProvider implements ElectronicInvoiceProvider
      */
     public function deliver(FiscalDocumentData $document, DeliveryRecipient $recipient): DeliveryReceipt
     {
-        throw new RuntimeException(
-            'El canal fiscal local no entrega el comprobante: la entrega la hace el emisor.'
-        );
+        throw new DomainException(DomainErrorCode::FISCAL_ENTREGA_NO_SOPORTADA, ['channel' => 'local']);
     }
 
     /**
@@ -222,9 +221,9 @@ final class LocalPrinterProvider implements ElectronicInvoiceProvider
         $partes = explode('-', $receipt->submissionId);
 
         if (count($partes) !== 3 || $partes[0].'-' !== self::PREFIJO) {
-            throw new RuntimeException(
-                'El acuse del canal local no identifica a ningun documento: no se puede asignar el numero de control.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_ACUSE_SIN_DOCUMENTO, [
+                'submission' => (string) $receipt->submissionId,
+            ]);
         }
 
         return [(int) $partes[1], (int) $partes[2]];
@@ -273,10 +272,10 @@ final class LocalPrinterProvider implements ElectronicInvoiceProvider
             ->value('id');
 
         if ($serieId === null) {
-            throw new RuntimeException(
-                "El perfil fiscal {$this->fiscalProfileId} no tiene serie de control en la tienda "
-                ."{$this->storeId}: no se puede asignar el numero de control."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_SIN_SERIE_CONTROL, [
+                'profile' => $this->fiscalProfileId,
+                'store' => $this->storeId,
+            ]);
         }
 
         return (int) $serieId;
@@ -306,10 +305,10 @@ final class LocalPrinterProvider implements ElectronicInvoiceProvider
             ->value('native_code');
 
         if ($nativo === null) {
-            throw new RuntimeException(
-                "El perfil fiscal {$this->fiscalProfileId} no declara el codigo nativo del estado "
-                ."'".self::ESTADO_EMITIDO."' en su vocabulario: no se puede consolidar el documento."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_SIN_VOCABULARIO, [
+                'profile' => $this->fiscalProfileId,
+                'status' => self::ESTADO_EMITIDO,
+            ]);
         }
 
         return (string) $nativo;

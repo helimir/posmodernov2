@@ -2,10 +2,11 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ValueObjects\ControlAssignment;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * Generador local del Numero de Control — el caso de rol **dual**, en el que
@@ -109,14 +110,14 @@ final class ControlNumberGenerator
     /**
      * La SERIE de control.
      *
-     * @throws RuntimeException Cuando la serie no existe.
+     * @throws DomainException Cuando la serie no existe.
      */
     private function serie(int $seriesId): object
     {
         $serie = $this->connection->table('fiscal_series')->where('id', $seriesId)->first();
 
         if ($serie === null) {
-            throw new RuntimeException("La serie de control {$seriesId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_SERIE_CONTROL_INEXISTENTE, ['series' => $seriesId]);
         }
 
         return $serie;
@@ -138,9 +139,10 @@ final class ControlNumberGenerator
         $length = (int) ($serie->sequence_length ?? 8);
 
         if (strlen((string) $number) > $length) {
-            throw new RuntimeException(
-                "El secuencial {$number} excede la longitud {$length} de la serie de control."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_SECUENCIAL_EXCEDIDO, [
+                'number' => (int) $number,
+                'length' => $length,
+            ]);
         }
 
         return new ControlAssignment(

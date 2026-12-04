@@ -2,6 +2,8 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
 
 /**
@@ -24,7 +26,7 @@ use Illuminate\Database\Connection;
  * caracteres): opaco, y distinto en cada documento.
  *
  * Y SE ACUNA AL CREAR EL BORRADOR, no al emitir: el QR va IMPRESO en el
- * papel, y el papel se encola DESPUES de la emision. Un token acuñado al
+ * papel, y el papel se encola DESPUES de la emision. Un token acuÃ±ado al
  * emitir podria cambiar entre el papel y la consulta, y el papel-impreso que
  * no lleva a ningun sitio es un papel que no sirve.
  *
@@ -55,10 +57,10 @@ final readonly class PublicReceiptToken
     public function __construct(private Connection $connection) {}
 
     /**
-     * El token del documento, acuñado si no lo tiene.
+     * El token del documento, acuÃ±ado si no lo tiene.
      *
      * Es IDEMPOTENTE: un documento que ya tiene token conserva el suyo, y el
-     * QR del papel no cambia. Y la acuñacion es ATOMICA: si dos procesos
+     * QR del papel no cambia. Y la acuÃ±acion es ATOMICA: si dos procesos
      * compiten, gana el primero que escribe, y el segundo USA el token que
      * quedo (su URL habria sido una puerta muerta).
      */
@@ -103,9 +105,7 @@ final readonly class PublicReceiptToken
         $token = $this->tokenDe($documentId);
 
         if ($token === null) {
-            throw new \RuntimeException(
-                "El documento fiscal {$documentId} no existe: no se puede acuñar su token publico."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_DOCUMENTO_INEXISTENTE, ['document' => $documentId]);
         }
 
         return $token;

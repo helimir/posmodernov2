@@ -2,13 +2,14 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Contracts\ElectronicInvoiceProvider;
 use App\Domain\Fiscal\Enums\EnvironmentRole;
 use App\Domain\Fiscal\Enums\ProviderKind;
 use App\Models\FiscalProfileEnvironment;
 use App\Models\FiscalProvider;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La RESOLUCION del proveedor fiscal.
@@ -25,7 +26,7 @@ use RuntimeException;
  *     IMPLEMENTACION.
  *
  * Y EL DOMINIO SOLO RAMIFICA SOBRE `ProviderKind`: el tipo de canal es un
- * dato generico (design §C.1, ADR-0003). Un tipo sin implementacion es un
+ * dato generico (design Â§C.1, ADR-0003). Un tipo sin implementacion es un
  * ERROR CON MENSAJE, no un silencio: no hay a que actor externo conectarse, y
  * un actor emulado emitiria comprobantes que no existen.
  *
@@ -33,6 +34,12 @@ use RuntimeException;
  * (y falla si el canal no la tiene), y `kind()` devuelve solo el TIPO del
  * canal (y no falla por eso). Preguntar por el canal de una tienda no es
  * emitir por ese canal, y una pregunta no puede ser un fallo.
+ *
+ * Y EL DOMINIO HABLA CODIGOS: cada fallo de la resolucion lanza la excepcion
+ * base con un codigo estable y sus parametros, y la frase vive en el
+ * CATALOGO. Un canal que no se puede resolver NO se dice con una frase
+ * escrita en el codigo: se dice con un codigo que se busca, se traduce y se
+ * revisa.
  */
 final class FiscalProviderResolver
 {
@@ -64,8 +71,8 @@ final class FiscalProviderResolver
      *                            necesita para reutilizar su numero de
      *                            control.
      *
-     * @throws RuntimeException Cuando no hay entorno, el proveedor esta
-     *                          inactivo, o su tipo no tiene implementacion.
+     * @throws DomainException Cuando no hay entorno, el proveedor esta
+     *                         inactivo, o su tipo no tiene implementacion.
      */
     public function resolve(int $documentSeriesId, ?int $saleId = null): ElectronicInvoiceProvider
     {
@@ -82,15 +89,15 @@ final class FiscalProviderResolver
     /**
      * El TIPO del canal: el `ProviderKind` del proveedor que emite.
      *
-     * REGLA que fija este método: *el canal se RESUELVE sin instanciarlo*.
+     * REGLA que fija este mÃ©todo: *el canal se RESUELVE sin instanciarlo*.
      * El camino es el MISMO que el de `resolve()` (la serie del documento ->
      * el perfil -> el entorno -> el proveedor), pero se detiene ANTES de
      * deducir la implementacion. Asi se puede preguntar por el canal de una
      * tienda cuyo canal todavia NO tiene adaptador (un `portal`), sin que la
      * pregunta sea un fallo: preguntar por el canal no es emitir.
      *
-     * @throws RuntimeException Cuando no hay entorno, el proveedor esta
-     *                          inactivo, o su tipo no existe.
+     * @throws DomainException Cuando no hay entorno, el proveedor esta
+     *                         inactivo, o su tipo no existe.
      */
     public function kind(int $documentSeriesId): ProviderKind
     {
@@ -111,9 +118,9 @@ final class FiscalProviderResolver
      * lo pide, y el mensaje que dice que falta nombra la VARIABLE, no el
      * valor.
      *
-     * @throws RuntimeException Cuando el canal local la pide, cuando la fila
-     *                          no declara prefijo o cuando la variable de
-     *                          entorno no esta definida.
+     * @throws DomainException Cuando el canal local la pide, cuando la fila
+     *                         no declara prefijo o cuando la variable de
+     *                         entorno no esta definida.
      */
     public function credential(int $documentSeriesId, string $variable): string
     {
@@ -137,9 +144,7 @@ final class FiscalProviderResolver
             ->first();
 
         if ($serie === null) {
-            throw new RuntimeException(
-                "La serie de documento {$documentSeriesId} no existe: no se puede resolver el canal fiscal."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_SERIE_INEXISTENTE, ['series' => $documentSeriesId]);
         }
 
         return $serie;
@@ -167,10 +172,10 @@ final class FiscalProviderResolver
             ->first();
 
         if ($entorno === null) {
-            throw new RuntimeException(
-                "El perfil fiscal {$perfilId} no tiene ningun entorno de emision para '{$nombre}' "
-                .'(papel '.EnvironmentRole::Issuer->value.'): no hay canal por el que emitir.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PERFIL_SIN_ENTORNO, [
+                'profile' => $perfilId,
+                'environment' => $nombre,
+            ]);
         }
 
         return $entorno;
@@ -184,10 +189,10 @@ final class FiscalProviderResolver
         $nombre = (string) config('fiscal.environment', 'testing');
 
         if (! in_array($nombre, self::ENTORNOS, true)) {
-            throw new RuntimeException(
-                "El entorno fiscal '{$nombre}' no existe: solo se admiten "
-                .implode(' y ', self::ENTORNOS).'.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_ENTORNO_DESCONOCIDO, [
+                'environment' => $nombre,
+                'allowed' => implode(' y ', self::ENTORNOS),
+            ]);
         }
 
         return $nombre;
@@ -199,25 +204,25 @@ final class FiscalProviderResolver
     private function proveedor(FiscalProfileEnvironment $entorno, int $perfilId): FiscalProvider
     {
         if ($entorno->provider_id === null) {
-            throw new RuntimeException(
-                "El entorno '{$entorno->code}' del perfil fiscal {$perfilId} no declara proveedor: "
-                .'el canal fiscal no se puede resolver.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_ENTORNO_SIN_PROVEEDOR, [
+                'environment' => (string) $entorno->code,
+                'profile' => $perfilId,
+            ]);
         }
 
         $proveedor = FiscalProvider::query()->find($entorno->provider_id);
 
         if ($proveedor === null) {
-            throw new RuntimeException(
-                "El proveedor {$entorno->provider_id} del entorno '{$entorno->code}' no existe."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PROVEEDOR_INEXISTENTE, [
+                'provider' => (int) $entorno->provider_id,
+            ]);
         }
 
         if (! $proveedor->is_active) {
-            throw new RuntimeException(
-                "El proveedor '{$proveedor->code}' del perfil fiscal {$perfilId} esta inactivo: "
-                .'por un canal desactivado no se emite.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_PROVEEDOR_INACTIVO, [
+                'provider' => (string) $proveedor->code,
+                'profile' => $perfilId,
+            ]);
         }
 
         return $proveedor;
@@ -226,11 +231,11 @@ final class FiscalProviderResolver
     /**
      * El PROVEEDOR del canal de una SERIE: el del entorno que le toca.
      *
-     * REGLA que fija este método: *el camino de la resolución es UNO*. La
+     * REGLA que fija este mÃ©todo: *el camino de la resoluciÃ³n es UNO*. La
      * serie dice el perfil, el perfil dice el entorno (el que dice el
      * interruptor), el entorno dice el proveedor, y el proveedor dice el
-     * tipo. Tanto `resolve()` como `kind()` pasan por aquí: dos caminos
-     * serían dos reglas, y las dos divergirían.
+     * tipo. Tanto `resolve()` como `kind()` pasan por aquÃ­: dos caminos
+     * serÃ­an dos reglas, y las dos divergirÃ­an.
      */
     private function proveedorDe(object $serie): FiscalProvider
     {
@@ -244,17 +249,17 @@ final class FiscalProviderResolver
     /**
      * El TIPO del proveedor: el `ProviderKind` que declara.
      *
-     * @throws RuntimeException Cuando el tipo declarado no existe.
+     * @throws DomainException Cuando el tipo declarado no existe.
      */
     private function tipo(FiscalProvider $proveedor): ProviderKind
     {
         $tipo = ProviderKind::tryFrom((string) $proveedor->kind);
 
         if ($tipo === null) {
-            throw new RuntimeException(
-                "El proveedor '{$proveedor->code}' declara el tipo '{$proveedor->kind}', que no existe: "
-                .'no se sabe que canal es.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CANAL_DESCONOCIDO, [
+                'kind' => (string) $proveedor->kind,
+                'allowed' => implode(', ', array_column(ProviderKind::cases(), 'value')),
+            ]);
         }
 
         return $tipo;
@@ -265,7 +270,7 @@ final class FiscalProviderResolver
      *
      * REGLA que fija este metodo: *un tipo sin implementacion NO se emula*.
      * El dominio solo ramifica sobre `ProviderKind`, que es un dato generico
-     * (design §C.1).
+     * (design Â§C.1).
      */
     private function implementacion(
         FiscalProvider $proveedor,
@@ -290,10 +295,13 @@ final class FiscalProviderResolver
 
             // Un canal EXTERNO no se emula: no hay a que actor conectarse, y
             // un actor de mentira emitiria comprobantes que no existen.
-            ProviderKind::Pac, ProviderKind::Portal => throw new RuntimeException(
-                "El proveedor '{$proveedor->code}' del perfil fiscal {$perfilId} es de tipo "
-                ."'{$proveedor->kind}' y ese canal no tiene implementacion en esta version: "
-                .'no se emula a un actor externo.'
+            ProviderKind::Pac, ProviderKind::Portal => throw new DomainException(
+                DomainErrorCode::FISCAL_CANAL_SIN_IMPLEMENTACION,
+                [
+                    'provider' => (string) $proveedor->code,
+                    'profile' => $perfilId,
+                    'kind' => (string) $proveedor->kind,
+                ],
             ),
         };
     }
