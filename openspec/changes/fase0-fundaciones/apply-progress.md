@@ -2414,6 +2414,29 @@ El README decia, en una linea, "Lo que falta para verlo en produccion": un Virtu
 - 🟡 **LA BASE SEMBRADA NO SE COMPRUEBA**: «hay al menos una tienda» fallaria en una base recien migrada sin sembrar. El requisito es `migrate --seed`, y esta documentado.
 - 🟡 **UNA URL DE PRODUCCION MAL ESCRITA (una errata) NO SE DETECTA**: el comando solo reconoce el valor de ejemplo y la forma de la URL.
 
+### F3-24 — El motivo del fallo fiscal, en codigo (PR #213)
+
+Es el **unico texto en castellano que VE EL USUARIO**. Las clases fiscales lanzaban `RuntimeException` con la frase en el codigo (`"El perfil fiscal X no tiene ningun entorno de emision"`), el corredor de emision atrapa `Throwable` y **re-lanza el original**, y ese mensaje viaja por la API al POS, que lo pinta tal cual. El cajero leia castellano compilado, en una aplicacion cuya i18n es **el catalogo**.
+
+**EL `catch (Throwable)` VA DETRAS DEL `catch (DomainException)`**: el generico es mas ancho que cualquier excepcion, y lo que se re-lanza es **la tipada** (un envoltorio perderia el codigo). Y lo que no es del dominio se envuelve en `domain.fiscal.fallo_inesperado`, para que el motivo que ve la persona sea **siempre texto de catalogo**.
+
+**LO QUE VE EL CAJERO ES EL TEXTO DEL CATALOGO**: la API responde el `errorMsg` **resuelto** (el POS no se toca: ya lo pintaba) y el catalogo crece en los dos idiomas.
+
+**LA AUDITORIA GUARDA EL CODIGO, NO LA FRASE**: el `fiscal_issuance_failed` registra el codigo y sus parametros —una auditoria es un registro de maquina, y un texto en castellano dentro de un `jsonb` no se puede consultar— y la venta **no** lleva el motivo en ninguna columna: el motivo es el codigo.
+
+**Y SE CONVIRTIERON DIEZ CLASES, NO CUATRO**: el contrato nombraba cuatro, pero el camino de la emision llama a otras que seguian con la frase (`FiscalIssuanceService`, `ControlNumberGenerator`, `FiscalDocumentParties`, `PublicReceiptToken`, `SaleFiscalStatus`, `StoreFiscalProfileResolver`). Sin ellas, el cajero seguia leyendo castellano compilado **por otra puerta**.
+
+**El escaner mira el DOMINIO ENTERO**, no una lista, y solo los `catch (Throwable)` que **propagan** el fallo (los que se tragan a proposito —la entrega, el marcado, la auditoria— no son hallazgos).
+
+**Suite**: verde (los tres jobs de la CI).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LAS CLASES FISCALES QUE NO LLEGAN AL `errorMsg` SIGUEN CON SU FRASE**: la contingencia, las notas de credito, el outbox, la plantilla del comprobante, la entrega (fuera de alcance por decision), la resolucion de credenciales (la consola) y la regla del consumidor final. **35 `throw` con literal** en total (2 ya en ingles). Es copy de otra pantalla: conversion de otra unidad.
+- 🟡 **EL `detail` DEL FALLO QUE NO ES DEL DOMINIO ES TEXTO LIBRE**: viaja en los parametros y **no lo ve la persona** (la frase del catalogo no lo usa). Es un diagnostico, no copy, pero no se puede consultar como el codigo.
+- 🟡 **LAS FILAS DE AUDITORIA ANTERIORES NO TIENEN CODIGO**: la pantalla de la venta las lee y **no enseña motivo** (la verdad: no hay frase que enseñar).
+- 🟡 **EL FALLO FISCAL NO ES UN 422**: el cobro responde **201** con `fiscal.message`. Es deliberado (un fallo fiscal no puede hacer perder una venta) y no se toca el contrato de la API.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

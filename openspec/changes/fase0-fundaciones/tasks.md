@@ -1426,6 +1426,17 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       planificador solo dice que estan configurados. La guia ademas **corrige al README**: `bcmath` y
       `curl` no son requisitos y la extension PECL `redis` no hace falta (`predis`).
 
+- [x] **F3-24** **El motivo del fallo fiscal, en CODIGO (y en el idioma del cajero).** Es el **unico texto
+  en castellano que VE EL USUARIO**: las clases fiscales lanzaban `RuntimeException` con la frase en el
+  codigo, el corredor de emision re-lanzaba el original y ese mensaje viajaba por la API al POS. Dep:
+  F3-21
+    - **F3-24 (PR #213, fusionada)**: las clases fiscales lanzan la **clase base con codigo** de la
+      F3-21 y sus frases salen del catalogo · el `catch (Throwable)` va **detras** del tipado (y lo que se
+      re-lanza es la tipada) · la API responde el `errorMsg` **resuelto** (el POS no se toca) · y la
+      auditoria `fiscal_issuance_failed` guarda el **codigo y sus parametros**, no la frase. Se
+      convirtieron **diez** clases (no las cuatro del contrato): el camino de la emision llama a otras
+      que seguian con la frase, y sin ellas el cajero leia castellano **por otra puerta**.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
