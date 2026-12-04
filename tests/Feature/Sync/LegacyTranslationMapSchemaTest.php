@@ -120,12 +120,20 @@ test('test_la_traduccion_resuelve_tabla_y_columnas_contra_el_mapa_sembrado', fun
         ->all();
 
     foreach ($mapa as $fila) {
+        // Y EL `*` NO ES UN IDENTIFICADOR: es la marca de la regla de TABLA (la
+        // fila que dice el destino de la tabla entera). Se filtra, como en el
+        // test del seeder.
+        //
+        // Y ANTES NO SE FILTRABA, y la prueba PASABA IGUAL: el mapa de la
+        // suite no estaba sembrado, y solo se veian las dos filas que la
+        // propia prueba escribia. Con el mapa sembrado (una vez por suite),
+        // el `*` se ve, y la prueba mira TODAS las filas de verdad.
         $identificadores = array_filter([
             $fila->legacy_table,
             $fila->legacy_column,
             $fila->new_table,
             $fila->new_column,
-        ], fn (mixed $valor): bool => $valor !== null);
+        ], fn (mixed $valor): bool => $valor !== null && $valor !== '*');
 
         foreach ($identificadores as $identificador) {
             $nombre = strtolower(trim((string) $identificador));
