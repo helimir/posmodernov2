@@ -1488,6 +1488,17 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       pedido **perdido**) · la **caducidad** es una fecha derivada (el dia de negocio en que se aparta y el
       siguiente) · y `pos.holding` es **permiso explicito**, no una derivacion del Gate.
 
+- [x] **F3-31** **La COTIZACION en la caja.** La caja no tenia **cotizacion**: un documento para el
+  cliente con lo que se le ofrece, su numero, su fecha de validez, y que **se convierte en venta cuando se
+  acepta**. Dep: F3-30, F3-12
+    - **F3-31 (PR #228, fusionada)**: la cotizacion es un documento **comercial, no fiscal** → su numero
+      va en **su propia serie** y **no consume el correlativo fiscal** (una cotizacion que nadie acepta no
+      puede quemar un numero fiscal) · sus precios son un **compromiso** y se cobran tal cual (a diferencia del
+      pedido en espera, que congela una **cortesia**: por eso los avisos no son el mismo texto) · **convertirla
+      ES el cobro** (`POST /caja/cobrar` con `quotation_id`), asi que exige `sales.create` sin inventar un
+      permiso y solo hay **una** verdad que escribe la venta · y las lineas las toma el **dominio**, no el
+      navegador.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |

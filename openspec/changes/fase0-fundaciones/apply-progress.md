@@ -2573,6 +2573,33 @@ La caja del v2 tiene registro, presupuesto, cliente, pagos y stock ✅, pero le 
 - 📌 **NO HAY PANTALLA DE HISTORIAL**: los pedidos cobrados y descartados se salen de la vista; solo se ven los vivos.
 - 📌 **El precio congelado NO se revisa al cobrar**: si el cajero cobra a un precio viejo sin ver el aviso, el sistema no lo impide (el aviso es de la pantalla).
 
+### F3-31 — La cotizacion en la caja (PR #228)
+
+La caja del v2 tenia presupuesto (el carrito) ✅ y **pedido en espera** ✅, pero no **cotizacion**: un documento para el cliente con lo que se le ofrece, su numero, su fecha de validez, y que **se convierte en venta cuando se acepta**. El legacy lo tenia (`quotation_info` con `is_order=0`, convertido desde la caja) ✅. Es la pieza que falta para un comercio de servicios.
+
+**LA COTIZACION ES UN DOCUMENTO COMERCIAL, NO FISCAL**: su numero va en **su propia serie** (un rol nuevo en `fiscal_series.series_role`) → **NO consume el correlativo fiscal** ✅ (una cotizacion que nadie acepta no puede quemar un numero fiscal ✅). Y las tablas son **nuevas** (`quotations` + `quotation_items`): **no se porta** la `quotation_info` del legacy con su `is_order=0` ✅ (una idea, un esquema ✅).
+
+**LA COTIZACION ES UN COMPROMISO DE PRECIO**: sus precios se congelan y **se cobran tal cual** ✅ → el aviso al cajero dice **"a nombre de la cotizacion"** ✅, y NO "el precio cambio" ✅.
+
+**Y LA DIFERENCIA DE FONDO CON SU HERMANA**: **la cotizacion congela un compromiso y el pedido en espera congela una cortesia** ✅ → por eso los avisos **no pueden ser el mismo texto** ✅ (compartirlo habria sido la forma facil de tener dos verdades ✅).
+
+**LA CONVERSION ES EL COBRO, NO UN ACTO PROPIO**: `POST /caja/cobrar` con `quotation_id` ✅ → por eso convertir exige `sales.create` **sin inventar un permiso** ✅ (una cotizacion convertida **es** una venta ✅) y solo hay **una** verdad que escribe la venta ✅. Y el navegador manda lo que quiera: **las lineas las toma el dominio** ✅ (las de la cotizacion ✅), asi que el precio comprometido no se negocia desde el otro lado ✅.
+
+**EL DOMINIO COMPRUEBA EL PAPEL DE LA SERIE ANTES DE RESERVAR** (`series_role = 'quotation'`): sin esa guarda, una cotizacion quemaria el correlativo fiscal ✅. Y la **referencia es el numero de su serie** (`COT-000001`), no el id de la fila: el numero es lo que el cliente ve ✅, y el par `(series_id, number)` es la identidad ✅, con su `UNIQUE` ✅.
+
+**Y LA COTIZACION NO GUARDA TOTALES**: el total es el del motor ✅ (como el presupuesto ✅). Una tabla de totales seria una segunda verdad ✅ — y la trada muerta de la M17 (que la tenia ✅) se fue con ella ✅.
+
+**Suite**: verde (298 pruebas en la focalizada; el resto por grupos ✅).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA COTIZACION NO CONGELA LA TASA**: el total lo calcula el motor al leerla y al cobrar, asi que un cambio de tasa vigente entre la emision y la aceptacion hace que los dos totales difieran. Lo congelado es el **precio** (que es el compromiso); congelar la tasa seria una segunda verdad frente al motor.
+- 🔴 **LA COTIZACION NO TIENE PANTALLA PROPIA**: vive en la caja. No hay backoffice de cotizaciones **ni PDF para el cliente** (el legacy tenia `quotation_view.php` y mPDF ✅).
+- 🔴 **NO SE PUEDE CANCELAR**: el estado es `issued` o `accepted`; el legacy tenia `canceled`. Quien no la acepta la deja vencer.
+- 📌 **LA TRADA MUERTA DE LOS PEDIDOS SIGUE AHORA** (`orders` + `_items` + `_totals` de la M17): es el modulo de pedidos, roto, y es otra unidad ✅.
+- 📌 **NO HAY PANTALLA DE HISTORIAL** (una cotizacion cobrada solo se ve en su venta) · **la auditoria no registra la emision de la cotizacion** (solo la venta deja rastro) · **el E2E no cubre la cotizacion** (el flujo de Playwright no llega a cotizar).
+- 📌 **LA REFERENCIA DEL LEGACY ERA MEDIA VERDAD**: su `?qref=` esta **muerto** (`admin/quotation.php` y `admin/order.php` enlazan a `pos.php?qref=`, pero `admin/pos.php` nunca lee `qref`) y el legacy **no tiene fecha de validez** en la cotizacion: la "fecha de validez" del contrato es una regla **nueva** ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
