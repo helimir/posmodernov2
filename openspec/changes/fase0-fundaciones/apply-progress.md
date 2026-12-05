@@ -2528,6 +2528,26 @@ Al dominio le quedaban **35 `throw` con una frase en castellano dentro** (2 ya e
 
 **Suite**: verde (498 tests en la focalizada; los 2 fallos de aislamiento son preexistentes e identicos en `main`).
 
+### F3-29 — Las 114 frases del dominio, y el techo que media la cosa equivocada (PR #224)
+
+Al dominio le quedaban **114 `throw` con una frase en castellano** en **28 clases**, declaradas en `DomainLiteralScanner::PENDIENTES` con su motivo: *el techo del catalogo no admitia sus ~70 filas* (149 filas ⇒ 105 607 B > 100 000 B). **Ese motivo ya no vale**: con la particion por area de la F3-25 **el catalogo entero NO viaja por pagina** — lo que viaja es el `common.*` en el prop compartido y el **bote de un area** por recurso.
+
+**EL RECUENTO, PARTIDO**: **82 de copy de pantalla** y **32 de diagnostico de operador**, y **el criterio se aplico FRASE POR FRASE, no clase por clase** ✅ (por eso el `LedgerWriter` entero es diagnostico —son los invariantes del libro—, el saldo de apertura es diagnostico —se aplica desde la consola— y el `TransferService` es diagnostico —es dominio huerfano: no tiene pantalla—). Cuatro clases quedaron **con mezcla** y declaran las dos listas ✅.
+
+**EL TECHO SE MUEVE A DONDE MIDE**: el techo viejo (el catalogo entero) **media una suma que ya no viaja por ningun sitio** ✅ → se sustituye por **un techo POR AREA** (la mas grande: `domain`, 32 215 B de JSON y 7 088 con gzip; techos: 40 000 y 10 000) ✅, y **el techo del copy de la pagina del mostrador se queda** (5 000 B) ✅.
+
+**Y LA CONVERSION NO CAMBIA LO QUE PAGA EL CAJERO**: la pagina del mostrador pasa de 2 441 a 2 468 B con gzip —la diferencia (27 B) es **ruido del render**— y el `common.*` de la prop compartida es **byte a byte el mismo** (243 claves, 2 319 B gzip) ✅. El area `domain`, que es la que crece, **no la descarga ninguna pagina** ✅ (lo afirma un test nuevo).
+
+**EL ESCANER SE FORTALECIO**: `PENDIENTES` **vacia**, inventario por `throw` (una clase con mezcla cuenta en las dos columnas) y **tres hallazgos nuevos** (`diagnostico-en-clase-de-copy`, `copy-en-clase-de-diagnostico`, `frase-sin-criterio`) ✅. Y **encontró y corrigio un bug suyo**: leia la frase de un `throw` hasta el final del fichero (la cadena interpolada no se cerraba en su comilla) ✅.
+
+**Suite**: verde (778 pruebas en la focalizada; la completa la corre la CI).
+
+### Lo que queda abierto, con nombre
+
+- 📌 **LA PANTALLA DE TRANSFERENCIAS ENTRE ALMACENES**: sus 5 frases son diagnostico y seran copy el dia que exista.
+- 📌 **LOS DIAGNOSTICOS TIENEN FILA EN EL CATALOGO** (como los de la F3-28) aunque su texto no se traduzca: el escaner de codigos exige que todo codigo declarado este sembrado.
+- 📌 **UNA CLASE CON MEZCLA CUENTA EN LAS DOS COLUMNAS** del inventario del escaner (y el escaner distingue las dos ✅).
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

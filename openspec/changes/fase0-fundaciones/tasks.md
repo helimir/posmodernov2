@@ -1470,6 +1470,15 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       clases** mas) y convertirlas todas **romperia el techo del catalogo** (105 607 B > 100 000 B, una
       puerta de la CI). Las 114 quedan **declaradas con su motivo**, y el escaner vigila que no crezcan.
 
+- [x] **F3-29** **Las 114 frases del dominio, y el techo que media la cosa equivocada.** Quedaban **114
+  `throw` con una frase en castellano** en **28 clases**, declaradas como deuda porque el techo del
+  catalogo no admitia sus filas. **Ese motivo ya no vale**: con la particion por area, el catalogo entero
+  **no viaja por pagina**. Dep: F3-28, F3-25
+    - **F3-29 (PR #224, fusionada)**: **82 de copy de pantalla** y **32 de diagnostico**, con el criterio
+      aplicado **frase por frase** · el techo viejo (la suma) se sustituye por **un techo POR AREA** · y la
+      pagina del mostrador **sigue pagando lo mismo** (2 441 → 2 468 B con gzip: es ruido del render) ·
+      con el escaner **fortalecido** (tres hallazgos nuevos) y `PENDIENTES` **vacia**.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
