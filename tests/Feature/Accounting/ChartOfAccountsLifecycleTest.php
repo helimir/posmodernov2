@@ -106,7 +106,7 @@ test('test_un_codigo_vacio_falla', function () {
     $plan = new ChartOfAccounts(DB::connection());
 
     expect(fn () => $plan->create('   ', 'Una cuenta sin codigo', AccountType::Asset))
-        ->toThrow(RuntimeException::class, 'El código de la cuenta no puede estar vacío');
+        ->toThrow(DomainException::class, 'domain.accounting.codigo_cuenta_vacio');
 
     // Y no se crea nada.
     expect(Account::query()->count())->toBe(0);
@@ -120,7 +120,7 @@ test('test_un_codigo_demasiado_largo_falla', function () {
     $plan = new ChartOfAccounts(DB::connection());
 
     expect(fn () => $plan->create(str_repeat('5', 31), 'Una cuenta con un codigo imposible', AccountType::Asset))
-        ->toThrow(RuntimeException::class, 'El código de la cuenta no puede tener más de 30 caracteres');
+        ->toThrow(DomainException::class, 'domain.accounting.codigo_cuenta_largo');
 });
 
 /**
@@ -130,7 +130,7 @@ test('test_un_nombre_vacio_falla', function () {
     $plan = new ChartOfAccounts(DB::connection());
 
     expect(fn () => $plan->create('550000', '   ', AccountType::Asset))
-        ->toThrow(RuntimeException::class, 'El nombre de la cuenta no puede estar vacío');
+        ->toThrow(DomainException::class, 'domain.accounting.nombre_cuenta_vacio');
 
     expect(Account::query()->count())->toBe(0);
 });

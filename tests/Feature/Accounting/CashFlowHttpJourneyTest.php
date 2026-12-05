@@ -1,6 +1,8 @@
 <?php
 
+use App\Domain\Exceptions\DomainErrorCode;
 use App\Models\Role;
+use App\Support\I18n\TranslationCatalog;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PermissionFixture;
@@ -144,7 +146,15 @@ test('test_un_gasto_invalido_no_se_registra_y_devuelve_422_con_su_mensaje', func
 
     $respuesta->assertStatus(422)->assertJsonStructure(['errorMsg']);
 
-    expect($respuesta->json('errorMsg'))->toContain('necesita una categoria');
+    // Y el `errorMsg` es el TEXTO DEL CATALOGO del codigo del dominio: la
+    // frase ya no vive en el codigo (F3-29), y el borde la resuelve.
+    expect($respuesta->json('errorMsg'))->toBe(
+        app(TranslationCatalog::class)->translateCode(
+            DomainErrorCode::ACCOUNTING_GASTO_SIN_CATEGORIA,
+            [],
+            'es'
+        )
+    );
 
     // Y un importe que no es un numero decimal.
     $respuesta = $this->actingAs($usuario)

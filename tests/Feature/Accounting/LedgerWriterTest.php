@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Accounting\LedgerWriter;
+use App\Domain\Exceptions\DomainException;
 use App\Models\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -301,7 +302,7 @@ test('test_el_asiento_rechaza_un_float_redondea_a_la_escala_de_la_columna_y_guar
                 ['account' => '4010000', 'debit' => $float, 'credit' => '0'],
                 ['account' => '2110000', 'debit' => '0', 'credit' => $float],
             ]
-        ))->toThrow(RuntimeException::class, 'must be a decimal string, never a float');
+        ))->toThrow(DomainException::class, 'domain.accounting.diagnostico.importe_asiento_no_texto');
     }
 
     expect(DB::table('ledger_entries')->count())->toBe($cabecerasAntes);

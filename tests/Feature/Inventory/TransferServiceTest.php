@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Inventory\LotFifoAllocator;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Inventory\TransferService;
@@ -240,7 +241,7 @@ test('test_la_transferencia_mueve_el_stock_desde_el_lote_origen_y_registra_una_s
         destinationStoreId: $e['destino'],
         lines: [['product_id' => $e['producto_a'], 'quantity' => '999']],
         transferDate: new DateTimeImmutable('2026-11-05'),
-    ))->toThrow(RuntimeException::class, 'Stock insuficiente');
+    ))->toThrow(DomainException::class, 'domain.inventory.stock_insuficiente');
 
     expect(DB::table('transfers')->count())->toBe($antes['transfers'])
         ->and(DB::table('transfer_items')->count())->toBe($antes['items'])
@@ -256,7 +257,7 @@ test('test_la_transferencia_mueve_el_stock_desde_el_lote_origen_y_registra_una_s
         destinationStoreId: $e['origen'],
         lines: [['product_id' => $e['producto_a'], 'quantity' => '1']],
         transferDate: new DateTimeImmutable('2026-11-05'),
-    ))->toThrow(RuntimeException::class, 'misma tienda');
+    ))->toThrow(DomainException::class, 'domain.inventory.diagnostico.transferencia_misma_tienda');
 
     expect(DB::table('transfers')->count())->toBe($antes['transfers'])
         ->and(DB::table('transfer_items')->count())->toBe($antes['items'])
