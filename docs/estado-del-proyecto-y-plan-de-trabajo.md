@@ -178,18 +178,28 @@ cliente, y un saldo sembrado no puede venir certificado.
 
 ### 4.1 Ahora mismo (sin ninguna dependencia externa)
 
+## 4.1 Lo que queda (la lista del plan está **vacía**: todo lo planificado está hecho)
+
+Lo que sigue **no estaba en el plan**: son las deudas que aparecieron al hacerlo, y
+las que son **tuyas**.
+
 | # | Unidad | Por qué | Tamaño |
 |---|---|---|---|
-| 1 | **El motivo del fallo fiscal en código** (`fiscal.message`, la auditoría de `fiscal_issuance_failed`) | Es el único texto en castellano que **ve el usuario**: el corredor de emisión atrapa `Throwable` y copia el mensaje | ~400 l |
-| 2 | ~~**D9 de la i18n** (los literales dentro de expresiones JS) + el coste del catálogo por página (18,8 KB en cada petición)~~ | **HECHO (F3-25)**: el escaner ve el copy de las expresiones (con el límite del condicional escrito) y el catálogo **viaja por áreas**, con su coste **medido y con techo** | — |
-| 3 | **El catálogo sembrado en la suite** | Hoy las pruebas que afirman un mensaje siembran el catálogo en su `beforeEach`: la CI siembra la base y el run local no, y por eso una CI salió **roja** en la F3-21 | ~200 l |
-| 4 | **Las clases de dominio que no llegan a los `errorMsg`** (compras, gastos, ingresos, banca, cuotas, devoluciones, contingencias, transferencias) | Siguen con su frase en el código: para esos caminos no son copy de interfaz | ~600 l |
+| 1 | **El `common` fuera del prop compartido** (servirlo como un área más, con cache) | La página del mostrador pagaría **2 424 B** menos (de 13 489 a 11 065 B con gzip) | ~10 líneas |
+| 2 | **`DeploymentReadiness` mirando el catálogo** | Una instalación real con el catálogo atrasado **no avisa**: el `ops:check-deployment` no lo comprueba (la clase ya sirve: es plug-and-play) | ~20 l |
+| 3 | **El SSR que no pide los paquetes** | `resources/js/ssr.jsx` renderizaría sin el copy de las áreas. No hay `bootstrap/ssr.js` y la CI no construye esa entrada | pequeño |
+| 4 | **Los tests de aislamiento preexistentes** | `CatalogHttpJourneyTest` usa `token_csrf_de()`, que solo existe en `PosHttpJourneyTest`; y el orden I18n/Accounting choca con `accounts_code_unique`. La CI no lo sufre por el orden alfabético, pero es una bomba de relojería | pequeño |
+| 5 | **La pantalla de transferencias entre almacenes** | Sus 5 frases son diagnóstico y serán **copy** el día que exista (hoy es dominio huérfano) | ~300 l |
 
-*Y ya están: **F3-16** (el demo factura) · **F3-17** (los caminos del proveedor y del banco) ·
-**F3-18** (el E2E del cajero, que cazó un P0 que la suite de Pest no puede ver) · **F3-19** (el
-mostrador ofrece la caja del día) · **F3-20** (el asiento de corrección) · **F3-21** (el dominio
-habla códigos) · **F3-22** (el saldo tardío llega al estado operativo, atómico con el libro) ·
-**F3-23** (la guía de despliegue y el comando que comprueba que el despliegue está listo).*
+### Y lo que es tuyo (nada de esto es código)
+
+| | |
+|---|---|
+| **Pedir el Manual Técnico y el contrato del Portal** | La petición está escrita: `docs/peticion-manual-tecnico-y-api-seniat.md`. **Aplazado**: para un comercio pequeño o mediano, el canal propio + la remisión mensual a mano es un arranque viable, y el adaptador espera sin que nadie toque código (el contrato ya está cerrado) |
+| **Arrancar el reloj de O5** | La habilitación como imprenta digital: **30 días hábiles** ante la Intendencia. Es lo único con plazo cierto |
+| **Certificar B1** | Los saldos de apertura, por la **dirección financiera del cliente** (el mecanismo ya está: `certified_at` + `certified_by`, y el comando que lo registra) |
+| **Certificar B2** | El 16 % del IVA, contra el Decreto (G.O. 5.363, 1999) |
+| **Fijar la fecha del corte** | Cuando lo anterior esté. El checklist (`ops:opening-balances-checklist`) dice exactamente qué falta |
 
 ### 4.2 En paralelo, sin tocar el código
 
