@@ -2,6 +2,8 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ValueObjects\DeliveryOutcome;
 use App\Domain\Fiscal\ValueObjects\DeliveryReceipt;
 use App\Domain\Fiscal\ValueObjects\DeliveryRecipient;
@@ -9,7 +11,6 @@ use App\Domain\Fiscal\ValueObjects\ProviderStatus;
 use App\Jobs\DeliverReceipt;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La ENTREGA del comprobante al cliente.
@@ -46,6 +47,16 @@ use RuntimeException;
  * Y LOS INTENTOS TIENEN TOPE: un acuse que falla una y otra vez no se
  * reintenta PARA SIEMPRE. Al tope, el acuse queda `dead`: no se reintenta y
  * no se pierde en silencio, queda escrito y a la vista.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: la entrega ocurre EN SEGUNDO
+ * PLANO (el trabajador de la cola, y el comando que la reprise), y su fallo
+ * NO lo ve ninguna persona: lo ve el operador en la consola o en el log. Por
+ * eso su frase viaja en el `detail` del codigo, que es texto libre, y no en
+ * el catalogo. El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una
+ * persona puede leer en una pantalla es copy; una frase que solo ve el
+ * operador en la consola o en el log es un diagnostico.
+ *
+ * @frases diagnostico
  */
 final readonly class ReceiptDelivery
 {
@@ -255,7 +266,9 @@ final readonly class ReceiptDelivery
             ->first();
 
         if ($acuse === null) {
-            throw new RuntimeException("El acuse de entrega {$deliveryId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE, [
+                'detail' => "El acuse de entrega {$deliveryId} no existe.",
+            ]);
         }
 
         $instante = now()->toDateTimeImmutable();
@@ -298,7 +311,9 @@ final readonly class ReceiptDelivery
             ->first();
 
         if ($acuse === null) {
-            throw new RuntimeException("El acuse de entrega {$deliveryId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE, [
+                'detail' => "El acuse de entrega {$deliveryId} no existe.",
+            ]);
         }
 
         $motivo = $reason === ''
@@ -424,9 +439,9 @@ final readonly class ReceiptDelivery
             ->first();
 
         if ($acuse === null) {
-            throw new RuntimeException(
-                "El acuse de entrega del comprobante {$documento->id} no se pudo escribir."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_NO_ESCRITO, [
+                'detail' => "El acuse de entrega del comprobante {$documento->id} no se pudo escribir.",
+            ]);
         }
 
         return $acuse;

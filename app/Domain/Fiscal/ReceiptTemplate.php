@@ -2,12 +2,13 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Format\NumberFormats;
 use App\Support\Format\StoreNumberFormats;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El modelo de plantilla del comprobante.
@@ -37,6 +38,16 @@ use RuntimeException;
  * DATO que declara el PAIS de la tienda (`number_formats`), y el renderer
  * los lee. Un renderer con el formato a pelo es un renderer con un fork por
  * pais, y el comprobante fiscal no se puede bifurcar.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: esta plantilla IMPRIME el
+ * comprobante (sus tokens son DATOS DEL PERFIL, no copy de la aplicacion), y
+ * su fallo no lo ve ninguna pantalla: lo ve el operador en la consola o en el
+ * log. Por eso su frase viaja en el `detail` del codigo, que es texto libre,
+ * y no en el catalogo. El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que
+ * una persona puede leer en una pantalla es copy; una frase que solo ve el
+ * operador en la consola o en el log es un diagnostico.
+ *
+ * @frases diagnostico
  */
 final readonly class ReceiptTemplate
 {
@@ -79,7 +90,9 @@ final readonly class ReceiptTemplate
         $document = $connection->table('fiscal_documents')->where('id', $documentId)->first();
 
         if ($document === null) {
-            throw new RuntimeException("El documento fiscal {$documentId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_DOCUMENTO_INEXISTENTE, [
+                'detail' => "El documento fiscal {$documentId} no existe.",
+            ]);
         }
 
         $parties = $connection->table('fiscal_document_parties')

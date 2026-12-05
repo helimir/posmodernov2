@@ -2,11 +2,12 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Enums\ContingencyCause;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Carbon;
-use RuntimeException;
 
 /**
  * Contingencia en papel: un mecanismo CONCILIADO, no un documento mas.
@@ -34,6 +35,15 @@ use RuntimeException;
  *  - LA CONCILIACION ES A D+1, y la remision es UN HECHO: un papel remitido
  *    dos veces es un papel remitido dos veces, y la segunda remision no se
  *    deshace.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve el ADMINISTRADOR en la pantalla
+ * de la contingencia (abrir el talonario, registrar el papel usado, remitir
+ * sus PDF), y por eso salen del CATALOGO y no del codigo. El CRITERIO es el
+ * de QUIEN LEE EL TEXTO: una frase que una persona puede leer en una
+ * pantalla es copy; una frase que solo ve el operador en la consola o en el
+ * log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final class ContingencyService
 {
@@ -101,7 +111,7 @@ final class ContingencyService
         $form = $this->form($formId);
 
         if ($form->registered_at !== null) {
-            throw new RuntimeException("El talonario {$formId} ya tiene los documentos fisicos registrados.");
+            throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_YA_REGISTRADO, ['form' => $formId]);
         }
 
         $this->exigeRangoUsadoDentroDelTalonario($form, $documentFrom, $documentTo, $controlFrom, $controlTo);
@@ -125,23 +135,20 @@ final class ContingencyService
         $form = $this->form($formId);
 
         if ($form->registered_at === null) {
-            throw new RuntimeException(
-                "El talonario {$formId} no tiene los documentos fisicos registrados: no se puede remitir."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_SIN_REGISTRAR, ['form' => $formId]);
         }
 
         if ($form->pdf_remitted_at !== null) {
-            throw new RuntimeException(
-                "El talonario {$formId} ya remitio sus PDFs: una remision repetida es una remision duplicada."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_YA_REMITIDO, ['form' => $formId]);
         }
 
         $registeredOn = Carbon::parse($form->registered_at)->toDateString();
 
         if ($remittedAt->format('Y-m-d') <= $registeredOn) {
-            throw new RuntimeException(
-                "La remision en PDF del talonario {$formId} no puede ser el dia del registro: va al dia siguiente."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_REMISION_MISMO_DIA, [
+                'form' => $formId,
+                'date' => $registeredOn,
+            ]);
         }
 
         $this->connection->table('fiscal_contingency_forms')->where('id', $formId)->update([
@@ -158,7 +165,7 @@ final class ContingencyService
         $form = $this->connection->table('fiscal_contingency_forms')->where('id', $formId)->first();
 
         if ($form === null) {
-            throw new RuntimeException("El talonario de contingencia {$formId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_NO_EXISTE, ['form' => $formId]);
         }
 
         return $form;
@@ -178,15 +185,17 @@ final class ContingencyService
         int $documentTo,
     ): void {
         if ($controlFrom > $controlTo) {
-            throw new RuntimeException(
-                "El rango de control del talonario esta invertido: {$controlFrom} no puede ser mayor que {$controlTo}."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_RANGO_CONTROL_INVERTIDO, [
+                'from' => $controlFrom,
+                'to' => $controlTo,
+            ]);
         }
 
         if ($documentFrom > $documentTo) {
-            throw new RuntimeException(
-                "El rango de documentos del talonario esta invertido: {$documentFrom} no puede ser mayor que {$documentTo}."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_RANGO_DOCUMENTO_INVERTIDO, [
+                'from' => $documentFrom,
+                'to' => $documentTo,
+            ]);
         }
     }
 
@@ -228,10 +237,7 @@ final class ContingencyService
             return;
         }
 
-        throw new RuntimeException(
-            "El talonario {$otro->id} de la tienda ya declara un rango que se solapa con este: "
-            .'un papel no se declara dos veces.'
-        );
+        throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_RANGO_SOLAPADO, ['form' => (int) $otro->id]);
     }
 
     /**
@@ -252,17 +258,21 @@ final class ContingencyService
         $this->exigeRangoCoherente($controlFrom, $controlTo, $documentFrom, $documentTo);
 
         if ($documentFrom < (int) $form->document_from || $documentTo > (int) $form->document_to) {
-            throw new RuntimeException(
-                "Los documentos usados ({$documentFrom} a {$documentTo}) estan fuera del talonario "
-                ."({$form->document_from} a {$form->document_to}): no se puede usar un documento que el papel no trae."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_DOCUMENTOS_FUERA, [
+                'from' => $documentFrom,
+                'to' => $documentTo,
+                'form_from' => (int) $form->document_from,
+                'form_to' => (int) $form->document_to,
+            ]);
         }
 
         if ($controlFrom < (int) $form->control_from || $controlTo > (int) $form->control_to) {
-            throw new RuntimeException(
-                "Los numeros de control usados ({$controlFrom} a {$controlTo}) estan fuera del talonario "
-                ."({$form->control_from} a {$form->control_to}): no se puede usar un control que el papel no trae."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONTINGENCIA_CONTROLES_FUERA, [
+                'from' => $controlFrom,
+                'to' => $controlTo,
+                'form_from' => (int) $form->control_from,
+                'form_to' => (int) $form->control_to,
+            ]);
         }
     }
 

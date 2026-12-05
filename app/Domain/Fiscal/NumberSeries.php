@@ -2,8 +2,9 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\ConnectionInterface;
-use RuntimeException;
 
 /**
  * Reserva atómica del siguiente número de una serie fiscal.
@@ -35,6 +36,15 @@ use RuntimeException;
  *
  * La transacción es la del llamante: un rollback devuelve el número y una
  * anulación lo deja consumido (`voided_at`).
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve el CAJERO en el mostrador (el
+ * correlativo se reserva al cobrar, y el rango autorizado agotado se ve
+ * AHORA), y por eso salen del CATALOGO y no del codigo. El CRITERIO es el de
+ * QUIEN LEE EL TEXTO: una frase que una persona puede leer en una pantalla es
+ * copy; una frase que solo ve el operador en la consola o en el log es un
+ * diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final class NumberSeries
 {
@@ -43,7 +53,7 @@ final class NumberSeries
     /**
      * Reserva el siguiente número de la serie y deja la traza de la reserva.
      *
-     * @throws RuntimeException cuando el rango autorizado está agotado.
+     * @throws DomainException cuando el rango autorizado está agotado.
      */
     public function reserve(int $seriesId, ?int $reservedBy = null): int
     {
@@ -74,9 +84,7 @@ final class NumberSeries
         );
 
         if ($reserved === null) {
-            throw new RuntimeException(
-                "The fiscal series {$seriesId} has no numbers left: the authorized range is exhausted."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_SERIE_SIN_NUMEROS, ['series' => $seriesId]);
         }
 
         return (int) $reserved->number;
@@ -101,7 +109,7 @@ final class NumberSeries
      * @param  int  $referenceId  El id de ese hecho.
      * @return int El identificador de la reserva enlazada.
      *
-     * @throws RuntimeException Cuando la reserva no existe.
+     * @throws DomainException Cuando la reserva no existe.
      */
     public function link(int $seriesId, int $number, string $referenceType, int $referenceId): int
     {
@@ -114,10 +122,10 @@ final class NumberSeries
         );
 
         if ($linked === null) {
-            throw new RuntimeException(
-                "The fiscal series {$seriesId} has no reservation for the number {$number}: "
-                .'the reservation cannot be linked.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_SERIE_SIN_RESERVA, [
+                'series' => $seriesId,
+                'number' => $number,
+            ]);
         }
 
         return (int) $linked->id;

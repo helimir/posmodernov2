@@ -2,8 +2,9 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El OUTBOX de la emision fiscal: el BORRADOR del comprobante.
@@ -37,6 +38,15 @@ use RuntimeException;
  * Y CON EL INTERRUPTOR APAGADO NO HAY BORRADOR: una emision que no ocurre no
  * deja trabajo pendiente, y una venta que no espera ningun comprobante no
  * ensucia el libro de documentos con borradores que nadie va a emitir.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve el CAJERO en el mostrador (el
+ * cobro abre el borrador del comprobante), y por eso salen del CATALOGO y no
+ * del codigo. El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una
+ * persona puede leer en una pantalla es copy; una frase que solo ve el
+ * operador en la consola o en el log es un diagnostico (y vive en el `detail`
+ * del codigo).
+ *
+ * @frases copy
  */
 final readonly class FiscalDocumentOutbox
 {
@@ -55,15 +65,15 @@ final readonly class FiscalDocumentOutbox
      * @param  int  $reservationId  La reserva del numero de DOCUMENTO.
      * @return int El identificador del documento en borrador.
      *
-     * @throws RuntimeException Cuando la venta, la reserva, la serie, el
-     *                          perfil o los totales no existen.
+     * @throws DomainException Cuando la venta, la reserva, la serie, el
+     *                         perfil o los totales no existen.
      */
     public function open(int $saleId, int $reservationId): int
     {
         $sale = $this->connection->table('sales')->where('id', $saleId)->first();
 
         if ($sale === null) {
-            throw new RuntimeException("La venta {$saleId} no existe: no hay comprobante que abrir.");
+            throw new DomainException(DomainErrorCode::FISCAL_BORRADOR_VENTA_INEXISTENTE, ['sale' => $saleId]);
         }
 
         $reservation = $this->connection->table('fiscal_document_reservations')
@@ -71,9 +81,7 @@ final readonly class FiscalDocumentOutbox
             ->first();
 
         if ($reservation === null) {
-            throw new RuntimeException(
-                "La reserva {$reservationId} no existe: el comprobante no puede llevar un numero que no se reservo."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_BORRADOR_RESERVA_INEXISTENTE, ['reservation' => $reservationId]);
         }
 
         $series = $this->connection->table('fiscal_series')
@@ -81,9 +89,7 @@ final readonly class FiscalDocumentOutbox
             ->first();
 
         if ($series === null) {
-            throw new RuntimeException(
-                "La serie {$reservation->series_id} de la reserva no existe: no se puede abrir el comprobante."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_BORRADOR_SERIE_INEXISTENTE, ['series' => (int) $reservation->series_id]);
         }
 
         $profile = $this->connection->table('fiscal_profiles')
@@ -91,9 +97,7 @@ final readonly class FiscalDocumentOutbox
             ->first();
 
         if ($profile === null) {
-            throw new RuntimeException(
-                "El perfil fiscal {$series->fiscal_profile_id} de la serie no existe: no se puede abrir el comprobante."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_BORRADOR_PERFIL_INEXISTENTE, ['profile' => (int) $series->fiscal_profile_id]);
         }
 
         // Los TOTALES del comprobante son los de la VENTA, leidos de donde
@@ -101,9 +105,7 @@ final readonly class FiscalDocumentOutbox
         $totals = $this->connection->table('sale_totals')->where('sale_id', $saleId)->first();
 
         if ($totals === null) {
-            throw new RuntimeException(
-                "La venta {$saleId} no tiene totales: no se puede abrir su comprobante."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_BORRADOR_VENTA_SIN_TOTALES, ['sale' => $saleId]);
         }
 
         $documentId = (int) $this->connection->table('fiscal_documents')->insertGetId([

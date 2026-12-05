@@ -237,6 +237,110 @@ final class DomainErrorCode
     public const FISCAL_PAIS_SIN_PERFIL_VIGENTE = 'domain.fiscal.pais_sin_perfil_vigente';
 
     // -----------------------------------------------------------------------
+    // `domain.fiscal.contingencia.*`: la CONTINGENCIA EN PAPEL. El papel se
+    // usa SOLO por contingencia, ante una causa tasada, y su conciliacion es
+    // al dia siguiente. Sus frases las ve el ADMINISTRADOR en la pantalla de
+    // la contingencia: son COPY.
+    // -----------------------------------------------------------------------
+
+    public const FISCAL_CONTINGENCIA_YA_REGISTRADO = 'domain.fiscal.contingencia.ya_registrado';
+
+    public const FISCAL_CONTINGENCIA_SIN_REGISTRAR = 'domain.fiscal.contingencia.sin_registrar';
+
+    public const FISCAL_CONTINGENCIA_YA_REMITIDO = 'domain.fiscal.contingencia.ya_remitido';
+
+    public const FISCAL_CONTINGENCIA_REMISION_MISMO_DIA = 'domain.fiscal.contingencia.remision_mismo_dia';
+
+    public const FISCAL_CONTINGENCIA_NO_EXISTE = 'domain.fiscal.contingencia.no_existe';
+
+    public const FISCAL_CONTINGENCIA_RANGO_CONTROL_INVERTIDO = 'domain.fiscal.contingencia.rango_control_invertido';
+
+    public const FISCAL_CONTINGENCIA_RANGO_DOCUMENTO_INVERTIDO = 'domain.fiscal.contingencia.rango_documento_invertido';
+
+    public const FISCAL_CONTINGENCIA_RANGO_SOLAPADO = 'domain.fiscal.contingencia.rango_solapado';
+
+    public const FISCAL_CONTINGENCIA_DOCUMENTOS_FUERA = 'domain.fiscal.contingencia.documentos_fuera';
+
+    public const FISCAL_CONTINGENCIA_CONTROLES_FUERA = 'domain.fiscal.contingencia.controles_fuera';
+
+    // -----------------------------------------------------------------------
+    // `domain.fiscal.nota.*` y `domain.fiscal.retencion.*`: los DOCUMENTOS
+    // DERIVADOS (la nota de credito o debito, y el comprobante de retencion).
+    // Sus frases las ve el ADMINISTRADOR en la pantalla de la anulacion: son
+    // COPY.
+    // -----------------------------------------------------------------------
+
+    public const FISCAL_NOTA_TIPO_INEXISTENTE = 'domain.fiscal.nota.tipo_inexistente';
+
+    public const FISCAL_NOTA_DOCUMENTO_INEXISTENTE = 'domain.fiscal.nota.documento_inexistente';
+
+    public const FISCAL_RETENCION_SERIE_INEXISTENTE = 'domain.fiscal.retencion.serie_inexistente';
+
+    public const FISCAL_RETENCION_DOCUMENTO_INEXISTENTE = 'domain.fiscal.retencion.documento_inexistente';
+
+    // -----------------------------------------------------------------------
+    // `domain.fiscal.consumidor_final.*`: el DOCUMENTO de quien compra, sin
+    // cliente. Lo ve el CAJERO en el mostrador: es COPY.
+    // -----------------------------------------------------------------------
+
+    public const FISCAL_CONSUMIDOR_FINAL_SIN_DOCUMENTO = 'domain.fiscal.consumidor_final.sin_documento';
+
+    public const FISCAL_CONSUMIDOR_FINAL_DOCUMENTO_VACIO = 'domain.fiscal.consumidor_final.documento_vacio';
+
+    public const FISCAL_CONSUMIDOR_FINAL_TIPO_VACIO = 'domain.fiscal.consumidor_final.tipo_vacio';
+
+    public const FISCAL_CONSUMIDOR_FINAL_TIPO_NO_ADMITIDO = 'domain.fiscal.consumidor_final.tipo_no_admitido';
+
+    // -----------------------------------------------------------------------
+    // `domain.fiscal.borrador.*`: el OUTBOX (el borrador del comprobante).
+    // Lo ve el CAJERO en el mostrador: es COPY.
+    // -----------------------------------------------------------------------
+
+    public const FISCAL_BORRADOR_VENTA_INEXISTENTE = 'domain.fiscal.borrador.venta_inexistente';
+
+    public const FISCAL_BORRADOR_RESERVA_INEXISTENTE = 'domain.fiscal.borrador.reserva_inexistente';
+
+    public const FISCAL_BORRADOR_SERIE_INEXISTENTE = 'domain.fiscal.borrador.serie_inexistente';
+
+    public const FISCAL_BORRADOR_PERFIL_INEXISTENTE = 'domain.fiscal.borrador.perfil_inexistente';
+
+    public const FISCAL_BORRADOR_VENTA_SIN_TOTALES = 'domain.fiscal.borrador.venta_sin_totales';
+
+    // -----------------------------------------------------------------------
+    // `domain.fiscal.serie.*`: la SERIE y su NUMERACION. El rango
+    // autorizado se agota: lo ve el CAJERO en el mostrador: es COPY.
+    // -----------------------------------------------------------------------
+
+    public const FISCAL_SERIE_SIN_NUMEROS = 'domain.fiscal.serie.sin_numeros';
+
+    public const FISCAL_SERIE_SIN_RESERVA = 'domain.fiscal.serie.sin_reserva';
+
+    // -----------------------------------------------------------------------
+    // `domain.fiscal.diagnostico.*`: los DIAGNOSTICOS. Su frase NO la ve
+    // ninguna pantalla (la plantilla imprime el documento, la entrega ocurre
+    // en segundo plano, la credencial se resuelve en la consola): viaja en el
+    // `detail` del codigo, y la lee el operador en la consola o en el log.
+    // -----------------------------------------------------------------------
+
+    public const FISCAL_DIAGNOSTICO_TALONARIO_INEXISTENTE = 'domain.fiscal.diagnostico.talonario_inexistente';
+
+    public const FISCAL_DIAGNOSTICO_PERFIL_DEL_TALONARIO_INEXISTENTE = 'domain.fiscal.diagnostico.perfil_del_talonario_inexistente';
+
+    public const FISCAL_DIAGNOSTICO_PROVEEDOR_LOCAL = 'domain.fiscal.diagnostico.proveedor_local';
+
+    public const FISCAL_DIAGNOSTICO_PROVEEDOR_SIN_PREFIJO = 'domain.fiscal.diagnostico.proveedor_sin_prefijo';
+
+    public const FISCAL_DIAGNOSTICO_CREDENCIAL_AUSENTE = 'domain.fiscal.diagnostico.credencial_ausente';
+
+    public const FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE = 'domain.fiscal.diagnostico.acuse_inexistente';
+
+    public const FISCAL_DIAGNOSTICO_ACUSE_NO_ESCRITO = 'domain.fiscal.diagnostico.acuse_no_escrito';
+
+    public const FISCAL_DIAGNOSTICO_DOCUMENTO_INEXISTENTE = 'domain.fiscal.diagnostico.documento_inexistente';
+
+    public const FISCAL_DIAGNOSTICO_SIN_EMISION_EN_CURSO = 'domain.fiscal.diagnostico.sin_emision_en_curso';
+
+    // -----------------------------------------------------------------------
     // `domain.print.*`: las impresoras, los destinos y los trabajos.
     // -----------------------------------------------------------------------
 
@@ -282,6 +386,46 @@ final class DomainErrorCode
     public static function all(): array
     {
         return array_keys(self::declarados());
+    }
+
+    /**
+     * Los codigos DECLARADOS como DIAGNOSTICO: los que llevan su frase en el
+     * `detail`.
+     *
+     * REGLA que fija este metodo: *un DIAGNOSTICO no lo ve ninguna pantalla*.
+     * Su frase la lee el operador en la consola o en el log, y viaja en el
+     * `detail` del codigo (texto libre). Un codigo de COPY, en cambio, lleva
+     * DATOS en sus parametros, y su frase sale del CATALOGO.
+     *
+     * Y POR QUE LA LISTA ESTA AQUI Y NO EN EL CODIGO QUE LA USA: el BORDE la
+     * necesita (para ensenar el codigo y su `detail`, y no una frase
+     * traducida que nadie pidio) y el ESCANER la necesita (para saber que
+     * codigos pueden llevar una frase dentro). Las dos la leen de aqui: una
+     * lista en dos sitios son dos verdades.
+     *
+     * @return array<string, true>
+     */
+    public static function diagnosticos(): array
+    {
+        return [
+            self::FISCAL_DIAGNOSTICO_TALONARIO_INEXISTENTE => true,
+            self::FISCAL_DIAGNOSTICO_PERFIL_DEL_TALONARIO_INEXISTENTE => true,
+            self::FISCAL_DIAGNOSTICO_PROVEEDOR_LOCAL => true,
+            self::FISCAL_DIAGNOSTICO_PROVEEDOR_SIN_PREFIJO => true,
+            self::FISCAL_DIAGNOSTICO_CREDENCIAL_AUSENTE => true,
+            self::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE => true,
+            self::FISCAL_DIAGNOSTICO_ACUSE_NO_ESCRITO => true,
+            self::FISCAL_DIAGNOSTICO_DOCUMENTO_INEXISTENTE => true,
+            self::FISCAL_DIAGNOSTICO_SIN_EMISION_EN_CURSO => true,
+        ];
+    }
+
+    /**
+     * ¿Este codigo es un DIAGNOSTICO?
+     */
+    public static function esDiagnostico(string $codigo): bool
+    {
+        return array_key_exists($codigo, self::diagnosticos());
     }
 
     /**
@@ -388,6 +532,46 @@ final class DomainErrorCode
             self::FISCAL_PERFIL_DECLARADO_INEXISTENTE => true,
             self::FISCAL_PERFIL_DE_OTRO_PAIS => true,
             self::FISCAL_PAIS_SIN_PERFIL_VIGENTE => true,
+
+            self::FISCAL_CONTINGENCIA_YA_REGISTRADO => true,
+            self::FISCAL_CONTINGENCIA_SIN_REGISTRAR => true,
+            self::FISCAL_CONTINGENCIA_YA_REMITIDO => true,
+            self::FISCAL_CONTINGENCIA_REMISION_MISMO_DIA => true,
+            self::FISCAL_CONTINGENCIA_NO_EXISTE => true,
+            self::FISCAL_CONTINGENCIA_RANGO_CONTROL_INVERTIDO => true,
+            self::FISCAL_CONTINGENCIA_RANGO_DOCUMENTO_INVERTIDO => true,
+            self::FISCAL_CONTINGENCIA_RANGO_SOLAPADO => true,
+            self::FISCAL_CONTINGENCIA_DOCUMENTOS_FUERA => true,
+            self::FISCAL_CONTINGENCIA_CONTROLES_FUERA => true,
+
+            self::FISCAL_NOTA_TIPO_INEXISTENTE => true,
+            self::FISCAL_NOTA_DOCUMENTO_INEXISTENTE => true,
+            self::FISCAL_RETENCION_SERIE_INEXISTENTE => true,
+            self::FISCAL_RETENCION_DOCUMENTO_INEXISTENTE => true,
+
+            self::FISCAL_CONSUMIDOR_FINAL_SIN_DOCUMENTO => true,
+            self::FISCAL_CONSUMIDOR_FINAL_DOCUMENTO_VACIO => true,
+            self::FISCAL_CONSUMIDOR_FINAL_TIPO_VACIO => true,
+            self::FISCAL_CONSUMIDOR_FINAL_TIPO_NO_ADMITIDO => true,
+
+            self::FISCAL_BORRADOR_VENTA_INEXISTENTE => true,
+            self::FISCAL_BORRADOR_RESERVA_INEXISTENTE => true,
+            self::FISCAL_BORRADOR_SERIE_INEXISTENTE => true,
+            self::FISCAL_BORRADOR_PERFIL_INEXISTENTE => true,
+            self::FISCAL_BORRADOR_VENTA_SIN_TOTALES => true,
+
+            self::FISCAL_SERIE_SIN_NUMEROS => true,
+            self::FISCAL_SERIE_SIN_RESERVA => true,
+
+            self::FISCAL_DIAGNOSTICO_TALONARIO_INEXISTENTE => true,
+            self::FISCAL_DIAGNOSTICO_PERFIL_DEL_TALONARIO_INEXISTENTE => true,
+            self::FISCAL_DIAGNOSTICO_PROVEEDOR_LOCAL => true,
+            self::FISCAL_DIAGNOSTICO_PROVEEDOR_SIN_PREFIJO => true,
+            self::FISCAL_DIAGNOSTICO_CREDENCIAL_AUSENTE => true,
+            self::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE => true,
+            self::FISCAL_DIAGNOSTICO_ACUSE_NO_ESCRITO => true,
+            self::FISCAL_DIAGNOSTICO_DOCUMENTO_INEXISTENTE => true,
+            self::FISCAL_DIAGNOSTICO_SIN_EMISION_EN_CURSO => true,
 
             self::PRINT_IMPRESORA_INEXISTENTE => true,
             self::PRINT_IMPRESORA_CODIGO_DUPLICADO => true,

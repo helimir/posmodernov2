@@ -2,10 +2,11 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\ValueObjects\RetentionReceiptDraft;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * Documentos derivados del comprobante fiscal.
@@ -22,6 +23,15 @@ use RuntimeException;
  * Los ENUNCIADOS son tokens del perfil fiscal (`fiscal_profile_fields`), no
  * literales del dominio: el nombre visible de cada documento lo declara la
  * norma de cada pais.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve el ADMINISTRADOR en la pantalla
+ * de la anulacion (la nota de credito o debito, y el comprobante de
+ * retencion), y por eso salen del CATALOGO y no del codigo. El CRITERIO es el
+ * de QUIEN LEE EL TEXTO: una frase que una persona puede leer en una pantalla
+ * es copy; una frase que solo ve el operador en la consola o en el log es un
+ * diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final class DerivedDocumentService
 {
@@ -48,13 +58,13 @@ final class DerivedDocumentService
         ?int $actorId = null,
     ): int {
         if (! isset(self::NOTE_DENOMINATION_KEYS[$noteType])) {
-            throw new RuntimeException("El tipo de nota {$noteType} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_NOTA_TIPO_INEXISTENTE, ['type' => $noteType]);
         }
 
         $original = $this->connection->table('fiscal_documents')->where('id', $originalDocumentId)->first();
 
         if ($original === null) {
-            throw new RuntimeException("El documento fiscal {$originalDocumentId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_NOTA_DOCUMENTO_INEXISTENTE, ['document' => $originalDocumentId]);
         }
 
         // La nota se numera en la MISMA serie que el documento: la numeracion
@@ -131,13 +141,13 @@ final class DerivedDocumentService
         $series = $this->connection->table('fiscal_series')->where('id', $retentionSeriesId)->first();
 
         if ($series === null) {
-            throw new RuntimeException("La serie de retencion {$retentionSeriesId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_RETENCION_SERIE_INEXISTENTE, ['series' => $retentionSeriesId]);
         }
 
         $source = $this->connection->table('fiscal_documents')->where('id', $draft->sourceDocumentId)->first();
 
         if ($source === null) {
-            throw new RuntimeException("El documento fiscal {$draft->sourceDocumentId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_RETENCION_DOCUMENTO_INEXISTENTE, ['document' => $draft->sourceDocumentId]);
         }
 
         // El secuencial de la serie, reservado de forma atomica.
