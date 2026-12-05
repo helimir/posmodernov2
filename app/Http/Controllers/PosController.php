@@ -16,6 +16,7 @@ use App\Domain\Fiscal\FinalConsumerRule;
 use App\Domain\Fiscal\FiscalIssuanceRunner;
 use App\Domain\Fiscal\ValueObjects\FiscalIssuanceOutcome;
 use App\Domain\Pos\HoldingService;
+use App\Domain\Quotation\QuotationService;
 use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Print\CheckoutPrintQueue;
@@ -26,6 +27,7 @@ use App\Support\Pos\PosBudget;
 use App\Support\Pos\PosCartValidator;
 use App\Support\Pos\PosCatalog;
 use App\Support\Pos\PosContext;
+use App\Support\Pos\PosQuotationLines;
 use App\Support\Store\StoreThresholds;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -89,6 +91,7 @@ class PosController extends Controller
         private readonly FiscalIssuanceRunner $emision,
         private readonly CheckoutPrintQueue $tickets,
         private readonly HoldingService $holdings,
+        private readonly QuotationService $quotations,
     ) {
         $this->catalog = new PosCatalog($connection);
     }
@@ -174,6 +177,12 @@ class PosController extends Controller
             // decide el SERVIDOR: el boton del navegador es una cortesia, y
             // un boton que no lleva a ningun sitio es una trampa.
             'can_hold' => $request->user()?->can(Permission::PosHolding->value) ?? false,
+            // LA COTIZACION: si el usuario puede cotizar una oferta. Lo decide
+            // el SERVIDOR, por el mismo motivo que el pedido en espera.
+            'can_quote' => $request->user()?->can(Permission::QuotationCreate->value) ?? false,
+            // Y si puede VER las cotizaciones de la tienda (las que ya
+            // estan emitidas y se pueden convertir).
+            'can_read_quotations' => $request->user()?->can(Permission::QuotationRead->value) ?? false,
         ]);
     }
 
@@ -325,7 +334,13 @@ class PosController extends Controller
     {
         $datos = $request->all();
 
-        $error = $this->validar($datos);
+        // LA COTIZACION: cuando la venta sale de una cotizacion, las LINEAS y
+        // el CLIENTE son los de la COTIZACION (el precio comprometido), no los
+        // que manda el navegador. Y en ese caso el navegador no tiene que
+        // mandar lineas: las tiene la cotizacion.
+        $quotationId = isset($datos['quotation_id']) ? (int) $datos['quotation_id'] : null;
+
+        $error = $this->validar($datos, true, $quotationId === null);
 
         if ($error !== null) {
             return response()->json(['errorMsg' => $error], 422);
@@ -339,11 +354,25 @@ class PosController extends Controller
             // por su cuenta. El contexto resuelve el entorno y el proveedor
             // de la tienda, y aqui solo se le pasa el dato.
             $providerKind = $context->providerKind();
-            $lineas = $this->lineas($datos);
             $pagos = $this->pagos($datos);
             // EL DOCUMENTO DEL CONSUMIDOR FINAL, tal como lo declara el
             // llamante: el sistema no lo deduce del formato.
             $consumidorFinal = $this->consumidorFinal($datos);
+
+            // LA COTIZACION, si la hay: sus lineas CONGELADAS y su cliente.
+            $cotizacion = null;
+
+            if ($quotationId !== null) {
+                $cotizacion = $this->quotations->read(
+                    $quotationId,
+                    (int) $store->id,
+                    $context->businessDate(),
+                );
+            }
+
+            $lineas = $cotizacion === null
+                ? $this->lineas($datos)
+                : PosQuotationLines::deCobro($cotizacion['lines']);
         } catch (DomainException $fallo) {
             return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
@@ -358,7 +387,12 @@ class PosController extends Controller
             ], 422);
         }
 
-        $customerId = isset($datos['customer_id']) ? (int) $datos['customer_id'] : null;
+        // EL CLIENTE: el de la cotizacion si la venta sale de una, y el que
+        // manda el navegador si no.
+        $customerId = $cotizacion !== null
+            ? (int) $cotizacion['customer_id']
+            : (isset($datos['customer_id']) ? (int) $datos['customer_id'] : null);
+
         $actorId = $request->user()?->id;
 
         // EL PEDIDO EN ESPERA que consume esta venta, si la venta viene de un
@@ -406,7 +440,8 @@ class PosController extends Controller
                 $consumidorFinal,
                 $actorId,
                 $emisionHabilitada,
-                $holdingId
+                $holdingId,
+                $quotationId
             ): array {
                 // LA CAJA DEL DIA, antes de cobrar. Va DENTRO de la
                 // transaccion: si la caja no esta abierta, la venta no se
@@ -437,6 +472,15 @@ class PosController extends Controller
                 // cobrarse es un pedido que se puede cobrar dos veces.
                 if ($holdingId !== null) {
                     $this->holdings->complete($holdingId, (int) $store->id, $resultado->saleId);
+                }
+
+                // LA COTIZACION, CONSUMIDA por la venta. Va DENTRO de la
+                // misma transaccion: si el cierre de la oferta fallara, la
+                // venta tampoco, y una cotizacion que sigue abierta despues
+                // de cobrarse es una cotizacion que se puede cobrar dos
+                // veces.
+                if ($quotationId !== null) {
+                    $this->quotations->complete($quotationId, (int) $store->id, $resultado->saleId);
                 }
 
                 return $this->trasLaVenta($resultado, $context, $store, $customerId);
@@ -501,8 +545,19 @@ class PosController extends Controller
             (int) $store->id
         );
 
+        // Y LA COTIZACION DE ORIGEN, si la venta sale de una: el aviso al
+        // cajero es "a nombre de la cotizacion", y no "el precio cambio"
+        // (una cotizacion es un COMPROMISO de precio, y se cobra lo
+        // cotizado).
+        $origen = $cotizacion === null
+            ? null
+            : [
+                'id' => (int) $cotizacion['id'],
+                'reference_no' => (string) $cotizacion['reference_no'],
+            ];
+
         return response()->json(
-            array_merge($resultado, ['fiscal' => $fiscal, 'print' => $print]),
+            array_merge($resultado, ['fiscal' => $fiscal, 'print' => $print, 'quotation' => $origen]),
             201
         );
     }
@@ -930,9 +985,13 @@ class PosController extends Controller
      *                          se paga, y exigir un pago para preguntar el
      *                          total haria fallar la pantalla cuando el
      *                          cliente aun no ha dado nada.
+     * @param  bool  $conLineas  Si las lineas tienen que venir. Una venta que
+     *                           sale de una COTIZACION no las necesita: las
+     *                           tiene la cotizacion, con su precio
+     *                           comprometido, y las del navegador se ignoran.
      * @return string|null El mensaje del error, o `null` si todo esta bien.
      */
-    private function validar(array $datos, bool $conPagos = true): ?string
+    private function validar(array $datos, bool $conPagos = true, bool $conLineas = true): ?string
     {
         $reglas = [
             'customer_id' => ['nullable', 'integer', 'min:1'],
@@ -941,11 +1000,17 @@ class PosController extends Controller
             'final_consumer' => ['nullable', 'array'],
             'final_consumer.document' => ['nullable', 'string', 'max:50'],
             'final_consumer.kind' => ['nullable', 'string', 'max:20'],
-            'lines' => ['required', 'array', 'min:1'],
             // El pedido en espera que consume esta venta, si la venta viene
             // de un carrito recuperado.
             'holding_id' => ['nullable', 'integer', 'min:1'],
+            // La cotizacion que consume esta venta, si la venta sale de una
+            // oferta.
+            'quotation_id' => ['nullable', 'integer', 'min:1'],
         ];
+
+        if ($conLineas) {
+            $reglas['lines'] = ['required', 'array', 'min:1'];
+        }
 
         if ($conPagos) {
             $reglas['payments'] = ['required', 'array', 'min:1'];
@@ -957,6 +1022,18 @@ class PosController extends Controller
 
         if ($validador->fails()) {
             return (string) $validador->errors()->first();
+        }
+
+        // UNA VENTA NO VIENE DE LAS DOS COSAS: el pedido en espera es el
+        // carrito del cajero y la cotizacion es el documento para el cliente.
+        // Son dos caminos distintos al cobro, y mezclarlos seria un estado
+        // que nadie sabe explicar.
+        if (isset($datos['holding_id']) && isset($datos['quotation_id'])) {
+            return app(TranslationCatalog::class)->trans('pos.quotation.con_pedido');
+        }
+
+        if (! $conLineas) {
+            return null;
         }
 
         // Las LINEAS: las reglas del CARRITO, las mismas que las del pedido

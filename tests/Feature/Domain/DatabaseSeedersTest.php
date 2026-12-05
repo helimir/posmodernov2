@@ -121,11 +121,12 @@ test('test_la_semilla_siembra_el_perfil_fiscal_el_catalogo_la_tienda_y_los_saldo
         ->and(DB::table('number_formats')->count())->toBe(5);
 
     // 3. `FiscalProfileSeeder`: un perfil por pais, con sus tipos de documento,
-    //    su vocabulario de estados y sus dos series.
+    //    su vocabulario de estados y sus TRES series (la del documento, la del
+    //    control y la de las cotizaciones).
     expect(DB::table('fiscal_profiles')->count())->toBe(5)
         ->and(DB::table('fiscal_profile_document_types')->count())->toBe(20)
         ->and(DB::table('fiscal_status_vocabularies')->count())->toBe(15)
-        ->and(DB::table('fiscal_series')->count())->toBe(10);
+        ->and(DB::table('fiscal_series')->count())->toBe(15);
 
     // 4. Y las categorias de IVA con sus tasas: solo las del perfil
     //    venezolano, que es el unico con su tratamiento transcrito.

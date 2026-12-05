@@ -53,27 +53,28 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * Y EL CRITERIO esta ESCRITO Y POR CLASE, y el inventario dice CUANTAS
  * frases hay de cada tipo.
  *
- * Y EL INVENTARIO ES EL DEL CONTRATO: las 35 frases de la F3-27 mas las 114
- * de la F3-29, partidas en copy de pantalla y diagnostico de operador. El
- * recuento solo BAJA: la deuda con nombre se convierte en codigos, y el
- * numero dice cuanto queda.
+ * Y EL INVENTARIO ES EL DEL CONTRATO: las 35 frases de la F3-27, las 114 de
+ * la F3-29 y las 10 de la cotizacion (F3-31), partidas en copy de pantalla y
+ * diagnostico de operador. El recuento solo BAJA: la deuda con nombre se
+ * convierte en codigos, y el numero dice cuanto queda.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 178 frases, en los dos tipos.
-    expect($inventario['total'])->toBe(178)
-        ->and($inventario['copy'])->toBe(136)
+    // 1. El INVENTARIO: 188 frases, en los dos tipos.
+    expect($inventario['total'])->toBe(188)
+        ->and($inventario['copy'])->toBe(146)
         ->and($inventario['diagnostico'])->toBe(42)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(38)
+    expect($inventario['clases'])->toHaveCount(39)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Fiscal/ContingencyService.php',
             'app/Domain/Fiscal/ReceiptDelivery.php',
-            'app/Domain/Purchasing/PurchaseService.php'
+            'app/Domain/Purchasing/PurchaseService.php',
+            'app/Domain/Quotation/QuotationService.php'
         );
 });
 

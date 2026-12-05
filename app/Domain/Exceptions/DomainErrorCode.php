@@ -81,6 +81,38 @@ final class DomainErrorCode
     public const POS_HOLDING_CLIENTE_INEXISTENTE = 'domain.pos.holding.cliente_inexistente';
 
     // -----------------------------------------------------------------------
+    // `domain.quotation.*`: la COTIZACION de la caja.
+    //
+    // Y LA REGLA DE ESTE BLOQUE: la cotizacion es un documento COMERCIAL. No
+    // toca la venta, ni el stock, ni la caja, ni el asiento, y su numero sale
+    // de SU serie, no de la fiscal.
+    // -----------------------------------------------------------------------
+
+    /** La cotizacion NO EXISTE (o es de otra tienda). */
+    public const QUOTATION_INEXISTENTE = 'domain.quotation.inexistente';
+
+    /** Una cotizacion SIN LINEAS no es una cotizacion: no se emite. */
+    public const QUOTATION_SIN_LINEAS = 'domain.quotation.sin_lineas';
+
+    /** La cotizacion NO TIENE CLIENTE: un documento sin destinatario no es un documento. */
+    public const QUOTATION_SIN_CLIENTE = 'domain.quotation.sin_cliente';
+
+    /** El CLIENTE de la cotizacion no existe, o no es de esta tienda. */
+    public const QUOTATION_CLIENTE_INEXISTENTE = 'domain.quotation.cliente_inexistente';
+
+    /** El PRODUCTO de la linea no existe, o no se vende en esta tienda. */
+    public const QUOTATION_PRODUCTO_INEXISTENTE = 'domain.quotation.producto_inexistente';
+
+    /** La TIENDA no tiene serie de cotizaciones: sin serie no hay numero. */
+    public const QUOTATION_SIN_SERIE = 'domain.quotation.sin_serie';
+
+    /** La FECHA DE VALIDEZ de la cotizacion no es una fecha, o ya paso. */
+    public const QUOTATION_VALIDEZ_INVALIDA = 'domain.quotation.validez_invalida';
+
+    /** La cotizacion ya se ACEPTO: no se puede volver a convertir. */
+    public const QUOTATION_YA_ACEPTADA = 'domain.quotation.ya_aceptada';
+
+    // -----------------------------------------------------------------------
     // `domain.cash_day.*`: la caja del dia.
     // -----------------------------------------------------------------------
 
@@ -800,6 +832,15 @@ final class DomainErrorCode
             self::POS_HOLDING_SIN_LINEAS => true,
             self::POS_HOLDING_PRODUCTO_INEXISTENTE => true,
             self::POS_HOLDING_CLIENTE_INEXISTENTE => true,
+
+            self::QUOTATION_INEXISTENTE => true,
+            self::QUOTATION_SIN_LINEAS => true,
+            self::QUOTATION_SIN_CLIENTE => true,
+            self::QUOTATION_CLIENTE_INEXISTENTE => true,
+            self::QUOTATION_PRODUCTO_INEXISTENTE => true,
+            self::QUOTATION_SIN_SERIE => true,
+            self::QUOTATION_VALIDEZ_INVALIDA => true,
+            self::QUOTATION_YA_ACEPTADA => true,
 
             self::CASH_DAY_YA_ABIERTA => true,
             self::CASH_DAY_SIN_CUENTA_CAPITAL => true,

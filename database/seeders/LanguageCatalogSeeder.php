@@ -421,6 +421,70 @@ class LanguageCatalogSeeder extends Seeder
                 'The note of the held order is not valid.',
                 'La nota del pedido en espera no es válida.',
             ],
+            // LA COTIZACION: el documento que se le ofrece al cliente, con su
+            // numero y su fecha de validez, y que se convierte en venta cuando
+            // se acepta.
+            //
+            // Y EL AVISO DE SUS PRECIOS NO ES EL DEL PEDIDO EN ESPERA: aqui el
+            // precio es el COMPROMETIDO, y por eso el aviso dice de que
+            // cotizacion son, y no que "el precio cambio".
+            'pos.quotation.button' => ['Quotations', 'Cotizaciones'],
+            'pos.quotation.quote_button' => ['Quote the cart', 'Cotizar el carrito'],
+            'pos.quotation.list_title' => ['Quotations', 'Cotizaciones'],
+            'pos.quotation.list_description' => [
+                'The quotations of this store, waiting to be charged.',
+                'Las cotizaciones de esta tienda, esperando a que se cobren.',
+            ],
+            'pos.quotation.empty' => [
+                'There are no quotations right now.',
+                'No hay cotizaciones ahora mismo.',
+            ],
+            'pos.quotation.issue_title' => ['Quote the cart', 'Cotizar el carrito'],
+            'pos.quotation.issue_description' => [
+                'The quotation gets its own number and its own validity date.',
+                'La cotización tiene su propio número y su propia fecha de validez.',
+            ],
+            'pos.quotation.valid_until_label' => ['Valid until', 'Válida hasta'],
+            'pos.quotation.issue_confirm' => ['Quote', 'Cotizar'],
+            'pos.quotation.issued_notice' => [
+                'The quotation {reference} was issued, valid until {date}.',
+                'La cotización {reference} quedó emitida, válida hasta {date}.',
+            ],
+            'pos.quotation.prices_notice' => [
+                'These are the prices of the quotation {reference}: they are the committed ones.',
+                'Estos son los precios de la cotización {reference}: son los comprometidos.',
+            ],
+            'pos.quotation.expired_notice' => [
+                'The quotation {reference} expired on {date}: it can still be charged.',
+                'La cotización {reference} caducó el {date}: todavía se puede cobrar.',
+            ],
+            'pos.quotation.reference' => ['Quotation', 'Cotización'],
+            'pos.quotation.valid_until' => ['Valid until {date}', 'Válida hasta {date}'],
+            'pos.quotation.lines_count' => ['{count} lines', '{count} líneas'],
+            'pos.quotation.load' => ['Load', 'Cargar'],
+            'pos.quotation.no_customer' => ['No customer', 'Sin cliente'],
+            'pos.quotation.status_issued' => ['Issued', 'Emitida'],
+            'pos.quotation.status_expired' => ['Expired', 'Caducada'],
+            'pos.quotation.charged_from' => [
+                'Charged from the quotation {reference}.',
+                'Cobrada a nombre de la cotización {reference}.',
+            ],
+            'pos.quotation.needs_customer' => [
+                'A quotation is a document for a customer: choose the customer first.',
+                'Una cotización es un documento para un cliente: elige primero el cliente.',
+            ],
+            'pos.quotation.needs_cart' => [
+                'There is nothing to quote.',
+                'No hay nada que cotizar.',
+            ],
+            'pos.quotation.prices_locked' => [
+                'The prices of a quotation are the committed ones: they cannot be changed here.',
+                'Los precios de una cotización son los comprometidos: aquí no se pueden cambiar.',
+            ],
+            'pos.quotation.con_pedido' => [
+                'A sale does not come from a held order and a quotation at the same time.',
+                'Una venta no viene de un pedido en espera y de una cotización a la vez.',
+            ],
             'pos.summary.title' => ['Sale completed', 'Venta completada'],
             'pos.summary.description' => [
                 'The sale was written and the numbers were reserved.',
@@ -2223,6 +2287,38 @@ class LanguageCatalogSeeder extends Seeder
             'domain.pos.holding.cliente_inexistente' => [
                 'The customer {customer} of the held order does not exist.',
                 'El cliente {customer} del pedido en espera no existe.',
+            ],
+            'domain.quotation.inexistente' => [
+                'The quotation {quotation} does not exist in this store.',
+                'La cotización {quotation} no existe en esta tienda.',
+            ],
+            'domain.quotation.sin_lineas' => [
+                'A quotation without lines is not a quotation: nothing was issued.',
+                'Una cotización sin líneas no es una cotización: no se emitió nada.',
+            ],
+            'domain.quotation.sin_cliente' => [
+                'A quotation is a document for a customer: it needs one.',
+                'Una cotización es un documento para un cliente: necesita uno.',
+            ],
+            'domain.quotation.cliente_inexistente' => [
+                'The customer {customer} of the quotation does not exist, or is not of this store.',
+                'El cliente {customer} de la cotización no existe, o no es de esta tienda.',
+            ],
+            'domain.quotation.producto_inexistente' => [
+                'The product {product} does not exist, or it is not sold in this store.',
+                'El producto {product} no existe, o no se vende en esta tienda.',
+            ],
+            'domain.quotation.sin_serie' => [
+                'The store {store} has no series of quotations: a quotation needs its own number.',
+                'La tienda {store} no tiene serie de cotizaciones: una cotización necesita su propio número.',
+            ],
+            'domain.quotation.validez_invalida' => [
+                'The validity date {valid_until} of the quotation is not a valid date, or it is already past.',
+                'La fecha de validez {valid_until} de la cotización no es una fecha válida, o ya pasó.',
+            ],
+            'domain.quotation.ya_aceptada' => [
+                'The quotation {quotation} was already accepted: it is already a sale.',
+                'La cotización {quotation} ya se aceptó: ya es una venta.',
             ],
             'domain.cash_day.ya_abierta' => [
                 'The store {store} already has a cash register open for the business date {date}.',

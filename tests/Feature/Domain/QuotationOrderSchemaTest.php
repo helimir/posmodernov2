@@ -1,28 +1,36 @@
 <?php
 
-use App\Models\Store;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Fixtures\CreditFixture;
+use Tests\Fixtures\PosFixture;
 
 /**
  * 0.5.3 — cotizaciones y pedidos, como entidades DISTINTAS.
  *
- * Regla que fija: *el pedido en espera del POS no es un pedido comercial*. El
- * legacy tenia una sola tabla `quotation_info` con un `is_order` que decidia
- * que era, y los pedidos aparecian en el listado de cotizaciones. Aqui son
- * dos tablas con la misma forma, y el pedido en espera del POS tiene las
- * SUYAS: `pos_holdings` + `pos_holding_items`.
+ * Regla que fija: *una cotizacion y un pedido son COSAS DISTINTAS*. El legacy
+ * tenia una sola tabla `quotation_info` con un `is_order` que decidia que era,
+ * y los pedidos aparecian en el listado de cotizaciones. Aqui son dos tablas
+ * con la misma forma, y el pedido en espera del POS tiene las SUYAS:
+ * `pos_holdings` + `pos_holding_items`.
  *
- * Y SON DOS, y no tres: el legacy tenia `holding_info`, `holding_item` y
- * `holding_price`, y la tercera existia porque el precio vivia APARTE de la
- * linea. Aqui el precio unitario es de la linea, asi que la tercera tabla no
- * tiene nada que guardar.
+ * Y LA COTIZACION SON DOS TABLAS (F3-31): la cabecera y sus lineas. NO hay
+ * tabla de totales: el total con impuesto lo calcula el motor, y un total
+ * guardado aparte del motor es una segunda verdad, y las dos divergen.
  */
 test('test_una_cotizacion_y_un_pedido_son_entidades_distintas', function () {
-    // 1. Las dos entidades son tablas distintas, cada una con su desglose.
-    foreach (['quotations', 'quotation_items', 'quotation_totals', 'orders', 'order_items', 'order_totals'] as $tabla) {
-        expect(Schema::hasTable($tabla))->toBeTrue("Falta la tabla {$tabla}.");
-    }
+    $escenario = PosFixture::escenario();
+    $clienteId = CreditFixture::customer($escenario['store_id'], 'Cliente de la cotizacion');
+
+    // 1. Las dos entidades son tablas distintas, cada una con su desglose. Y
+    //    la cotizacion NO tiene tabla de totales: su total lo calcula el
+    //    motor.
+    expect(Schema::hasTable('quotations'))->toBeTrue()
+        ->and(Schema::hasTable('quotation_items'))->toBeTrue()
+        ->and(Schema::hasTable('quotation_totals'))->toBeFalse()
+        ->and(Schema::hasTable('orders'))->toBeTrue()
+        ->and(Schema::hasTable('order_items'))->toBeTrue()
+        ->and(Schema::hasTable('order_totals'))->toBeTrue();
 
     // 2. El discriminador `is_order` desaparecio: ya no hay una tabla que sea
     //    las dos cosas.
@@ -34,21 +42,24 @@ test('test_una_cotizacion_y_un_pedido_son_entidades_distintas', function () {
     expect(Schema::hasTable('pos_holdings'))->toBeTrue()
         ->and(Schema::hasTable('pos_holding_items'))->toBeTrue();
 
-    $store = Store::create(['name' => 'Tienda de cotizaciones']);
-
     // 4. Una cotizacion NO es un pedido: cada una vive en su tabla, y la
     //    fila de una no aparece en la otra.
     $quotationId = DB::table('quotations')->insertGetId([
-        'store_id' => $store->id,
+        'store_id' => $escenario['store_id'],
+        'customer_id' => $clienteId,
+        'series_id' => $escenario['quotation_series_id'],
+        'number' => 1,
         'reference_no' => 'COT-0001',
-        'date' => '2026-11-04',
-        'status' => 'draft',
+        'status' => 'issued',
+        'business_date' => '2026-11-04',
+        'issued_at' => now(),
+        'valid_until' => '2026-11-30',
         'created_at' => now(),
         'updated_at' => now(),
     ]);
 
     $orderId = DB::table('orders')->insertGetId([
-        'store_id' => $store->id,
+        'store_id' => $escenario['store_id'],
         'reference_no' => 'PED-0001',
         'date' => '2026-11-04',
         'status' => 'draft',
@@ -92,16 +103,6 @@ test('test_una_cotizacion_y_un_pedido_son_entidades_distintas', function () {
         'updated_at' => now(),
     ]);
 
-    DB::table('quotation_totals')->insert([
-        'quotation_id' => $quotationId,
-        'sub_total' => '20.0000',
-        'discount' => '0',
-        'tax_total' => '0',
-        'grand_total' => '20.0000',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
     DB::table('order_totals')->insert([
         'order_id' => $orderId,
         'sub_total' => '30.0000',
@@ -114,13 +115,12 @@ test('test_una_cotizacion_y_un_pedido_son_entidades_distintas', function () {
 
     expect(DB::table('quotation_items')->where('quotation_id', $quotationId)->count())->toBe(1)
         ->and(DB::table('order_items')->where('order_id', $orderId)->count())->toBe(1)
-        ->and(DB::table('quotation_totals')->where('quotation_id', $quotationId)->count())->toBe(1)
         ->and(DB::table('order_totals')->where('order_id', $orderId)->count())->toBe(1);
 
     // 6. Y el pedido en espera del POS NO es un pedido comercial: su tabla es
     //    otra, y su linea cuelga de `pos_holdings`.
     $heldId = DB::table('pos_holdings')->insertGetId([
-        'store_id' => $store->id,
+        'store_id' => $escenario['store_id'],
         'customer_id' => null,
         'reference_no' => 'ESPERA-0001',
         'status' => 'held',

@@ -224,6 +224,17 @@ class PermissionSeeder extends Seeder
                 //
                 // Y QUIEN PUEDE COBRAR PUEDE APARTAR: el cajero tiene los dos.
                 Permission::PosHolding,
+                // Y COTIZAR: el mostrador es quien le hace la oferta al
+                // cliente y se la lleva. Es un acto del MOSTRADOR, DISTINTO de
+                // cobrar (una cotizacion no escribe una venta ni consume
+                // stock), asi que tiene su propio permiso: el mismo criterio
+                // con el que se separo `pos.holding` de `sales.create`.
+                //
+                // Y CONVERTIR una cotizacion NO lo lleva este permiso: eso es
+                // COBRAR, y exige `sales.create` (una cotizacion convertida
+                // ES una venta).
+                Permission::QuotationCreate,
+                Permission::QuotationRead,
                 // Y LA TIENDA ACTIVA: el mostrador que trabaja en dos
                 // tiendas tiene que poder cambiar de tienda, porque si no
                 // cobra siempre en la primera. NO es la configuracion de la
@@ -321,6 +332,11 @@ class PermissionSeeder extends Seeder
                 Permission::CashDayReopen,
                 Permission::AccountingRead,
                 Permission::ReportRead,
+                // Y LAS COTIZACIONES, EN LECTURA: el contador ve las ofertas
+                // que el mostrador hizo (el compromiso de precio que el
+                // negocio firma con el cliente) porque es lo que tiene que
+                // supervisar. NO las emite: eso es del mostrador.
+                Permission::QuotationRead,
                 // Y EXPORTA los reportes: el contador es quien responde de
                 // los ficheros que salen del sistema (la declaracion, el
                 // cierre del mes). El cajero no ve reportes ni los saca.
