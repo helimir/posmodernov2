@@ -20,7 +20,7 @@ import {
     subtractAmount,
 } from '@/lib/pos';
 import { Head, Link } from '@inertiajs/react';
-import { ClipboardList, Loader2, Minus, Pause, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
+import { ClipboardList, FileText, Loader2, Minus, Pause, Plus, ScrollText, Search, Trash2, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
@@ -122,6 +122,60 @@ export interface PosHoldingResume extends PosHolding {
 }
 
 /**
+ * A QUOTATION: the document that is offered to the customer.
+ *
+ * It is NOT a sale: it reserves no fiscal number, consumes no stock and
+ * writes no entry. It is a COMMERCIAL document with its own number, its own
+ * series and its own validity date.
+ */
+export interface PosQuotation {
+    id: number;
+    reference_no: string;
+    number: number;
+    status: string;
+    customer_id: number | null;
+    customer_name: string | null;
+    business_date: string;
+    issued_at: string;
+    valid_until: string;
+    created_at: string;
+    items: number;
+    /**
+     * Whether the offer expired: the validity date already passed.
+     *
+     * An expired quotation can still be charged (the committed price is
+     * still the committed one), but the screen has to say so.
+     */
+    expired: boolean;
+}
+
+/**
+ * A line of a quotation, with the price that was QUOTED.
+ *
+ * The price is the COMMITTED one: it is not the price of the store right
+ * now, and it is not changed by anything that happens afterwards.
+ */
+export interface PosQuotationLine {
+    product_id: number;
+    code: string;
+    name: string;
+    type: 'product' | 'service';
+    quantity: string;
+    unit_price: string;
+    discount: string;
+}
+
+/**
+ * A quotation WITH its lines and its total: what the screen loads into the
+ * cart.
+ */
+export interface PosQuotationDetail extends PosQuotation {
+    lines: PosQuotationLine[];
+    total: string;
+    customer: PosCustomer | null;
+}
+
+/**
  * The TYPE of the payment method that is DEBT: a payment with it is not a
  * cash collection, it is what the customer owes.
  */
@@ -159,6 +213,21 @@ export interface PosIndexProps {
      * DISTINCT from charging, and the button of the browser is a courtesy.
      */
     can_hold: boolean;
+    /**
+     * Whether the user may QUOTE the cart: issue a quotation for the
+     * customer.
+     *
+     * The server says it (`quotation.create`): quoting is an act of the
+     * counter, DISTINCT from charging, and the button of the browser is a
+     * courtesy.
+     */
+    can_quote: boolean;
+    /**
+     * Whether the user may SEE the quotations of the store.
+     *
+     * The server says it (`quotation.read`).
+     */
+    can_read_quotations: boolean;
 }
 
 /**
@@ -198,6 +267,14 @@ export interface PosSale {
     change: string;
     fiscal: FiscalStatus;
     print: PrintQueueStatus;
+    /**
+     * The QUOTATION the sale comes from, when it comes from one.
+     *
+     * It is `null` for a sale of the counter. And it is what the screen
+     * says: the price charged is the one of the quotation, and the notice
+     * is "at the name of the quotation", not "the price changed".
+     */
+    quotation: { id: number; reference_no: string } | null;
 }
 
 /**
@@ -262,6 +339,8 @@ export default function PosIndex({
     register_open,
     can_open_register,
     can_hold: canHold,
+    can_quote: canQuote,
+    can_read_quotations: canReadQuotations,
 }: PosIndexProps) {
     const { can } = usePermissions();
     const t = useTranslator();
@@ -321,6 +400,40 @@ export default function PosIndex({
      * este dato, el pedido se quedaria abierto y se podria cobrar dos veces.
      */
     const [holdingId, setHoldingId] = useState<number | null>(null);
+
+    /**
+     * LA COTIZACION: el documento que se le ofrece al cliente.
+     *
+     * Y NO ES UN PEDIDO EN ESPERA: el pedido en espera es el CARRITO del
+     * cajero (sin numero y con cliente opcional), y la cotizacion es un
+     * DOCUMENTO para el cliente (con numero, con cliente y con fecha de
+     * validez). Son dos cosas, y por eso dos caminos distintos al cobro.
+     *
+     * Y SUS PRECIOS SON UN COMPROMISO: cuando el carrito viene de una
+     * cotizacion, el precio de cada linea es el COTIZADO, y la pantalla lo
+     * dice. No dice "el precio cambio", porque aqui el precio no cambia: es
+     * el comprometido.
+     */
+    const [quotations, setQuotations] = useState<PosQuotation[]>([]);
+    const [quotationsOpen, setQuotationsOpen] = useState(false);
+    const [quotationsLoading, setQuotationsLoading] = useState(false);
+    const [quotationsError, setQuotationsError] = useState<string | null>(null);
+    const [quoteOpen, setQuoteOpen] = useState(false);
+    const [quoteValidUntil, setQuoteValidUntil] = useState(business_date);
+    const [quotationBusy, setQuotationBusy] = useState(false);
+    const [quotationNotice, setQuotationNotice] = useState<string | null>(null);
+    /**
+     * La cotizacion de la que viene el carrito.
+     *
+     * Y VIAJA CON EL COBRO: cuando la venta se cobra, la cotizacion se
+     * cierra. Sin este dato, la oferta se quedaria abierta y se podria cobrar
+     * dos veces.
+     */
+    const [quotationId, setQuotationId] = useState<number | null>(null);
+    /**
+     * La cotizacion cargada en el carrito, con su numero y su caducidad.
+     */
+    const [loadedQuotation, setLoadedQuotation] = useState<PosQuotation | null>(null);
 
     const firstSearch = useRef(true);
 
@@ -529,6 +642,12 @@ export default function PosIndex({
         setHoldingId(null);
         setResumed(null);
         setHoldingNotice(null);
+        // Y LA COTIZACION del carrito deja de estar delante del cajero: si el
+        // carrito se vacia, la oferta vuelve a la lista (sigue viva: una
+        // cotizacion no se borra por vaciar el carrito).
+        setQuotationId(null);
+        setLoadedQuotation(null);
+        setQuotationNotice(null);
     }, []);
 
     /**
@@ -678,10 +797,128 @@ export default function PosIndex({
     );
 
     /**
+     * LAS COTIZACIONES de la tienda: las que todavia no son ventas.
+     *
+     * Y SOLO LAS DE LA TIENDA ACTIVA: el servidor las filtra, y una oferta de
+     * otra tienda no sale ni aunque se sepa su numero.
+     */
+    const loadQuotations = useCallback(async () => {
+        setQuotationsLoading(true);
+        setQuotationsError(null);
+
+        try {
+            const data = await getJson<{ quotations?: PosQuotation[] }>('/caja/cotizaciones');
+
+            setQuotations(data.quotations ?? []);
+        } catch (error) {
+            setQuotationsError((error as Error).message);
+        } finally {
+            setQuotationsLoading(false);
+        }
+    }, []);
+
+    /**
+     * Abre la lista de las cotizaciones.
+     */
+    const openQuotations = useCallback(() => {
+        setQuotationsOpen(true);
+        setQuotationsError(null);
+
+        void loadQuotations();
+    }, [loadQuotations]);
+
+    /**
+     * COTIZA el carrito: la oferta, con su numero y su fecha de validez.
+     *
+     * Y NO ES VENDER: no hay venta, ni documento fiscal, ni stock que se
+     * mueva, ni caja que se toque. El carrito se queda guardado como una
+     * oferta, y el mostrador sigue libre para el siguiente cliente.
+     */
+    const quoteTheCart = useCallback(async () => {
+        if (cart.length === 0) {
+            setQuotationsError(t('pos.quotation.needs_cart'));
+
+            return;
+        }
+
+        if (customer === null) {
+            setQuotationsError(t('pos.quotation.needs_customer'));
+
+            return;
+        }
+
+        setQuotationBusy(true);
+        setQuotationsError(null);
+
+        try {
+            const respuesta = await postJson<PosQuotation>('/caja/cotizaciones', {
+                customer_id: customer.id,
+                valid_until: quoteValidUntil,
+                lines,
+            });
+
+            clearCart();
+
+            setQuotationNotice(t('pos.quotation.issued_notice', { reference: respuesta.reference_no, date: respuesta.valid_until }));
+            setQuoteOpen(false);
+
+            await loadQuotations();
+        } catch (error) {
+            setQuotationsError((error as Error).message);
+        } finally {
+            setQuotationBusy(false);
+        }
+    }, [cart.length, clearCart, customer, loadQuotations, lines, quoteValidUntil, t]);
+
+    /**
+     * CARGA una cotizacion en el carrito: sus lineas, con su precio
+     * COMPROMETIDO.
+     *
+     * Y EL PRECIO NO ES EL DE CATALOGO: el de la cotizacion es el que se
+     * cobra, y por eso la pantalla lo dice. No dice "el precio cambio",
+     * porque aqui el precio no cambia: es el comprometido.
+     */
+    const loadQuotation = useCallback(
+        async (id: number) => {
+            setQuotationBusy(true);
+            setQuotationsError(null);
+
+            try {
+                const respuesta = await getJson<PosQuotationDetail>(`/caja/cotizaciones/${id}`);
+
+                setCart(
+                    respuesta.lines.map((linea) => ({
+                        product: {
+                            id: linea.product_id,
+                            code: linea.code,
+                            name: linea.name,
+                            type: linea.type,
+                            // El PRECIO COTIZADO: el comprometido.
+                            sell_price: linea.unit_price,
+                        },
+                        quantity: linea.quantity,
+                        discount: linea.discount,
+                    })),
+                );
+
+                setQuotationId(respuesta.id);
+                setLoadedQuotation(respuesta);
+                setCustomer(respuesta.customer);
+                setQuotationsOpen(false);
+                setQuotationNotice(t('pos.quotation.prices_notice', { reference: respuesta.reference_no }));
+            } catch (error) {
+                setQuotationsError((error as Error).message);
+            } finally {
+                setQuotationBusy(false);
+            }
+        },
+        [t],
+    );
+
+    /**
      * The digits of the keypad: the amount the customer hands over.
      */
     const receivedAmount = useMemo(() => keypadAmount(received, currency), [received, currency]);
-
     /**
      * The CREDIT MODE: the chosen payment method is of type `credit`.
      *
@@ -813,6 +1050,14 @@ export default function PosIndex({
                 pedido.holding_id = holdingId;
             }
 
+            // Y LA COTIZACION: cuando el carrito viene de una oferta, la venta
+            // sale de ella, con su precio comprometido. El servidor toma las
+            // lineas de la cotizacion (no las del navegador) y cierra la
+            // oferta con la venta.
+            if (quotationId !== null) {
+                pedido.quotation_id = quotationId;
+            }
+
             const result = await postJson<PosSale>('/caja/cobrar', pedido);
 
             setSale(result);
@@ -821,7 +1066,7 @@ export default function PosIndex({
         } finally {
             setCharging(false);
         }
-    }, [budget, cart.length, chargedAmount, customer, holdingId, lines, paymentMethodId, t]);
+    }, [budget, cart.length, chargedAmount, customer, holdingId, lines, paymentMethodId, quotationId, t]);
 
     /**
      * The RETRY of the fiscal issuance, right there in the till.
@@ -956,6 +1201,25 @@ export default function PosIndex({
                                         {t('pos.holding.hold_button')}
                                     </Button>
                                 )}
+
+                                {/*
+                                  LA COTIZACION: el documento que se le ofrece
+                                  al cliente. Sale SOLO si el usuario puede
+                                  cotizar: el permiso lo dice el servidor, y un
+                                  boton que devuelve un 403 es una trampa.
+                                */}
+                                {canQuote && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setQuoteOpen(true)}
+                                        disabled={cart.length === 0}
+                                        data-testid="pos-quote"
+                                    >
+                                        <FileText />
+                                        {t('pos.quotation.quote_button')}
+                                    </Button>
+                                )}
                             </div>
 
                             <div className="flex items-center gap-1">
@@ -963,6 +1227,13 @@ export default function PosIndex({
                                     <Button variant="outline" size="sm" onClick={openHoldings} data-testid="pos-holdings-open">
                                         <ClipboardList />
                                         {t('pos.holding.button')}
+                                    </Button>
+                                )}
+
+                                {canReadQuotations && (
+                                    <Button variant="outline" size="sm" onClick={openQuotations} data-testid="pos-quotations-open">
+                                        <ScrollText />
+                                        {t('pos.quotation.button')}
                                     </Button>
                                 )}
 
@@ -1017,7 +1288,44 @@ export default function PosIndex({
                             </div>
                         )}
 
+                        {/*
+                          EL AVISO DE LA COTIZACION: de que cotizacion son
+                          los precios del carrito, y si la oferta ya CADUCO.
+
+                          Y NO ES EL AVISO DEL PEDIDO EN ESPERA: aqui el precio
+                          no "cambio", porque el precio de una cotizacion es
+                          el COMPROMETIDO y se cobra tal cual. Lo que se dice
+                          es de que cotizacion son.
+                        */}
+                        {(quotationNotice !== null || (loadedQuotation !== null && loadedQuotation.expired)) && (
+                            <div
+                                data-testid="pos-quotation-notice"
+                                className="border-primary/40 bg-primary/10 mx-3 mt-2 rounded-md border px-3 py-2 text-sm"
+                            >
+                                {quotationNotice !== null && <p>{quotationNotice}</p>}
+
+                                {loadedQuotation !== null && loadedQuotation.expired && (
+                                    <p>
+                                        {t('pos.quotation.expired_notice', {
+                                            reference: loadedQuotation.reference_no,
+                                            date: loadedQuotation.valid_until,
+                                        })}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+
                         <div className="flex-1 px-3 py-2">
+                            {/*
+                              LOS PRECIOS DE UNA COTIZACION SON UN COMPROMISO: la
+                              pantalla no los deja cambiar, porque lo que se
+                              cobra es lo cotizado.
+                            */}
+                            {quotationId !== null && (
+                                <p data-testid="pos-quotation-locked" className="text-muted-foreground pb-2 text-xs">
+                                    {t('pos.quotation.prices_locked')}
+                                </p>
+                            )}
                             {cart.length === 0 ? (
                                 <p className="text-muted-foreground py-10 text-center text-sm">{t('pos.cart.empty')}</p>
                             ) : (
@@ -1048,6 +1356,7 @@ export default function PosIndex({
                                                         size="icon"
                                                         onClick={() => changeQuantity(line.product.id, subtractAmount(line.quantity, '1'))}
                                                         aria-label={t('pos.cart.one_unit_less')}
+                                                        disabled={quotationId !== null}
                                                     >
                                                         <Minus />
                                                     </Button>
@@ -1057,6 +1366,7 @@ export default function PosIndex({
                                                         onChange={(event) => changeQuantity(line.product.id, event.target.value)}
                                                         inputMode="decimal"
                                                         aria-label={t('pos.cart.quantity')}
+                                                        disabled={quotationId !== null}
                                                         className="h-9 w-16 text-center tabular-nums"
                                                     />
 
@@ -1065,6 +1375,7 @@ export default function PosIndex({
                                                         size="icon"
                                                         onClick={() => changeQuantity(line.product.id, addAmount(line.quantity, '1'))}
                                                         aria-label={t('pos.cart.one_unit_more')}
+                                                        disabled={quotationId !== null}
                                                     >
                                                         <Plus />
                                                     </Button>
@@ -1077,6 +1388,7 @@ export default function PosIndex({
                                                         onChange={(event) => changeDiscount(line.product.id, event.target.value)}
                                                         inputMode="decimal"
                                                         aria-label={t('pos.cart.discount')}
+                                                        disabled={quotationId !== null}
                                                         className="h-9 w-20 text-right tabular-nums"
                                                     />
                                                 </div>
@@ -1469,6 +1781,100 @@ export default function PosIndex({
                 </DialogContent>
             </Dialog>
 
+            {/* THE QUOTATIONS: the offers of this store. */}
+            <Dialog open={quotationsOpen} onOpenChange={setQuotationsOpen}>
+                <DialogContent className="max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>{t('pos.quotation.list_title')}</DialogTitle>
+                        <DialogDescription>{t('pos.quotation.list_description')}</DialogDescription>
+                    </DialogHeader>
+
+                    {quotationsError !== null && (
+                        <p data-testid="pos-quotations-error" className="text-destructive text-sm">
+                            {quotationsError}
+                        </p>
+                    )}
+
+                    <div className="max-h-80 overflow-y-auto">
+                        {quotationsLoading && <p className="text-muted-foreground py-4 text-center text-sm">{t('common.searching')}</p>}
+
+                        {!quotationsLoading && quotations.length === 0 && (
+                            <p className="text-muted-foreground py-4 text-center text-sm">{t('pos.quotation.empty')}</p>
+                        )}
+
+                        {quotations.map((quotation) => (
+                            <div key={quotation.id} className="flex items-center justify-between gap-3 border-b py-2 last:border-0">
+                                <div>
+                                    <span className="font-medium">{quotation.reference_no}</span>
+
+                                    <span className="text-muted-foreground ml-2">
+                                        <Badge variant={quotation.expired ? 'secondary' : 'default'}>
+                                            {quotation.expired ? t('pos.quotation.status_expired') : t('pos.quotation.status_issued')}
+                                        </Badge>
+                                    </span>
+
+                                    <span className="text-muted-foreground block text-sm">
+                                        {t('pos.quotation.reference')}: {quotation.reference_no}
+                                    </span>
+
+                                    <span className="text-muted-foreground block text-sm">
+                                        {quotation.customer_name ?? t('pos.quotation.no_customer')} ·{' '}
+                                        {t('pos.quotation.lines_count', { count: quotation.items })} ·{' '}
+                                        {t('pos.quotation.valid_until', { date: quotation.valid_until })}
+                                    </span>
+                                </div>
+
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={() => loadQuotation(quotation.id)}
+                                    disabled={quotationBusy}
+                                    data-testid={`pos-quotation-load-${quotation.id}`}
+                                >
+                                    {t('pos.quotation.load')}
+                                </Button>
+                            </div>
+                        ))}
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* THE QUOTATION: the validity date that the cashier declares. */}
+            <Dialog open={quoteOpen} onOpenChange={setQuoteOpen}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{t('pos.quotation.issue_title')}</DialogTitle>
+                        <DialogDescription>{t('pos.quotation.issue_description')}</DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-2">
+                        <label htmlFor="pos-quote-validity" className="text-sm font-medium">
+                            {t('pos.quotation.valid_until_label')}
+                        </label>
+
+                        <Input
+                            id="pos-quote-validity"
+                            type="date"
+                            value={quoteValidUntil}
+                            onChange={(event) => setQuoteValidUntil(event.target.value)}
+                            data-testid="pos-quote-validity"
+                        />
+                    </div>
+
+                    {quotationsError !== null && (
+                        <p data-testid="pos-quote-error" className="text-destructive text-sm">
+                            {quotationsError}
+                        </p>
+                    )}
+
+                    <DialogFooter>
+                        <Button onClick={quoteTheCart} disabled={quotationBusy} data-testid="pos-quote-confirm">
+                            {t('pos.quotation.issue_confirm')}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
             {/* THE SUMMARY: what was sold, and the way out. */}
             <Dialog open={sale !== null} onOpenChange={(open) => !open && closeSummary()}>
                 <DialogContent data-testid="pos-summary" className="max-w-md">
@@ -1557,6 +1963,18 @@ export default function PosIndex({
                                     </>
                                 )}
                             </dl>
+
+                            {/*
+                              LA COTIZACION DE ORIGEN: el aviso al cajero es
+                              "a nombre de la cotizacion", y no "el precio
+                              cambio". Los precios de una cotizacion son los
+                              comprometidos, y por eso se cobran tal cual.
+                            */}
+                            {sale.quotation !== null && (
+                                <p data-testid="pos-summary-quotation" className="mt-2 text-sm">
+                                    {t('pos.quotation.charged_from', { reference: sale.quotation.reference_no })}
+                                </p>
+                            )}
 
                             {/*
                               EL PAPEL, DESPUES: el estado real del ticket

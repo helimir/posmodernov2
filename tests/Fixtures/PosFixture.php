@@ -96,6 +96,7 @@ final class PosFixture
      *     profile_id: int,
      *     document_series_id: int,
      *     control_series_id: int,
+     *     quotation_series_id: int,
      *     tax_category_id: int,
      *     exempt_tax_category_id: int,
      *     product_id: int,
@@ -165,6 +166,11 @@ final class PosFixture
                 ->where('store_id', $storeId)
                 ->where('fiscal_profile_id', $profileId)
                 ->where('series_role', 'control')
+                ->value('id'),
+            'quotation_series_id' => (int) DB::table('fiscal_series')
+                ->where('store_id', $storeId)
+                ->where('fiscal_profile_id', $profileId)
+                ->where('series_role', 'quotation')
                 ->value('id'),
             'tax_category_id' => $categoryId,
             'exempt_tax_category_id' => $exemptCategoryId,

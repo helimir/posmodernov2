@@ -14,6 +14,7 @@ use App\Http\Controllers\I18nBundleController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PosHoldingController;
+use App\Http\Controllers\PosQuotationController;
 use App\Http\Controllers\PublicReceiptController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReceiptDeliveryController;
@@ -257,6 +258,29 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('holding')
         ->middleware('permission:pos.holding')
         ->name('caja.apartados.descartar');
+
+    // LA COTIZACION: el documento que se le ofrece al cliente, con su numero
+    // y su fecha de validez, y que se convierte en venta cuando se acepta.
+    //
+    // ES DISTINTA DEL PEDIDO EN ESPERA: el pedido en espera es el CARRITO del
+    // cajero (sin numero y con cliente opcional), y la cotizacion es un
+    // DOCUMENTO para el cliente (con numero, con cliente y con fecha de
+    // validez). Por eso tiene sus propios permisos: `quotation.read` (ver) y
+    // `quotation.create` (crear).
+    //
+    // Y CONVERTIRLA NO ES ESTE PERMISO: convertir una cotizacion es COBRAR, y
+    // por eso lo hace el camino del cobro (`caja/cobrar`), que exige
+    // `sales.create`. Una cotizacion convertida ES una venta.
+    Route::get('caja/cotizaciones', [PosQuotationController::class, 'index'])
+        ->middleware('permission:quotation.read')
+        ->name('caja.cotizaciones');
+    Route::post('caja/cotizaciones', [PosQuotationController::class, 'store'])
+        ->middleware('permission:quotation.create')
+        ->name('caja.cotizaciones.emitir');
+    Route::get('caja/cotizaciones/{quotation}', [PosQuotationController::class, 'show'])
+        ->whereNumber('quotation')
+        ->middleware('permission:quotation.read')
+        ->name('caja.cotizaciones.ver');
 
     // La CAJA DEL DIA: la pantalla con sus tres estados (no hay caja, esta
     // abierta, esta cerrada), la apertura y el cierre.

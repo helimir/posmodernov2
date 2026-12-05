@@ -6,10 +6,17 @@ namespace App\Fiscal\Enums;
  * El PAPEL de una serie fiscal: que numeracion reparte.
  *
  * REGLA que fija este enum: *el papel de una serie es un conjunto CERRADO*.
- * Son las tres columnas ENUM del esquema (`fiscal_series.series_role` y
+ * Son las dos columnas ENUM del esquema (`fiscal_series.series_role` y
  * `fiscal_document_reservations.series_role`), y el papel decide QUE
- * numeracion es: la del documento, la del numero de control o la del
- * comprobante de retencion.
+ * numeracion es: la del documento, la del numero de control, la del
+ * comprobante de retencion o la de las COTIZACIONES.
+ *
+ * Y EL PAPEL DE LAS COTIZACIONES (F3-31): la cotizacion es un documento
+ * COMERCIAL, no fiscal, asi que su numero va en SU PROPIA serie y NO consume
+ * el correlativo fiscal: una cotizacion que nadie acepta no puede quemar un
+ * numero fiscal. La serie vive aqui, en la MISMA tabla que las demas, porque
+ * el motor de la numeracion (`NumberSeries`) es UNO: dos motores de
+ * correlativo son dos verdades, y solo uno es atomico.
  *
  * Y EL ESQUEMA ES LA VERDAD: el `enum` de PostgreSQL es una restriccion
  * CHECK, y este enum es su ESPEJO. El espejo no puede apartarse, asi que hay
@@ -26,6 +33,7 @@ enum SeriesRole: string
     case Document = 'document';
     case Control = 'control';
     case RetentionReceipt = 'retention_receipt';
+    case Quotation = 'quotation';
 
     /**
      * La ETIQUETA del papel: el texto que ve la persona.
@@ -38,6 +46,7 @@ enum SeriesRole: string
             self::Document => 'Document numbers',
             self::Control => 'Control numbers',
             self::RetentionReceipt => 'Retention receipt numbers',
+            self::Quotation => 'Quotation numbers',
         };
     }
 }

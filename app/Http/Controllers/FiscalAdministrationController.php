@@ -148,7 +148,7 @@ class FiscalAdministrationController extends Controller
      *  - `profiles`: los regimenes que se pueden declarar.
      *  - `stores`: las tiendas donde se puede declarar una serie.
      *  - `providers`: las imprentas que se pueden declarar.
-     *  - `roles`: los TRES papeles de serie, del conjunto cerrado.
+     *  - `roles`: los CUATRO papeles de serie, del conjunto cerrado.
      *  - `authorities`: las CUATRO autoridades que asignan el numero.
      */
     public function series(Request $request): Response

@@ -418,7 +418,7 @@ class FiscalProfileSeeder extends Seeder
     }
 
     /**
-     * LAS DOS SERIES: la del DOCUMENTO y la del CONTROL.
+     * LAS SERIES: la del DOCUMENTO, la del CONTROL y la de las COTIZACIONES.
      *
      * La del documento la numera el EMISOR (art. 8.2). La del control la
      * concede la autoridad que autoriza el rango: en Venezuela, la imprenta
@@ -426,11 +426,17 @@ class FiscalProfileSeeder extends Seeder
      * los folios; en Colombia, la DIAN con la resolucion; en Panama, la DGI o
      * el PAC (ADR-0001, D7 y D10).
      *
+     * Y LA DE LAS COTIZACIONES la reparte la PROPIA TIENDA, porque es una
+     * numeracion COMERCIAL y no fiscal: una cotizacion que nadie acepta no
+     * puede quemar un correlativo fiscal.
+     *
      * @param  array<string, mixed>  $pais
      * @param  Carbon  $now
      */
     private function series(int $perfilId, int $tienda, array $pais, $now): void
     {
+        $this->aseguraLaSerieDeCotizaciones($perfilId, $tienda, $now);
+
         $proveedor = $pais['proveedor'] === null
             ? null
             : DB::table('fiscal_providers')
@@ -486,6 +492,51 @@ class FiscalProfileSeeder extends Seeder
                 'updated_at' => $now,
             ]);
         }
+    }
+
+    /**
+     * LA SERIE DE LAS COTIZACIONES de la tienda, dentro de un perfil.
+     *
+     * Y POR QUE ES UNA SERIE Y NO UN CONTADOR EN LA TABLA DE LAS
+     * COTIZACIONES: el motor de la numeracion es UNO (`NumberSeries`, con
+     * `UPDATE ... RETURNING`), y dos motores de correlativo son dos verdades:
+     * uno atomico y el otro no. La serie vive en `fiscal_series`, con su
+     * papel `quotation`, y su numero NO sale de la serie fiscal.
+     *
+     * Y LA AUTORIDAD es el propio EMISOR (la tienda): una cotizacion es un
+     * documento COMERCIAL, y su numero no lo concede ninguna autoridad
+     * fiscal.
+     */
+    private function aseguraLaSerieDeCotizaciones(int $perfilId, int $tienda, Carbon $now): void
+    {
+        $existente = DB::table('fiscal_series')
+            ->where('fiscal_profile_id', $perfilId)
+            ->where('store_id', $tienda)
+            ->where('series_role', 'quotation')
+            ->value('id');
+
+        if ($existente !== null) {
+            return;
+        }
+
+        DB::table('fiscal_series')->insert([
+            'fiscal_profile_id' => $perfilId,
+            'store_id' => $tienda,
+            'provider_id' => null,
+            'series_role' => 'quotation',
+            'assigned_by' => 'issuer',
+            'prefix' => 'COT-',
+            'next_number' => 1,
+            'from_number' => 1,
+            'to_number' => 999999,
+            'valid_from' => null,
+            'valid_to' => null,
+            'credential_ref' => 'Numeracion COMERCIAL de las cotizaciones de la tienda (NO es numeracion fiscal); rango de DEMOSTRACION',
+            'control_identifier' => null,
+            'sequence_length' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
     }
 
     /**

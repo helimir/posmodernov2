@@ -53,6 +53,31 @@ enum Permission: string
      */
     case PosHolding = 'pos.holding';
 
+    /**
+     * VER las cotizaciones: el documento que se le ofrece al cliente.
+     *
+     * Y LA COTIZACION NO ES UN PEDIDO EN ESPERA: el pedido en espera es el
+     * CARRITO del cajero (sin numero y con cliente opcional), y la cotizacion
+     * es un DOCUMENTO para el cliente (con numero, con cliente y con fecha de
+     * validez). Son dos cosas, y por eso dos permisos.
+     */
+    case QuotationRead = 'quotation.read';
+
+    /**
+     * CREAR una cotizacion: la oferta que se le lleva el cliente.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `sales.create` A PROPOSITO: *cotizar no
+     * es vender*. Una cotizacion no escribe una venta, no consume stock y no
+     * mueve la caja: es un ACTO DEL MOSTRADOR (el cliente se lleva una
+     * oferta), y cobrar es un ACTO DE LA VENTA. El mismo criterio con el que
+     * se separo `pos.holding` de `sales.create`.
+     *
+     * Y CONVERTIR una cotizacion NO ES ESTE PERMISO: convertila es COBRAR,
+     * y por eso exige `sales.create` (una cotizacion convertida ES una
+     * venta).
+     */
+    case QuotationCreate = 'quotation.create';
+
     /** Ver las ventas y el detalle de una venta. */
     case SalesRead = 'sales.read';
 
@@ -385,6 +410,8 @@ enum Permission: string
             self::PosAccess => 'Use the till',
             self::PosBudget => 'Quote a sale',
             self::PosHolding => 'Hold an order at the counter',
+            self::QuotationRead => 'View the quotations',
+            self::QuotationCreate => 'Quote a sale to the customer',
             self::SalesRead => 'View sales',
             self::SalesCreate => 'Charge a sale',
             self::SalesFiscalRetry => 'Retry the fiscal issuance',

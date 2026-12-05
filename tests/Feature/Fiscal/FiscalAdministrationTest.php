@@ -983,12 +983,13 @@ test('test_la_pantalla_de_series_responde_con_su_contrato_de_props', function ()
             ->where('profiles', fn ($perfiles): bool => collect($perfiles)->firstWhere('code', 'VE_MEDIOS_DIGITALES') !== null)
             // Las TIENDAS donde se puede declarar una serie.
             ->has('stores')
-            // Los TRES roles de serie, del dominio.
-            ->has('roles', 3)
+            // Los CUATRO roles de serie, del dominio.
+            ->has('roles', 4)
             ->where('roles', fn ($roles): bool => collect($roles)->pluck('value')->all() === [
                 'document',
                 'control',
                 'retention_receipt',
+                'quotation',
             ])
             // Y las CUATRO autoridades que asignan el numero.
             ->has('authorities', 4)
