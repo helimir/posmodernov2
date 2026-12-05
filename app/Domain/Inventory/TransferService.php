@@ -2,11 +2,12 @@
 
 namespace App\Domain\Inventory;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La transferencia entre almacenes.
@@ -32,6 +33,17 @@ use RuntimeException;
  * transaccion. Si no hay stock suficiente en el origen, no queda cabecera, ni
  * linea, ni consumo, ni cambio de cache: el legacy escribia la cabecera y
  * luego fallaba al descontar (P0 #10).
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: la transferencia entre
+ * almacenes NO tiene pantalla todavia (es DOMINIO HUERFANO, y solo la
+ * invocan las pruebas), asi que su fallo no lo ve ninguna persona: lo ve el
+ * operador en la consola o en el log.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases diagnostico
  */
 final readonly class TransferService
 {
@@ -56,9 +68,9 @@ final readonly class TransferService
      *                             acepta por simetria con el resto del dominio y
      *                             no se persiste.
      *
-     * @throws RuntimeException Cuando la tienda origen es la misma que la
-     *                          destino, cuando una linea pide una cantidad no
-     *                          positiva o cuando no hay stock suficiente.
+     * @throws DomainException Cuando la tienda origen es la misma que la
+     *                         destino, cuando una linea pide una cantidad no
+     *                         positiva o cuando no hay stock suficiente.
      */
     public function dispatch(
         int $sourceStoreId,
@@ -69,9 +81,9 @@ final readonly class TransferService
         ?int $actorId = null,
     ): int {
         if ($sourceStoreId === $destinationStoreId) {
-            throw new RuntimeException(
-                "Una transferencia a la misma tienda ({$sourceStoreId}) no es una transferencia."
-            );
+            throw new DomainException(DomainErrorCode::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_MISMA_TIENDA, [
+                'detail' => "Una transferencia a la misma tienda ({$sourceStoreId}) no es una transferencia.",
+            ]);
         }
 
         return $this->connection->transaction(function () use ($sourceStoreId, $destinationStoreId, $lines, $transferDate, $referenceNo): int {
@@ -92,9 +104,9 @@ final readonly class TransferService
                 $quantity = $this->decimal((string) $line['quantity']);
 
                 if ($quantity->isZero() || $quantity->isNegative()) {
-                    throw new RuntimeException(
-                        "La linea del producto {$productId} pide una cantidad no positiva: no hay stock que mover."
-                    );
+                    throw new DomainException(DomainErrorCode::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_LINEA_CANTIDAD_NO_POSITIVA, [
+                        'detail' => "La linea del producto {$productId} pide una cantidad no positiva: no hay stock que mover.",
+                    ]);
                 }
 
                 // El consumo FIFO: el stock sale del lote mas ANTIGUO
@@ -150,8 +162,8 @@ final readonly class TransferService
      *                             acepta por simetria con el resto del dominio y
      *                             no se persiste.
      *
-     * @throws RuntimeException Cuando la transferencia no existe o no esta en
-     *                          transito.
+     * @throws DomainException Cuando la transferencia no existe o no esta en
+     *                         transito.
      */
     public function receive(int $transferId, ?int $actorId = null): void
     {
@@ -159,13 +171,15 @@ final readonly class TransferService
             $transfer = $this->connection->table('transfers')->where('id', $transferId)->first();
 
             if ($transfer === null) {
-                throw new RuntimeException("La transferencia {$transferId} no existe.");
+                throw new DomainException(DomainErrorCode::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_INEXISTENTE, [
+                    'detail' => "La transferencia {$transferId} no existe.",
+                ]);
             }
 
             if ((string) $transfer->status !== 'in_transit') {
-                throw new RuntimeException(
-                    "La transferencia {$transferId} no esta en transito (estado: {$transfer->status}): no se puede recibir."
-                );
+                throw new DomainException(DomainErrorCode::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_NO_EN_TRANSITO, [
+                    'detail' => "La transferencia {$transferId} no esta en transito (estado: {$transfer->status}): no se puede recibir.",
+                ]);
             }
 
             $sourceStoreId = (int) $transfer->store_id;
@@ -243,10 +257,10 @@ final readonly class TransferService
             ->first();
 
         if ($source === null) {
-            throw new RuntimeException(
-                "El producto {$productId} no tiene ficha en la tienda origen {$sourceStoreId}: "
-                .'no se puede recibir la transferencia.'
-            );
+            throw new DomainException(DomainErrorCode::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN, [
+                'detail' => "El producto {$productId} no tiene ficha en la tienda origen {$sourceStoreId}: "
+                .'no se puede recibir la transferencia.',
+            ]);
         }
 
         $this->connection->table('product_stores')->insert([

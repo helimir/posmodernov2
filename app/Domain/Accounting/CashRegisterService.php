@@ -11,7 +11,6 @@ use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\UniqueConstraintViolationException;
-use RuntimeException;
 
 /**
  * La caja de una tienda, por FECHA DE NEGOCIO.
@@ -56,6 +55,17 @@ use RuntimeException;
  * Quien abre la caja y quien la cierra son los RESPONSABLES de los dos
  * extremos: `opened_by` y `closed_by`. Los dos pueden faltar, y cuando
  * faltan el hueco se ve, porque no se inventa un valor.
+ *
+ * Y SUS FRASES SON DE LOS DOS TIPOS: la REGLA (el importe que no es un
+ * numero decimal) la ve la persona en la pantalla de la caja, y el
+ * INVARIANTE del codigo (el importe que llega como float) solo lo ve el
+ * operador en la consola o en el log.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy, diagnostico
  */
 final readonly class CashRegisterService
 {
@@ -93,8 +103,8 @@ final readonly class CashRegisterService
      *                             es `null`, la columna queda en `null`: no se
      *                             inventa un valor.
      *
-     * @throws RuntimeException Cuando la tienda ya tiene caja para esa fecha,
-     *                          o cuando no tiene plan de cuentas.
+     * @throws DomainException Cuando la tienda ya tiene caja para esa fecha,
+     *                         o cuando no tiene plan de cuentas.
      */
     public function open(
         int $storeId,
@@ -188,9 +198,9 @@ final readonly class CashRegisterService
      * @param  string|null  $motivo  Por que se cierra asi. Obligatorio si el
      *                               descuadre supera el umbral.
      *
-     * @throws RuntimeException Cuando la caja no existe, ya esta cerrada, el
-     *                          descuadre exige un motivo y no lo hay, o el Z
-     *                          no se puede sellar.
+     * @throws DomainException Cuando la caja no existe, ya esta cerrada, el
+     *                         descuadre exige un motivo y no lo hay, o el Z
+     *                         no se puede sellar.
      */
     public function close(
         int $registerId,
@@ -223,9 +233,9 @@ final readonly class CashRegisterService
      *                                pantalla ensena. `null` significa "el
      *                                de la tienda entera".
      *
-     * @throws RuntimeException Cuando una pieza no es del catalogo de la
-     *                          tienda, o el descuadre exige un motivo y no
-     *                          lo hay.
+     * @throws DomainException Cuando una pieza no es del catalogo de la
+     *                         tienda, o el descuadre exige un motivo y no
+     *                         lo hay.
      */
     public function closeCounted(
         int $registerId,
@@ -373,8 +383,8 @@ final readonly class CashRegisterService
      * @param  string|null  $motivo  El motivo que se ha dado.
      * @param  string  $umbral  El umbral que aplica, ya resuelto. Texto decimal.
      *
-     * @throws RuntimeException Cuando el descuadre exige un motivo y no lo
-     *                          hay.
+     * @throws DomainException Cuando el descuadre exige un motivo y no lo
+     *                         hay.
      */
     private function exigeMotivo(string $descuadre, ?string $motivo, string $umbral): void
     {
@@ -429,8 +439,8 @@ final readonly class CashRegisterService
      * @param  string  $motivo  POR QUE se reabre. Obligatorio.
      * @param  int|null  $actorId  Quien reabre.
      *
-     * @throws RuntimeException Cuando el motivo falta, la caja no existe, no
-     *                          esta cerrada, o no tiene un Z que reabrir.
+     * @throws DomainException Cuando el motivo falta, la caja no existe, no
+     *                         esta cerrada, o no tiene un Z que reabrir.
      */
     public function reopen(int $registerId, string $motivo, ?int $actorId = null): void
     {
@@ -534,7 +544,7 @@ final readonly class CashRegisterService
      * @param  DateTimeImmutable  $businessDate  Fecha de negocio: un dato del llamante.
      * @return object La fila de `cash_registers` de esa fecha de negocio.
      *
-     * @throws RuntimeException Cuando no hay caja para esa fecha, o esta cerrada.
+     * @throws DomainException Cuando no hay caja para esa fecha, o esta cerrada.
      */
     public function registerFor(int $storeId, DateTimeImmutable $businessDate): object
     {
@@ -573,7 +583,7 @@ final readonly class CashRegisterService
      *
      * @return array{cash: string, equity: string|null}
      *
-     * @throws RuntimeException Cuando al plan le falta el rol de la caja.
+     * @throws DomainException Cuando al plan le falta el rol de la caja.
      */
     private function cuentasDelPlan(int $storeId): array
     {
@@ -814,20 +824,22 @@ final readonly class CashRegisterService
      * El importe llega como TEXTO decimal y sale como TEXTO decimal con 4
      * decimales. Un `float` se RECHAZA: un flotante no es dinero.
      *
-     * @throws RuntimeException Cuando el importe no es un numero decimal.
+     * @throws DomainException Cuando el importe no es un numero decimal.
      */
     private function decimal(mixed $value): string
     {
         if (is_float($value)) {
-            throw new RuntimeException(
-                'El importe de la caja debe ser un texto decimal, nunca un float.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_IMPORTE_CAJA_NO_TEXTO, [
+                'detail' => 'El importe de la caja debe ser un texto decimal, nunca un float.',
+            ]);
         }
 
         $amount = is_string($value) ? trim($value) : (string) $value;
 
         if (preg_match('/^-?\d+(\.\d+)?$/', $amount) !== 1) {
-            throw new RuntimeException("El importe de la caja '{$amount}' no es un numero decimal.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_IMPORTE_CAJA_NO_NUMERO, [
+                'amount' => $amount,
+            ]);
         }
 
         return (string) BigDecimal::of($amount)->toScale(4, RoundingMode::HALF_UP);

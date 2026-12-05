@@ -2,9 +2,10 @@
 
 namespace App\Domain\Accounting;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Query\Builder;
-use InvalidArgumentException;
 
 /**
  * Los REQUISITOS de los saldos de apertura: que pares (tienda, entidad)
@@ -37,6 +38,16 @@ use InvalidArgumentException;
  * codigo de negocio y la tabla puente de la tienda) vive AQUI, y no en cada
  * comando: el codigo con el que se identifica una entidad depende de la
  * familia, y dos copias de esa regla son un bug esperando a ocurrir.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: la familia se DECLARA en el
+ * codigo y se comprueba desde la consola: un `kind` desconocido no lo ve
+ * ninguna pantalla.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases diagnostico
  */
 final class OpeningBalanceRequirements
 {
@@ -107,16 +118,16 @@ final class OpeningBalanceRequirements
     /**
      * La columna que identifica la entidad de una familia.
      *
-     * @throws InvalidArgumentException Cuando la familia no es una de las
-     *                                  cuatro: un `kind` desconocido seria un
-     *                                  saldo que nadie sabe donde esta.
+     * @throws DomainException Cuando la familia no es una de las
+     *                         cuatro: un `kind` desconocido seria un
+     *                         saldo que nadie sabe donde esta.
      */
     public static function columnaDe(string $kind): string
     {
         if (! isset(self::FAMILIAS[$kind])) {
-            throw new InvalidArgumentException(
-                "The opening balance kind '{$kind}' is not one of the four families."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_FAMILIA_DE_APERTURA_DESCONOCIDA, [
+                'detail' => "The opening balance kind '{$kind}' is not one of the four families.",
+            ]);
         }
 
         return self::FAMILIAS[$kind]['columna'];

@@ -5,13 +5,14 @@ namespace App\Domain\Purchasing;
 use App\Domain\Accounting\ChartOfAccounts;
 use App\Domain\Accounting\Enums\AccountRole;
 use App\Domain\Accounting\LedgerWriter;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Inventory\StockInvariant;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La COMPRA: su fuente de verdad, la entrada del stock y su asiento.
@@ -51,6 +52,16 @@ use RuntimeException;
  * fiscal) y el plan no tiene donde asentar el IVA descontable.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla de las
+ * compras: la compra que no existe, la linea sin lote y la mercaderia que ya
+ * se vendio.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class PurchaseService
 {
@@ -80,7 +91,7 @@ final readonly class PurchaseService
      * @param  list<array{product_id: int, quantity: string, unit_price: string, discount?: string}>  $lineas
      * @return PurchaseOutcome El resultado de la compra.
      *
-     * @throws RuntimeException Cuando la compra no se puede registrar.
+     * @throws DomainException Cuando la compra no se puede registrar.
      */
     public function register(
         int $storeId,
@@ -143,10 +154,9 @@ final readonly class PurchaseService
                     ->toScale(self::SCALE, RoundingMode::HALF_UP);
 
                 if ($base->isNegative()) {
-                    throw new RuntimeException(
-                        "La linea del producto {$productId} tiene un descuento MAYOR que su importe: "
-                        .'una compra no puede costar menos que cero.'
-                    );
+                    throw new DomainException(DomainErrorCode::PURCHASING_LINEA_DESCUENTO_MAYOR_QUE_IMPORTE, [
+                        'product' => $productId,
+                    ]);
                 }
 
                 $itemId = (int) $this->connection->table('purchase_items')->insertGetId([
@@ -198,9 +208,7 @@ final readonly class PurchaseService
             }
 
             if ($total->isLessThanOrEqualTo(BigDecimal::zero())) {
-                throw new RuntimeException(
-                    'El importe de una compra tiene que ser mayor que cero: una compra de cero no es una compra.'
-                );
+                throw new DomainException(DomainErrorCode::PURCHASING_IMPORTE_COMPRA_NO_POSITIVO, []);
             }
 
             // 3. LOS TOTALES. El impuesto es cero (vease la nota de arriba) y
@@ -267,28 +275,29 @@ final readonly class PurchaseService
      *
      * @param  string  $reason  POR QUE se anula la compra. Obligatorio.
      *
-     * @throws RuntimeException Cuando la compra no existe, ya esta anulada, no
-     *                          tiene motivo, o su mercaderia ya se vendio.
+     * @throws DomainException Cuando la compra no existe, ya esta anulada, no
+     *                         tiene motivo, o su mercaderia ya se vendio.
      */
     public function cancel(int $purchaseId, string $reason, ?int $actorId = null): PurchaseOutcome
     {
         $motivo = trim($reason);
 
         if ($motivo === '') {
-            throw new RuntimeException(
-                'Una compra se anula con un MOTIVO: una compra anulada sin motivo es una compra '
-                .'que nadie sabe por que se toco.'
-            );
+            throw new DomainException(DomainErrorCode::PURCHASING_ANULACION_COMPRA_SIN_MOTIVO, []);
         }
 
         $compra = $this->connection->table('purchases')->where('id', $purchaseId)->first();
 
         if ($compra === null) {
-            throw new RuntimeException("La compra {$purchaseId} no existe.");
+            throw new DomainException(DomainErrorCode::PURCHASING_COMPRA_INEXISTENTE, [
+                'purchase' => $purchaseId,
+            ]);
         }
 
         if ((string) $compra->status === 'cancelled') {
-            throw new RuntimeException("La compra {$purchaseId} ya esta anulada: no se anula dos veces.");
+            throw new DomainException(DomainErrorCode::PURCHASING_COMPRA_YA_ANULADA, [
+                'purchase' => $purchaseId,
+            ]);
         }
 
         $storeId = (int) $compra->store_id;
@@ -360,8 +369,8 @@ final readonly class PurchaseService
      *
      * @param  list<array{purchase_item_id: int, quantity: string}>  $lineas
      *
-     * @throws RuntimeException Cuando la linea no es de la compra, o la
-     *                          mercaderia ya no esta en el almacen.
+     * @throws DomainException Cuando la linea no es de la compra, o la
+     *                         mercaderia ya no esta en el almacen.
      */
     public function returnToSupplier(
         int $purchaseId,
@@ -374,19 +383,19 @@ final readonly class PurchaseService
         $compra = $this->connection->table('purchases')->where('id', $purchaseId)->first();
 
         if ($compra === null) {
-            throw new RuntimeException("La compra {$purchaseId} no existe.");
+            throw new DomainException(DomainErrorCode::PURCHASING_COMPRA_INEXISTENTE, [
+                'purchase' => $purchaseId,
+            ]);
         }
 
         if ((string) $compra->status === 'cancelled') {
-            throw new RuntimeException(
-                "La compra {$purchaseId} esta anulada: no hay mercaderia que devolver."
-            );
+            throw new DomainException(DomainErrorCode::PURCHASING_COMPRA_ANULADA_SIN_MERCADERIA, [
+                'purchase' => $purchaseId,
+            ]);
         }
 
         if ($lineas === []) {
-            throw new RuntimeException(
-                'Una devolucion al proveedor necesita al menos una linea: no hay nada que devolver.'
-            );
+            throw new DomainException(DomainErrorCode::PURCHASING_DEVOLUCION_SIN_LINEAS, []);
         }
 
         $storeId = (int) $compra->store_id;
@@ -419,9 +428,7 @@ final readonly class PurchaseService
                     ->toScale(self::SCALE, RoundingMode::HALF_UP);
 
                 if ($cantidad->isLessThanOrEqualTo(BigDecimal::zero())) {
-                    throw new RuntimeException(
-                        'La cantidad devuelta tiene que ser mayor que cero: una devolucion de nada no es una devolucion.'
-                    );
+                    throw new DomainException(DomainErrorCode::PURCHASING_CANTIDAD_DEVUELTA_NO_POSITIVA, []);
                 }
 
                 $item = $this->connection->table('purchase_items')
@@ -430,9 +437,10 @@ final readonly class PurchaseService
                     ->first();
 
                 if ($item === null) {
-                    throw new RuntimeException(
-                        "La linea {$itemId} no es de la compra {$purchaseId}: no se puede devolver mercaderia ajena."
-                    );
+                    throw new DomainException(DomainErrorCode::PURCHASING_LINEA_DE_OTRA_COMPRA, [
+                        'line' => $itemId,
+                        'purchase' => $purchaseId,
+                    ]);
                 }
 
                 $lote = $this->connection->table('inventory_lots')
@@ -440,18 +448,18 @@ final readonly class PurchaseService
                     ->first();
 
                 if ($lote === null) {
-                    throw new RuntimeException(
-                        "La linea {$itemId} no tiene lote: no hay de donde sacar la mercaderia que se devuelve."
-                    );
+                    throw new DomainException(DomainErrorCode::PURCHASING_LINEA_SIN_LOTE, [
+                        'line' => $itemId,
+                    ]);
                 }
 
                 $disponible = BigDecimal::of((string) $lote->available)->toScale(self::SCALE, RoundingMode::HALF_UP);
 
                 if ($disponible->isLessThan($cantidad)) {
-                    throw new RuntimeException(
-                        "La mercaderia de la linea {$itemId} ya no esta en el almacen (quedan {$disponible}): "
-                        .'no hay nada que devolver al proveedor.'
-                    );
+                    throw new DomainException(DomainErrorCode::PURCHASING_LINEA_FUERA_DE_ALMACEN, [
+                        'line' => $itemId,
+                        'available' => (string) $disponible,
+                    ]);
                 }
 
                 // EL LOTE EXACTO: la mercaderia que sale es la que entro con
@@ -525,14 +533,12 @@ final readonly class PurchaseService
      * @param  list<array<string, mixed>>  $lineas
      * @return list<array{product_id: int, quantity: string, unit_price: string, discount: string}>
      *
-     * @throws RuntimeException Cuando no hay lineas o una linea no es valida.
+     * @throws DomainException Cuando no hay lineas o una linea no es valida.
      */
     private function preparaLasLineas(array $lineas): array
     {
         if ($lineas === []) {
-            throw new RuntimeException(
-                'Una compra necesita al menos una linea: una compra sin mercaderia no es una compra.'
-            );
+            throw new DomainException(DomainErrorCode::PURCHASING_COMPRA_SIN_LINEAS, []);
         }
 
         $preparadas = [];
@@ -541,34 +547,34 @@ final readonly class PurchaseService
             $productId = (int) ($linea['product_id'] ?? 0);
 
             if ($productId <= 0) {
-                throw new RuntimeException('Toda linea de compra necesita un PRODUCTO.');
+                throw new DomainException(DomainErrorCode::PURCHASING_LINEA_SIN_PRODUCTO, []);
             }
 
             $cantidad = BigDecimal::of(PosAmount::declare($linea['quantity'] ?? '0', 'cantidad de la compra'))
                 ->toScale(self::SCALE, RoundingMode::HALF_UP);
 
             if ($cantidad->isLessThanOrEqualTo(BigDecimal::zero())) {
-                throw new RuntimeException(
-                    "La linea del producto {$productId} pide una cantidad no positiva: no hay mercaderia que comprar."
-                );
+                throw new DomainException(DomainErrorCode::PURCHASING_LINEA_CANTIDAD_NO_POSITIVA, [
+                    'product' => $productId,
+                ]);
             }
 
             $precio = BigDecimal::of(PosAmount::declare($linea['unit_price'] ?? '0', 'precio de la compra'))
                 ->toScale(self::SCALE, RoundingMode::HALF_UP);
 
             if ($precio->isNegative()) {
-                throw new RuntimeException(
-                    "La linea del producto {$productId} tiene un precio NEGATIVO: no se compra por menos de cero."
-                );
+                throw new DomainException(DomainErrorCode::PURCHASING_LINEA_PRECIO_NEGATIVO, [
+                    'product' => $productId,
+                ]);
             }
 
             $descuento = BigDecimal::of(PosAmount::declare($linea['discount'] ?? '0', 'descuento de la compra'))
                 ->toScale(self::SCALE, RoundingMode::HALF_UP);
 
             if ($descuento->isNegative()) {
-                throw new RuntimeException(
-                    "La linea del producto {$productId} tiene un descuento NEGATIVO: un descuento no suma."
-                );
+                throw new DomainException(DomainErrorCode::PURCHASING_LINEA_DESCUENTO_NEGATIVO, [
+                    'product' => $productId,
+                ]);
             }
 
             $preparadas[] = [
@@ -586,7 +592,7 @@ final readonly class PurchaseService
      * El producto TIENE ficha en la tienda: el stock que entra necesita donde
      * vivir.
      *
-     * @throws RuntimeException Cuando el producto no tiene ficha.
+     * @throws DomainException Cuando el producto no tiene ficha.
      */
     private function exigeFichaDelProducto(int $productId, int $storeId): void
     {
@@ -599,16 +605,16 @@ final readonly class PurchaseService
             return;
         }
 
-        throw new RuntimeException(
-            "El producto {$productId} no tiene ficha en la tienda {$storeId}: "
-            .'su stock no tendria donde vivir.'
-        );
+        throw new DomainException(DomainErrorCode::PURCHASING_PRODUCTO_FUERA_DE_TIENDA, [
+            'product' => $productId,
+            'store' => $storeId,
+        ]);
     }
 
     /**
      * Revierte el stock de UNA linea de la compra: SU lote.
      *
-     * @throws RuntimeException Cuando la mercaderia ya se vendio.
+     * @throws DomainException Cuando la mercaderia ya se vendio.
      */
     private function revierteElLoteDeLaLinea(int $itemId, string $cantidad, int $productId): void
     {
@@ -617,19 +623,20 @@ final readonly class PurchaseService
             ->first();
 
         if ($lote === null) {
-            throw new RuntimeException(
-                "La linea {$itemId} no tiene lote: no hay stock que revertir."
-            );
+            throw new DomainException(DomainErrorCode::PURCHASING_LINEA_REVERSION_SIN_LOTE, [
+                'line' => $itemId,
+            ]);
         }
 
         $disponible = BigDecimal::of((string) $lote->available)->toScale(self::SCALE, RoundingMode::HALF_UP);
         $recibida = BigDecimal::of((string) $cantidad)->toScale(self::SCALE, RoundingMode::HALF_UP);
 
         if ($disponible->isLessThan($recibida)) {
-            throw new RuntimeException(
-                "La mercaderia de la linea {$itemId} ya se vendio (quedan {$disponible} de {$recibida}): "
-                .'una compra con mercaderia vendida no se anula, se DEVUELVE al proveedor.'
-            );
+            throw new DomainException(DomainErrorCode::PURCHASING_LINEA_YA_VENDIDA, [
+                'line' => $itemId,
+                'available' => (string) $disponible,
+                'received' => (string) $recibida,
+            ]);
         }
 
         // El UNICO contador de salida del lote es `quantity_consumed`: el

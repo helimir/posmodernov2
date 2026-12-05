@@ -2,11 +2,12 @@
 
 namespace App\Domain\Accounting;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El escritor de asientos contables.
@@ -22,6 +23,17 @@ use RuntimeException;
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float:
  * el saldo contable se compara con `bccomp` a escala 4.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: el ESCRITOR del asiento no lo
+ * ve ninguna pantalla: sus fallos son los INVARIANTES del libro (la linea
+ * sin cuenta, el asiento que no cuadra, el importe que no es decimal), y los
+ * ve el operador en la consola o en el log.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases diagnostico
  */
 final readonly class LedgerWriter
 {
@@ -58,8 +70,8 @@ final readonly class LedgerWriter
      * @param  int|null  $actorId  Quien lo registra.
      * @param  string|null  $description  La descripcion de la cabecera del asiento.
      *
-     * @throws RuntimeException Cuando el tipo no es valido, una linea no lo es,
-     *                          o el asiento no cuadra.
+     * @throws DomainException Cuando el tipo no es valido, una linea no lo es,
+     *                         o el asiento no cuadra.
      */
     public function write(
         string $entryType,
@@ -131,7 +143,7 @@ final readonly class LedgerWriter
      * apagado no admite asientos nuevos: apagarlo es retirar el tipo del
      * catalogo sin borrarlo.
      *
-     * @throws RuntimeException Cuando el codigo no existe o esta inactivo.
+     * @throws DomainException Cuando el codigo no existe o esta inactivo.
      */
     private function resolveEntryType(string $code): int
     {
@@ -141,9 +153,9 @@ final readonly class LedgerWriter
             ->value('id');
 
         if ($id === null) {
-            throw new RuntimeException(
-                "The ledger entry type '{$code}' is not an active type of the catalog."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_TIPO_ASIENTO_INACTIVO, [
+                'detail' => "The ledger entry type '{$code}' is not an active type of the catalog.",
+            ]);
         }
 
         return (int) $id;
@@ -155,12 +167,14 @@ final readonly class LedgerWriter
      * @param  array<int, array<string, mixed>>  $lines
      * @return array<int, array{account: string, debit: string, credit: string, description: string|null}>
      *
-     * @throws RuntimeException Cuando una linea no es una linea contable valida.
+     * @throws DomainException Cuando una linea no es una linea contable valida.
      */
     private function prepareLines(array $lines): array
     {
         if ($lines === []) {
-            throw new RuntimeException('A ledger entry needs at least one line.');
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_ASIENTO_SIN_LINEAS, [
+                'detail' => 'A ledger entry needs at least one line.',
+            ]);
         }
 
         $prepared = [];
@@ -169,7 +183,9 @@ final readonly class LedgerWriter
             $account = trim((string) ($line['account'] ?? ''));
 
             if ($account === '') {
-                throw new RuntimeException("The ledger line {$index} has no account code.");
+                throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_LINEA_SIN_CUENTA, [
+                    'detail' => "The ledger line {$index} has no account code.",
+                ]);
             }
 
             $debit = BigDecimal::of($this->decimal($line['debit'] ?? '0'));
@@ -177,17 +193,21 @@ final readonly class LedgerWriter
             $description = $line['description'] ?? null;
 
             if ($debit->isNegative() || $credit->isNegative()) {
-                throw new RuntimeException("The ledger line {$index} has a negative amount.");
+                throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_LINEA_IMPORTE_NEGATIVO, [
+                    'detail' => "The ledger line {$index} has a negative amount.",
+                ]);
             }
 
             if (! $debit->isZero() && ! $credit->isZero()) {
-                throw new RuntimeException(
-                    "The ledger line {$index} is debit and credit at the same time."
-                );
+                throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_LINEA_DEBE_Y_HABER, [
+                    'detail' => "The ledger line {$index} is debit and credit at the same time.",
+                ]);
             }
 
             if ($debit->isZero() && $credit->isZero()) {
-                throw new RuntimeException("The ledger line {$index} has no amount.");
+                throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_LINEA_SIN_IMPORTE, [
+                    'detail' => "The ledger line {$index} has no amount.",
+                ]);
             }
 
             $prepared[] = [
@@ -206,7 +226,7 @@ final readonly class LedgerWriter
      *
      * @param  array<int, array{debit: string, credit: string}>  $lines
      *
-     * @throws RuntimeException Cuando los debitos no son iguales a los creditos.
+     * @throws DomainException Cuando los debitos no son iguales a los creditos.
      */
     private function balance(array $lines): string
     {
@@ -219,9 +239,9 @@ final readonly class LedgerWriter
         }
 
         if (! $debits->isEqualTo($credits)) {
-            throw new RuntimeException(
-                "The ledger entry does not balance: debits {$debits} are not equal to credits {$credits}."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_ASIENTO_DESCUADRADO, [
+                'detail' => "The ledger entry does not balance: debits {$debits} are not equal to credits {$credits}.",
+            ]);
         }
 
         return (string) $debits;
@@ -234,20 +254,22 @@ final readonly class LedgerWriter
      * decimales. Un `float` se RECHAZA: un flotante no es dinero, y el
      * redondeo del motor de impuestos es half-up, no un truncamiento.
      *
-     * @throws RuntimeException Cuando el importe no es un numero decimal.
+     * @throws DomainException Cuando el importe no es un numero decimal.
      */
     private function decimal(mixed $value): string
     {
         if (is_float($value)) {
-            throw new RuntimeException(
-                'A ledger amount must be a decimal string, never a float.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_IMPORTE_ASIENTO_NO_TEXTO, [
+                'detail' => 'A ledger amount must be a decimal string, never a float.',
+            ]);
         }
 
         $amount = is_string($value) ? trim($value) : (string) $value;
 
         if (preg_match('/^-?\d+(\.\d+)?$/', $amount) !== 1) {
-            throw new RuntimeException("The ledger amount '{$amount}' is not a decimal number.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_IMPORTE_ASIENTO_NO_NUMERO, [
+                'detail' => "The ledger amount '{$amount}' is not a decimal number.",
+            ]);
         }
 
         return (string) BigDecimal::of($amount)->toScale(4, RoundingMode::HALF_UP);

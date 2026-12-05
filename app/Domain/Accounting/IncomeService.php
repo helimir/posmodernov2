@@ -2,11 +2,12 @@
 
 namespace App\Domain\Accounting;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El INGRESO: su fuente de verdad y el asiento que deriva de ella.
@@ -37,6 +38,16 @@ use RuntimeException;
  * un movimiento corregido se corrige, no desaparece.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla de los
+ * ingresos: el ingreso que no existe, el que ya esta anulado y el origen sin
+ * cuenta contable.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class IncomeService
 {
@@ -63,7 +74,7 @@ final readonly class IncomeService
      * @param  DateTimeImmutable|null  $occurredAt  El instante en que ocurrio.
      * @return int El id del ingreso.
      *
-     * @throws RuntimeException Cuando el ingreso no se puede registrar.
+     * @throws DomainException Cuando el ingreso no se puede registrar.
      */
     public function register(
         int $storeId,
@@ -80,9 +91,7 @@ final readonly class IncomeService
         $importe = PosAmount::decimal($amount);
 
         if ($importe->isLessThanOrEqualTo(BigDecimal::zero())) {
-            throw new RuntimeException(
-                'El importe de un ingreso tiene que ser mayor que cero: un ingreso de cero no es un ingreso.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_IMPORTE_INGRESO_NO_POSITIVO, []);
         }
 
         // Las CUENTAS se resuelven ANTES de escribir.
@@ -160,28 +169,29 @@ final readonly class IncomeService
      * @param  string  $reason  POR QUE se anula el ingreso. Obligatorio.
      * @param  int|null  $actorId  Quien lo anula.
      *
-     * @throws RuntimeException Cuando el ingreso no existe, ya esta anulado,
-     *                          no tiene motivo, o no tiene asiento que ajustar.
+     * @throws DomainException Cuando el ingreso no existe, ya esta anulado,
+     *                         no tiene motivo, o no tiene asiento que ajustar.
      */
     public function cancel(int $incomeId, string $reason, ?int $actorId = null): void
     {
         $motivo = trim($reason);
 
         if ($motivo === '') {
-            throw new RuntimeException(
-                'Un ingreso se anula con un MOTIVO: un ingreso anulado sin motivo es un ingreso '
-                .'que nadie sabe por que se toco.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_ANULACION_INGRESO_SIN_MOTIVO, []);
         }
 
         $ingreso = $this->connection->table('incomes')->where('id', $incomeId)->first();
 
         if ($ingreso === null) {
-            throw new RuntimeException("El ingreso {$incomeId} no existe.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_INGRESO_INEXISTENTE, [
+                'income' => $incomeId,
+            ]);
         }
 
         if ((string) $ingreso->status === 'cancelled') {
-            throw new RuntimeException("El ingreso {$incomeId} ya esta anulado: no se anula dos veces.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_INGRESO_YA_ANULADO, [
+                'income' => $incomeId,
+            ]);
         }
 
         $this->connection->transaction(function () use ($incomeId, $motivo, $actorId, $ingreso): void {
@@ -215,14 +225,12 @@ final readonly class IncomeService
      * REGLA que fija este metodo: *la cuenta la DECLARA el origen*. Sin
      * cuenta no hay donde abonarlo, y el fallo lo dice.
      *
-     * @throws RuntimeException Cuando el origen no existe o no tiene cuenta.
+     * @throws DomainException Cuando el origen no existe o no tiene cuenta.
      */
     private function cuentaDelOrigen(?int $incomeSourceId): string
     {
         if ($incomeSourceId === null) {
-            throw new RuntimeException(
-                'Un ingreso necesita un origen: sin el no hay que cuenta abonarlo.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_INGRESO_SIN_ORIGEN, []);
         }
 
         $origen = $this->connection->table('income_sources')
@@ -230,16 +238,17 @@ final readonly class IncomeService
             ->first(['id', 'code', 'name', 'account_code']);
 
         if ($origen === null) {
-            throw new RuntimeException("El origen de ingreso {$incomeSourceId} no existe.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_ORIGEN_INGRESO_INEXISTENTE, [
+                'source' => $incomeSourceId,
+            ]);
         }
 
         $codigo = trim((string) ($origen->account_code ?? ''));
 
         if ($codigo === '') {
-            throw new RuntimeException(
-                "El origen de ingreso '{$origen->code}' no tiene cuenta contable: "
-                .'sin ella el ingreso no tiene donde abonarse.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_ORIGEN_INGRESO_SIN_CUENTA, [
+                'source' => $origen->code,
+            ]);
         }
 
         return $codigo;
@@ -251,7 +260,7 @@ final readonly class IncomeService
      *
      * @return list<array{account: string, debit: string, credit: string}>
      *
-     * @throws RuntimeException Cuando el movimiento no tiene asiento.
+     * @throws DomainException Cuando el movimiento no tiene asiento.
      */
     private function espejoDelAsiento(int $incomeId, int $storeId): array
     {
@@ -263,9 +272,9 @@ final readonly class IncomeService
             ->first(['id']);
 
         if ($asiento === null) {
-            throw new RuntimeException(
-                "El ingreso {$incomeId} no tiene asiento: no se puede anular lo que no esta en el libro."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_INGRESO_SIN_ASIENTO, [
+                'income' => $incomeId,
+            ]);
         }
 
         $lineas = $this->connection->table('ledger_lines')
@@ -284,9 +293,9 @@ final readonly class IncomeService
         }
 
         if ($espejo === []) {
-            throw new RuntimeException(
-                "El ingreso {$incomeId} no tiene lineas contables: no se puede anular."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_INGRESO_SIN_LINEAS, [
+                'income' => $incomeId,
+            ]);
         }
 
         return $espejo;

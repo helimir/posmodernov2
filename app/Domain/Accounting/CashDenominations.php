@@ -2,11 +2,12 @@
 
 namespace App\Domain\Accounting;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El ARQUEO POR DENOMINACIONES: el catalogo de las piezas de una tienda, el
@@ -32,6 +33,16 @@ use RuntimeException;
  * arqueo que hay que decir, no uno que hay que inventar.
  *
  * LOS IMPORTES viajan como TEXTO decimal: un flotante no es un dinero.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla del
+ * arqueo: el conteo que trae una pieza que la tienda no tiene es un conteo
+ * que hay que explicar.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class CashDenominations
 {
@@ -179,8 +190,8 @@ final readonly class CashDenominations
      *                                   denominacion.
      * @param  list<array{id: int, currency_id: int, value: string, kind: string}>  $catalogo
      *
-     * @throws RuntimeException Cuando el conteo trae una pieza que no es del
-     *                          catalogo de la tienda.
+     * @throws DomainException Cuando el conteo trae una pieza que no es del
+     *                         catalogo de la tienda.
      */
     public function countedTotal(array $conteo, array $catalogo): string
     {
@@ -190,10 +201,9 @@ final readonly class CashDenominations
             $denominacion = $this->busca($catalogo, (int) $id);
 
             if ($denominacion === null) {
-                throw new RuntimeException(
-                    "La denominacion {$id} no es del catalogo de esta tienda: "
-                    .'el conteo de la caja no puede traer piezas que la tienda no tiene.'
-                );
+                throw new DomainException(DomainErrorCode::ACCOUNTING_DENOMINACION_FUERA_DE_CATALOGO, [
+                    'denomination' => $id,
+                ]);
             }
 
             $total = $total->plus(

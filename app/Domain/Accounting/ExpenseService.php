@@ -2,11 +2,12 @@
 
 namespace App\Domain\Accounting;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El GASTO: su fuente de verdad y el asiento que deriva de ella.
@@ -42,6 +43,16 @@ use RuntimeException;
  * es exacto aunque despues la categoria cambie de cuenta.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla de los
+ * gastos: el gasto que no existe, el que ya esta anulado y la categoria sin
+ * cuenta contable.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class ExpenseService
 {
@@ -73,7 +84,7 @@ final readonly class ExpenseService
      *                                              si no viene, la fecha de negocio.
      * @return int El id del gasto.
      *
-     * @throws RuntimeException Cuando el gasto no se puede registrar.
+     * @throws DomainException Cuando el gasto no se puede registrar.
      */
     public function register(
         int $storeId,
@@ -90,9 +101,7 @@ final readonly class ExpenseService
         $importe = $this->importe($amount);
 
         if ($importe->isLessThanOrEqualTo(BigDecimal::zero())) {
-            throw new RuntimeException(
-                'El importe de un gasto tiene que ser mayor que cero: un gasto de cero no es un gasto.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_IMPORTE_GASTO_NO_POSITIVO, []);
         }
 
         // Las CUENTAS se resuelven ANTES de escribir: un gasto sin cuenta
@@ -182,28 +191,29 @@ final readonly class ExpenseService
      * @param  string  $reason  POR QUE se anula el gasto. Obligatorio.
      * @param  int|null  $actorId  Quien lo anula.
      *
-     * @throws RuntimeException Cuando el gasto no existe, ya esta anulado, no
-     *                          tiene motivo, o no tiene asiento que ajustar.
+     * @throws DomainException Cuando el gasto no existe, ya esta anulado, no
+     *                         tiene motivo, o no tiene asiento que ajustar.
      */
     public function cancel(int $expenseId, string $reason, ?int $actorId = null): void
     {
         $motivo = trim($reason);
 
         if ($motivo === '') {
-            throw new RuntimeException(
-                'Un gasto se anula con un MOTIVO: un gasto anulado sin motivo es un gasto '
-                .'que nadie sabe por que se toco.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_ANULACION_GASTO_SIN_MOTIVO, []);
         }
 
         $gasto = $this->connection->table('expenses')->where('id', $expenseId)->first();
 
         if ($gasto === null) {
-            throw new RuntimeException("El gasto {$expenseId} no existe.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_GASTO_INEXISTENTE, [
+                'expense' => $expenseId,
+            ]);
         }
 
         if ((string) $gasto->status === 'cancelled') {
-            throw new RuntimeException("El gasto {$expenseId} ya esta anulado: no se anula dos veces.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_GASTO_YA_ANULADO, [
+                'expense' => $expenseId,
+            ]);
         }
 
         $this->connection->transaction(function () use ($expenseId, $motivo, $actorId, $gasto): void {
@@ -239,14 +249,12 @@ final readonly class ExpenseService
      * cuenta no hay donde cargar el gasto, y el fallo lo dice: que categoria
      * es y que hay que hacer.
      *
-     * @throws RuntimeException Cuando la categoria no existe o no tiene cuenta.
+     * @throws DomainException Cuando la categoria no existe o no tiene cuenta.
      */
     private function cuentaDeLaCategoria(?int $expenseCategoryId): string
     {
         if ($expenseCategoryId === null) {
-            throw new RuntimeException(
-                'Un gasto necesita una categoria: sin ella no hay que cuenta cargarlo.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_GASTO_SIN_CATEGORIA, []);
         }
 
         $categoria = $this->connection->table('expense_categories')
@@ -254,16 +262,17 @@ final readonly class ExpenseService
             ->first(['id', 'code', 'name', 'account_code']);
 
         if ($categoria === null) {
-            throw new RuntimeException("La categoria de gasto {$expenseCategoryId} no existe.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_CATEGORIA_GASTO_INEXISTENTE, [
+                'category' => $expenseCategoryId,
+            ]);
         }
 
         $codigo = trim((string) ($categoria->account_code ?? ''));
 
         if ($codigo === '') {
-            throw new RuntimeException(
-                "La categoria de gasto '{$categoria->code}' no tiene cuenta contable: "
-                .'sin ella el gasto no tiene donde cargarse.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_CATEGORIA_GASTO_SIN_CUENTA, [
+                'category' => $categoria->code,
+            ]);
         }
 
         return $codigo;
@@ -272,7 +281,7 @@ final readonly class ExpenseService
     /**
      * La cuenta que FINANCIA el pago: la caja o la cuenta bancaria.
      *
-     * @throws RuntimeException Cuando la cuenta no se puede resolver.
+     * @throws DomainException Cuando la cuenta no se puede resolver.
      */
     private function cuentaQuePaga(int $storeId, string $paymentType, ?int $bankAccountId): string
     {
@@ -290,7 +299,7 @@ final readonly class ExpenseService
      *
      * @return list<array{account: string, debit: string, credit: string}>
      *
-     * @throws RuntimeException Cuando el movimiento no tiene asiento.
+     * @throws DomainException Cuando el movimiento no tiene asiento.
      */
     private function espejoDelAsiento(int $expenseId, int $storeId): array
     {
@@ -302,9 +311,9 @@ final readonly class ExpenseService
             ->first(['id']);
 
         if ($asiento === null) {
-            throw new RuntimeException(
-                "El gasto {$expenseId} no tiene asiento: no se puede anular lo que no esta en el libro."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_GASTO_SIN_ASIENTO, [
+                'expense' => $expenseId,
+            ]);
         }
 
         $lineas = $this->connection->table('ledger_lines')
@@ -323,9 +332,9 @@ final readonly class ExpenseService
         }
 
         if ($espejo === []) {
-            throw new RuntimeException(
-                "El gasto {$expenseId} no tiene lineas contables: no se puede anular."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_GASTO_SIN_LINEAS, [
+                'expense' => $expenseId,
+            ]);
         }
 
         return $espejo;
@@ -334,7 +343,7 @@ final readonly class ExpenseService
     /**
      * Normaliza un importe a la escala de la columna.
      *
-     * @throws RuntimeException Cuando el importe no es un numero decimal.
+     * @throws DomainException Cuando el importe no es un numero decimal.
      */
     private function importe(mixed $value): BigDecimal
     {

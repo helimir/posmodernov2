@@ -3,12 +3,13 @@
 namespace App\Domain\Credit;
 
 use App\Domain\Accounting\CashRegisterService;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El COBRO de una cuota: el dinero que entra, la cuota que se marca y el
@@ -51,6 +52,16 @@ use RuntimeException;
  * saldo que no existe.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla de las
+ * cuotas: la cuota ya cobrada, la del plan cancelado y la que no tiene
+ * importe pendiente.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class InstallmentCollectionService
 {
@@ -72,7 +83,7 @@ final readonly class InstallmentCollectionService
      * @param  array<string, string>  $accounts  El plan de cuentas: rol => codigo.
      * @param  int|null  $actorId  Quien cobra.
      *
-     * @throws RuntimeException Cuando la cuota no se puede cobrar.
+     * @throws DomainException Cuando la cuota no se puede cobrar.
      */
     public function collect(
         int $scheduleId,
@@ -85,24 +96,24 @@ final readonly class InstallmentCollectionService
         $cuota = $this->cuotaDeLaTienda($scheduleId, $storeId);
 
         if ((string) $cuota->schedule_status === 'paid') {
-            throw new RuntimeException(
-                "La cuota {$scheduleId} ya esta cobrada: una cuota no se cobra dos veces."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_CUOTA_YA_COBRADA, [
+                'installment' => $scheduleId,
+            ]);
         }
 
         if ((string) $cuota->plan_status === 'cancelled') {
-            throw new RuntimeException(
-                "El plan de cuotas {$cuota->plan_id} esta cancelado: no se cobra una cuota de un plan cancelado."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_PLAN_CANCELADO, [
+                'plan' => $cuota->plan_id,
+            ]);
         }
 
         // LO QUE FALTA COBRAR de la cuota: el resto de su importe.
         $importe = $this->pendiente($cuota);
 
         if ($importe->isLessThanOrEqualTo(BigDecimal::zero())) {
-            throw new RuntimeException(
-                "La cuota {$scheduleId} no tiene importe pendiente: no hay nada que cobrar."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_CUOTA_SIN_IMPORTE_PENDIENTE, [
+                'installment' => $scheduleId,
+            ]);
         }
 
         // EL DINERO ENTRA A LA CAJA: la caja del dia tiene que estar ABIERTA.
@@ -179,7 +190,7 @@ final readonly class InstallmentCollectionService
      * fila viene del plan, y el plan se filtra por `store_id`: una cuota de
      * otra tienda no existe para esta tienda (P0 #3), y el error lo dice.
      *
-     * @throws RuntimeException Cuando la cuota no es de la tienda.
+     * @throws DomainException Cuando la cuota no es de la tienda.
      */
     private function cuotaDeLaTienda(int $scheduleId, int $storeId): object
     {
@@ -204,9 +215,10 @@ final readonly class InstallmentCollectionService
             ]);
 
         if ($cuota === null) {
-            throw new RuntimeException(
-                "La cuota {$scheduleId} no existe en la tienda {$storeId}."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_CUOTA_INEXISTENTE, [
+                'installment' => $scheduleId,
+                'store' => $storeId,
+            ]);
         }
 
         return $cuota;

@@ -3,6 +3,8 @@
 namespace App\Domain\Accounting;
 
 use App\Domain\Credit\CustomerBalanceService;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Inventory\OpeningLotService;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Purchasing\SupplierService;
@@ -10,7 +12,6 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * Los HECHOS del ESTADO OPERATIVO de los saldos certificados: el LOTE de
@@ -35,6 +36,15 @@ use RuntimeException;
  *
  * Y LA FAMILIA DE LA CAJA no tiene hecho: su camino es el ASIENTO, en la
  * cuenta donde vive ese dinero. El efectivo no tiene mini-libro.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: el hecho del saldo de apertura
+ * se aplica desde la consola, y su fallo no lo ve ninguna pantalla.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases diagnostico
  */
 final readonly class OpeningBalanceFacts
 {
@@ -164,8 +174,8 @@ final readonly class OpeningBalanceFacts
      *
      * @param  array<string, mixed>  $saldo
      *
-     * @throws RuntimeException Cuando la familia no tiene hecho (la caja: su
-     *                          camino es el asiento).
+     * @throws DomainException Cuando la familia no tiene hecho (la caja: su
+     *                         camino es el asiento).
      */
     public function escribeElHecho(int $storeId, array $saldo): int
     {
@@ -204,10 +214,10 @@ final readonly class OpeningBalanceFacts
             );
         }
 
-        throw new RuntimeException(
-            "La familia '{$saldo['kind']}' no tiene hecho en el estado operativo: "
-            .'su camino es el asiento.'
-        );
+        throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_HECHO, [
+            'detail' => "La familia '{$saldo['kind']}' no tiene hecho en el estado operativo: "
+            .'su camino es el asiento.',
+        ]);
     }
 
     /**
@@ -386,7 +396,9 @@ final readonly class OpeningBalanceFacts
         $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', $asOf);
 
         if ($fecha === false) {
-            throw new RuntimeException("La fecha del saldo '{$asOf}' no es una fecha valida.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_FECHA_SALDO_INVALIDA, [
+                'detail' => "La fecha del saldo '{$asOf}' no es una fecha valida.",
+            ]);
         }
 
         return $fecha;

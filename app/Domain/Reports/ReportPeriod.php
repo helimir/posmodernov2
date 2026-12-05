@@ -2,8 +2,9 @@
 
 namespace App\Domain\Reports;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use DateTimeImmutable;
-use RuntimeException;
 
 /**
  * El PERIODO de un reporte: las dos fechas que acotan lo que se cuenta.
@@ -18,6 +19,15 @@ use RuntimeException;
  * Y EL PERIODO ES INCLUSIVO por los dos extremos: del 1 al 31 cuenta el dia
  * 1 y el dia 31. Un periodo al reves no es un periodo, y aqui se rechaza con
  * un mensaje en vez de devolver una cuenta vacia sin explicar por que.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla de los
+ * reportes: el periodo al reves y la fecha que no existe.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class ReportPeriod
 {
@@ -28,10 +38,10 @@ final readonly class ReportPeriod
     public function __construct(DateTimeImmutable $from, DateTimeImmutable $to)
     {
         if ($to < $from) {
-            throw new RuntimeException(
-                'El periodo del reporte va al reves: empieza el '.$from->format('Y-m-d')
-                .' y termina el '.$to->format('Y-m-d').'.'
-            );
+            throw new DomainException(DomainErrorCode::REPORTS_PERIODO_INVERTIDO, [
+                'from' => $from->format('Y-m-d'),
+                'to' => $to->format('Y-m-d'),
+            ]);
         }
 
         $this->from = $from;
@@ -46,7 +56,7 @@ final readonly class ReportPeriod
      * existir: un 30 de febrero se rechaza en vez de rodar al 2 de marzo, que
      * seria un periodo que cuenta dias que nadie pidio.
      *
-     * @throws RuntimeException Cuando una fecha no es valida.
+     * @throws DomainException Cuando una fecha no es valida.
      */
     public static function between(string $from, string $to): self
     {
@@ -101,7 +111,7 @@ final readonly class ReportPeriod
     /**
      * Una FECHA de negocio: un dato en formato `Y-m-d`.
      *
-     * @throws RuntimeException Cuando la fecha no es valida.
+     * @throws DomainException Cuando la fecha no es valida.
      */
     private static function fecha(string $value, string $papel): DateTimeImmutable
     {
@@ -112,9 +122,10 @@ final readonly class ReportPeriod
         // El COMPARISON con la vuelta es lo que detecta el dia que no existe:
         // `createFromFormat` acepta el 30 de febrero y rueda al 2 de marzo.
         if ($fecha === false || $fecha->format('Y-m-d') !== $texto) {
-            throw new RuntimeException(
-                "La fecha '{$texto}' del reporte ({$papel}) no es una fecha valida en formato Y-m-d."
-            );
+            throw new DomainException(DomainErrorCode::REPORTS_FECHA_INVALIDA, [
+                'date' => $texto,
+                'report' => $papel,
+            ]);
         }
 
         return $fecha;

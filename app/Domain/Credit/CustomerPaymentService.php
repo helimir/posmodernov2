@@ -9,7 +9,6 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El COBRO de un cliente: el movimiento de SU libro y el asiento contable.
@@ -35,6 +34,17 @@ use RuntimeException;
  * rollback del llamante se lleva el movimiento entero.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON DE LOS DOS TIPOS: la REGLA (el cobro que no se puede
+ * registrar) la ve la persona en la pantalla, y el INVARIANTE del codigo (el
+ * importe que llega como float) solo lo ve el operador en la consola o en el
+ * log.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy, diagnostico
  */
 final readonly class CustomerPaymentService
 {
@@ -55,9 +65,9 @@ final readonly class CustomerPaymentService
      * @param  int|null  $actorId  Quien registra el cobro.
      * @param  DateTimeImmutable|null  $occurredAt  El instante del cobro; si no viene, la fecha de negocio.
      *
-     * @throws RuntimeException Cuando el cliente no tiene ficha en la tienda,
-     *                          o cuando el plan de cuentas no declara la
-     *                          cuenta que el cobro necesita.
+     * @throws DomainException Cuando el cliente no tiene ficha en la tienda,
+     *                         o cuando el plan de cuentas no declara la
+     *                         cuenta que el cobro necesita.
      */
     public function collect(
         int $customerId,
@@ -129,7 +139,7 @@ final readonly class CustomerPaymentService
      *
      * @param  array<string, string>  $accounts
      *
-     * @throws RuntimeException Cuando el plan de cuentas no la declara.
+     * @throws DomainException Cuando el plan de cuentas no la declara.
      */
     private function account(int $storeId, array $accounts, string $role): string
     {
@@ -148,20 +158,22 @@ final readonly class CustomerPaymentService
      * El importe llega como TEXTO decimal y sale como TEXTO decimal con 4
      * decimales. Un `float` se RECHAZA: un flotante no es dinero.
      *
-     * @throws RuntimeException Cuando el importe no es un numero decimal.
+     * @throws DomainException Cuando el importe no es un numero decimal.
      */
     private function decimal(mixed $value): string
     {
         if (is_float($value)) {
-            throw new RuntimeException(
-                'El importe del cobro debe ser un texto decimal, nunca un float.'
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_DIAGNOSTICO_IMPORTE_COBRO_NO_TEXTO, [
+                'detail' => 'El importe del cobro debe ser un texto decimal, nunca un float.',
+            ]);
         }
 
         $amount = is_string($value) ? trim($value) : (string) $value;
 
         if (preg_match('/^-?\d+(\.\d+)?$/', $amount) !== 1) {
-            throw new RuntimeException("El importe del cobro '{$amount}' no es un numero decimal.");
+            throw new DomainException(DomainErrorCode::CREDITO_IMPORTE_COBRO_NO_NUMERO, [
+                'amount' => $amount,
+            ]);
         }
 
         return (string) BigDecimal::of($amount)->toScale(4, RoundingMode::HALF_UP);

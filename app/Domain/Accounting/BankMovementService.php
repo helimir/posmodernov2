@@ -2,11 +2,12 @@
 
 namespace App\Domain\Accounting;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El MOVIMIENTO BANCARIO: el dinero que se mueve entre las cuentas de la
@@ -42,6 +43,16 @@ use RuntimeException;
  * movimientos (spec `contabilidad-caja`, "sin contadores derivados").
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla de la
+ * banca: el movimiento que no se puede registrar dice POR QUE, y un
+ * movimiento sin motivo no se puede revisar.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class BankMovementService
 {
@@ -69,7 +80,7 @@ final readonly class BankMovementService
      * @param  DateTimeImmutable|null  $occurredAt  El instante en que ocurrio.
      * @return int El id del asiento.
      *
-     * @throws RuntimeException Cuando el movimiento no se puede registrar.
+     * @throws DomainException Cuando el movimiento no se puede registrar.
      */
     public function move(
         int $storeId,
@@ -87,9 +98,7 @@ final readonly class BankMovementService
         $importe = PosAmount::decimal($amount);
 
         if ($importe->isLessThanOrEqualTo(BigDecimal::zero())) {
-            throw new RuntimeException(
-                'El importe de un movimiento tiene que ser mayor que cero: un movimiento de cero no es un movimiento.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_IMPORTE_MOVIMIENTO_NO_POSITIVO, []);
         }
 
         $tesoreria = new TreasuryAccounts($this->connection);
@@ -98,10 +107,9 @@ final readonly class BankMovementService
         $destino = $tesoreria->financia($storeId, $toType, $toBankAccountId);
 
         if ($origen === $destino) {
-            throw new RuntimeException(
-                "El movimiento va de la cuenta {$origen} a la misma cuenta {$destino}: "
-                .'mover dinero de una cuenta a si misma no es un movimiento.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_MOVIMIENTO_MISMA_CUENTA, [
+                'account' => $origen,
+            ]);
         }
 
         // El dinero que entra o sale de la CAJA sale o entra de una caja

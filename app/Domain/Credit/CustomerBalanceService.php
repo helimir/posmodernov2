@@ -8,7 +8,6 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El credito del cliente: su saldo, derivado de sus movimientos.
@@ -43,6 +42,17 @@ use RuntimeException;
  * sabe cuanto debe el cliente: `assertCreditLimit()`.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON DE LOS DOS TIPOS: la REGLA (el limite del cliente y su
+ * ficha) la ve la persona en la pantalla, y el INVARIANTE del codigo (el
+ * importe que llega como float) solo lo ve el operador en la consola o en el
+ * log.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy, diagnostico
  */
 final readonly class CustomerBalanceService
 {
@@ -158,7 +168,7 @@ final readonly class CustomerBalanceService
      *                         decimal. Cero significa que la venta esta
      *                         cobrada entera, y no aumenta la deuda.
      *
-     * @throws RuntimeException Cuando la deuda nueva pasa del limite.
+     * @throws DomainException Cuando la deuda nueva pasa del limite.
      */
     public function assertCreditLimit(int $customerId, int $storeId, string $deuda): void
     {
@@ -209,7 +219,7 @@ final readonly class CustomerBalanceService
      * @param  DateTimeImmutable  $entryDate  La fecha del movimiento.
      * @param  int|null  $saleId  La venta a la que se imputa el movimiento.
      *
-     * @throws RuntimeException Cuando el cliente no tiene ficha en la tienda.
+     * @throws DomainException Cuando el cliente no tiene ficha en la tienda.
      */
     public function registerSale(
         int $customerId,
@@ -253,7 +263,7 @@ final readonly class CustomerBalanceService
      * @param  DateTimeImmutable  $entryDate  La fecha del movimiento.
      * @param  int|null  $saleId  La venta a la que se imputa el cobro.
      *
-     * @throws RuntimeException Cuando el cliente no tiene ficha en la tienda.
+     * @throws DomainException Cuando el cliente no tiene ficha en la tienda.
      */
     public function registerPayment(
         int $customerId,
@@ -303,7 +313,7 @@ final readonly class CustomerBalanceService
      * @param  DateTimeImmutable  $entryDate  La fecha del movimiento.
      * @param  int|null  $saleId  La venta a la que se imputa el movimiento.
      *
-     * @throws RuntimeException Cuando el cliente no tiene ficha en la tienda.
+     * @throws DomainException Cuando el cliente no tiene ficha en la tienda.
      */
     public function registerReturn(
         int $customerId,
@@ -353,7 +363,7 @@ final readonly class CustomerBalanceService
      * @param  DateTimeImmutable  $entryDate  La fecha del movimiento.
      * @param  int|null  $saleId  La venta a la que se imputa el movimiento.
      *
-     * @throws RuntimeException Cuando el cliente no tiene ficha en la tienda.
+     * @throws DomainException Cuando el cliente no tiene ficha en la tienda.
      */
     public function registerAdjustment(
         int $customerId,
@@ -402,7 +412,7 @@ final readonly class CustomerBalanceService
      *                                 movimiento: el hecho dice de que
      *                                 certificacion viene.
      *
-     * @throws RuntimeException Cuando el cliente no tiene ficha en la tienda.
+     * @throws DomainException Cuando el cliente no tiene ficha en la tienda.
      */
     public function registerOpening(
         int $customerId,
@@ -459,7 +469,7 @@ final readonly class CustomerBalanceService
      * duplicada en los dos metodos publicos porque el codigo que se duplica
      * DIVERGE: dos copias del cache y del `balance_after` son dos verdades.
      *
-     * @throws RuntimeException Cuando el cliente no tiene ficha en la tienda.
+     * @throws DomainException Cuando el cliente no tiene ficha en la tienda.
      */
     private function registraMovimiento(
         int $customerId,
@@ -551,7 +561,7 @@ final readonly class CustomerBalanceService
     /**
      * El cliente tiene ficha en la tienda.
      *
-     * @throws RuntimeException Cuando no la tiene.
+     * @throws DomainException Cuando no la tiene.
      */
     private function assertFicha(int $customerId, int $storeId): void
     {
@@ -571,20 +581,22 @@ final readonly class CustomerBalanceService
      * El importe llega como TEXTO decimal y sale como TEXTO decimal con 4
      * decimales. Un `float` se RECHAZA: un flotante no es dinero.
      *
-     * @throws RuntimeException Cuando el importe no es un numero decimal.
+     * @throws DomainException Cuando el importe no es un numero decimal.
      */
     private function decimal(mixed $value): string
     {
         if (is_float($value)) {
-            throw new RuntimeException(
-                'El importe del credito debe ser un texto decimal, nunca un float.'
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_DIAGNOSTICO_IMPORTE_NO_TEXTO, [
+                'detail' => 'El importe del credito debe ser un texto decimal, nunca un float.',
+            ]);
         }
 
         $amount = is_string($value) ? trim($value) : (string) $value;
 
         if (preg_match('/^-?\d+(\.\d+)?$/', $amount) !== 1) {
-            throw new RuntimeException("El importe del credito '{$amount}' no es un numero decimal.");
+            throw new DomainException(DomainErrorCode::CREDITO_IMPORTE_NO_NUMERO, [
+                'amount' => $amount,
+            ]);
         }
 
         return (string) BigDecimal::of($amount)->toScale(self::SCALE, RoundingMode::HALF_UP);

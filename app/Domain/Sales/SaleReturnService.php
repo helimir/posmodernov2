@@ -6,13 +6,14 @@ use App\Domain\Accounting\ChartOfAccounts;
 use App\Domain\Accounting\Enums\AccountRole;
 use App\Domain\Accounting\LedgerWriter;
 use App\Domain\Credit\CustomerBalanceService;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Inventory\LotReturner;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La DEVOLUCION DE MERCADERIA a un cliente: la mercaderia vuelve y el libro
@@ -45,6 +46,16 @@ use RuntimeException;
  * queda declarado en el informe de la unidad.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla de la
+ * devolucion: la venta que no existe, la de otra tienda y la linea que no es
+ * de la venta.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class SaleReturnService
 {
@@ -72,7 +83,7 @@ final readonly class SaleReturnService
      *
      * @param  list<array{sale_item_id: int, quantity: string}>  $lineas
      *
-     * @throws RuntimeException Cuando la devolucion no se puede registrar.
+     * @throws DomainException Cuando la devolucion no se puede registrar.
      */
     public function register(
         int $storeId,
@@ -84,25 +95,28 @@ final readonly class SaleReturnService
         ?int $actorId = null,
     ): SaleReturnOutcome {
         if ($lineas === []) {
-            throw new RuntimeException(
-                'Una devolucion necesita al menos una linea: no hay mercaderia que devolver.'
-            );
+            throw new DomainException(DomainErrorCode::SALES_DEVOLUCION_SIN_LINEAS, []);
         }
 
         $venta = $this->connection->table('sales')->where('id', $saleId)->first();
 
         if ($venta === null) {
-            throw new RuntimeException("La venta {$saleId} no existe.");
+            throw new DomainException(DomainErrorCode::SALES_VENTA_INEXISTENTE, [
+                'sale' => $saleId,
+            ]);
         }
 
         if ((int) $venta->store_id !== $storeId) {
-            throw new RuntimeException("La venta {$saleId} no es de la tienda {$storeId}.");
+            throw new DomainException(DomainErrorCode::SALES_VENTA_DE_OTRA_TIENDA, [
+                'sale' => $saleId,
+                'store' => $storeId,
+            ]);
         }
 
         if ((string) $venta->status === 'cancelled') {
-            throw new RuntimeException(
-                "La venta {$saleId} esta anulada: no hay mercaderia que devolver."
-            );
+            throw new DomainException(DomainErrorCode::SALES_VENTA_ANULADA, [
+                'sale' => $saleId,
+            ]);
         }
 
         return $this->connection->transaction(function () use (
@@ -135,9 +149,7 @@ final readonly class SaleReturnService
                     ->toScale(self::SCALE, RoundingMode::HALF_UP);
 
                 if ($cantidad->isLessThanOrEqualTo(BigDecimal::zero())) {
-                    throw new RuntimeException(
-                        'La cantidad devuelta tiene que ser mayor que cero: una devolucion de nada no es una devolucion.'
-                    );
+                    throw new DomainException(DomainErrorCode::SALES_CANTIDAD_DEVUELTA_NO_POSITIVA, []);
                 }
 
                 $item = $this->connection->table('sale_items')
@@ -146,9 +158,10 @@ final readonly class SaleReturnService
                     ->first();
 
                 if ($item === null) {
-                    throw new RuntimeException(
-                        "La linea {$itemId} no es de la venta {$saleId}: no se puede devolver mercaderia ajena."
-                    );
+                    throw new DomainException(DomainErrorCode::SALES_LINEA_DE_OTRA_VENTA, [
+                        'line' => $itemId,
+                        'sale' => $saleId,
+                    ]);
                 }
 
                 $vendida = BigDecimal::of((string) $item->quantity)->toScale(self::SCALE, RoundingMode::HALF_UP);
@@ -156,10 +169,11 @@ final readonly class SaleReturnService
                 $disponible = $vendida->minus($devueltaAntes)->toScale(self::SCALE, RoundingMode::HALF_UP);
 
                 if ($cantidad->isGreaterThan($disponible)) {
-                    throw new RuntimeException(
-                        "De la linea {$itemId} solo se pueden devolver {$disponible} (de {$vendida}): "
-                        .'no se repone mercaderia que no salio.'
-                    );
+                    throw new DomainException(DomainErrorCode::SALES_LINEA_SIN_DISPONIBLE, [
+                        'line' => $itemId,
+                        'available' => (string) $disponible,
+                        'sold' => (string) $vendida,
+                    ]);
                 }
 
                 // EL LOTE EXACTO: `LotReturner` repone el lote del que salio

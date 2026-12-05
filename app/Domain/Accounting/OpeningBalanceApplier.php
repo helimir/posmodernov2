@@ -3,10 +3,11 @@
 namespace App\Domain\Accounting;
 
 use App\Domain\Accounting\Enums\AccountRole;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La APLICACION de los saldos CERTIFICADOS: el ACTA se convierte en estado
@@ -67,6 +68,16 @@ use RuntimeException;
  * propia cantidad y su propio valor, y NUNCA modifica el hecho que ya
  * existe: un lote es un hecho, el FIFO lo consume, y el valor de un lote
  * consumido no se toca.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: el saldo de apertura se APLICA
+ * desde la consola, y su fallo no lo ve ninguna pantalla: lo ve el operador
+ * en la consola o en el log.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases diagnostico
  */
 final readonly class OpeningBalanceApplier
 {
@@ -83,8 +94,8 @@ final readonly class OpeningBalanceApplier
      * @param  int  $storeId  La tienda.
      * @param  int|null  $actorId  Quien aplica (quien corre el comando).
      *
-     * @throws RuntimeException Cuando a la tienda le falta la cuenta donde
-     *                          asentar, o cuando un saldo no se puede aplicar.
+     * @throws DomainException Cuando a la tienda le falta la cuenta donde
+     *                         asentar, o cuando un saldo no se puede aplicar.
      */
     public function apply(int $storeId, ?int $actorId = null): OpeningBalanceApplication
     {
@@ -215,10 +226,10 @@ final readonly class OpeningBalanceApplier
             // el valor se reparte entre las unidades, y no hay unidades.
             if (BigDecimal::of((string) $saldo['quantity'])->isZero()) {
                 if (! BigDecimal::of((string) $saldo['amount'])->isZero()) {
-                    throw new RuntimeException(
-                        "El saldo de stock del producto {$saldo['entity_id']} tiene CERO unidades y un valor distinto de cero: "
-                        .'el valor del inventario se reparte entre las unidades, y no hay unidades.'
-                    );
+                    throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_SALDO_STOCK_CERO_CON_VALOR, [
+                        'detail' => "El saldo de stock del producto {$saldo['entity_id']} tiene CERO unidades y un valor distinto de cero: "
+                        .'el valor del inventario se reparte entre las unidades, y no hay unidades.',
+                    ]);
                 }
 
                 $yaAplicados[] = $saldo;
@@ -449,7 +460,7 @@ final readonly class OpeningBalanceApplier
      * para un rol, o la que el DATO declara (la cuenta de una cuenta de
      * efectivo).
      *
-     * @throws RuntimeException Cuando la tienda no tiene la cuenta del rol.
+     * @throws DomainException Cuando la tienda no tiene la cuenta del rol.
      */
     private function resuelveLaCuenta(int $storeId, ?AccountRole $rol, ?string $cuenta, string $paraQue): string
     {
@@ -478,7 +489,7 @@ final readonly class OpeningBalanceApplier
     /**
      * El VINCULO de una cuenta de efectivo con la tienda.
      *
-     * @throws RuntimeException Cuando la cuenta de efectivo no es de la tienda.
+     * @throws DomainException Cuando la cuenta de efectivo no es de la tienda.
      */
     private function vinculoDelEfectivo(int $storeId, int $bankAccountId): object
     {
@@ -488,10 +499,10 @@ final readonly class OpeningBalanceApplier
             ->first(['id', 'account_code', 'status']);
 
         if ($vinculo === null) {
-            throw new RuntimeException(
-                "La cuenta de efectivo {$bankAccountId} no tiene vinculo con la tienda {$storeId}: "
-                .'su saldo certificado no tiene donde asentar.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_CUENTA_EFECTIVO_SIN_VINCULO, [
+                'detail' => "La cuenta de efectivo {$bankAccountId} no tiene vinculo con la tienda {$storeId}: "
+                .'su saldo certificado no tiene donde asentar.',
+            ]);
         }
 
         return $vinculo;
