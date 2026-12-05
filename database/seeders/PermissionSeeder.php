@@ -215,6 +215,15 @@ class PermissionSeeder extends Seeder
                 Permission::DashboardRead,
                 Permission::PosAccess,
                 Permission::PosBudget,
+                // Y APARTAR UN PEDIDO EN ESPERA: el mostrador es quien se
+                // queda con el carrito del cliente que vuelve en un momento.
+                // Es un acto del mostrador, DISTINTO de cobrar (apartar no
+                // escribe una venta ni consume stock), asi que tiene su
+                // propio permiso: el mismo criterio con el que la F3-03
+                // separo `sales.void_request` de `sales.void`.
+                //
+                // Y QUIEN PUEDE COBRAR PUEDE APARTAR: el cajero tiene los dos.
+                Permission::PosHolding,
                 // Y LA TIENDA ACTIVA: el mostrador que trabaja en dos
                 // tiendas tiene que poder cambiar de tienda, porque si no
                 // cobra siempre en la primera. NO es la configuracion de la

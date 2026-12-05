@@ -88,6 +88,9 @@ test('test_la_pantalla_de_la_caja_entrega_el_contrato_de_sus_props_con_la_moneda
             ->where('currency.decimals', 2)
             ->where('currency.thousand_separator', ',')
             ->where('currency.decimal_separator', '.')
+            // EL PEDIDO EN ESPERA: la pantalla dice si el usuario puede
+            // apartar un carrito. El permiso lo dice el servidor.
+            ->where('can_hold', true)
             ->etc());
 
     // Y la fecha de negocio es la de la TIENDA, no la del servidor.

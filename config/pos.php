@@ -50,4 +50,26 @@ return [
 
     'low_stock_threshold' => 5,
 
+    /*
+    |--------------------------------------------------------------------------
+    | La CADUCIDAD del pedido en espera
+    |--------------------------------------------------------------------------
+    |
+    | Cuantos dias de negocio vive un pedido en espera. Vive el dia en que se
+    | aparta y el dia siguiente: "vuelvo en un momento" y "vuelvo manana" son
+    | los casos reales del mostrador, y a los dos dias lo que queda es basura
+    | que ocupa sitio y confunde al cajero.
+    |
+    | Y POR QUE UN NUMERO Y NO UNA REGLA FIJA: el mostrador de cada negocio
+    | es distinto, y el que decide cuanto aguanta un pedido en espera es quien
+    | configura el negocio. El numero es DATO, no codigo.
+    |
+    | Y LA CADUCIDAD NO ES UN TRABAJO: un pedido en espera caducado es un
+    | pedido cuya fecha de caducidad ya paso, y se ve al mirarlo. No hace
+    | falta un barredor que lo marque.
+    |
+    */
+
+    'holding_expiry_days' => 1,
+
 ];

@@ -49,6 +49,38 @@ final class DomainErrorCode
     public const POS_PRODUCTO_SIN_CATEGORIA = 'domain.pos.producto_sin_categoria';
 
     // -----------------------------------------------------------------------
+    // `domain.pos.holding.*`: el PEDIDO EN ESPERA de la caja.
+    // -----------------------------------------------------------------------
+
+    /**
+     * El pedido en espera NO EXISTE (o es de otra tienda).
+     *
+     * Y LAS DOS COSAS SON EL MISMO FALLO: un pedido en espera es de una
+     * tienda, y el cajero de otra no lo ve. Decirle "no existe" a quien
+     * existe pero no puede verlo es la verdad: para el que pregunta, no hay
+     * ningun pedido en su mostrador.
+     */
+    public const POS_HOLDING_INEXISTENTE = 'domain.pos.holding.inexistente';
+
+    /** El pedido en espera CADUCO: un pedido apartado hace dias es basura. */
+    public const POS_HOLDING_CADUCADO = 'domain.pos.holding.caducado';
+
+    /** El pedido en espera ya se COBRO: no se puede volver a cobrar. */
+    public const POS_HOLDING_YA_COBRADO = 'domain.pos.holding.ya_cobrado';
+
+    /** El pedido en espera ya se DESCARTA: el cliente se lo llevo. */
+    public const POS_HOLDING_YA_DESCARTADO = 'domain.pos.holding.ya_descartado';
+
+    /** Un pedido en espera SIN LINEAS no es un pedido: no se guarda. */
+    public const POS_HOLDING_SIN_LINEAS = 'domain.pos.holding.sin_lineas';
+
+    /** El PRODUCTO no existe, o no se vende en esta tienda. */
+    public const POS_HOLDING_PRODUCTO_INEXISTENTE = 'domain.pos.holding.producto_inexistente';
+
+    /** El CLIENTE del pedido en espera no existe. */
+    public const POS_HOLDING_CLIENTE_INEXISTENTE = 'domain.pos.holding.cliente_inexistente';
+
+    // -----------------------------------------------------------------------
     // `domain.cash_day.*`: la caja del dia.
     // -----------------------------------------------------------------------
 
@@ -760,6 +792,14 @@ final class DomainErrorCode
             self::POS_SERIE_INEXISTENTE => true,
             self::POS_PERFIL_DE_SERIE_INEXISTENTE => true,
             self::POS_PRODUCTO_SIN_CATEGORIA => true,
+
+            self::POS_HOLDING_INEXISTENTE => true,
+            self::POS_HOLDING_CADUCADO => true,
+            self::POS_HOLDING_YA_COBRADO => true,
+            self::POS_HOLDING_YA_DESCARTADO => true,
+            self::POS_HOLDING_SIN_LINEAS => true,
+            self::POS_HOLDING_PRODUCTO_INEXISTENTE => true,
+            self::POS_HOLDING_CLIENTE_INEXISTENTE => true,
 
             self::CASH_DAY_YA_ABIERTA => true,
             self::CASH_DAY_SIN_CUENTA_CAPITAL => true,

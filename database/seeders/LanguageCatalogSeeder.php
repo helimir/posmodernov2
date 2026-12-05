@@ -355,6 +355,18 @@ class LanguageCatalogSeeder extends Seeder
                 'La caja del día no está abierta: ábrela antes de cobrar.',
             ],
             'pos.register.open_link' => ['Open the register of the day', 'Abrir la caja del día'],
+            'pos.holding.cliente_invalido' => [
+                'The customer of the held order is not valid.',
+                'El cliente del pedido en espera no es válido.',
+            ],
+            'pos.holding.pedido_invalido' => [
+                'The held order that is resumed is not valid.',
+                'El pedido en espera que se recupera no es válido.',
+            ],
+            'pos.holding.titulo_invalido' => [
+                'The note of the held order is not valid.',
+                'La nota del pedido en espera no es válida.',
+            ],
             'pos.summary.title' => ['Sale completed', 'Venta completada'],
             'pos.summary.description' => [
                 'The sale was written and the numbers were reserved.',
@@ -2129,6 +2141,34 @@ class LanguageCatalogSeeder extends Seeder
             'domain.pos.producto_sin_categoria' => [
                 'The product {product} has no tax category in the store {store}: a line is never charged without tax treatment.',
                 'El producto {product} no tiene categoría fiscal en la tienda {store}: no se cobra en silencio una línea sin tratamiento fiscal.',
+            ],
+            'domain.pos.holding.inexistente' => [
+                'The held order {holding} does not exist in this store.',
+                'El pedido en espera {holding} no existe en esta tienda.',
+            ],
+            'domain.pos.holding.caducado' => [
+                'The held order {holding} expired on {expires_on}: it is no longer recoverable.',
+                'El pedido en espera {holding} caducó el {expires_on}: ya no se puede recuperar.',
+            ],
+            'domain.pos.holding.ya_cobrado' => [
+                'The held order {holding} was already charged.',
+                'El pedido en espera {holding} ya se cobró.',
+            ],
+            'domain.pos.holding.ya_descartado' => [
+                'The held order {holding} was already discarded.',
+                'El pedido en espera {holding} ya se descartó.',
+            ],
+            'domain.pos.holding.sin_lineas' => [
+                'A held order without lines is not an order: nothing was saved.',
+                'Un pedido en espera sin líneas no es un pedido: no se guardó nada.',
+            ],
+            'domain.pos.holding.producto_inexistente' => [
+                'The product {product} does not exist, or it is not sold in this store.',
+                'El producto {product} no existe, o no se vende en esta tienda.',
+            ],
+            'domain.pos.holding.cliente_inexistente' => [
+                'The customer {customer} of the held order does not exist.',
+                'El cliente {customer} del pedido en espera no existe.',
             ],
             'domain.cash_day.ya_abierta' => [
                 'The store {store} already has a cash register open for the business date {date}.',
