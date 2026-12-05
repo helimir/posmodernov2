@@ -1456,6 +1456,20 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       con una prueba que afirma que la suite tiene catalogo, para que la diferencia entre la CI y el local
       no pueda volver.
 
+- [x] **F3-28** **El DOMINIO HABLA CODIGOS, ENTERO: las 35 frases que quedaban.** El criterio para
+  convertirlas **no es "todo el dominio"**, sino **quien lee el texto**: una frase que una persona ve
+  **en una pantalla** es copy y vive en el catalogo; una frase que **solo ve el operador en la consola**
+  es un diagnostico y se queda en el `detail`. Dep: F3-21, F3-24
+    - **F3-28 (PR #222, fusionada)**: **25 de copy de pantalla** y **10 de diagnostico**, nombradas una
+      por una, con el **criterio escrito en el docblock** de cada clase (`@frases copy` /
+      `@frases diagnostico`) y un escaner que **comprueba que la declaracion coincide con lo que la
+      clase hace** · la lista positiva vive **en un solo sitio, y en la app**
+      (`DomainErrorCode::diagnosticos()`) · y el diagnostico se resuelve como **el codigo y su
+      `detail`** (el `detail` no se traduce: traducirlo perderia el dato).
+    - **Y SE MIDIO ANTES**: el dominio tenia **149** `throw` con literal (35 fiscales + **114 en 28
+      clases** mas) y convertirlas todas **romperia el techo del catalogo** (105 607 B > 100 000 B, una
+      puerta de la CI). Las 114 quedan **declaradas con su motivo**, y el escaner vigila que no crezcan.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |

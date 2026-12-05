@@ -2507,6 +2507,27 @@ Y si tras sembrar **sigue** faltando, el E2E **falla** diciendo que falta y como
 - 🟡 **La preparacion cuesta un `tinker` extra** (~3-5 s) y el estado se lee con una **marca**, no con "el ultimo `{`": con objetos anidados ese truco partia el JSON ✅ (se detecto porque el mensaje salia como "no se pudo leer").
 - 🔴 **EL `e2e` NO COMPRUEBA TODAS LAS AREAS**: el area `pos` es la que el flujo del cajero necesita ✅; las demas se pintan pero no se comparan ✅.
 
+### F3-28 — El dominio habla codigos, ENTERO: las 35 frases que quedaban (PR #222)
+
+Al dominio le quedaban **35 `throw` con una frase en castellano dentro** (2 ya en ingles). El criterio para convertirlos **no es "todo lo del dominio"**, sino **quien lee el texto**: una frase que una persona puede leer **en una pantalla** es **copy** y vive en el **catalogo**; una frase que **solo ve el operador en la consola** (o en el log) es un **diagnostico** y se queda, como el `detail` del que ya se sirve `domain.fiscal.fallo_inesperado`.
+
+**EL RECUENTO, PARTIDO**: **25 de copy de pantalla** y **10 de diagnostico de operador**, nombradas una por una ✅ y **con el criterio escrito en el docblock de cada clase** (`@frases copy` / `@frases diagnostico`) ✅. Y el escaner lo comprueba: **una declaracion que no coincide con lo que la clase hace es un hallazgo** ✅.
+
+**Y LA LISTA POSITIVA VIVE EN UN SOLO SITIO, Y EN LA APP**: `DomainErrorCode::diagnosticos()` la declara el propio codigo que la usa ✅; el borde (para enseñar el codigo y su `detail`) y el escaner la leen de ahi ✅.
+
+**EL DIAGNOSTICO SE RESUELVE COMO EL CODIGO Y SU `detail`** (el `detail` es texto libre y **no se traduce**: traducirlo perderia el dato ✅), y el copy sigue saliendo del catalogo ✅.
+
+**Y EL TEXTO DEL COMPROBANTE FISCAL NO ES COPY**: las plantillas (`ReceiptTemplate`, `ContingencyFormTemplate`) imprimen el documento y sus tokens son **datos del perfil** (F1 art. 8) → diagnostico ✅. La entrega en segundo plano → diagnostico ✅. La resolucion de credenciales (la consola) → diagnostico ✅.
+
+### Lo que queda abierto, con nombre
+
+- 📌 **LAS 114 FRASES DE LAS OTRAS 28 CLASES DEL DOMINIO SIGUEN EN EL CODIGO** (contabilidad 55, credito 18, inventario 9, compras 22, reportes 2, ventas 8). **Motivo**: el techo del catalogo (una puerta de la CI, fuera de alcance) no admite sus ~70 filas (149 filas ⇒ 105 607 B > 100 000 B). **Estan declaradas** en `DomainLiteralScanner::PENDIENTES`, con su motivo, y el escaner vigila que no crezcan.
+- 📌 **EL ESCANER DEL DOMINIO SOLO MUEVE LA FRASE DE LAS CLASES DECLARADAS**: tiene dientes sobre las 10 clases convertidas y sobre cualquier clase nueva, pero las 28 pendientes son una lista conocida. El recorte solo baja cuando se conviertan.
+- 📌 **LOS TESTS DE AISLAMIENTO PREEXISTENTES** (verificados en `main`): (a) `CatalogHttpJourneyTest` usa `token_csrf_de()`, que solo existe en `PosHttpJourneyTest` → ese fichero solo falla si corre sin el del POS; (b) `tests/Feature/I18n` antes de `tests/Feature/Accounting` en el mismo proceso → `accounts_code_unique` en los tests de saldos de apertura. En la CI no se sufre porque `Accounting` corre antes que `I18n` (alfabetico).
+- 📌 **EL CATALOGO DE LA BASE DE PRUEBAS QUEDA ATRASADO HASTA UN `migrate:fresh`**: anadir claves obliga a migrar de nuevo en local; la CI siembra siempre.
+
+**Suite**: verde (498 tests en la focalizada; los 2 fallos de aislamiento son preexistentes e identicos en `main`).
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
