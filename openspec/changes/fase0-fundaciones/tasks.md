@@ -1479,6 +1479,15 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       pagina del mostrador **sigue pagando lo mismo** (2 441 → 2 468 B con gzip: es ruido del render) ·
       con el escaner **fortalecido** (tres hallazgos nuevos) y `PENDIENTES` **vacia**.
 
+- [x] **F3-30** **El PEDIDO EN ESPERA (holding) en la caja.** La caja del v2 no tenia lo que el legacy si:
+  el cliente deja la compra a medias, el cajero la aparta y la recupera cuando vuelve. Dep: F3-12, F3-16
+    - **F3-30 (PR #226, fusionada)**: **apartar NO es vender** (no reserva stock, no toca la caja, no crea
+      documento) · el **precio queda congelado** y al recuperar se **avisa** si el precio actual es otro (cobrar
+      a un precio viejo sin avisar es un problema del cajero, no del sistema) · **recuperar no borra** (el
+      pedido sigue recuperable: si el navegador se cae entre recuperar y cobrar, un pedido borrado es un
+      pedido **perdido**) · la **caducidad** es una fecha derivada (el dia de negocio en que se aparta y el
+      siguiente) · y `pos.holding` es **permiso explicito**, no una derivacion del Gate.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |

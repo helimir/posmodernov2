@@ -2548,10 +2548,34 @@ Al dominio le quedaban **114 `throw` con una frase en castellano** en **28 clase
 - 📌 **LOS DIAGNOSTICOS TIENEN FILA EN EL CATALOGO** (como los de la F3-28) aunque su texto no se traduzca: el escaner de codigos exige que todo codigo declarado este sembrado.
 - 📌 **UNA CLASE CON MEZCLA CUENTA EN LAS DOS COLUMNAS** del inventario del escaner (y el escaner distingue las dos ✅).
 
+### F3-30 — El pedido en espera en la caja (PR #226)
+
+La caja del v2 tiene registro, presupuesto, cliente, pagos y stock ✅, pero le faltaba **el pedido en espera**: el cliente deja la compra a medias ("vuelvo en un momento"), el cajero la aparta, y la recupera cuando vuelve. El legacy lo tenia (`holding_info`/`holding_item`/`holding_price`) ✅. Es una de las dos piezas que el POS del v2 no tenia (la otra son las **tarjetas de regalo** ✅).
+
+**APARTAR NO ES VENDER**: un pedido en espera **no** reserva stock, **no** toca la caja, **no** crea documento y **no** es una venta ✅ (su unico efecto es guardar el carrito con su cliente ✅). Verificado: ventas 1/1 · asientos 1/1 · reservas 2/2 · stock 9.0000/9.0000 ✅.
+
+**EL PRECIO QUEDA CONGELADO AL APARTAR** (como en el legacy ✅) y al recuperar se **avisa** si el precio actual es otro ✅: cobrar a un precio viejo **sin avisar** es un problema del cajero, no del sistema ✅. El harness lo enseña: *"estaba a 25.0000 y ahora esta a 30.0000"* ✅, y el cobro sale a **25.0000** ✅ (el congelado ✅).
+
+**RECUPERAR NO BORRA**: el pedido pasa a `resumed` y **sigue recuperable** ✅, y volver a apartar **actualiza ese mismo pedido** (una compra a medias tiene UN pedido ✅). Razon: si el navegador se cae entre recuperar y cobrar, **un pedido borrado es un pedido perdido**; un pedido pendiente es mejor ✅ — el mismo criterio del "ticket duplicado", al reves ✅.
+
+**LA CADUCIDAD ES UNA FECHA DERIVADA, NO UN BARREDOR**: el dia de negocio en que se aparta y el siguiente (`pos.holding_expiry_days = 1`) ✅ — "vuelvo en un momento" y "vuelvo manana" son los casos reales ✅; a los dos dias es basura ✅.
+
+**Y `pos.holding` ES PERMISO EXPLICITO** (en el catalogo ✅ y en la matriz del cajero ✅), no una derivacion del Gate: el Gate y la lista de la UI son dos caminos ✅, y derivar en uno solo desincroniza el boton de la puerta ✅. "Quien puede cobrar puede apartar" se cumple en la matriz y lo afirma un test ✅.
+
+**Y LA TRADA MUERTA DE LA M15 SE BORRA** (`held_orders` + `_items` + `_totals`): era la misma idea con la forma del legacy y **ningun codigo** la usaba ✅. Dos esquemas para una idea, y solo uno con codigo, son una trampa ✅.
+
+**Suite**: verde (1 025 pruebas en local; la CI corrienta la entera ✅).
+
+### Lo que queda abierto, con nombre
+
+- 📌 **El E2E NO CUBRE EL PEDIDO EN ESPERA**: el flujo de Playwright no llega a apartar.
+- 📌 **La AUDITORIA NO REGISTRA EL APARTAR NI EL RECUPERAR**: solo el cobro deja rastro (`sale.created`).
+- 📌 **NO HAY PANTALLA DE HISTORIAL**: los pedidos cobrados y descartados se salen de la vista; solo se ven los vivos.
+- 📌 **El precio congelado NO se revisa al cobrar**: si el cajero cobra a un precio viejo sin ver el aviso, el sistema no lo impide (el aviso es de la pantalla).
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
-- **La caja no enseña el estado del ticket** (el campo `print` viaja en la respuesta, pero `pos/index.tsx` no lo consume).
 - **El reintento y la reimpresion no se auditan** (hueco consciente de la F2-13).
 - **El `heartbeat` del agente sobreestima su trabajo pendiente** (cuenta tambien los trabajos de `server_socket`).
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
