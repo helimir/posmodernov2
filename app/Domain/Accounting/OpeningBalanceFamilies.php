@@ -3,11 +3,12 @@
 namespace App\Domain\Accounting;
 
 use App\Domain\Accounting\Enums\AccountRole;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * LAS FAMILIAS de los saldos de apertura: lo que cada una es, donde se
@@ -40,6 +41,16 @@ use RuntimeException;
  *
  * Y LOS IMPORTES NUNCA SON FLOAT: viajan como texto decimal, a escala 4, con
  * el redondeo half-up del motor de impuestos.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: la familia del saldo de
+ * apertura se resuelve desde la consola, y su fallo no lo ve ninguna
+ * pantalla.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases diagnostico
  */
 final readonly class OpeningBalanceFamilies
 {
@@ -248,7 +259,7 @@ final readonly class OpeningBalanceFamilies
      * para un rol, o la que el DATO declara (la cuenta de una cuenta de
      * efectivo).
      *
-     * @throws RuntimeException Cuando la tienda no tiene la cuenta del rol.
+     * @throws DomainException Cuando la tienda no tiene la cuenta del rol.
      */
     public function resuelveLaCuenta(int $storeId, ?AccountRole $rol, ?string $cuenta, string $paraQue): string
     {
@@ -259,10 +270,10 @@ final readonly class OpeningBalanceFamilies
         }
 
         if ($rol === null) {
-            throw new RuntimeException(
-                "El asiento de apertura de la tienda {$storeId} no tiene cuenta donde asentar "
-                ."({$paraQue}): un saldo de apertura sin cuenta donde asentar no es un saldo."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_CUENTA, [
+                'detail' => "El asiento de apertura de la tienda {$storeId} no tiene cuenta donde asentar "
+                ."({$paraQue}): un saldo de apertura sin cuenta donde asentar no es un saldo.",
+            ]);
         }
 
         return $this->cuenta($storeId, $rol, $paraQue);
@@ -357,7 +368,7 @@ final readonly class OpeningBalanceFamilies
      * no es una caja"), y aqui es el mismo: un saldo de apertura sin cuenta
      * donde asentar no es un saldo.
      *
-     * @throws RuntimeException Cuando la tienda no tiene la cuenta.
+     * @throws DomainException Cuando la tienda no tiene la cuenta.
      */
     private function cuenta(int $storeId, AccountRole $rol, string $paraQue): string
     {
@@ -366,10 +377,10 @@ final readonly class OpeningBalanceFamilies
         $codigo = trim((string) ($roles[$rol->value] ?? ''));
 
         if ($codigo === '') {
-            throw new RuntimeException(
-                "La tienda {$storeId} no tiene cuenta para el rol '{$rol->value}' en su plan de cuentas "
-                ."({$paraQue}): un saldo de apertura sin cuenta donde asentar no es un saldo."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_TIENDA_SIN_CUENTA_DEL_ROL, [
+                'detail' => "La tienda {$storeId} no tiene cuenta para el rol '{$rol->value}' en su plan de cuentas "
+                ."({$paraQue}): un saldo de apertura sin cuenta donde asentar no es un saldo.",
+            ]);
         }
 
         return $codigo;
@@ -431,7 +442,9 @@ final readonly class OpeningBalanceFamilies
         $fecha = DateTimeImmutable::createFromFormat('!Y-m-d', $asOf);
 
         if ($fecha === false) {
-            throw new RuntimeException("La fecha del saldo '{$asOf}' no es una fecha valida.");
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_FECHA_SALDO_INVALIDA, [
+                'detail' => "La fecha del saldo '{$asOf}' no es una fecha valida.",
+            ]);
         }
 
         return $fecha;
@@ -440,7 +453,7 @@ final readonly class OpeningBalanceFamilies
     /**
      * El VINCULO de una cuenta de efectivo con la tienda.
      *
-     * @throws RuntimeException Cuando la cuenta de efectivo no es de la tienda.
+     * @throws DomainException Cuando la cuenta de efectivo no es de la tienda.
      */
     private function vinculoDelEfectivo(int $storeId, int $bankAccountId): object
     {
@@ -450,10 +463,10 @@ final readonly class OpeningBalanceFamilies
             ->first(['id', 'account_code', 'status']);
 
         if ($vinculo === null) {
-            throw new RuntimeException(
-                "La cuenta de efectivo {$bankAccountId} no tiene vinculo con la tienda {$storeId}: "
-                .'su saldo certificado no tiene donde asentar.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_CUENTA_EFECTIVO_SIN_VINCULO, [
+                'detail' => "La cuenta de efectivo {$bankAccountId} no tiene vinculo con la tienda {$storeId}: "
+                .'su saldo certificado no tiene donde asentar.',
+            ]);
         }
 
         return $vinculo;

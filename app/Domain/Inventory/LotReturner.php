@@ -2,8 +2,9 @@
 
 namespace App\Domain\Inventory;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * Reposicion del stock por lotes.
@@ -16,6 +17,16 @@ use RuntimeException;
  *
  * Si la traza no dice de que lote salio la linea, no hay a que reponer: es un
  * error de datos, no una operacion silenciosa.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: lo ve la persona en la pantalla de la
+ * devolucion: la linea de venta sin traza de consumo no tiene de que
+ * reponer.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class LotReturner
 {
@@ -30,7 +41,7 @@ final readonly class LotReturner
      * @param  string  $quantity  Cantidad a reponer, como decimal.
      * @return array<int, array{lot_id: int, quantity: string}> La traza de la reposicion.
      *
-     * @throws RuntimeException Cuando la linea no tiene traza de consumo.
+     * @throws DomainException Cuando la linea no tiene traza de consumo.
      */
     public function returnToLot(int $saleItemId, string $quantity): array
     {
@@ -51,9 +62,9 @@ final readonly class LotReturner
                 ->get();
 
             if ($consumptions->isEmpty()) {
-                throw new RuntimeException(
-                    "La linea de venta {$saleItemId} no tiene traza de consumo: no hay lote que reponer."
-                );
+                throw new DomainException(DomainErrorCode::INVENTORY_LINEA_VENTA_SIN_TRAZA, [
+                    'line' => $saleItemId,
+                ]);
             }
 
             $remaining = $wanted;

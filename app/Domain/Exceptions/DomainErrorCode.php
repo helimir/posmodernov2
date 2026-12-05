@@ -378,6 +378,281 @@ final class DomainErrorCode
 
     public const PRINT_TRANSICION_INVALIDA = 'domain.print.transicion_invalida';
 
+    // -----------------------------------------------------------------------
+    // `domain.accounting.*`: la CONTABILIDAD (F3-29). El libro de la tienda:
+    // el plan de cuentas, la caja, los gastos, los ingresos, la tesoreria y
+    // el ASIENTO.
+    //
+    // Y LA REGLA DE ESTE BLOQUE: lo que ve la persona en una pantalla es COPY
+    // (sale del catalogo) y lo que solo ve el operador en la consola o en el
+    // log es DIAGNOSTICO (viaja en el `detail` del codigo).
+    // -----------------------------------------------------------------------
+
+    public const ACCOUNTING_IMPORTE_MOVIMIENTO_NO_POSITIVO = 'domain.accounting.importe_movimiento_no_positivo';
+
+    public const ACCOUNTING_MOVIMIENTO_MISMA_CUENTA = 'domain.accounting.movimiento_misma_cuenta';
+
+    public const ACCOUNTING_DENOMINACION_FUERA_DE_CATALOGO = 'domain.accounting.denominacion_fuera_de_catalogo';
+
+    public const ACCOUNTING_IMPORTE_CAJA_NO_NUMERO = 'domain.accounting.importe_caja_no_numero';
+
+    public const ACCOUNTING_CODIGO_CUENTA_VACIO = 'domain.accounting.codigo_cuenta_vacio';
+
+    public const ACCOUNTING_CODIGO_CUENTA_LARGO = 'domain.accounting.codigo_cuenta_largo';
+
+    public const ACCOUNTING_NOMBRE_CUENTA_VACIO = 'domain.accounting.nombre_cuenta_vacio';
+
+    public const ACCOUNTING_NOMBRE_CUENTA_LARGO = 'domain.accounting.nombre_cuenta_largo';
+
+    public const ACCOUNTING_IMPORTE_GASTO_NO_POSITIVO = 'domain.accounting.importe_gasto_no_positivo';
+
+    public const ACCOUNTING_ANULACION_GASTO_SIN_MOTIVO = 'domain.accounting.anulacion_gasto_sin_motivo';
+
+    public const ACCOUNTING_GASTO_INEXISTENTE = 'domain.accounting.gasto_inexistente';
+
+    public const ACCOUNTING_GASTO_YA_ANULADO = 'domain.accounting.gasto_ya_anulado';
+
+    public const ACCOUNTING_GASTO_SIN_CATEGORIA = 'domain.accounting.gasto_sin_categoria';
+
+    public const ACCOUNTING_CATEGORIA_GASTO_INEXISTENTE = 'domain.accounting.categoria_gasto_inexistente';
+
+    public const ACCOUNTING_CATEGORIA_GASTO_SIN_CUENTA = 'domain.accounting.categoria_gasto_sin_cuenta';
+
+    public const ACCOUNTING_GASTO_SIN_ASIENTO = 'domain.accounting.gasto_sin_asiento';
+
+    public const ACCOUNTING_GASTO_SIN_LINEAS = 'domain.accounting.gasto_sin_lineas';
+
+    public const ACCOUNTING_IMPORTE_INGRESO_NO_POSITIVO = 'domain.accounting.importe_ingreso_no_positivo';
+
+    public const ACCOUNTING_ANULACION_INGRESO_SIN_MOTIVO = 'domain.accounting.anulacion_ingreso_sin_motivo';
+
+    public const ACCOUNTING_INGRESO_INEXISTENTE = 'domain.accounting.ingreso_inexistente';
+
+    public const ACCOUNTING_INGRESO_YA_ANULADO = 'domain.accounting.ingreso_ya_anulado';
+
+    public const ACCOUNTING_INGRESO_SIN_ORIGEN = 'domain.accounting.ingreso_sin_origen';
+
+    public const ACCOUNTING_ORIGEN_INGRESO_INEXISTENTE = 'domain.accounting.origen_ingreso_inexistente';
+
+    public const ACCOUNTING_ORIGEN_INGRESO_SIN_CUENTA = 'domain.accounting.origen_ingreso_sin_cuenta';
+
+    public const ACCOUNTING_INGRESO_SIN_ASIENTO = 'domain.accounting.ingreso_sin_asiento';
+
+    public const ACCOUNTING_INGRESO_SIN_LINEAS = 'domain.accounting.ingreso_sin_lineas';
+
+    public const ACCOUNTING_TIENDA_SIN_CUENTA_EFECTIVO = 'domain.accounting.tienda_sin_cuenta_efectivo';
+
+    public const ACCOUNTING_CUENTA_BANCARIA_DE_OTRA_TIENDA = 'domain.accounting.cuenta_bancaria_de_otra_tienda';
+
+    public const ACCOUNTING_CUENTA_BANCARIA_APAGADA = 'domain.accounting.cuenta_bancaria_apagada';
+
+    public const ACCOUNTING_CUENTA_BANCARIA_SIN_CUENTA_CONTABLE = 'domain.accounting.cuenta_bancaria_sin_cuenta_contable';
+
+    public const ACCOUNTING_PAGO_EFECTIVO_DESDE_BANCO = 'domain.accounting.pago_efectivo_desde_banco';
+
+    public const ACCOUNTING_PAGO_BANCO_SIN_CUENTA = 'domain.accounting.pago_banco_sin_cuenta';
+
+    public const ACCOUNTING_TIPO_PAGO_INEXISTENTE = 'domain.accounting.tipo_pago_inexistente';
+
+    // -----------------------------------------------------------------------
+    // `domain.accounting.diagnostico.*`: los DIAGNOSTICOS de la contabilidad.
+    //
+    // Su frase NO la ve ninguna pantalla: son los INVARIANTES del codigo (el
+    // asiento que no cuadra, la linea sin cuenta, el importe que llega como
+    // float) y los del SALDO DE APERTURA (que se aplican y se corrigen desde
+    // la CONSOLA). Viajan en el `detail` del codigo, que es texto libre, y
+    // la lee el operador en la consola o en el log.
+    // -----------------------------------------------------------------------
+
+    public const ACCOUNTING_DIAGNOSTICO_TIPO_ASIENTO_INACTIVO = 'domain.accounting.diagnostico.tipo_asiento_inactivo';
+
+    public const ACCOUNTING_DIAGNOSTICO_ASIENTO_SIN_LINEAS = 'domain.accounting.diagnostico.asiento_sin_lineas';
+
+    public const ACCOUNTING_DIAGNOSTICO_LINEA_SIN_CUENTA = 'domain.accounting.diagnostico.linea_sin_cuenta';
+
+    public const ACCOUNTING_DIAGNOSTICO_LINEA_IMPORTE_NEGATIVO = 'domain.accounting.diagnostico.linea_importe_negativo';
+
+    public const ACCOUNTING_DIAGNOSTICO_LINEA_DEBE_Y_HABER = 'domain.accounting.diagnostico.linea_debe_y_haber';
+
+    public const ACCOUNTING_DIAGNOSTICO_LINEA_SIN_IMPORTE = 'domain.accounting.diagnostico.linea_sin_importe';
+
+    public const ACCOUNTING_DIAGNOSTICO_ASIENTO_DESCUADRADO = 'domain.accounting.diagnostico.asiento_descuadrado';
+
+    public const ACCOUNTING_DIAGNOSTICO_IMPORTE_ASIENTO_NO_TEXTO = 'domain.accounting.diagnostico.importe_asiento_no_texto';
+
+    public const ACCOUNTING_DIAGNOSTICO_IMPORTE_ASIENTO_NO_NUMERO = 'domain.accounting.diagnostico.importe_asiento_no_numero';
+
+    public const ACCOUNTING_DIAGNOSTICO_IMPORTE_CAJA_NO_TEXTO = 'domain.accounting.diagnostico.importe_caja_no_texto';
+
+    public const ACCOUNTING_DIAGNOSTICO_SALDO_STOCK_CERO_CON_VALOR = 'domain.accounting.diagnostico.saldo_stock_cero_con_valor';
+
+    public const ACCOUNTING_DIAGNOSTICO_CUENTA_EFECTIVO_SIN_VINCULO = 'domain.accounting.diagnostico.cuenta_efectivo_sin_vinculo';
+
+    public const ACCOUNTING_DIAGNOSTICO_CORRECCION_SIN_MOTIVO = 'domain.accounting.diagnostico.correccion_sin_motivo';
+
+    public const ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_CONTRAPARTIDAS = 'domain.accounting.diagnostico.asiento_abierta_contrapartidas';
+
+    public const ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_FAMILIA = 'domain.accounting.diagnostico.asiento_abierta_sin_familia';
+
+    public const ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_HECHO = 'domain.accounting.diagnostico.familia_sin_hecho';
+
+    public const ACCOUNTING_DIAGNOSTICO_FECHA_SALDO_INVALIDA = 'domain.accounting.diagnostico.fecha_saldo_invalida';
+
+    public const ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_CUENTA = 'domain.accounting.diagnostico.asiento_abierta_sin_cuenta';
+
+    public const ACCOUNTING_DIAGNOSTICO_TIENDA_SIN_CUENTA_DEL_ROL = 'domain.accounting.diagnostico.tienda_sin_cuenta_del_rol';
+
+    public const ACCOUNTING_DIAGNOSTICO_FAMILIA_DE_APERTURA_DESCONOCIDA = 'domain.accounting.diagnostico.familia_de_apertura_desconocida';
+
+    // -----------------------------------------------------------------------
+    // `domain.credito.*`: el LIBRO DEL CLIENTE (F3-29). Las cuotas, el plan
+    // de cuotas y el cobro.
+    // -----------------------------------------------------------------------
+
+    public const CREDITO_IMPORTE_NO_NUMERO = 'domain.credito.importe_no_numero';
+
+    public const CREDITO_IMPORTE_COBRO_NO_NUMERO = 'domain.credito.importe_cobro_no_numero';
+
+    public const CREDITO_CUOTA_YA_COBRADA = 'domain.credito.cuota_ya_cobrada';
+
+    public const CREDITO_PLAN_CANCELADO = 'domain.credito.plan_cancelado';
+
+    public const CREDITO_CUOTA_SIN_IMPORTE_PENDIENTE = 'domain.credito.cuota_sin_importe_pendiente';
+
+    public const CREDITO_CUOTA_INEXISTENTE = 'domain.credito.cuota_inexistente';
+
+    public const CREDITO_VENTA_ANULADA = 'domain.credito.venta_anulada';
+
+    public const CREDITO_VENTA_SIN_CLIENTE = 'domain.credito.venta_sin_cliente';
+
+    public const CREDITO_VENTA_SIN_IMPORTE_PENDIENTE = 'domain.credito.venta_sin_importe_pendiente';
+
+    public const CREDITO_VENTA_CON_PLAN_YA = 'domain.credito.venta_con_plan_ya';
+
+    public const CREDITO_VENTA_INEXISTENTE = 'domain.credito.venta_inexistente';
+
+    public const CREDITO_TIENDA_SIN_CUENTA_DE_INTERES = 'domain.credito.tienda_sin_cuenta_de_interes';
+
+    public const CREDITO_PLAN_SIN_CUOTAS = 'domain.credito.plan_sin_cuotas';
+
+    public const CREDITO_IMPORTE_CUOTA_NO_NUMERO = 'domain.credito.importe_cuota_no_numero';
+
+    /**
+     * Los DIAGNOSTICOS del credito: el importe que llega como `float` (un
+     * float es un numero con perdida: el libro del cliente no admite
+     * perdidas).
+     */
+    public const CREDITO_DIAGNOSTICO_IMPORTE_NO_TEXTO = 'domain.credito.diagnostico.importe_no_texto';
+
+    public const CREDITO_DIAGNOSTICO_IMPORTE_COBRO_NO_TEXTO = 'domain.credito.diagnostico.importe_cobro_no_texto';
+
+    public const CREDITO_DIAGNOSTICO_IMPORTE_CUOTA_NO_TEXTO = 'domain.credito.diagnostico.importe_cuota_no_texto';
+
+    // -----------------------------------------------------------------------
+    // `domain.inventory.*`: el INVENTARIO (F3-29). Los lotes y la
+    // transferencia entre almacenes.
+    // -----------------------------------------------------------------------
+
+    public const INVENTORY_STOCK_INSUFICIENTE = 'domain.inventory.stock_insuficiente';
+
+    public const INVENTORY_LINEA_VENTA_SIN_TRAZA = 'domain.inventory.linea_venta_sin_traza';
+
+    /**
+     * Los DIAGNOSTICOS del inventario: el LOTE DE APERTURA (que se abre desde
+     * la consola, con el saldo de apertura) y la TRANSFERENCIA entre
+     * almacenes (que todavia no tiene pantalla: es DOMINIO HUERFANO, y su
+     * fallo solo lo veria quien lo invoque).
+     */
+    public const INVENTORY_DIAGNOSTICO_LOTE_APERTURA_CANTIDAD_NO_POSITIVA = 'domain.inventory.diagnostico.lote_apertura_cantidad_no_positiva';
+
+    public const INVENTORY_DIAGNOSTICO_LOTE_APERTURA_VALOR_NEGATIVO = 'domain.inventory.diagnostico.lote_apertura_valor_negativo';
+
+    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_MISMA_TIENDA = 'domain.inventory.diagnostico.transferencia_misma_tienda';
+
+    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_LINEA_CANTIDAD_NO_POSITIVA = 'domain.inventory.diagnostico.transferencia_linea_cantidad_no_positiva';
+
+    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_INEXISTENTE = 'domain.inventory.diagnostico.transferencia_inexistente';
+
+    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_NO_EN_TRANSITO = 'domain.inventory.diagnostico.transferencia_no_en_transito';
+
+    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN = 'domain.inventory.diagnostico.transferencia_producto_fuera_de_origen';
+
+    // -----------------------------------------------------------------------
+    // `domain.purchasing.*`: las COMPRAS (F3-29). La compra, la devolucion al
+    // proveedor y el proveedor.
+    // -----------------------------------------------------------------------
+
+    public const PURCHASING_LINEA_DESCUENTO_MAYOR_QUE_IMPORTE = 'domain.purchasing.linea_descuento_mayor_que_importe';
+
+    public const PURCHASING_IMPORTE_COMPRA_NO_POSITIVO = 'domain.purchasing.importe_compra_no_positivo';
+
+    public const PURCHASING_ANULACION_COMPRA_SIN_MOTIVO = 'domain.purchasing.anulacion_compra_sin_motivo';
+
+    public const PURCHASING_COMPRA_INEXISTENTE = 'domain.purchasing.compra_inexistente';
+
+    public const PURCHASING_COMPRA_YA_ANULADA = 'domain.purchasing.compra_ya_anulada';
+
+    public const PURCHASING_COMPRA_ANULADA_SIN_MERCADERIA = 'domain.purchasing.compra_anulada_sin_mercaderia';
+
+    public const PURCHASING_DEVOLUCION_SIN_LINEAS = 'domain.purchasing.devolucion_sin_lineas';
+
+    public const PURCHASING_CANTIDAD_DEVUELTA_NO_POSITIVA = 'domain.purchasing.cantidad_devuelta_no_positiva';
+
+    public const PURCHASING_LINEA_DE_OTRA_COMPRA = 'domain.purchasing.linea_de_otra_compra';
+
+    public const PURCHASING_LINEA_SIN_LOTE = 'domain.purchasing.linea_sin_lote';
+
+    public const PURCHASING_LINEA_FUERA_DE_ALMACEN = 'domain.purchasing.linea_fuera_de_almacen';
+
+    public const PURCHASING_COMPRA_SIN_LINEAS = 'domain.purchasing.compra_sin_lineas';
+
+    public const PURCHASING_LINEA_SIN_PRODUCTO = 'domain.purchasing.linea_sin_producto';
+
+    public const PURCHASING_LINEA_CANTIDAD_NO_POSITIVA = 'domain.purchasing.linea_cantidad_no_positiva';
+
+    public const PURCHASING_LINEA_PRECIO_NEGATIVO = 'domain.purchasing.linea_precio_negativo';
+
+    public const PURCHASING_LINEA_DESCUENTO_NEGATIVO = 'domain.purchasing.linea_descuento_negativo';
+
+    public const PURCHASING_PRODUCTO_FUERA_DE_TIENDA = 'domain.purchasing.producto_fuera_de_tienda';
+
+    public const PURCHASING_LINEA_REVERSION_SIN_LOTE = 'domain.purchasing.linea_reversion_sin_lote';
+
+    public const PURCHASING_LINEA_YA_VENDIDA = 'domain.purchasing.linea_ya_vendida';
+
+    public const PURCHASING_PROVEEDOR_SIN_NOMBRE = 'domain.purchasing.proveedor_sin_nombre';
+
+    public const PURCHASING_PROVEEDOR_FUERA_DE_TIENDA = 'domain.purchasing.proveedor_fuera_de_tienda';
+
+    // -----------------------------------------------------------------------
+    // `domain.reports.*`: los REPORTES (F3-29). El periodo y la fecha.
+    // -----------------------------------------------------------------------
+
+    public const REPORTS_PERIODO_INVERTIDO = 'domain.reports.periodo_invertido';
+
+    public const REPORTS_FECHA_INVALIDA = 'domain.reports.fecha_invalida';
+
+    // -----------------------------------------------------------------------
+    // `domain.sales.*`: las VENTAS (F3-29). El estado de pago y la
+    // devolucion de mercaderia.
+    // -----------------------------------------------------------------------
+
+    public const SALES_VENTA_SIN_TOTALES = 'domain.sales.venta_sin_totales';
+
+    public const SALES_DEVOLUCION_SIN_LINEAS = 'domain.sales.devolucion_sin_lineas';
+
+    public const SALES_VENTA_INEXISTENTE = 'domain.sales.venta_inexistente';
+
+    public const SALES_VENTA_DE_OTRA_TIENDA = 'domain.sales.venta_de_otra_tienda';
+
+    public const SALES_VENTA_ANULADA = 'domain.sales.venta_anulada';
+
+    public const SALES_CANTIDAD_DEVUELTA_NO_POSITIVA = 'domain.sales.cantidad_devuelta_no_positiva';
+
+    public const SALES_LINEA_DE_OTRA_VENTA = 'domain.sales.linea_de_otra_venta';
+
+    public const SALES_LINEA_SIN_DISPONIBLE = 'domain.sales.linea_sin_disponible';
+
     /**
      * Los CODIGOS declarados: la lista que el catalogo tiene que hablar.
      *
@@ -417,6 +692,45 @@ final class DomainErrorCode
             self::FISCAL_DIAGNOSTICO_ACUSE_NO_ESCRITO => true,
             self::FISCAL_DIAGNOSTICO_DOCUMENTO_INEXISTENTE => true,
             self::FISCAL_DIAGNOSTICO_SIN_EMISION_EN_CURSO => true,
+
+            // Los DIAGNOSTICOS de la CONTABILIDAD (F3-29): los invariantes
+            // del asiento y los del saldo de apertura (que se aplican y se
+            // corrigen desde la consola).
+            self::ACCOUNTING_DIAGNOSTICO_TIPO_ASIENTO_INACTIVO => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_SIN_LINEAS => true,
+            self::ACCOUNTING_DIAGNOSTICO_LINEA_SIN_CUENTA => true,
+            self::ACCOUNTING_DIAGNOSTICO_LINEA_IMPORTE_NEGATIVO => true,
+            self::ACCOUNTING_DIAGNOSTICO_LINEA_DEBE_Y_HABER => true,
+            self::ACCOUNTING_DIAGNOSTICO_LINEA_SIN_IMPORTE => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_DESCUADRADO => true,
+            self::ACCOUNTING_DIAGNOSTICO_IMPORTE_ASIENTO_NO_TEXTO => true,
+            self::ACCOUNTING_DIAGNOSTICO_IMPORTE_ASIENTO_NO_NUMERO => true,
+            self::ACCOUNTING_DIAGNOSTICO_IMPORTE_CAJA_NO_TEXTO => true,
+            self::ACCOUNTING_DIAGNOSTICO_SALDO_STOCK_CERO_CON_VALOR => true,
+            self::ACCOUNTING_DIAGNOSTICO_CUENTA_EFECTIVO_SIN_VINCULO => true,
+            self::ACCOUNTING_DIAGNOSTICO_CORRECCION_SIN_MOTIVO => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_CONTRAPARTIDAS => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_FAMILIA => true,
+            self::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_HECHO => true,
+            self::ACCOUNTING_DIAGNOSTICO_FECHA_SALDO_INVALIDA => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_CUENTA => true,
+            self::ACCOUNTING_DIAGNOSTICO_TIENDA_SIN_CUENTA_DEL_ROL => true,
+            self::ACCOUNTING_DIAGNOSTICO_FAMILIA_DE_APERTURA_DESCONOCIDA => true,
+
+            // Los DIAGNOSTICOS del CREDITO: el importe que llega como float.
+            self::CREDITO_DIAGNOSTICO_IMPORTE_NO_TEXTO => true,
+            self::CREDITO_DIAGNOSTICO_IMPORTE_COBRO_NO_TEXTO => true,
+            self::CREDITO_DIAGNOSTICO_IMPORTE_CUOTA_NO_TEXTO => true,
+
+            // Los DIAGNOSTICOS del INVENTARIO: el lote de apertura y la
+            // transferencia entre almacenes (que no tiene pantalla todavia).
+            self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_CANTIDAD_NO_POSITIVA => true,
+            self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_VALOR_NEGATIVO => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_MISMA_TIENDA => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_LINEA_CANTIDAD_NO_POSITIVA => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_INEXISTENTE => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_NO_EN_TRANSITO => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN => true,
         ];
     }
 
@@ -590,6 +904,123 @@ final class DomainErrorCode
             self::PRINT_TRABAJO_SIN_BYTES => true,
             self::PRINT_TRABAJO_NO_REENCOLABLE => true,
             self::PRINT_TRANSICION_INVALIDA => true,
+
+            self::ACCOUNTING_IMPORTE_MOVIMIENTO_NO_POSITIVO => true,
+            self::ACCOUNTING_MOVIMIENTO_MISMA_CUENTA => true,
+            self::ACCOUNTING_DENOMINACION_FUERA_DE_CATALOGO => true,
+            self::ACCOUNTING_IMPORTE_CAJA_NO_NUMERO => true,
+            self::ACCOUNTING_CODIGO_CUENTA_VACIO => true,
+            self::ACCOUNTING_CODIGO_CUENTA_LARGO => true,
+            self::ACCOUNTING_NOMBRE_CUENTA_VACIO => true,
+            self::ACCOUNTING_NOMBRE_CUENTA_LARGO => true,
+            self::ACCOUNTING_IMPORTE_GASTO_NO_POSITIVO => true,
+            self::ACCOUNTING_ANULACION_GASTO_SIN_MOTIVO => true,
+            self::ACCOUNTING_GASTO_INEXISTENTE => true,
+            self::ACCOUNTING_GASTO_YA_ANULADO => true,
+            self::ACCOUNTING_GASTO_SIN_CATEGORIA => true,
+            self::ACCOUNTING_CATEGORIA_GASTO_INEXISTENTE => true,
+            self::ACCOUNTING_CATEGORIA_GASTO_SIN_CUENTA => true,
+            self::ACCOUNTING_GASTO_SIN_ASIENTO => true,
+            self::ACCOUNTING_GASTO_SIN_LINEAS => true,
+            self::ACCOUNTING_IMPORTE_INGRESO_NO_POSITIVO => true,
+            self::ACCOUNTING_ANULACION_INGRESO_SIN_MOTIVO => true,
+            self::ACCOUNTING_INGRESO_INEXISTENTE => true,
+            self::ACCOUNTING_INGRESO_YA_ANULADO => true,
+            self::ACCOUNTING_INGRESO_SIN_ORIGEN => true,
+            self::ACCOUNTING_ORIGEN_INGRESO_INEXISTENTE => true,
+            self::ACCOUNTING_ORIGEN_INGRESO_SIN_CUENTA => true,
+            self::ACCOUNTING_INGRESO_SIN_ASIENTO => true,
+            self::ACCOUNTING_INGRESO_SIN_LINEAS => true,
+            self::ACCOUNTING_TIENDA_SIN_CUENTA_EFECTIVO => true,
+            self::ACCOUNTING_CUENTA_BANCARIA_DE_OTRA_TIENDA => true,
+            self::ACCOUNTING_CUENTA_BANCARIA_APAGADA => true,
+            self::ACCOUNTING_CUENTA_BANCARIA_SIN_CUENTA_CONTABLE => true,
+            self::ACCOUNTING_PAGO_EFECTIVO_DESDE_BANCO => true,
+            self::ACCOUNTING_PAGO_BANCO_SIN_CUENTA => true,
+            self::ACCOUNTING_TIPO_PAGO_INEXISTENTE => true,
+
+            self::ACCOUNTING_DIAGNOSTICO_TIPO_ASIENTO_INACTIVO => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_SIN_LINEAS => true,
+            self::ACCOUNTING_DIAGNOSTICO_LINEA_SIN_CUENTA => true,
+            self::ACCOUNTING_DIAGNOSTICO_LINEA_IMPORTE_NEGATIVO => true,
+            self::ACCOUNTING_DIAGNOSTICO_LINEA_DEBE_Y_HABER => true,
+            self::ACCOUNTING_DIAGNOSTICO_LINEA_SIN_IMPORTE => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_DESCUADRADO => true,
+            self::ACCOUNTING_DIAGNOSTICO_IMPORTE_ASIENTO_NO_TEXTO => true,
+            self::ACCOUNTING_DIAGNOSTICO_IMPORTE_ASIENTO_NO_NUMERO => true,
+            self::ACCOUNTING_DIAGNOSTICO_IMPORTE_CAJA_NO_TEXTO => true,
+            self::ACCOUNTING_DIAGNOSTICO_SALDO_STOCK_CERO_CON_VALOR => true,
+            self::ACCOUNTING_DIAGNOSTICO_CUENTA_EFECTIVO_SIN_VINCULO => true,
+            self::ACCOUNTING_DIAGNOSTICO_CORRECCION_SIN_MOTIVO => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_CONTRAPARTIDAS => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_FAMILIA => true,
+            self::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_HECHO => true,
+            self::ACCOUNTING_DIAGNOSTICO_FECHA_SALDO_INVALIDA => true,
+            self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_CUENTA => true,
+            self::ACCOUNTING_DIAGNOSTICO_TIENDA_SIN_CUENTA_DEL_ROL => true,
+            self::ACCOUNTING_DIAGNOSTICO_FAMILIA_DE_APERTURA_DESCONOCIDA => true,
+
+            self::CREDITO_IMPORTE_NO_NUMERO => true,
+            self::CREDITO_IMPORTE_COBRO_NO_NUMERO => true,
+            self::CREDITO_CUOTA_YA_COBRADA => true,
+            self::CREDITO_PLAN_CANCELADO => true,
+            self::CREDITO_CUOTA_SIN_IMPORTE_PENDIENTE => true,
+            self::CREDITO_CUOTA_INEXISTENTE => true,
+            self::CREDITO_VENTA_ANULADA => true,
+            self::CREDITO_VENTA_SIN_CLIENTE => true,
+            self::CREDITO_VENTA_SIN_IMPORTE_PENDIENTE => true,
+            self::CREDITO_VENTA_CON_PLAN_YA => true,
+            self::CREDITO_VENTA_INEXISTENTE => true,
+            self::CREDITO_TIENDA_SIN_CUENTA_DE_INTERES => true,
+            self::CREDITO_PLAN_SIN_CUOTAS => true,
+            self::CREDITO_IMPORTE_CUOTA_NO_NUMERO => true,
+            self::CREDITO_DIAGNOSTICO_IMPORTE_NO_TEXTO => true,
+            self::CREDITO_DIAGNOSTICO_IMPORTE_COBRO_NO_TEXTO => true,
+            self::CREDITO_DIAGNOSTICO_IMPORTE_CUOTA_NO_TEXTO => true,
+
+            self::INVENTORY_STOCK_INSUFICIENTE => true,
+            self::INVENTORY_LINEA_VENTA_SIN_TRAZA => true,
+            self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_CANTIDAD_NO_POSITIVA => true,
+            self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_VALOR_NEGATIVO => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_MISMA_TIENDA => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_LINEA_CANTIDAD_NO_POSITIVA => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_INEXISTENTE => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_NO_EN_TRANSITO => true,
+            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN => true,
+
+            self::PURCHASING_LINEA_DESCUENTO_MAYOR_QUE_IMPORTE => true,
+            self::PURCHASING_IMPORTE_COMPRA_NO_POSITIVO => true,
+            self::PURCHASING_ANULACION_COMPRA_SIN_MOTIVO => true,
+            self::PURCHASING_COMPRA_INEXISTENTE => true,
+            self::PURCHASING_COMPRA_YA_ANULADA => true,
+            self::PURCHASING_COMPRA_ANULADA_SIN_MERCADERIA => true,
+            self::PURCHASING_DEVOLUCION_SIN_LINEAS => true,
+            self::PURCHASING_CANTIDAD_DEVUELTA_NO_POSITIVA => true,
+            self::PURCHASING_LINEA_DE_OTRA_COMPRA => true,
+            self::PURCHASING_LINEA_SIN_LOTE => true,
+            self::PURCHASING_LINEA_FUERA_DE_ALMACEN => true,
+            self::PURCHASING_COMPRA_SIN_LINEAS => true,
+            self::PURCHASING_LINEA_SIN_PRODUCTO => true,
+            self::PURCHASING_LINEA_CANTIDAD_NO_POSITIVA => true,
+            self::PURCHASING_LINEA_PRECIO_NEGATIVO => true,
+            self::PURCHASING_LINEA_DESCUENTO_NEGATIVO => true,
+            self::PURCHASING_PRODUCTO_FUERA_DE_TIENDA => true,
+            self::PURCHASING_LINEA_REVERSION_SIN_LOTE => true,
+            self::PURCHASING_LINEA_YA_VENDIDA => true,
+            self::PURCHASING_PROVEEDOR_SIN_NOMBRE => true,
+            self::PURCHASING_PROVEEDOR_FUERA_DE_TIENDA => true,
+
+            self::REPORTS_PERIODO_INVERTIDO => true,
+            self::REPORTS_FECHA_INVALIDA => true,
+
+            self::SALES_VENTA_SIN_TOTALES => true,
+            self::SALES_DEVOLUCION_SIN_LINEAS => true,
+            self::SALES_VENTA_INEXISTENTE => true,
+            self::SALES_VENTA_DE_OTRA_TIENDA => true,
+            self::SALES_VENTA_ANULADA => true,
+            self::SALES_CANTIDAD_DEVUELTA_NO_POSITIVA => true,
+            self::SALES_LINEA_DE_OTRA_VENTA => true,
+            self::SALES_LINEA_SIN_DISPONIBLE => true,
         ];
     }
 }

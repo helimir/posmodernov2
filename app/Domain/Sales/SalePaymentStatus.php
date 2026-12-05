@@ -2,11 +2,12 @@
 
 namespace App\Domain\Sales;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Models\PaymentMethod;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El estado de pago de una venta.
@@ -40,6 +41,15 @@ use RuntimeException;
  *
  * Los importes viajan como TEXTO decimal y se comparan con `BigDecimal` a
  * escala 4: un `float` no es un dinero.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: la ve la persona en la pantalla de la
+ * venta: una venta sin totales no tiene estado de pago.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class SalePaymentStatus
 {
@@ -92,9 +102,9 @@ final readonly class SalePaymentStatus
             ->value('grand_total');
 
         if ($total === null) {
-            throw new RuntimeException(
-                "La venta {$saleId} no tiene totales: no se puede calcular su estado de pago."
-            );
+            throw new DomainException(DomainErrorCode::SALES_VENTA_SIN_TOTALES, [
+                'sale' => $saleId,
+            ]);
         }
 
         $payments = $this->connection->table('sale_payments')

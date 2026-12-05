@@ -2,10 +2,11 @@
 
 namespace App\Domain\Inventory;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La regla FIFO del stock por lotes, SIN traza.
@@ -34,6 +35,15 @@ use RuntimeException;
  *
  * El legacy no hacia esto: su `UPDATE` de consumo no filtraba por el id del
  * lote y tocaba TODOS los lotes activos del producto (defecto H1, ADR-0004).
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: lo ve el CAJERO en el mostrador: la
+ * venta que no tiene stock suficiente en los lotes.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class LotFifoAllocator
 {
@@ -54,7 +64,7 @@ final readonly class LotFifoAllocator
      * @param  string  $quantity  Cantidad a consumir, como decimal.
      * @return list<array{lot_id: int, quantity: string, unit_cost: string}> El plan por lote.
      *
-     * @throws RuntimeException Cuando no hay stock suficiente.
+     * @throws DomainException Cuando no hay stock suficiente.
      */
     public function allocate(int $productId, int $storeId, string $quantity): array
     {
@@ -111,9 +121,7 @@ final readonly class LotFifoAllocator
 
             if ($remaining->isPositive()) {
                 // Se deshace todo: la transaccion se revierte sola.
-                throw new RuntimeException(
-                    'Stock insuficiente: no hay lotes disponibles para la cantidad solicitada.'
-                );
+                throw new DomainException(DomainErrorCode::INVENTORY_STOCK_INSUFICIENTE, []);
             }
         });
 

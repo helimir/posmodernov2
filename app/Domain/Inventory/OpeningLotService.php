@@ -2,11 +2,12 @@
 
 namespace App\Domain\Inventory;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El LOTE DE APERTURA: el stock con el que arranca una tienda.
@@ -29,6 +30,16 @@ use RuntimeException;
  * Y LA FECHA del lote es la de la cifra certificada (`as_of`): el lote es tan
  * viejo como el saldo que lo creo, y por eso el FIFO lo gasta antes que
  * cualquier compra posterior.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: el lote de apertura se abre
+ * desde la consola, con el saldo de apertura, y su fallo no lo ve ninguna
+ * pantalla.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases diagnostico
  */
 final readonly class OpeningLotService
 {
@@ -68,8 +79,8 @@ final readonly class OpeningLotService
      *                                 sin esa referencia el aplicador no sabe
      *                                 que ha aplicado.
      *
-     * @throws RuntimeException Cuando la cantidad no es positiva o el valor
-     *                          es negativo.
+     * @throws DomainException Cuando la cantidad no es positiva o el valor
+     *                         es negativo.
      */
     public function open(
         int $storeId,
@@ -83,17 +94,17 @@ final readonly class OpeningLotService
         $importe = BigDecimal::of($value)->toScale(self::SCALE, RoundingMode::HALF_UP);
 
         if ($cantidad->isLessThanOrEqualTo(BigDecimal::zero())) {
-            throw new RuntimeException(
-                "El lote de apertura del producto {$productId} necesita una cantidad MAYOR que cero: "
-                .'un lote de nada no es un lote.'
-            );
+            throw new DomainException(DomainErrorCode::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_CANTIDAD_NO_POSITIVA, [
+                'detail' => "El lote de apertura del producto {$productId} necesita una cantidad MAYOR que cero: "
+                .'un lote de nada no es un lote.',
+            ]);
         }
 
         if ($importe->isNegative()) {
-            throw new RuntimeException(
-                "El valor certificado del producto {$productId} es NEGATIVO: "
-                .'el inventario no vale lo que no vale.'
-            );
+            throw new DomainException(DomainErrorCode::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_VALOR_NEGATIVO, [
+                'detail' => "El valor certificado del producto {$productId} es NEGATIVO: "
+                .'el inventario no vale lo que no vale.',
+            ]);
         }
 
         // EL COSTE UNITARIO: el valor certificado entre la cantidad

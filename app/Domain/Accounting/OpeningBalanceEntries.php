@@ -3,11 +3,12 @@
 namespace App\Domain\Accounting;
 
 use App\Domain\Accounting\Enums\AccountRole;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Collection;
-use RuntimeException;
 
 /**
  * LAS ENTRADAS de una familia de saldos de apertura en el LIBRO: el asiento
@@ -27,6 +28,16 @@ use RuntimeException;
  * apertura son las cuentas de la familia, y la correccion se asienta en las
  * MISMAS cuentas. No se recalcula nada: el espejo es exacto aunque despues
  * el plan de cuentas cambie.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: el asiento de apertura se
+ * revisa desde la consola (la aplicacion y la correccion), y su fallo no lo
+ * ve ninguna pantalla.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases diagnostico
  */
 final readonly class OpeningBalanceEntries
 {
@@ -111,7 +122,7 @@ final readonly class OpeningBalanceEntries
      *
      * @param  array<string, mixed>  $descriptor  El descriptor de la familia.
      *
-     * @throws RuntimeException Cuando la tienda no tiene la cuenta del ancla.
+     * @throws DomainException Cuando la tienda no tiene la cuenta del ancla.
      */
     public function netoEnElLibro(int $storeId, array $descriptor): string
     {
@@ -149,8 +160,8 @@ final readonly class OpeningBalanceEntries
      *
      * @param  array<string, mixed>  $descriptor  El descriptor de la familia.
      *
-     * @throws RuntimeException Cuando el asiento no tiene la linea del ancla,
-     *                          o cuando no tiene una unica contrapartida.
+     * @throws DomainException Cuando el asiento no tiene la linea del ancla,
+     *                         o cuando no tiene una unica contrapartida.
      */
     public function contraparte(int $storeId, array $descriptor, int $entryId): string
     {
@@ -166,20 +177,20 @@ final readonly class OpeningBalanceEntries
             }
 
             if ($contrapartida !== null) {
-                throw new RuntimeException(
-                    "El asiento #{$entryId} tiene mas de una contrapartida: un asiento de apertura tiene "
-                    .'la cuenta de la familia y su contrapartida, y nada mas.'
-                );
+                throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_CONTRAPARTIDAS, [
+                    'detail' => "El asiento #{$entryId} tiene mas de una contrapartida: un asiento de apertura tiene "
+                    .'la cuenta de la familia y su contrapartida, y nada mas.',
+                ]);
             }
 
             $contrapartida = $cuenta;
         }
 
         if ($contrapartida === null) {
-            throw new RuntimeException(
-                "El asiento #{$entryId} no tiene la linea de la cuenta de la familia ({$ancla}): "
-                .'un asiento de apertura sin su cuenta no se puede corregir.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_FAMILIA, [
+                'detail' => "El asiento #{$entryId} no tiene la linea de la cuenta de la familia ({$ancla}): "
+                .'un asiento de apertura sin su cuenta no se puede corregir.',
+            ]);
         }
 
         return $contrapartida;

@@ -3,6 +3,8 @@
 namespace App\Domain\Credit;
 
 use App\Domain\Accounting\LedgerWriter;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Sales\SalePayments;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
@@ -10,7 +12,6 @@ use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\UniqueConstraintViolationException;
-use RuntimeException;
 
 /**
  * El PLAN DE CUOTAS de una venta a credito: el calendario que declara como
@@ -54,6 +55,16 @@ use RuntimeException;
  * plan sin su interes, o un interes sin su plan, son dos hechos a medias.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla del
+ * plan de cuotas: la venta anulada, la que no tiene cliente y la que ya
+ * tiene un plan.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class InstallmentPlanService
 {
@@ -80,7 +91,7 @@ final readonly class InstallmentPlanService
      * @param  string|null  $referenceNo  El comprobante del credito.
      * @param  int|null  $actorId  Quien acuerda el plan.
      *
-     * @throws RuntimeException Cuando el plan no se puede crear.
+     * @throws DomainException Cuando el plan no se puede crear.
      */
     public function create(
         int $saleId,
@@ -97,15 +108,15 @@ final readonly class InstallmentPlanService
         $venta = $this->ventaDeLaTienda($saleId, $storeId);
 
         if ((string) $venta->status === 'cancelled') {
-            throw new RuntimeException(
-                "La venta {$saleId} esta anulada: no hay nada que financiar."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_VENTA_ANULADA, [
+                'sale' => $saleId,
+            ]);
         }
 
         if ($venta->customer_id === null) {
-            throw new RuntimeException(
-                "La venta {$saleId} no tiene cliente: una deuda sin destino no se financia."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_VENTA_SIN_CLIENTE, [
+                'sale' => $saleId,
+            ]);
         }
 
         $customerId = (int) $venta->customer_id;
@@ -117,9 +128,9 @@ final readonly class InstallmentPlanService
         $principal = $this->pendienteDeLaVenta($venta);
 
         if ($principal->isLessThanOrEqualTo(BigDecimal::zero())) {
-            throw new RuntimeException(
-                "La venta {$saleId} no tiene importe pendiente: no hay nada que financiar."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_VENTA_SIN_IMPORTE_PENDIENTE, [
+                'sale' => $saleId,
+            ]);
         }
 
         $referencia = $this->referencia($referenceNo, $venta);
@@ -154,9 +165,9 @@ final readonly class InstallmentPlanService
                 // DOS PLANES A LA VEZ sobre la misma venta: el indice UNIQUE
                 // lo prohibe, y el mensaje sigue siendo el del dominio, no el
                 // de PostgreSQL. La excepcion revierte la transaccion entera.
-                throw new RuntimeException(
-                    "La venta {$saleId} ya tiene un plan de cuotas: una venta tiene un solo plan."
-                );
+                throw new DomainException(DomainErrorCode::CREDITO_VENTA_CON_PLAN_YA, [
+                    'sale' => $saleId,
+                ]);
             }
 
             // 2. EL TOTAL del plan es la SUMA de sus cuotas (no se recalcula:
@@ -263,7 +274,7 @@ final readonly class InstallmentPlanService
      * REGLA que fija este metodo: *la venta se busca POR SU TIENDA*. Un plan
      * de otra tienda no existe para esta tienda (P0 #3), y el error lo dice.
      *
-     * @throws RuntimeException Cuando la venta no es de la tienda.
+     * @throws DomainException Cuando la venta no es de la tienda.
      */
     private function ventaDeLaTienda(int $saleId, int $storeId): object
     {
@@ -281,9 +292,10 @@ final readonly class InstallmentPlanService
             ]);
 
         if ($venta === null) {
-            throw new RuntimeException(
-                "La venta {$saleId} no existe en la tienda {$storeId}."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_VENTA_INEXISTENTE, [
+                'sale' => $saleId,
+                'store' => $storeId,
+            ]);
         }
 
         return $venta;
@@ -293,7 +305,7 @@ final readonly class InstallmentPlanService
      * UNA VENTA NO TIENE DOS PLANES: dos planes sobre la misma venta
      * cobrarian el interes dos veces.
      *
-     * @throws RuntimeException Cuando la venta ya tiene un plan.
+     * @throws DomainException Cuando la venta ya tiene un plan.
      */
     private function exigeQueLaVentaNoTengaPlan(int $saleId): void
     {
@@ -302,9 +314,9 @@ final readonly class InstallmentPlanService
             ->exists();
 
         if ($tiene) {
-            throw new RuntimeException(
-                "La venta {$saleId} ya tiene un plan de cuotas: una venta tiene un solo plan."
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_VENTA_CON_PLAN_YA, [
+                'sale' => $saleId,
+            ]);
         }
     }
 
@@ -364,17 +376,17 @@ final readonly class InstallmentPlanService
      *
      * @param  array<string, string>  $accounts
      *
-     * @throws RuntimeException Cuando el plan de cuentas no declara la cuenta.
+     * @throws DomainException Cuando el plan de cuentas no declara la cuenta.
      */
     private function account(int $storeId, array $accounts, string $role): string
     {
         $codigo = $accounts[$role] ?? null;
 
         if ($codigo === null || trim($codigo) === '') {
-            throw new RuntimeException(
-                "La tienda {$storeId} no tiene cuenta contable de '{$role}' en su plan de cuentas: "
-                .'sin ella el interes del plan de cuotas no se puede asentar.'
-            );
+            throw new DomainException(DomainErrorCode::CREDITO_TIENDA_SIN_CUENTA_DE_INTERES, [
+                'store' => $storeId,
+                'role' => $role,
+            ]);
         }
 
         return trim($codigo);

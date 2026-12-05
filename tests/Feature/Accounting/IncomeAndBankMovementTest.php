@@ -3,6 +3,7 @@
 use App\Domain\Accounting\BankMovementService;
 use App\Domain\Accounting\CashDay;
 use App\Domain\Accounting\IncomeService;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosContext;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
@@ -263,7 +264,7 @@ test('test_un_movimiento_a_la_misma_cuenta_no_se_registra', function () {
         fromBankAccountId: banco_de_demostracion(),
         toType: 'bank',
         toBankAccountId: banco_de_demostracion(),
-    ))->toThrow(RuntimeException::class, 'mover dinero de una cuenta a si misma no es un movimiento');
+    ))->toThrow(DomainException::class, 'domain.accounting.movimiento_misma_cuenta');
 
     expect(DB::table('ledger_entries')->where('reference_type', 'bank_movement')->count())->toBe(0);
 });

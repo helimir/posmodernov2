@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Purchasing\PurchaseService;
 use App\Domain\Purchasing\SupplierService;
@@ -170,7 +171,7 @@ test('test_la_compra_anulada_se_marca_y_revierte_el_stock_de_todas_sus_lineas', 
 
     // Sin motivo, no se anula.
     expect(fn () => $servicio->cancel($resultado->purchaseId, '   '))
-        ->toThrow(RuntimeException::class, 'se anula con un MOTIVO');
+        ->toThrow(DomainException::class, 'domain.purchasing.anulacion_compra_sin_motivo');
 
     $servicio->cancel($resultado->purchaseId, 'Se registro por duplicado');
 

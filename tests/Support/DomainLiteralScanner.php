@@ -24,8 +24,9 @@ use App\Domain\Exceptions\DomainErrorCode;
  * EN UNA PANTALLA es COPY (sale del catalogo); una frase que SOLO ve el
  * operador en la consola o en el log es un DIAGNOSTICO (viaja en el `detail`
  * del codigo)*. El criterio esta escrito en el DOCBLOCK de la clase (con la
- * etiqueta `@frases copy` o `@frases diagnostico`), que es donde se lee, y
- * este escaner lo COMPRUEBA: la declaracion de la clase no puede mentir.
+ * etiqueta `@frases copy` o `@frases diagnostico`, o LAS DOS cuando la clase
+ * tiene mezcla), que es donde se lee, y este escaner lo COMPRUEBA: la
+ * declaracion de la clase no puede mentir.
  *
  * Y LAS DOS LISTAS DECLARADAS viven aqui, EN UN SOLO SITIO:
  *
@@ -67,47 +68,26 @@ final class DomainLiteralScanner
     /**
      * Las clases que AUN lanzan su frase: la DEUDA con nombre.
      *
-     * Y POR QUE ESTAN AQUI Y NO EN UN CODIGO: el techo del catalogo (la
-     * F3-25, 100 000 bytes de JSON) no admite las ~70 filas que necesitarian
-     * sus frases de pantalla, y el techo es una puerta de la CI que esta
-     * FUERA de alcance. Convertirlas es la SIGUIENTE unidad, y mientras tanto
-     * su lista es la DEUDA, escrita aqui y no en la memoria de nadie.
+     * Y POR QUE ESTA VACIA (F3-29): las 114 frases que quedaban (contabilidad
+     * 55, credito 18, compras 22, inventario 9, ventas 8, reportes 2) ya son
+     * CODIGOS. El motivo que las tenia declaradas —*el techo del catalogo no
+     * admitia sus ~70 filas*— ya NO VALE: con la particion por area de la
+     * F3-25 el catalogo entero NO viaja por pagina (lo que viaja es el
+     * `common.*` en la prop compartido y el bote de UN area por recurso), y
+     * por eso el techo que hay que vigilar es el de CADA area, no el de la
+     * suma.
+     *
+     * Y LA LISTA SE QUEDA, VACIA, PORQUE EL ESCANER LA USA: una clase nueva
+     * que lance su frase tiene que aparecer aqui (con su motivo) o el
+     * escaner la encuentra como un hallazgo. Con la lista vacia, el hallazgo
+     * es la regla y no una excepcion.
      *
      * Y LA LISTA ES EXACTA: el escaner comprueba que cada clase de la lista
      * lanza su frase, y que ninguna clase fuera de la lista la lanza.
      *
      * @var array<string, string>
      */
-    private const PENDIENTES = [
-        'app/Domain/Accounting/BankMovementService.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/CashDenominations.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/CashRegisterService.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/ChartOfAccounts.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/ExpenseService.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/IncomeService.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/LedgerWriter.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/OpeningBalanceApplier.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/OpeningBalanceCorrector.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/OpeningBalanceEntries.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/OpeningBalanceFacts.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/OpeningBalanceFamilies.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/OpeningBalanceRequirements.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Accounting/TreasuryAccounts.php' => 'la contabilidad (F3-28): su techo de catalogo',
-        'app/Domain/Credit/CustomerBalanceService.php' => 'el credito (F3-28): su techo de catalogo',
-        'app/Domain/Credit/CustomerPaymentService.php' => 'el credito (F3-28): su techo de catalogo',
-        'app/Domain/Credit/InstallmentCollectionService.php' => 'el credito (F3-28): su techo de catalogo',
-        'app/Domain/Credit/InstallmentPlanService.php' => 'el credito (F3-28): su techo de catalogo',
-        'app/Domain/Credit/InstallmentService.php' => 'el credito (F3-28): su techo de catalogo',
-        'app/Domain/Inventory/LotFifoAllocator.php' => 'el inventario (F3-28): su techo de catalogo',
-        'app/Domain/Inventory/LotReturner.php' => 'el inventario (F3-28): su techo de catalogo',
-        'app/Domain/Inventory/OpeningLotService.php' => 'el inventario (F3-28): su techo de catalogo',
-        'app/Domain/Inventory/TransferService.php' => 'el inventario (F3-28): su techo de catalogo',
-        'app/Domain/Purchasing/PurchaseService.php' => 'las compras (F3-28): su techo de catalogo',
-        'app/Domain/Purchasing/SupplierService.php' => 'las compras (F3-28): su techo de catalogo',
-        'app/Domain/Reports/ReportPeriod.php' => 'los reportes (F3-28): su techo de catalogo',
-        'app/Domain/Sales/SalePaymentStatus.php' => 'las ventas (F3-28): su techo de catalogo',
-        'app/Domain/Sales/SaleReturnService.php' => 'las ventas (F3-28): su techo de catalogo',
-    ];
+    private const PENDIENTES = [];
 
     /**
      * La raiz del proyecto: se deduce del propio fichero.
@@ -173,9 +153,16 @@ final class DomainLiteralScanner
      *
      * Y POR QUE EL INVENTARIO VIVE AQUI: el escaner es el que MIDE, y el
      * harness (el informe de la unidad) lo lee. El inventario cuenta las
-     * clases que DECLARAN su tipo en el docblock (`@frases`), que son las
-     * clases que esta unidad ha convertido: las de copy y las de
+     * clases que DECLARAN su criterio en el docblock (`@frases`), que son las
+     * clases que el dominio ha convertido: las de copy y las de
      * diagnostico.
+     *
+     * Y EL RECUENTO es POR `throw`, y el TIPO de cada `throw` lo decide su
+     * CODIGO: un codigo declarado como DIAGNOSTICO es un diagnostico (su
+     * frase viaja en el `detail`), y cualquier otro codigo es COPY (su frase
+     * sale del catalogo). Una clase con LOS DOS tipos (una regla de negocio
+     * que ve la persona y un invariante que solo ve el operador) cuenta en las
+     * dos columnas.
      *
      * @return array{copy: int, diagnostico: int, total: int, clases: array<string, array{copy: int, diagnostico: int}>}
      */
@@ -188,23 +175,31 @@ final class DomainLiteralScanner
         $clases = [];
 
         foreach (self::clases($directorio) as $clase) {
-            $tipo = $clase['tipo'];
-
-            if ($tipo === null) {
+            if ($clase['tipos'] === []) {
                 continue;
             }
 
             // Y CADA `throw` es UNA frase: la del copy vive en el catalogo, y
             // la del diagnostico en su `detail`.
-            $frases = count($clase['throws']);
+            $deEstaClase = ['copy' => 0, 'diagnostico' => 0];
 
-            if ($tipo === 'copy') {
-                $copy += $frases;
-                $clases[$clase['ruta']] = ['copy' => $frases, 'diagnostico' => 0];
-            } else {
-                $diagnostico += $frases;
-                $clases[$clase['ruta']] = ['copy' => 0, 'diagnostico' => $frases];
+            foreach ($clase['throws'] as $throw) {
+                if ($throw['codigo'] === null) {
+                    continue;
+                }
+
+                if (array_key_exists($throw['codigo'], self::diagnosticos())) {
+                    $deEstaClase['diagnostico']++;
+
+                    continue;
+                }
+
+                $deEstaClase['copy']++;
             }
+
+            $copy += $deEstaClase['copy'];
+            $diagnostico += $deEstaClase['diagnostico'];
+            $clases[$clase['ruta']] = $deEstaClase;
         }
 
         ksort($clases);
@@ -220,7 +215,7 @@ final class DomainLiteralScanner
     /**
      * Los HALLAZGOS de una clase.
      *
-     * @param  array{ruta: string, tipo: string|null, throws: list<array{linea: int, codigo: string|null, frases: list<string>}>}  $clase
+     * @param  array{ruta: string, tipos: list<string>, throws: list<array{linea: int, codigo: string|null, frases: list<string>, detail: string|null}>}  $clase
      * @return list<array{tipo: string, ruta: string, linea: int, detalle: string}>
      */
     private static function hallazgosDe(array $clase): array
@@ -228,6 +223,7 @@ final class DomainLiteralScanner
         $hallazgos = [];
 
         $esPendiente = array_key_exists($clase['ruta'], self::PENDIENTES);
+        $tipos = $clase['tipos'];
 
         foreach ($clase['throws'] as $throw) {
             // 1. Un `throw` SIN CODIGO y CON FRASE: el dominio hablando en
@@ -245,38 +241,37 @@ final class DomainLiteralScanner
                 continue;
             }
 
-            // 2. Un `throw` CON CODIGO y CON FRASE: solo lo puede llevar un
-            //    DIAGNOSTICO (el `detail` del operador). Un codigo de COPY
-            //    lleva DATOS, no texto.
-            if ($throw['frases'] === []) {
-                // 2. Y el codigo del fallo esta DECLARADO: un codigo suelto
-                //    no lo ata nadie con el catalogo.
-                if ($throw['codigo'] === null || ! self::esCodigoDeclarado($throw['codigo'])) {
-                    $hallazgos[] = [
-                        'tipo' => 'codigo-no-declarado',
-                        'ruta' => $clase['ruta'],
-                        'linea' => $throw['linea'],
-                        'detalle' => 'el codigo '.($throw['codigo'] ?? $throw['constante'] ?? '?').' no esta declarado en DomainErrorCode',
-                    ];
-
-                    continue;
-                }
-
-                continue;
-            }
-
-            if (! array_key_exists($throw['codigo'], self::diagnosticos())) {
+            // 2. Y el codigo del fallo esta DECLARADO: un codigo suelto no lo
+            //    ata nadie con el catalogo.
+            if (! self::esCodigoDeclarado($throw['codigo'])) {
                 $hallazgos[] = [
-                    'tipo' => 'frase-en-un-codigo-de-copy',
+                    'tipo' => 'codigo-no-declarado',
                     'ruta' => $clase['ruta'],
                     'linea' => $throw['linea'],
-                    'detalle' => 'el codigo '.$throw['codigo'].' lleva una frase y no esta declarado como diagnostico',
+                    'detalle' => 'el codigo '.($throw['codigo'] ?? $throw['constante'] ?? '?').' no esta declarado en DomainErrorCode',
                 ];
 
                 continue;
             }
 
-            // 3. Y el DIAGNOSTICO lleva su frase en el `detail`, y no en otro
+            $esDiagnostico = array_key_exists($throw['codigo'], self::diagnosticos());
+
+            // 3. Un codigo de COPY lleva DATOS, no texto: su frase sale del
+            //    catalogo.
+            if (! $esDiagnostico) {
+                if ($throw['frases'] !== []) {
+                    $hallazgos[] = [
+                        'tipo' => 'frase-en-un-codigo-de-copy',
+                        'ruta' => $clase['ruta'],
+                        'linea' => $throw['linea'],
+                        'detalle' => 'el codigo '.$throw['codigo'].' lleva una frase y no esta declarado como diagnostico',
+                    ];
+                }
+
+                continue;
+            }
+
+            // 4. Y el DIAGNOSTICO lleva su frase en el `detail`, y no en otro
             //    sitio: el `detail` es el parametro que el operador lee.
             if ($throw['detail'] === null) {
                 $hallazgos[] = [
@@ -288,7 +283,7 @@ final class DomainLiteralScanner
             }
         }
 
-        // 4. Y LA LISTA DE PENDIENTES ES EXACTA: una clase que ya no lanza
+        // 5. Y LA LISTA DE PENDIENTES ES EXACTA: una clase que ya no lanza
         //    su frase sale de la lista, y una clase fuera de la lista que la
         //    lanza es un hallazgo (el punto 1).
         if ($esPendiente && ! self::lanzaFrase($clase)) {
@@ -300,13 +295,60 @@ final class DomainLiteralScanner
             ];
         }
 
+        // 6. Y EL CRITERIO DE LA CLASE NO PUEDE MENTIR: lo que DECLARA en el
+        //    docblock tiene que coincidir con lo que HACE.
+        //
+        //    Y POR QUE ES UN HALLAZGO Y NO UNA NOTA: una clase que declara
+        //    `@frases copy` y lanza un DIAGNOSTICO (o al reves) es una
+        //    declaracion que no dice la verdad, y una declaracion que no dice
+        //    la verdad no dice nada.
+        if ($tipos !== []) {
+            foreach ($clase['throws'] as $throw) {
+                if ($throw['codigo'] === null) {
+                    continue;
+                }
+
+                $esDiagnostico = array_key_exists($throw['codigo'], self::diagnosticos());
+
+                if ($esDiagnostico && ! in_array('diagnostico', $tipos, true)) {
+                    $hallazgos[] = [
+                        'tipo' => 'diagnostico-en-clase-de-copy',
+                        'ruta' => $clase['ruta'],
+                        'linea' => $throw['linea'],
+                        'detalle' => 'la clase declara copy y lanza el diagnostico '.$throw['codigo'],
+                    ];
+                }
+
+                if (! $esDiagnostico && ! in_array('copy', $tipos, true)) {
+                    $hallazgos[] = [
+                        'tipo' => 'copy-en-clase-de-diagnostico',
+                        'ruta' => $clase['ruta'],
+                        'linea' => $throw['linea'],
+                        'detalle' => 'la clase declara diagnostico y lanza el codigo de copy '.$throw['codigo'],
+                    ];
+                }
+            }
+        }
+
+        // 7. Y una clase que lanza una FRASE tiene que DECLARAR su criterio:
+        //    sin declaracion, nadie sabe si es copy o diagnostico, y el
+        //    escaner no puede judge.
+        if ($tipos === [] && self::lanzaFrase($clase)) {
+            $hallazgos[] = [
+                'tipo' => 'frase-sin-criterio',
+                'ruta' => $clase['ruta'],
+                'linea' => 0,
+                'detalle' => 'la clase lanza una frase y no declara su criterio (@frases copy | @frases diagnostico)',
+            ];
+        }
+
         return $hallazgos;
     }
 
     /**
      * ¿La clase lanza ALGUNA frase?
      *
-     * @param  array{ruta: string, tipo: string|null, throws: list<array{linea: int, codigo: string|null, frases: list<string>}>}  $clase
+     * @param  array{ruta: string, tipos: list<string>, throws: list<array{linea: int, codigo: string|null, frases: list<string>, detail: string|null}>}  $clase
      */
     private static function lanzaFrase(array $clase): bool
     {
@@ -323,8 +365,8 @@ final class DomainLiteralScanner
      * Las FRASES del dominio, una por una: donde esta y de que tipo es.
      *
      * Y POR QUE EXISTE: el INVENTARIO cuenta, y esto NOMBRA. El recuento
-     * (25 de copy, 10 de diagnostico) dice cuanto; esta lista dice cual, y
-     * es lo que lee el que tiene que revisar el cambio.
+     * dice cuanto; esta lista dice cual, y es lo que lee el que tiene que
+     * revisar el cambio.
      *
      * @return list<array{sitio: string, clase: string, tipo: string, frase: string}>
      */
@@ -335,17 +377,21 @@ final class DomainLiteralScanner
         $frases = [];
 
         foreach (self::clases($directorio) as $clase) {
-            $tipo = $clase['tipo'];
-
-            if ($tipo === null) {
+            if ($clase['tipos'] === []) {
                 continue;
             }
 
             foreach ($clase['throws'] as $throw) {
+                if ($throw['codigo'] === null) {
+                    continue;
+                }
+
+                $esDiagnostico = array_key_exists($throw['codigo'], self::diagnosticos());
+
                 $frases[] = [
                     'sitio' => $clase['ruta'].':'.$throw['linea'],
                     'clase' => $clase['nombre'],
-                    'tipo' => $tipo === 'copy' ? 'copy de pantalla' : 'diagnostico de operador',
+                    'tipo' => $esDiagnostico ? 'diagnostico de operador' : 'copy de pantalla',
                     'frase' => $throw['frases'][0] ?? ('el catalogo: '.$throw['codigo']),
                 ];
             }
@@ -355,9 +401,9 @@ final class DomainLiteralScanner
     }
 
     /**
-     * Las CLASES del dominio, con su tipo declarado y sus `throw`.
+     * Las CLASES del dominio, con su criterio declarado y sus `throw`.
      *
-     * @return list<array{ruta: string, nombre: string, tipo: string|null, throws: list<array{linea: int, codigo: string|null, frases: list<string>, detail: string|null}>}>
+     * @return list<array{ruta: string, nombre: string, tipos: list<string>, throws: list<array{linea: int, codigo: string|null, frases: list<string>, detail: string|null}>}>
      */
     private static function clases(string $directorio): array
     {
@@ -369,7 +415,7 @@ final class DomainLiteralScanner
             $clases[] = [
                 'ruta' => self::ruta($fichero),
                 'nombre' => self::nombreDeLaClase($tokens),
-                'tipo' => self::tipoDeclarado($tokens),
+                'tipos' => self::tiposDeclarados($tokens),
                 'throws' => self::throwsDe($tokens),
             ];
         }
@@ -400,26 +446,68 @@ final class DomainLiteralScanner
     }
 
     /**
-     * El TIPO que la clase DECLARA en su docblock: `copy` o `diagnostico`.
+     * Los TIPOS que la clase DECLARA en su docblock: `copy`, `diagnostico` o
+     * LOS DOS.
      *
      * Y POR QUE SE LEE DEL DOCBLOCK: el criterio tiene que estar escrito donde
      * se lee (la clase), y la clase es la que sabe a quien leen sus frases.
      * Un `@frases` que no coincide con lo que la clase hace es una MENTIRA, y
      * el escaner la encuentra.
      *
+     * Y PORQUE PUEDE SER UNA LISTA: una clase con MEZCLA (una regla de
+     * negocio que ve la persona en una pantalla y un invariante que solo ve el
+     * operador en la consola) declara las dos, y el escaner cuenta cada
+     * `throw` en la columna que le toca.
+     *
+     * @param  list<array{0: int, 1: string, 2: int}>  $tokens
+     * @return list<string>
+     */
+    private static function tiposDeclarados(array $tokens): array
+    {
+        $docblock = self::docblockDeLaClase($tokens);
+
+        if ($docblock === null) {
+            return [];
+        }
+
+        // La DECLARACION es una LISTA: `@frases copy`, `@frases diagnostico` o
+        // `@frases copy, diagnostico` (una clase con MEZCLA).
+        if (preg_match('/@frases\s+([a-z]+(?:\s*,\s*[a-z]+)*)/i', $docblock, $encontrada) !== 1) {
+            return [];
+        }
+
+        $tipos = [];
+
+        foreach (explode(',', $encontrada[1]) as $tipo) {
+            $tipo = strtolower(trim($tipo));
+
+            if (! in_array($tipo, ['copy', 'diagnostico'], true)) {
+                continue;
+            }
+
+            if (in_array($tipo, $tipos, true)) {
+                continue;
+            }
+
+            $tipos[] = $tipo;
+        }
+
+        return $tipos;
+    }
+
+    /**
+     * El DOCBLOCK de la clase: el comentario de documentacion que la precede
+     * (los modificadores van despues del docblock).
+     *
      * @param  list<array{0: int, 1: string, 2: int}>  $tokens
      */
-    private static function tipoDeclarado(array $tokens): ?string
+    private static function docblockDeLaClase(array $tokens): ?string
     {
-        $docblock = null;
-
         foreach ($tokens as $indice => $token) {
             if ($token[0] !== T_CLASS) {
                 continue;
             }
 
-            // El docblock es el de la clase: el comentario de documentacion
-            // que la PRECEDE (los modificadores van despues del docblock).
             for ($i = $indice - 1; $i >= 0; $i--) {
                 $token = $tokens[$i];
 
@@ -431,24 +519,10 @@ final class DomainLiteralScanner
                     continue;
                 }
 
-                $docblock = $token[0] === T_DOC_COMMENT ? $token[1] : null;
-
-                break;
+                return $token[0] === T_DOC_COMMENT ? $token[1] : null;
             }
 
             break;
-        }
-
-        if ($docblock === null) {
-            return null;
-        }
-
-        if (preg_match('/@frases\s+copy\b/i', $docblock) === 1) {
-            return 'copy';
-        }
-
-        if (preg_match('/@frases\s+diagnostico\b/i', $docblock) === 1) {
-            return 'diagnostico';
         }
 
         return null;
@@ -645,6 +719,10 @@ final class DomainLiteralScanner
      * El TEXTO de una cadena interpolada: sus trozos, sin el codigo de la
      * interpolacion.
      *
+     * Y LA CADENA SE ACABA EN SU COMILLA: el cierre (`"`) es un token
+     * aparte, y sin el se seguian leyendo las cadenas SIGUIENTES del
+     * fichero: la frase de un `throw` salia con todas las de debajo.
+     *
      * @param  list<array{0: int, 1: string, 2: int}>  $tokens
      */
     private static function textoDeLaCadena(array $tokens, int $indice): ?string
@@ -662,6 +740,11 @@ final class DomainLiteralScanner
                 }
 
                 continue;
+            }
+
+            // El CIERRE de la cadena: aqui se acaba el texto.
+            if ($token[0] === -1 && $token[1] === '"') {
+                return $texto === '' ? null : $texto;
             }
 
             // La interpolacion (`{...}`) es CODIGO: se salta entera.

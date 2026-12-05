@@ -28,8 +28,8 @@ use Tests\Support\DomainLiteralScanner;
  * Y EL ESCANER LO VIGILA CON UNA LISTA POSITIVA: los diagnosticos son
  * legitimos (su frase va en el `detail`), y sin la lista el guardian se
  * apagaria con ellos. La lista vive en un solo sitio
- * (`DomainLiteralScanner`), y las clases que AUN lanzan su frase estan
- * tambien en ella, con su motivo: es la DEUDA con nombre.
+ * (`DomainErrorCode::diagnosticos()`), y las clases que AUN lanzan su frase
+ * estan tambien en una lista, con su motivo: es la DEUDA con nombre.
  */
 test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
     // 1. El DOMINIO no lanza frases: los hallazgos son cero.
@@ -53,24 +53,110 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * Y EL CRITERIO esta ESCRITO Y POR CLASE, y el inventario dice CUANTAS
  * frases hay de cada tipo.
  *
- * Y EL INVENTARIO ES EL DEL CONTRATO: las 35 frases de la F3-27, partidas en
- * copy de pantalla y diagnostico de operador. El recuento solo BAJA: la
- * deuda con nombre se convierte en codigos, y el numero dice cuanto queda.
+ * Y EL INVENTARIO ES EL DEL CONTRATO: las 35 frases de la F3-27 mas las 114
+ * de la F3-29, partidas en copy de pantalla y diagnostico de operador. El
+ * recuento solo BAJA: la deuda con nombre se convierte en codigos, y el
+ * numero dice cuanto queda.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 35 frases, en los dos tipos.
-    expect($inventario['total'])->toBe(35)
-        ->and($inventario['copy'])->toBe(25)
-        ->and($inventario['diagnostico'])->toBe(10)
+    // 1. El INVENTARIO: 178 frases, en los dos tipos.
+    expect($inventario['total'])->toBe(178)
+        ->and($inventario['copy'])->toBe(136)
+        ->and($inventario['diagnostico'])->toBe(42)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(10)
+    expect($inventario['clases'])->toHaveCount(38)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Fiscal/ContingencyService.php',
-            'app/Domain/Fiscal/ReceiptDelivery.php'
+            'app/Domain/Fiscal/ReceiptDelivery.php',
+            'app/Domain/Purchasing/PurchaseService.php'
         );
+});
+
+/**
+ * F3-29 - LAS 114 FRASES QUE QUEDABAN SON CODIGOS, Y LA DEUDA QUEDA VACIA.
+ *
+ * REGLA que fija: *la lista de PENDIENTES esta vacia*. La F3-28 la declaro
+ * con su motivo (el techo del catalogo no admitia sus ~70 filas), y ese
+ * motivo ya NO VALE: con la particion por area de la F3-25 el catalogo entero
+ * NO viaja por pagina (lo que viaja es el `common.*` en la prop compartido y
+ * el bote de UN area por recurso), y por eso el techo que hay que vigilar es
+ * el de CADA area.
+ *
+ * Y POR QUE LA LISTA SE QUEDA (VACIA) Y NO SE BORRA: una clase nueva que
+ * lance su frase tiene que aparecer aqui (con su motivo) o el escaner la
+ * encuentra como un hallazgo. Con la lista vacia, el hallazgo es la REGLA y
+ * no una excepcion.
+ *
+ * Y LAS 28 CLASES CONVERTIDAS declaran su criterio, y el escaner lo
+ * COMPRUEBA: una declaracion que no coincide con lo que la clase hace (un
+ * diagnostico en una clase de copy, o al reves) es un hallazgo.
+ */
+test('test_las_114_frases_del_dominio_son_codigos_y_la_deuda_de_pendientes_queda_vacia', function () {
+    // 1. La DEUDA esta VACIA: no queda ninguna clase que lance su frase.
+    expect(DomainLiteralScanner::pendientes())->toBe([]);
+
+    // 2. Y las 28 clases que se convierte DECLARAN su criterio.
+    $convertidas = [
+        'app/Domain/Accounting/BankMovementService.php',
+        'app/Domain/Accounting/CashDenominations.php',
+        'app/Domain/Accounting/CashRegisterService.php',
+        'app/Domain/Accounting/ChartOfAccounts.php',
+        'app/Domain/Accounting/ExpenseService.php',
+        'app/Domain/Accounting/IncomeService.php',
+        'app/Domain/Accounting/LedgerWriter.php',
+        'app/Domain/Accounting/OpeningBalanceApplier.php',
+        'app/Domain/Accounting/OpeningBalanceCorrector.php',
+        'app/Domain/Accounting/OpeningBalanceEntries.php',
+        'app/Domain/Accounting/OpeningBalanceFacts.php',
+        'app/Domain/Accounting/OpeningBalanceFamilies.php',
+        'app/Domain/Accounting/OpeningBalanceRequirements.php',
+        'app/Domain/Accounting/TreasuryAccounts.php',
+        'app/Domain/Credit/CustomerBalanceService.php',
+        'app/Domain/Credit/CustomerPaymentService.php',
+        'app/Domain/Credit/InstallmentCollectionService.php',
+        'app/Domain/Credit/InstallmentPlanService.php',
+        'app/Domain/Credit/InstallmentService.php',
+        'app/Domain/Inventory/LotFifoAllocator.php',
+        'app/Domain/Inventory/LotReturner.php',
+        'app/Domain/Inventory/OpeningLotService.php',
+        'app/Domain/Inventory/TransferService.php',
+        'app/Domain/Purchasing/PurchaseService.php',
+        'app/Domain/Purchasing/SupplierService.php',
+        'app/Domain/Reports/ReportPeriod.php',
+        'app/Domain/Sales/SalePaymentStatus.php',
+        'app/Domain/Sales/SaleReturnService.php',
+    ];
+
+    $inventario = DomainLiteralScanner::inventario();
+
+    foreach ($convertidas as $ruta) {
+        expect($inventario['clases'])->toHaveKey($ruta);
+    }
+
+    // 3. Y LAS CUATRO CLASES CON MEZCLA (una regla de negocio que ve la
+    //    persona y un invariante que solo ve el operador) cuentan en las dos
+    //    columnas: el criterio se aplica FRASE POR FRASE, no clase por clase.
+    foreach ([
+        'app/Domain/Accounting/CashRegisterService.php',
+        'app/Domain/Credit/CustomerBalanceService.php',
+        'app/Domain/Credit/CustomerPaymentService.php',
+        'app/Domain/Credit/InstallmentService.php',
+    ] as $ruta) {
+        expect($inventario['clases'][$ruta]['copy'])->toBeGreaterThan(0)
+            ->and($inventario['clases'][$ruta]['diagnostico'])->toBeGreaterThan(0);
+    }
+
+    // 4. Y EL ESCANER NO ES VACIO: una clase que lance su frase SIN
+    //    declarar su criterio es un hallazgo (el guardian tiene dientes).
+    $delFixture = array_values(array_filter(
+        DomainLiteralScanner::hallazgos(base_path('tests/Fixtures')),
+        static fn (array $hallazgo): bool => $hallazgo['tipo'] === 'frase-sin-criterio'
+    ));
+
+    expect($delFixture)->not->toBeEmpty('El escaner no ve la clase sin criterio: no escanea.');
 });

@@ -3,11 +3,12 @@
 namespace App\Domain\Accounting;
 
 use App\Domain\Accounting\Enums\AccountRole;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Audit\AuditWriter;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La CORRECCION del desfase de los saldos certificados: el HECHO DEL ESTADO
@@ -56,6 +57,15 @@ use RuntimeException;
  *  9. Y UNA FAMILIA SIN ASIENTO DE APERTURA no se corrige aqui: la tienda no
  *     esta aplicada para esa familia, y eso lo hace el aplicador (que escribe
  *     el hecho y el asiento en su propia transaccion).
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: la correccion del saldo de
+ * apertura se hace desde la consola, y su fallo no lo ve ninguna pantalla.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases diagnostico
  */
 final readonly class OpeningBalanceCorrector
 {
@@ -108,17 +118,17 @@ final readonly class OpeningBalanceCorrector
      *                          sin explicacion.
      * @param  int|null  $actorId  Quien corrige (quien corre el comando).
      *
-     * @throws RuntimeException Cuando la correccion no se puede escribir.
+     * @throws DomainException Cuando la correccion no se puede escribir.
      */
     public function correct(int $storeId, string $motivo, ?int $actorId = null): OpeningBalanceCorrection
     {
         $razon = trim($motivo);
 
         if ($razon === '') {
-            throw new RuntimeException(
-                'La correccion de un asiento necesita un MOTIVO: un cambio de hecho sin explicacion '
-                .'no se puede defender despues.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_CORRECCION_SIN_MOTIVO, [
+                'detail' => 'La correccion de un asiento necesita un MOTIVO: un cambio de hecho sin explicacion '
+                .'no se puede defender despues.',
+            ]);
         }
 
         $plan = $this->plan($storeId);

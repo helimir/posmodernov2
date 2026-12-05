@@ -253,7 +253,7 @@ test('test_un_gasto_sin_categoria_con_cuenta_contable_no_se_registra', function 
         businessDate: $negocio,
         paymentType: 'cash',
         expenseCategoryId: $categoria,
-    ))->toThrow(RuntimeException::class, 'no tiene cuenta contable');
+    ))->toThrow(DomainException::class, 'domain.accounting.categoria_gasto_sin_cuenta');
 
     // Y NO se escribio nada: ni gasto ni asiento.
     expect(DB::table('expenses')->where('expense_category_id', $categoria)->count())->toBe(0)
@@ -309,7 +309,7 @@ test('test_un_gasto_se_anula_con_un_motivo_y_una_sola_vez', function () {
 
     // Sin motivo, no se anula.
     expect(fn () => $servicio->cancel($gastoId, '   '))
-        ->toThrow(RuntimeException::class, 'se anula con un MOTIVO');
+        ->toThrow(DomainException::class, 'domain.accounting.anulacion_gasto_sin_motivo');
 
     // Y el gasto sigue en pie: el rechazo no escribe nada.
     expect((string) DB::table('expenses')->where('id', $gastoId)->value('status'))->toBe('recorded');
@@ -318,5 +318,5 @@ test('test_un_gasto_se_anula_con_un_motivo_y_una_sola_vez', function () {
 
     // Y anular dos veces es un error: la anulacion es un HECHO.
     expect(fn () => $servicio->cancel($gastoId, 'otra vez'))
-        ->toThrow(RuntimeException::class, 'ya esta anulado');
+        ->toThrow(DomainException::class, 'domain.accounting.gasto_ya_anulado');
 });

@@ -7,7 +7,6 @@ use App\Domain\Accounting\Enums\AccountType;
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El PLAN DE CUENTAS de una tienda: que cuenta cumple cada rol.
@@ -57,6 +56,16 @@ use RuntimeException;
  *    sus vinculos, y encenderla NO le devuelve el rol: el rol se vuelve a
  *    asignar si se quiere. Y el plan NUNCA se contradice: no puede decir a
  *    la vez que le falta un rol y que ya lo cumple una cuenta apagada.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla del
+ * plan de cuentas: el alta de una cuenta con el codigo vacio o demasiado
+ * largo se explica en la propia pantalla.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class ChartOfAccounts
 {
@@ -89,8 +98,8 @@ final readonly class ChartOfAccounts
      *
      * @return array<string, string>
      *
-     * @throws RuntimeException Cuando al plan de la tienda le falta un rol del
-     *                          cobro.
+     * @throws DomainException Cuando al plan de la tienda le falta un rol del
+     *                         cobro.
      */
     public function plan(int $storeId): array
     {
@@ -226,9 +235,9 @@ final readonly class ChartOfAccounts
      * el dominio se repara solo de los datos que quedaron de antes, en vez
      * de quedarse bloqueado.
      *
-     * @throws RuntimeException Cuando la cuenta no existe, cuando su tipo no
-     *                          es el que el rol exige, o cuando el rol ya lo
-     *                          cumple otra cuenta ACTIVA de la tienda.
+     * @throws DomainException Cuando la cuenta no existe, cuando su tipo no
+     *                         es el que el rol exige, o cuando el rol ya lo
+     *                         cumple otra cuenta ACTIVA de la tienda.
      */
     public function assign(int $storeId, int $accountId, AccountRole $role): void
     {
@@ -327,8 +336,8 @@ final readonly class ChartOfAccounts
      * La cuenta nace ACTIVA: una cuenta nueva cumple lo que se le asigne, y
      * apagarla es una decision posterior y explicita.
      *
-     * @throws RuntimeException Cuando el codigo esta vacio, no cabe, el
-     *                          nombre esta vacio, o el codigo ya existe.
+     * @throws DomainException Cuando el codigo esta vacio, no cabe, el
+     *                         nombre esta vacio, o el codigo ya existe.
      */
     public function create(string $code, string $name, AccountType $type): int
     {
@@ -336,27 +345,23 @@ final readonly class ChartOfAccounts
         $nombre = trim($name);
 
         if ($codigo === '') {
-            throw new RuntimeException(
-                'El código de la cuenta no puede estar vacío: es la clave natural de la cuenta.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_CODIGO_CUENTA_VACIO, []);
         }
 
         if (mb_strlen($codigo) > self::CODIGO_MAXIMO) {
-            throw new RuntimeException(
-                'El código de la cuenta no puede tener más de '.self::CODIGO_MAXIMO
-                .' caracteres: es lo que admite el catálogo.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_CODIGO_CUENTA_LARGO, [
+                'max' => self::CODIGO_MAXIMO,
+            ]);
         }
 
         if ($nombre === '') {
-            throw new RuntimeException('El nombre de la cuenta no puede estar vacío.');
+            throw new DomainException(DomainErrorCode::ACCOUNTING_NOMBRE_CUENTA_VACIO, []);
         }
 
         if (mb_strlen($nombre) > self::NOMBRE_MAXIMO) {
-            throw new RuntimeException(
-                'El nombre de la cuenta no puede tener más de '.self::NOMBRE_MAXIMO
-                .' caracteres: es lo que admite el catálogo.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_NOMBRE_CUENTA_LARGO, [
+                'max' => self::NOMBRE_MAXIMO,
+            ]);
         }
 
         // La clave natural es UNICA: el error lo dice el DOMINIO, con sus
@@ -396,7 +401,7 @@ final readonly class ChartOfAccounts
      * @return array<int, string> Los roles que la cuenta DEJA de cumplir: id
      *                            de tienda => rol.
      *
-     * @throws RuntimeException Cuando la cuenta no existe.
+     * @throws DomainException Cuando la cuenta no existe.
      */
     public function deactivate(int $accountId): array
     {
@@ -435,7 +440,7 @@ final readonly class ChartOfAccounts
      * @return array<int, string> Siempre vacio: encender no devuelve ningun
      *                            rol.
      *
-     * @throws RuntimeException Cuando la cuenta no existe.
+     * @throws DomainException Cuando la cuenta no existe.
      */
     public function activate(int $accountId): array
     {
@@ -469,9 +474,9 @@ final readonly class ChartOfAccounts
      *  - los VINCULOS: aunque la cuenta no cumpla un rol activo, su vinculo
      *    es el plan de la tienda, y tambien hay que quitarlo.
      *
-     * @throws RuntimeException Cuando la cuenta no existe, cuando tiene
-     *                          movimientos contables, cuando cumple un rol o
-     *                          cuando tiene un plan en alguna tienda.
+     * @throws DomainException Cuando la cuenta no existe, cuando tiene
+     *                         movimientos contables, cuando cumple un rol o
+     *                         cuando tiene un plan en alguna tienda.
      */
     public function delete(int $accountId): void
     {
@@ -548,7 +553,7 @@ final readonly class ChartOfAccounts
     /**
      * La CUENTA del catalogo, o un fallo si no existe.
      *
-     * @throws RuntimeException Cuando la cuenta no existe.
+     * @throws DomainException Cuando la cuenta no existe.
      */
     private function cuenta(int $accountId): object
     {

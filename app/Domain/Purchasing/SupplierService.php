@@ -2,12 +2,13 @@
 
 namespace App\Domain\Purchasing;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El PROVEEDOR: su ficha, su ficha de tienda, su LIBRO y su DEUDA.
@@ -39,6 +40,15 @@ use RuntimeException;
  * esta REGISTRADO en el libro con su signo.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla de los
+ * proveedores: el proveedor sin nombre y el que no tiene ficha en la tienda.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class SupplierService
 {
@@ -63,16 +73,14 @@ final readonly class SupplierService
      *                                       proveedor no tiene saldo propio.
      * @return int El id del proveedor.
      *
-     * @throws RuntimeException Cuando el nombre no esta.
+     * @throws DomainException Cuando el nombre no esta.
      */
     public function register(int $storeId, array $datos): int
     {
         $nombre = trim((string) ($datos['name'] ?? ''));
 
         if ($nombre === '') {
-            throw new RuntimeException(
-                'Un proveedor necesita un NOMBRE: un proveedor sin nombre no se puede distinguir de otro.'
-            );
+            throw new DomainException(DomainErrorCode::PURCHASING_PROVEEDOR_SIN_NOMBRE, []);
         }
 
         return $this->connection->transaction(function () use ($storeId, $datos, $nombre): int {
@@ -187,7 +195,7 @@ final readonly class SupplierService
      *                                 movimiento: el hecho dice de que
      *                                 certificacion viene.
      *
-     * @throws RuntimeException Cuando el proveedor no tiene ficha en la tienda.
+     * @throws DomainException Cuando el proveedor no tiene ficha en la tienda.
      */
     public function registerOpening(
         int $supplierId,
@@ -273,8 +281,8 @@ final readonly class SupplierService
      * en la tienda*: sin ella no hay donde dejar la deuda, ni donde derivar
      * el saldo. Y el fallo lo dice, con su mensaje.
      *
-     * @throws RuntimeException Cuando el proveedor no tiene ficha en la
-     *                          tienda.
+     * @throws DomainException Cuando el proveedor no tiene ficha en la
+     *                         tienda.
      */
     public function exigeFicha(int $supplierId, int $storeId): void
     {
@@ -287,10 +295,10 @@ final readonly class SupplierService
             return;
         }
 
-        throw new RuntimeException(
-            "El proveedor {$supplierId} no tiene ficha en la tienda {$storeId}: "
-            .'su compra en esa tienda no tiene donde dejar la deuda.'
-        );
+        throw new DomainException(DomainErrorCode::PURCHASING_PROVEEDOR_FUERA_DE_TIENDA, [
+            'supplier' => $supplierId,
+            'store' => $storeId,
+        ]);
     }
 
     /**

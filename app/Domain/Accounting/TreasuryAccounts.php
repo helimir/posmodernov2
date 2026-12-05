@@ -3,8 +3,9 @@
 namespace App\Domain\Accounting;
 
 use App\Domain\Accounting\Enums\AccountRole;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La TESORERIA de una tienda: las cuentas por donde entra y sale el dinero.
@@ -26,6 +27,16 @@ use RuntimeException;
  * Y NINGUNA CUENTA SE INVENTA: si la tienda no tiene cuenta de caja, o la
  * cuenta bancaria no tiene cuenta contable en esa tienda, la operacion falla
  * con un mensaje util. Un gasto sin cuenta donde asentar no es un gasto.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve la persona en la pantalla de la
+ * banca y en la de los gastos: la cuenta bancaria de otra tienda, la cuenta
+ * apagada y el tipo de pago que no existe.
+ *
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico (y vive en el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class TreasuryAccounts
 {
@@ -44,7 +55,7 @@ final readonly class TreasuryAccounts
     /**
      * La cuenta de EFECTIVO de la tienda: la del rol `cash` de su plan.
      *
-     * @throws RuntimeException Cuando la tienda no tiene plan de cuentas.
+     * @throws DomainException Cuando la tienda no tiene plan de cuentas.
      */
     public function efectivo(int $storeId): string
     {
@@ -53,10 +64,9 @@ final readonly class TreasuryAccounts
         $codigo = trim((string) ($roles[AccountRole::Cash->value] ?? ''));
 
         if ($codigo === '') {
-            throw new RuntimeException(
-                "La tienda {$storeId} no tiene cuenta de efectivo en su plan de cuentas: "
-                .'una caja sin cuenta donde asentar no es una caja.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_TIENDA_SIN_CUENTA_EFECTIVO, [
+                'store' => $storeId,
+            ]);
         }
 
         return $codigo;
@@ -65,9 +75,9 @@ final readonly class TreasuryAccounts
     /**
      * La cuenta contable de una CUENTA BANCARIA en una tienda.
      *
-     * @throws RuntimeException Cuando la cuenta no es de esa tienda, cuando
-     *                          esta apagada, o cuando no tiene cuenta
-     *                          contable.
+     * @throws DomainException Cuando la cuenta no es de esa tienda, cuando
+     *                         esta apagada, o cuando no tiene cuenta
+     *                         contable.
      */
     public function banco(int $storeId, int $bankAccountId): string
     {
@@ -83,25 +93,26 @@ final readonly class TreasuryAccounts
             ]);
 
         if ($vinculo === null) {
-            throw new RuntimeException(
-                "La cuenta bancaria {$bankAccountId} no es de la tienda {$storeId}."
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_CUENTA_BANCARIA_DE_OTRA_TIENDA, [
+                'account' => $bankAccountId,
+                'store' => $storeId,
+            ]);
         }
 
         if ((string) $vinculo->status !== 'active' || ! (bool) $vinculo->is_active) {
-            throw new RuntimeException(
-                "La cuenta bancaria '{$vinculo->name}' esta apagada en la tienda {$storeId}: "
-                .'una cuenta apagada no admite movimientos nuevos.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_CUENTA_BANCARIA_APAGADA, [
+                'account' => $vinculo->name,
+                'store' => $storeId,
+            ]);
         }
 
         $codigo = trim((string) ($vinculo->account_code ?? ''));
 
         if ($codigo === '') {
-            throw new RuntimeException(
-                "La cuenta bancaria '{$vinculo->name}' no tiene cuenta contable en la tienda {$storeId}: "
-                .'sin ella el movimiento no tiene donde asentar.'
-            );
+            throw new DomainException(DomainErrorCode::ACCOUNTING_CUENTA_BANCARIA_SIN_CUENTA_CONTABLE, [
+                'account' => $vinculo->name,
+                'store' => $storeId,
+            ]);
         }
 
         return $codigo;
@@ -153,18 +164,17 @@ final readonly class TreasuryAccounts
      *
      * @param  string  $paymentType  `cash` o `bank`.
      *
-     * @throws RuntimeException Cuando el tipo de pago no es uno de los dos, o
-     *                          cuando el pago es desde el banco y no se dice
-     *                          cual.
+     * @throws DomainException Cuando el tipo de pago no es uno de los dos, o
+     *                         cuando el pago es desde el banco y no se dice
+     *                         cual.
      */
     public function financia(int $storeId, string $paymentType, ?int $bankAccountId): string
     {
         if ($paymentType === self::PAGO_CAJA) {
             if ($bankAccountId !== null) {
-                throw new RuntimeException(
-                    'Un pago en efectivo no viene de una cuenta bancaria: '
-                    .'el dinero que se paga en efectivo sale de la caja.'
-                );
+                throw new DomainException(DomainErrorCode::ACCOUNTING_PAGO_EFECTIVO_DESDE_BANCO, [
+                    'account' => $bankAccountId,
+                ]);
             }
 
             return $this->efectivo($storeId);
@@ -172,17 +182,14 @@ final readonly class TreasuryAccounts
 
         if ($paymentType === self::PAGO_BANCO) {
             if ($bankAccountId === null) {
-                throw new RuntimeException(
-                    'Un pago desde el banco dice QUE cuenta bancaria lo paga: '
-                    .'un pago sin cuenta de origen no tiene donde descontarse.'
-                );
+                throw new DomainException(DomainErrorCode::ACCOUNTING_PAGO_BANCO_SIN_CUENTA, []);
             }
 
             return $this->banco($storeId, $bankAccountId);
         }
 
-        throw new RuntimeException(
-            "El tipo de pago '{$paymentType}' no existe: un pago sale de la caja o de una cuenta bancaria."
-        );
+        throw new DomainException(DomainErrorCode::ACCOUNTING_TIPO_PAGO_INEXISTENTE, [
+            'payment_type' => $paymentType,
+        ]);
     }
 }

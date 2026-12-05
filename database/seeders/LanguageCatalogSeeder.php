@@ -2614,6 +2614,455 @@ class LanguageCatalogSeeder extends Seeder
                 'There is no fiscal issuance in progress: the fiscal channel cannot be resolved.',
                 'No hay ninguna emisión fiscal en curso: el canal fiscal no se puede resolver.',
             ],
+
+            // ---------------------------------------------------------------
+            // `domain.accounting.*`, `domain.credito.*`, `domain.inventory.*`,
+            // `domain.purchasing.*`, `domain.reports.*` y `domain.sales.*`:
+            // las 114 FRASES que quedaban en el dominio (F3-29). Las de COPY
+            // las ve una persona en una pantalla; las de DIAGNOSTICO las ve
+            // el operador en la consola o en el log (y su dato va en el
+            // `detail` del codigo, que es texto libre).
+            // ---------------------------------------------------------------
+            'domain.accounting.importe_movimiento_no_positivo' => [
+                'The amount of a bank movement has to be greater than zero: a movement of zero is not a movement.',
+                'El importe de un movimiento tiene que ser mayor que cero: un movimiento de cero no es un movimiento.',
+            ],
+            'domain.accounting.movimiento_misma_cuenta' => [
+                'The movement goes from the account {account} to that same account: moving money from an account to itself is not a movement.',
+                'El movimiento va de la cuenta {account} a la misma cuenta: mover dinero de una cuenta a sí misma no es un movimiento.',
+            ],
+            'domain.accounting.denominacion_fuera_de_catalogo' => [
+                'The denomination {denomination} is not in the catalogue of this store: the count of the register cannot bring pieces the store does not have.',
+                'La denominación {denomination} no es del catálogo de esta tienda: el conteo de la caja no puede traer piezas que la tienda no tiene.',
+            ],
+            'domain.accounting.importe_caja_no_numero' => [
+                'The amount of the register "{amount}" is not a decimal number.',
+                'El importe de la caja "{amount}" no es un número decimal.',
+            ],
+            'domain.accounting.codigo_cuenta_vacio' => [
+                'The code of the account cannot be empty: it is the natural key of the account.',
+                'El código de la cuenta no puede estar vacío: es la clave natural de la cuenta.',
+            ],
+            'domain.accounting.codigo_cuenta_largo' => [
+                'The code of the account cannot be longer than {max} characters: it is what the catalogue admits.',
+                'El código de la cuenta no puede tener más de {max} characters: es lo que admite el catálogo.',
+            ],
+            'domain.accounting.nombre_cuenta_vacio' => [
+                'The name of the account cannot be empty.',
+                'El nombre de la cuenta no puede estar vacío.',
+            ],
+            'domain.accounting.nombre_cuenta_largo' => [
+                'The name of the account cannot be longer than {max} characters: it is what the catalogue admits.',
+                'El nombre de la cuenta no puede tener más de {max} caracteres: es lo que admite el catálogo.',
+            ],
+            'domain.accounting.importe_gasto_no_positivo' => [
+                'The amount of an expense has to be greater than zero: an expense of zero is not an expense.',
+                'El importe de un gasto tiene que ser mayor que cero: un gasto de cero no es un gasto.',
+            ],
+            'domain.accounting.anulacion_gasto_sin_motivo' => [
+                'An expense is cancelled with a REASON: a cancelled expense with no reason is an expense nobody knows why it was touched.',
+                'Un gasto se anula con un MOTIVO: un gasto anulado sin motivo es un gasto que nadie sabe por qué se tocó.',
+            ],
+            'domain.accounting.gasto_inexistente' => [
+                'The expense {expense} does not exist.',
+                'El gasto {expense} no existe.',
+            ],
+            'domain.accounting.gasto_ya_anulado' => [
+                'The expense {expense} is already cancelled: it is not cancelled twice.',
+                'El gasto {expense} ya está anulado: no se anula dos veces.',
+            ],
+            'domain.accounting.gasto_sin_categoria' => [
+                'An expense needs a category: without it there is no account to charge it to.',
+                'Un gasto necesita una categoría: sin ella no hay qué cuenta cargarlo.',
+            ],
+            'domain.accounting.categoria_gasto_inexistente' => [
+                'The expense category {category} does not exist.',
+                'La categoría de gasto {category} no existe.',
+            ],
+            'domain.accounting.categoria_gasto_sin_cuenta' => [
+                'The expense category "{category}" has no accounting account: without it the expense has nowhere to be charged.',
+                'La categoría de gasto "{category}" no tiene cuenta contable: sin ella el gasto no tiene dónde cargarse.',
+            ],
+            'domain.accounting.gasto_sin_asiento' => [
+                'The expense {expense} has no entry: what is not in the book cannot be cancelled.',
+                'El gasto {expense} no tiene asiento: no se puede anular lo que no está en el libro.',
+            ],
+            'domain.accounting.gasto_sin_lineas' => [
+                'The expense {expense} has no accounting lines: it cannot be cancelled.',
+                'El gasto {expense} no tiene líneas contables: no se puede anular.',
+            ],
+            'domain.accounting.importe_ingreso_no_positivo' => [
+                'The amount of an income has to be greater than zero: an income of zero is not an income.',
+                'El importe de un ingreso tiene que ser mayor que cero: un ingreso de cero no es un ingreso.',
+            ],
+            'domain.accounting.anulacion_ingreso_sin_motivo' => [
+                'An income is cancelled with a REASON: a cancelled income with no reason is an income nobody knows why it was touched.',
+                'Un ingreso se anula con un MOTIVO: un ingreso anulado sin motivo es un ingreso que nadie sabe por qué se tocó.',
+            ],
+            'domain.accounting.ingreso_inexistente' => [
+                'The income {income} does not exist.',
+                'El ingreso {income} no existe.',
+            ],
+            'domain.accounting.ingreso_ya_anulado' => [
+                'The income {income} is already cancelled: it is not cancelled twice.',
+                'El ingreso {income} ya está anulado: no se anula dos veces.',
+            ],
+            'domain.accounting.ingreso_sin_origen' => [
+                'An income needs a source: without it there is no account to credit it to.',
+                'Un ingreso necesita un origen: sin él no hay qué cuenta abonarlo.',
+            ],
+            'domain.accounting.origen_ingreso_inexistente' => [
+                'The income source {source} does not exist.',
+                'El origen de ingreso {source} no existe.',
+            ],
+            'domain.accounting.origen_ingreso_sin_cuenta' => [
+                'The income source "{source}" has no accounting account: without it the income has nowhere to be credited.',
+                'El origen de ingreso "{source}" no tiene cuenta contable: sin ella el ingreso no tiene dónde abonarse.',
+            ],
+            'domain.accounting.ingreso_sin_asiento' => [
+                'The income {income} has no entry: what is not in the book cannot be cancelled.',
+                'El ingreso {income} no tiene asiento: no se puede anular lo que no está en el libro.',
+            ],
+            'domain.accounting.ingreso_sin_lineas' => [
+                'The income {income} has no accounting lines: it cannot be cancelled.',
+                'El ingreso {income} no tiene líneas contables: no se puede anular.',
+            ],
+            'domain.accounting.tienda_sin_cuenta_efectivo' => [
+                'The store {store} has no cash account in its chart of accounts: a register with no account to post to is not a register.',
+                'La tienda {store} no tiene cuenta de efectivo en su plan de cuentas: una caja sin cuenta donde asentar no es una caja.',
+            ],
+            'domain.accounting.cuenta_bancaria_de_otra_tienda' => [
+                'The bank account {account} does not belong to the store {store}.',
+                'La cuenta bancaria {account} no es de la tienda {store}.',
+            ],
+            'domain.accounting.cuenta_bancaria_apagada' => [
+                'The bank account "{account}" is switched off in the store {store}: a switched off account does not take new movements.',
+                'La cuenta bancaria "{account}" está apagada en la tienda {store}: una cuenta apagada no admite movimientos nuevos.',
+            ],
+            'domain.accounting.cuenta_bancaria_sin_cuenta_contable' => [
+                'The bank account "{account}" has no accounting account in the store {store}: without it the movement has nowhere to be posted.',
+                'La cuenta bancaria "{account}" no tiene cuenta contable en la tienda {store}: sin ella el movimiento no tiene dónde asentar.',
+            ],
+            'domain.accounting.pago_efectivo_desde_banco' => [
+                'A cash payment does not come from a bank account {account}: the money paid in cash comes from the register.',
+                'Un pago en efectivo no viene de una cuenta bancaria {account}: el dinero que se paga en efectivo sale de la caja.',
+            ],
+            'domain.accounting.pago_banco_sin_cuenta' => [
+                'A payment from the bank says WHICH bank account pays it: a payment with no source account has nowhere to be discounted.',
+                'Un pago desde el banco dice QUÉ cuenta bancaria lo paga: un pago sin cuenta de origen no tiene dónde descontarse.',
+            ],
+            'domain.accounting.tipo_pago_inexistente' => [
+                'The payment type "{payment_type}" does not exist: a payment comes from the register or from a bank account.',
+                'El tipo de pago "{payment_type}" no existe: un pago sale de la caja o de una cuenta bancaria.',
+            ],
+            'domain.accounting.diagnostico.tipo_asiento_inactivo' => [
+                'The ledger entry type is not an active type of the catalogue.',
+                'El tipo de asiento no es un tipo activo del catálogo.',
+            ],
+            'domain.accounting.diagnostico.asiento_sin_lineas' => [
+                'A ledger entry needs at least one line.',
+                'Un asiento necesita al menos una línea.',
+            ],
+            'domain.accounting.diagnostico.linea_sin_cuenta' => [
+                'A ledger line has no account code.',
+                'Una línea del asiento no tiene código de cuenta.',
+            ],
+            'domain.accounting.diagnostico.linea_importe_negativo' => [
+                'A ledger line has a negative amount.',
+                'Una línea del asiento tiene un importe negativo.',
+            ],
+            'domain.accounting.diagnostico.linea_debe_y_haber' => [
+                'A ledger line is debit and credit at the same time.',
+                'Una línea del asiento es debe y haber a la vez.',
+            ],
+            'domain.accounting.diagnostico.linea_sin_importe' => [
+                'A ledger line has no amount.',
+                'Una línea del asiento no tiene importe.',
+            ],
+            'domain.accounting.diagnostico.asiento_descuadrado' => [
+                'The ledger entry does not balance: the debits are not equal to the credits.',
+                'El asiento no cuadra: los debe no son iguales a los haber.',
+            ],
+            'domain.accounting.diagnostico.importe_asiento_no_texto' => [
+                'A ledger amount must be a decimal string, never a float.',
+                'Un importe del asiento debe ser un texto decimal, nunca un float.',
+            ],
+            'domain.accounting.diagnostico.importe_asiento_no_numero' => [
+                'The ledger amount is not a decimal number.',
+                'El importe del asiento no es un número decimal.',
+            ],
+            'domain.accounting.diagnostico.importe_caja_no_texto' => [
+                'The amount of the register must be a decimal string, never a float.',
+                'El importe de la caja debe ser un texto decimal, nunca un float.',
+            ],
+            'domain.accounting.diagnostico.saldo_stock_cero_con_valor' => [
+                'The opening stock balance has zero units and a value other than zero: the value of the inventory is spread among the units, and there are no units.',
+                'El saldo de stock de apertura tiene cero unidades y un valor distinto de cero: el valor del inventario se reparte entre las unidades, y no hay unidades.',
+            ],
+            'domain.accounting.diagnostico.cuenta_efectivo_sin_vinculo' => [
+                'The cash account has no link with the store: its certified balance has nowhere to be posted.',
+                'La cuenta de efectivo no tiene vínculo con la tienda: su saldo certificado no tiene dónde asentar.',
+            ],
+            'domain.accounting.diagnostico.correccion_sin_motivo' => [
+                'The correction of an entry needs a REASON: a change of fact with no explanation cannot be defended later.',
+                'La corrección de un asiento necesita un MOTIVO: un cambio de hecho sin explicación no se puede defender después.',
+            ],
+            'domain.accounting.diagnostico.asiento_abierta_contrapartidas' => [
+                'The opening entry has more than one counterpart: an opening entry has the account of the family and its counterpart, and nothing else.',
+                'El asiento de apertura tiene más de una contrapartida: un asiento de apertura tiene la cuenta de la familia y su contrapartida, y nada más.',
+            ],
+            'domain.accounting.diagnostico.asiento_abierta_sin_familia' => [
+                'The opening entry has no line of the account of the family: an opening entry without its account cannot be corrected.',
+                'El asiento de apertura no tiene la línea de la cuenta de la familia: un asiento de apertura sin su cuenta no se puede corregir.',
+            ],
+            'domain.accounting.diagnostico.familia_sin_hecho' => [
+                'The family has no fact in the operational state: its path is the entry.',
+                'La familia no tiene hecho en el estado operativo: su camino es el asiento.',
+            ],
+            'domain.accounting.diagnostico.fecha_saldo_invalida' => [
+                'The date of the balance is not a valid date.',
+                'La fecha del saldo no es una fecha válida.',
+            ],
+            'domain.accounting.diagnostico.asiento_abierta_sin_cuenta' => [
+                'The opening entry of the store has no account to post to: an opening balance with no account to post to is not a balance.',
+                'El asiento de apertura de la tienda no tiene cuenta donde asentar: un saldo de apertura sin cuenta donde asentar no es un saldo.',
+            ],
+            'domain.accounting.diagnostico.tienda_sin_cuenta_del_rol' => [
+                'The store has no account for the role in its chart of accounts: an opening balance with no account to post to is not a balance.',
+                'La tienda no tiene cuenta para el rol en su plan de cuentas: un saldo de apertura sin cuenta donde asentar no es un saldo.',
+            ],
+            'domain.accounting.diagnostico.familia_de_apertura_desconocida' => [
+                'The opening balance kind is not one of the four families.',
+                'La familia del saldo de apertura no es una de las cuatro.',
+            ],
+            'domain.credito.importe_no_numero' => [
+                'The credit amount "{amount}" is not a decimal number.',
+                'El importe del crédito "{amount}" no es un número decimal.',
+            ],
+            'domain.credito.importe_cobro_no_numero' => [
+                'The payment amount "{amount}" is not a decimal number.',
+                'El importe del cobro "{amount}" no es un número decimal.',
+            ],
+            'domain.credito.cuota_ya_cobrada' => [
+                'The installment {installment} is already paid: an installment is not paid twice.',
+                'La cuota {installment} ya está cobrada: una cuota no se cobra dos veces.',
+            ],
+            'domain.credito.plan_cancelado' => [
+                'The installment plan {plan} is cancelled: an installment of a cancelled plan is not collected.',
+                'El plan de cuotas {plan} está cancelado: no se cobra una cuota de un plan cancelado.',
+            ],
+            'domain.credito.cuota_sin_importe_pendiente' => [
+                'The installment {installment} has no pending amount: there is nothing to collect.',
+                'La cuota {installment} no tiene importe pendiente: no hay nada que cobrar.',
+            ],
+            'domain.credito.cuota_inexistente' => [
+                'The installment {installment} does not exist in the store {store}.',
+                'La cuota {installment} no existe en la tienda {store}.',
+            ],
+            'domain.credito.venta_anulada' => [
+                'The sale {sale} is voided: there is nothing to finance.',
+                'La venta {sale} está anulada: no hay nada que financiar.',
+            ],
+            'domain.credito.venta_sin_cliente' => [
+                'The sale {sale} has no customer: a debt without a destination is not financed.',
+                'La venta {sale} no tiene cliente: una deuda sin destino no se financia.',
+            ],
+            'domain.credito.venta_sin_importe_pendiente' => [
+                'The sale {sale} has no pending amount: there is nothing to finance.',
+                'La venta {sale} no tiene importe pendiente: no hay nada que financiar.',
+            ],
+            'domain.credito.venta_con_plan_ya' => [
+                'The sale {sale} already has an installment plan: a sale has one plan only.',
+                'La venta {sale} ya tiene un plan de cuotas: una venta tiene un solo plan.',
+            ],
+            'domain.credito.venta_inexistente' => [
+                'The sale {sale} does not exist in the store {store}.',
+                'La venta {sale} no existe en la tienda {store}.',
+            ],
+            'domain.credito.tienda_sin_cuenta_de_interes' => [
+                'The store {store} has no accounting account for {role} in its chart of accounts: without it the interest of the installment plan cannot be posted.',
+                'La tienda {store} no tiene cuenta contable de {role} en su plan de cuentas: sin ella el interés del plan de cuotas no se puede asentar.',
+            ],
+            'domain.credito.plan_sin_cuotas' => [
+                'An installment plan needs at least one installment: the number of installments is {count}.',
+                'Un plan de cuotas necesita al menos una cuota: el número de cuotas es {count}.',
+            ],
+            'domain.credito.importe_cuota_no_numero' => [
+                'The installment amount "{amount}" is not a decimal number.',
+                'El importe de la cuota "{amount}" no es un número decimal.',
+            ],
+            'domain.credito.diagnostico.importe_no_texto' => [
+                'The credit amount must be a decimal string, never a float.',
+                'El importe del crédito debe ser un texto decimal, nunca un float.',
+            ],
+            'domain.credito.diagnostico.importe_cobro_no_texto' => [
+                'The payment amount must be a decimal string, never a float.',
+                'El importe del cobro debe ser un texto decimal, nunca un float.',
+            ],
+            'domain.credito.diagnostico.importe_cuota_no_texto' => [
+                'The installment amount must be a decimal string, never a float.',
+                'El importe de la cuota debe ser un texto decimal, nunca un float.',
+            ],
+            'domain.inventory.stock_insuficiente' => [
+                'Not enough stock: there are no lots available for the requested quantity.',
+                'Stock insuficiente: no hay lotes disponibles para la cantidad solicitada.',
+            ],
+            'domain.inventory.linea_venta_sin_traza' => [
+                'The sale line {line} has no consumption trace: there is no lot to replenish.',
+                'La línea de venta {line} no tiene traza de consumo: no hay lote que reponer.',
+            ],
+            'domain.inventory.diagnostico.lote_apertura_cantidad_no_positiva' => [
+                'The opening lot needs a quantity greater than zero: a lot of nothing is not a lot.',
+                'El lote de apertura necesita una cantidad mayor que cero: un lote de nada no es un lote.',
+            ],
+            'domain.inventory.diagnostico.lote_apertura_valor_negativo' => [
+                'The certified value of the opening lot is negative: the inventory is not worth what it is not worth.',
+                'El valor certificado del lote de apertura es negativo: el inventario no vale lo que no vale.',
+            ],
+            'domain.inventory.diagnostico.transferencia_misma_tienda' => [
+                'A transfer to the same store is not a transfer.',
+                'Una transferencia a la misma tienda no es una transferencia.',
+            ],
+            'domain.inventory.diagnostico.transferencia_linea_cantidad_no_positiva' => [
+                'A line of the transfer asks for a quantity that is not positive: there is no stock to move.',
+                'Una línea de la transferencia pide una cantidad no positiva: no hay stock que mover.',
+            ],
+            'domain.inventory.diagnostico.transferencia_inexistente' => [
+                'The transfer does not exist.',
+                'La transferencia no existe.',
+            ],
+            'domain.inventory.diagnostico.transferencia_no_en_transito' => [
+                'The transfer is not in transit: it cannot be received.',
+                'La transferencia no está en tránsito: no se puede recibir.',
+            ],
+            'domain.inventory.diagnostico.transferencia_producto_fuera_de_origen' => [
+                'The product has no record in the source store: the transfer cannot be received.',
+                'El producto no tiene ficha en la tienda origen: no se puede recibir la transferencia.',
+            ],
+            'domain.purchasing.linea_descuento_mayor_que_importe' => [
+                'The line of the product {product} has a discount GREATER than its amount: a purchase cannot cost less than zero.',
+                'La línea del producto {product} tiene un descuento MAYOR que su importe: una compra no puede costar menos que cero.',
+            ],
+            'domain.purchasing.importe_compra_no_positivo' => [
+                'The amount of a purchase has to be greater than zero: a purchase of zero is not a purchase.',
+                'El importe de una compra tiene que ser mayor que cero: una compra de cero no es una compra.',
+            ],
+            'domain.purchasing.anulacion_compra_sin_motivo' => [
+                'A purchase is cancelled with a REASON: a cancelled purchase with no reason is a purchase nobody knows why it was touched.',
+                'Una compra se anula con un MOTIVO: una compra anulada sin motivo es una compra que nadie sabe por qué se tocó.',
+            ],
+            'domain.purchasing.compra_inexistente' => [
+                'The purchase {purchase} does not exist.',
+                'La compra {purchase} no existe.',
+            ],
+            'domain.purchasing.compra_ya_anulada' => [
+                'The purchase {purchase} is already cancelled: it is not cancelled twice.',
+                'La compra {purchase} ya está anulada: no se anula dos veces.',
+            ],
+            'domain.purchasing.compra_anulada_sin_mercaderia' => [
+                'The purchase {purchase} is cancelled: there is no merchandise to return.',
+                'La compra {purchase} está anulada: no hay mercadería que devolver.',
+            ],
+            'domain.purchasing.devolucion_sin_lineas' => [
+                'A return to the supplier needs at least one line: there is nothing to return.',
+                'Una devolución al proveedor necesita al menos una línea: no hay nada que devolver.',
+            ],
+            'domain.purchasing.cantidad_devuelta_no_positiva' => [
+                'The returned quantity has to be greater than zero: a return of nothing is not a return.',
+                'La cantidad devuelta tiene que ser mayor que cero: una devolución de nada no es una devolución.',
+            ],
+            'domain.purchasing.linea_de_otra_compra' => [
+                'The line {line} is not of the purchase {purchase}: merchandise of someone else cannot be returned.',
+                'La línea {line} no es de la compra {purchase}: no se puede devolver mercadería ajena.',
+            ],
+            'domain.purchasing.linea_sin_lote' => [
+                'The line {line} has no lot: there is nowhere to take the merchandise that is returned.',
+                'La línea {line} no tiene lote: no hay de dónde sacar la mercadería que se devuelve.',
+            ],
+            'domain.purchasing.linea_fuera_de_almacen' => [
+                'The merchandise of the line {line} is no longer in the warehouse ({available} left): there is nothing to return to the supplier.',
+                'La mercadería de la línea {line} ya no está en el almacén (quedan {available}): no hay nada que devolver al proveedor.',
+            ],
+            'domain.purchasing.compra_sin_lineas' => [
+                'A purchase needs at least one line: a purchase without merchandise is not a purchase.',
+                'Una compra necesita al menos una línea: una compra sin mercadería no es una compra.',
+            ],
+            'domain.purchasing.linea_sin_producto' => [
+                'Every line of a purchase needs a PRODUCT.',
+                'Toda línea de compra necesita un PRODUCTO.',
+            ],
+            'domain.purchasing.linea_cantidad_no_positiva' => [
+                'The line of the product {product} asks for a quantity that is not positive: there is no merchandise to buy.',
+                'La línea del producto {product} pide una cantidad no positiva: no hay mercadería que comprar.',
+            ],
+            'domain.purchasing.linea_precio_negativo' => [
+                'The line of the product {product} has a NEGATIVE price: nothing is bought for less than zero.',
+                'La línea del producto {product} tiene un precio NEGATIVO: no se compra por menos de cero.',
+            ],
+            'domain.purchasing.linea_descuento_negativo' => [
+                'The line of the product {product} has a NEGATIVE discount: a discount never adds up.',
+                'La línea del producto {product} tiene un descuento NEGATIVO: un descuento no suma.',
+            ],
+            'domain.purchasing.producto_fuera_de_tienda' => [
+                'The product {product} has no record in the store {store}: its stock would have nowhere to live.',
+                'El producto {product} no tiene ficha en la tienda {store}: su stock no tendría dónde vivir.',
+            ],
+            'domain.purchasing.linea_reversion_sin_lote' => [
+                'The line {line} has no lot: there is no stock to reverse.',
+                'La línea {line} no tiene lote: no hay stock que revertir.',
+            ],
+            'domain.purchasing.linea_ya_vendida' => [
+                'The merchandise of the line {line} was already sold ({available} left of {received}): a purchase whose merchandise was sold is not cancelled, it is RETURNED to the supplier.',
+                'La mercadería de la línea {line} ya se vendió (quedan {available} de {received}): una compra con mercadería vendida no se anula, se DEVUELVE al proveedor.',
+            ],
+            'domain.purchasing.proveedor_sin_nombre' => [
+                'A supplier needs a NAME: a supplier with no name cannot be told apart from another.',
+                'Un proveedor necesita un NOMBRE: un proveedor sin nombre no se puede distinguir de otro.',
+            ],
+            'domain.purchasing.proveedor_fuera_de_tienda' => [
+                'The supplier {supplier} has no record in the store {store}: its purchase in that store has nowhere to leave the debt.',
+                'El proveedor {supplier} no tiene ficha en la tienda {store}: su compra en esa tienda no tiene dónde dejar la deuda.',
+            ],
+            'domain.reports.periodo_invertido' => [
+                'The period of the report is upside down: it starts on {from} and ends on {to}.',
+                'El periodo del reporte va al revés: empieza el {from} y termina el {to}.',
+            ],
+            'domain.reports.fecha_invalida' => [
+                'The date "{date}" of the report ({report}) is not a valid date in Y-m-d format.',
+                'La fecha "{date}" del reporte ({report}) no es una fecha válida en formato Y-m-d.',
+            ],
+            'domain.sales.venta_sin_totales' => [
+                'The sale {sale} has no totals: its payment status cannot be calculated.',
+                'La venta {sale} no tiene totales: no se puede calcular su estado de pago.',
+            ],
+            'domain.sales.devolucion_sin_lineas' => [
+                'A return needs at least one line: there is no merchandise to return.',
+                'Una devolución necesita al menos una línea: no hay mercadería que devolver.',
+            ],
+            'domain.sales.venta_inexistente' => [
+                'The sale {sale} does not exist.',
+                'La venta {sale} no existe.',
+            ],
+            'domain.sales.venta_de_otra_tienda' => [
+                'The sale {sale} is not of the store {store}.',
+                'La venta {sale} no es de la tienda {store}.',
+            ],
+            'domain.sales.venta_anulada' => [
+                'The sale {sale} is voided: there is no merchandise to return.',
+                'La venta {sale} está anulada: no hay mercadería que devolver.',
+            ],
+            'domain.sales.cantidad_devuelta_no_positiva' => [
+                'The returned quantity has to be greater than zero: a return of nothing is not a return.',
+                'La cantidad devuelta tiene que ser mayor que cero: una devolución de nada no es una devolución.',
+            ],
+            'domain.sales.linea_de_otra_venta' => [
+                'The line {line} is not of the sale {sale}: merchandise of someone else cannot be returned.',
+                'La línea {line} no es de la venta {sale}: no se puede devolver mercadería ajena.',
+            ],
+            'domain.sales.linea_sin_disponible' => [
+                'From the line {line} only {available} can be returned (of {sold}): merchandise that did not leave is not replenished.',
+                'De la línea {line} solo se pueden devolver {available} (de {sold}): no se repone mercadería que no salió.',
+            ],
             'domain.print.impresora_inexistente' => [
                 'The printer {printer} does not exist in the catalogue.',
                 'La impresora {printer} no existe en el catálogo.',
