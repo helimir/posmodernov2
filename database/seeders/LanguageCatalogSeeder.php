@@ -2451,6 +2451,169 @@ class LanguageCatalogSeeder extends Seeder
                 'The store {store} has no fiscal profile in force on {date}: the country {country} declares none. Without a profile there is no document series, and a series of another country is not a series.',
                 'La tienda {store} no tiene perfil fiscal vigente el {date}: el país {country} no declara ninguno. Sin perfil no hay serie de documento, y una serie de otro país no es una serie.',
             ],
+            // ---------------------------------------------------------------
+            // `domain.fiscal.contingencia.*`: la CONTINGENCIA EN PAPEL. La
+            // ve el administrador en la pantalla de la contingencia.
+            // ---------------------------------------------------------------
+            'domain.fiscal.contingencia.ya_registrado' => [
+                'The contingency form {form} already has its physical documents registered.',
+                'El talonario de contingencia {form} ya tiene los documentos físicos registrados.',
+            ],
+            'domain.fiscal.contingencia.sin_registrar' => [
+                'The contingency form {form} has no physical documents registered: it cannot be remitted.',
+                'El talonario de contingencia {form} no tiene los documentos físicos registrados: no se puede remitir.',
+            ],
+            'domain.fiscal.contingencia.ya_remitido' => [
+                'The contingency form {form} already remitted its PDFs: a repeated remittance is a duplicated remittance.',
+                'El talonario de contingencia {form} ya remitió sus PDF: una remisión repetida es una remisión duplicada.',
+            ],
+            'domain.fiscal.contingencia.remision_mismo_dia' => [
+                'The PDF remittance of the contingency form {form} cannot be on the registration day {date}: it goes on the next day.',
+                'La remisión en PDF del talonario de contingencia {form} no puede ser el día del registro {date}: va al día siguiente.',
+            ],
+            'domain.fiscal.contingencia.no_existe' => [
+                'The contingency form {form} does not exist.',
+                'El talonario de contingencia {form} no existe.',
+            ],
+            'domain.fiscal.contingencia.rango_control_invertido' => [
+                'The control range of the contingency form is inverted: {from} cannot be greater than {to}.',
+                'El rango de control del talonario de contingencia está invertido: {from} no puede ser mayor que {to}.',
+            ],
+            'domain.fiscal.contingencia.rango_documento_invertido' => [
+                'The document range of the contingency form is inverted: {from} cannot be greater than {to}.',
+                'El rango de documentos del talonario de contingencia está invertido: {from} no puede ser mayor que {to}.',
+            ],
+            'domain.fiscal.contingencia.rango_solapado' => [
+                'The contingency form {form} of the store already declares a range that overlaps with this one: a paper is not declared twice.',
+                'El talonario de contingencia {form} de la tienda ya declara un rango que se solapa con este: un papel no se declara dos veces.',
+            ],
+            'domain.fiscal.contingencia.documentos_fuera' => [
+                'The documents used ({from} to {to}) are outside the contingency form ({form_from} to {form_to}): a document the paper does not carry cannot be used.',
+                'Los documentos usados ({from} a {to}) están fuera del talonario de contingencia ({form_from} a {form_to}): no se puede usar un documento que el papel no trae.',
+            ],
+            'domain.fiscal.contingencia.controles_fuera' => [
+                'The control numbers used ({from} to {to}) are outside the contingency form ({form_from} to {form_to}): a control the paper does not carry cannot be used.',
+                'Los números de control usados ({from} a {to}) están fuera del talonario de contingencia ({form_from} a {form_to}): no se puede usar un control que el papel no trae.',
+            ],
+            // ---------------------------------------------------------------
+            // `domain.fiscal.nota.*` y `domain.fiscal.retencion.*`: los
+            // DOCUMENTOS DERIVADOS. La ve el administrador en la pantalla de
+            // la anulacion.
+            // ---------------------------------------------------------------
+            'domain.fiscal.nota.tipo_inexistente' => [
+                'The note type {type} does not exist.',
+                'El tipo de nota {type} no existe.',
+            ],
+            'domain.fiscal.nota.documento_inexistente' => [
+                'The fiscal document {document} does not exist.',
+                'El documento fiscal {document} no existe.',
+            ],
+            'domain.fiscal.retencion.serie_inexistente' => [
+                'The retention series {series} does not exist.',
+                'La serie de retención {series} no existe.',
+            ],
+            'domain.fiscal.retencion.documento_inexistente' => [
+                'The fiscal document {document} does not exist.',
+                'El documento fiscal {document} no existe.',
+            ],
+            // ---------------------------------------------------------------
+            // `domain.fiscal.consumidor_final.*`: el DOCUMENTO de quien
+            // compra, sin cliente. Lo ve el cajero en el mostrador.
+            // ---------------------------------------------------------------
+            'domain.fiscal.consumidor_final.sin_documento' => [
+                'The sale of {total} exceeds the threshold of {threshold} of the store {store}: without a customer, the final consumer document is required (the identity card or the passport).',
+                'La venta de {total} supera el umbral de {threshold} de la tienda {store}: sin cliente, hace falta el documento del consumidor final (la cédula o el pasaporte).',
+            ],
+            'domain.fiscal.consumidor_final.documento_vacio' => [
+                'The final consumer document comes without the document: the document and its kind are declared together.',
+                'El documento del consumidor final viene sin el documento: el documento y su tipo se declaran juntos.',
+            ],
+            'domain.fiscal.consumidor_final.tipo_vacio' => [
+                'The final consumer document comes without its kind: the kind is declared by whoever charges, and it is not deduced from the format.',
+                'El documento del consumidor final viene sin su tipo: el tipo lo declara quien cobra, y no se deduce del formato.',
+            ],
+            'domain.fiscal.consumidor_final.tipo_no_admitido' => [
+                'The kind {kind} of the final consumer document is not one of the ones the schema admits: the admitted ones are {admitted}.',
+                'El tipo {kind} del documento del consumidor final no es uno de los que admite el esquema: los admitidos son {admitted}.',
+            ],
+            // ---------------------------------------------------------------
+            // `domain.fiscal.borrador.*`: el OUTBOX. Lo ve el cajero en el
+            // mostrador.
+            // ---------------------------------------------------------------
+            'domain.fiscal.borrador.venta_inexistente' => [
+                'The sale {sale} does not exist: there is no receipt to open.',
+                'La venta {sale} no existe: no hay comprobante que abrir.',
+            ],
+            'domain.fiscal.borrador.reserva_inexistente' => [
+                'The reservation {reservation} does not exist: the receipt cannot carry a number that was not reserved.',
+                'La reserva {reservation} no existe: el comprobante no puede llevar un número que no se reservó.',
+            ],
+            'domain.fiscal.borrador.serie_inexistente' => [
+                'The series {series} of the reservation does not exist: the receipt cannot be opened.',
+                'La serie {series} de la reserva no existe: no se puede abrir el comprobante.',
+            ],
+            'domain.fiscal.borrador.perfil_inexistente' => [
+                'The fiscal profile {profile} of the series does not exist: the receipt cannot be opened.',
+                'El perfil fiscal {profile} de la serie no existe: no se puede abrir el comprobante.',
+            ],
+            'domain.fiscal.borrador.venta_sin_totales' => [
+                'The sale {sale} has no totals: its receipt cannot be opened.',
+                'La venta {sale} no tiene totales: no se puede abrir su comprobante.',
+            ],
+            // ---------------------------------------------------------------
+            // `domain.fiscal.serie.*`: la SERIE y su numeracion. Lo ve el
+            // cajero en el mostrador.
+            // ---------------------------------------------------------------
+            'domain.fiscal.serie.sin_numeros' => [
+                'The fiscal series {series} has no numbers left: the authorized range is exhausted.',
+                'La serie fiscal {series} no tiene números: el rango autorizado está agotado.',
+            ],
+            'domain.fiscal.serie.sin_reserva' => [
+                'The fiscal series {series} has no reservation for the number {number}: the reservation cannot be linked.',
+                'La serie fiscal {series} no tiene reserva del número {number}: la reserva no se puede enlazar.',
+            ],
+            // ---------------------------------------------------------------
+            // `domain.fiscal.diagnostico.*`: los DIAGNOSTICOS. Su frase NO la
+            // ve ninguna pantalla: viaja en el `detail` del codigo, y la lee
+            // el operador en la consola o en el log. Por eso la fila no lleva
+            // marcadores: el dato va en el `detail`, que es texto libre.
+            // ---------------------------------------------------------------
+            'domain.fiscal.diagnostico.talonario_inexistente' => [
+                'The contingency form of the receipt does not exist.',
+                'El talonario de contingencia del comprobante no existe.',
+            ],
+            'domain.fiscal.diagnostico.perfil_del_talonario_inexistente' => [
+                'The fiscal profile of the contingency form does not exist.',
+                'El perfil fiscal del talonario de contingencia no existe.',
+            ],
+            'domain.fiscal.diagnostico.proveedor_local' => [
+                'The provider is the local channel: it needs no credentials.',
+                'El proveedor es el canal local: no necesita credenciales.',
+            ],
+            'domain.fiscal.diagnostico.proveedor_sin_prefijo' => [
+                'The provider does not declare the prefix of its credentials.',
+                'El proveedor no declara el prefijo de sus credenciales.',
+            ],
+            'domain.fiscal.diagnostico.credencial_ausente' => [
+                'The provider lacks the credential it needs.',
+                'Al proveedor le falta la credencial que necesita.',
+            ],
+            'domain.fiscal.diagnostico.acuse_inexistente' => [
+                'The delivery receipt does not exist.',
+                'El acuse de entrega no existe.',
+            ],
+            'domain.fiscal.diagnostico.acuse_no_escrito' => [
+                'The delivery receipt of the receipt could not be written.',
+                'El acuse de entrega del comprobante no se pudo escribir.',
+            ],
+            'domain.fiscal.diagnostico.documento_inexistente' => [
+                'The fiscal document does not exist.',
+                'El documento fiscal no existe.',
+            ],
+            'domain.fiscal.diagnostico.sin_emision_en_curso' => [
+                'There is no fiscal issuance in progress: the fiscal channel cannot be resolved.',
+                'No hay ninguna emisión fiscal en curso: el canal fiscal no se puede resolver.',
+            ],
             'domain.print.impresora_inexistente' => [
                 'The printer {printer} does not exist in the catalogue.',
                 'La impresora {printer} no existe en el catálogo.',

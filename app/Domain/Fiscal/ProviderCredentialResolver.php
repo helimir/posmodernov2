@@ -2,9 +2,10 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Enums\ProviderKind;
 use App\Models\FiscalProvider;
-use RuntimeException;
 
 /**
  * La DEMANDA de una CREDENCIAL de un proveedor fiscal.
@@ -23,24 +24,34 @@ use RuntimeException;
  * Y EL MENSAJE dice QUE credencial falta y DE QUE variable sale: el NOMBRE de
  * la variable, nunca su valor. Un secreto en un mensaje de error es un
  * secreto en un log.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: la credencial se resuelve en
+ * RUNTIME (la consola o el proceso que emite), y su fallo no lo ve ninguna
+ * pantalla: lo ve el operador en la consola o en el log. Por eso su frase
+ * viaja en el `detail` del codigo, que es texto libre, y no en el catalogo.
+ * El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que una persona puede
+ * leer en una pantalla es copy; una frase que solo ve el operador en la
+ * consola o en el log es un diagnostico.
+ *
+ * @frases diagnostico
  */
 final class ProviderCredentialResolver
 {
     /**
      * La credencial que el canal necesita, o un ERROR UTIL.
      *
-     * @throws RuntimeException Cuando el canal LOCAL la pide (no hay a quien
-     *                          autenticarse), cuando la fila NO declara
-     *                          prefijo (error de configuracion) o cuando la
-     *                          variable de entorno no esta definida.
+     * @throws DomainException Cuando el canal LOCAL la pide (no hay a quien
+     *                         autenticarse), cuando la fila NO declara
+     *                         prefijo (error de configuracion) o cuando la
+     *                         variable de entorno no esta definida.
      */
     public function resolve(FiscalProvider $provider, string $variable): string
     {
         // El canal LOCAL no se autentica: es local.
         if (ProviderKind::tryFrom((string) $provider->kind) === ProviderKind::Printer) {
-            throw new RuntimeException(
-                "El proveedor '{$provider->code}' es el canal local: no necesita credenciales."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_PROVEEDOR_LOCAL, [
+                'detail' => "El proveedor '{$provider->code}' es el canal local: no necesita credenciales.",
+            ]);
         }
 
         $nombre = $provider->credentialVariable($variable);
@@ -49,19 +60,19 @@ final class ProviderCredentialResolver
         // es un error de CONFIGURACION: no es que falte el secreto, es que
         // nadie ha declarado de donde sale.
         if ($nombre === null) {
-            throw new RuntimeException(
-                "El proveedor '{$provider->code}' no declara el prefijo de sus credenciales "
-                ."('credential_env_prefix' en null): la credencial '{$variable}' no se puede resolver."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_PROVEEDOR_SIN_PREFIJO, [
+                'detail' => "El proveedor '{$provider->code}' no declara el prefijo de sus credenciales "
+                    ."('credential_env_prefix' en null): la credencial '{$variable}' no se puede resolver.",
+            ]);
         }
 
         $valor = $provider->credential($variable);
 
         if ($valor === null || $valor === '') {
-            throw new RuntimeException(
-                "Al proveedor '{$provider->code}' le falta la credencial '{$variable}': "
-                ."no esta definida la variable de entorno '{$nombre}'."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_CREDENCIAL_AUSENTE, [
+                'detail' => "Al proveedor '{$provider->code}' le falta la credencial '{$variable}': "
+                    ."no esta definida la variable de entorno '{$nombre}'.",
+            ]);
         }
 
         return $valor;

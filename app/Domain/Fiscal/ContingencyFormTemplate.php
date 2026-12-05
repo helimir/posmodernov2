@@ -2,12 +2,13 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Enums\ContingencyCause;
 use App\Support\Format\NumberFormats;
 use App\Support\Format\StoreNumberFormats;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * El modelo de plantilla del talonario de contingencia.
@@ -30,6 +31,16 @@ use RuntimeException;
  *    documento en el papel. La declara el PERFIL (`fiscal_profile_fields`), no
  *    el codigo: es un literal de la providencia, y un literal en el dominio
  *    seria un fork por pais.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: esta plantilla IMPRIME el
+ * documento (sus tokens son DATOS DEL PERFIL, no copy de la aplicacion), y su
+ * fallo no lo ve ninguna pantalla: lo ve el operador en la consola o en el
+ * log. Por eso su frase viaja en el `detail` del codigo, que es texto libre,
+ * y no en el catalogo. El CRITERIO es el de QUIEN LEE EL TEXTO: una frase que
+ * una persona puede leer en una pantalla es copy; una frase que solo ve el
+ * operador en la consola o en el log es un diagnostico.
+ *
+ * @frases diagnostico
  */
 final readonly class ContingencyFormTemplate
 {
@@ -79,7 +90,9 @@ final readonly class ContingencyFormTemplate
         $form = $connection->table('fiscal_contingency_forms')->where('id', $formId)->first();
 
         if ($form === null) {
-            throw new RuntimeException("El talonario de contingencia {$formId} no existe.");
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_TALONARIO_INEXISTENTE, [
+                'detail' => "El talonario de contingencia {$formId} no existe.",
+            ]);
         }
 
         $storeName = $connection->table('stores')
@@ -91,9 +104,9 @@ final readonly class ContingencyFormTemplate
             ->first();
 
         if ($profile === null) {
-            throw new RuntimeException(
-                "El perfil fiscal {$form->fiscal_profile_id} del talonario {$formId} no existe."
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_PERFIL_DEL_TALONARIO_INEXISTENTE, [
+                'detail' => "El perfil fiscal {$form->fiscal_profile_id} del talonario {$formId} no existe.",
+            ]);
         }
 
         $cause = $form->cause === null ? null : ContingencyCause::tryFrom((string) $form->cause);

@@ -2,7 +2,8 @@
 
 namespace App\Domain\Fiscal;
 
-use RuntimeException;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 
 /**
  * El AMBITO del canal fiscal en curso.
@@ -18,6 +19,16 @@ use RuntimeException;
  *
  * Es un objeto de AMBITO, no un estado de negocio: no decide nada, solo
  * dice a que emission pertenece el canal que se resuelve.
+ *
+ * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: que no haya emision en curso es
+ * un problema de ENLACE (nadie abrio el ambito), no una regla de negocio, y
+ * lo ve el operador en la consola o en el log. Por eso su frase viaja en el
+ * `detail` del codigo, que es texto libre, y no en el catalogo. El CRITERIO
+ * es el de QUIEN LEE EL TEXTO: una frase que una persona puede leer en una
+ * pantalla es copy; una frase que solo ve el operador en la consola o en el
+ * log es un diagnostico.
+ *
+ * @frases diagnostico
  */
 final class FiscalProviderScope
 {
@@ -46,16 +57,16 @@ final class FiscalProviderScope
     /**
      * La serie del documento de la emision en curso.
      *
-     * @throws RuntimeException Cuando no hay ninguna emision abierta: el
-     *                          proveedor no se puede resolver sin saber de
-     *                          que venta es.
+     * @throws DomainException Cuando no hay ninguna emision abierta: el
+     *                         proveedor no se puede resolver sin saber de
+     *                         que venta es.
      */
     public function documentSeriesId(): int
     {
         if ($this->documentSeriesId === null) {
-            throw new RuntimeException(
-                'No hay ninguna emision fiscal en curso: el canal fiscal no se puede resolver.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_SIN_EMISION_EN_CURSO, [
+                'detail' => 'No hay ninguna emision fiscal en curso: el canal fiscal no se puede resolver.',
+            ]);
         }
 
         return $this->documentSeriesId;

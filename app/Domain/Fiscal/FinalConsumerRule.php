@@ -2,12 +2,13 @@
 
 namespace App\Domain\Fiscal;
 
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
 use App\Support\Store\StoreThresholds;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Connection;
-use RuntimeException;
 
 /**
  * La REGLA del CONSUMIDOR FINAL: cuando una venta sin cliente necesita el
@@ -27,6 +28,15 @@ use RuntimeException;
  * Y EL TIPO DEL DOCUMENTO NO SE DEDUCE: lo declara el llamante, y se
  * comprueba contra el VOCABULARIO DEL ESQUEMA (el de la columna
  * `fiscal_id_kind`), que es donde vive la lista de tipos admitidos.
+ *
+ * Y SUS FRASES SON COPY DE PANTALLA: las ve el CAJERO en el mostrador (el
+ * cobro no se cierra sin el documento de quien compra), y por eso salen del
+ * CATALOGO y no del codigo. El CRITERIO es el de QUIEN LEE EL TEXTO: una
+ * frase que una persona puede leer en una pantalla es copy; una frase que
+ * solo ve el operador en la consola o en el log es un diagnostico (y vive en
+ * el `detail` del codigo).
+ *
+ * @frases copy
  */
 final readonly class FinalConsumerRule
 {
@@ -45,8 +55,8 @@ final readonly class FinalConsumerRule
      * @param  FinalConsumerDocument|null  $documentado  Lo que declara el
      *                                                   llamante, si viene.
      *
-     * @throws RuntimeException Cuando la venta supera el umbral y el
-     *                          documento no viene.
+     * @throws DomainException Cuando la venta supera el umbral y el
+     *                         documento no viene.
      */
     public function documento(
         int $storeId,
@@ -78,11 +88,11 @@ final readonly class FinalConsumerRule
         }
 
         if ($documentado === null) {
-            throw new RuntimeException(
-                'La venta de '.PosAmount::legible($total).' supera el umbral de '
-                .PosAmount::legible($umbral).' de la tienda '.$storeId.': '
-                .'sin cliente, hace falta el documento del consumidor final (la cedula o el pasaporte).'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONSUMIDOR_FINAL_SIN_DOCUMENTO, [
+                'total' => PosAmount::legible($total),
+                'threshold' => PosAmount::legible($umbral),
+                'store' => $storeId,
+            ]);
         }
 
         return $documentado;
@@ -95,7 +105,7 @@ final readonly class FinalConsumerRule
      * Y EL DOCUMENTO Y SU TIPO VIENEN JUNTOS: un documento sin tipo no dice
      * que es, y un tipo sin documento no identifica a nadie.
      *
-     * @throws RuntimeException Cuando el documento o su tipo no valen.
+     * @throws DomainException Cuando el documento o su tipo no valen.
      */
     public function declarado(?string $document, ?string $kind): ?FinalConsumerDocument
     {
@@ -107,17 +117,11 @@ final readonly class FinalConsumerRule
         }
 
         if ($texto === '') {
-            throw new RuntimeException(
-                'El documento del consumidor final viene sin el documento: '
-                .'el documento y su tipo se declaran juntos.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONSUMIDOR_FINAL_DOCUMENTO_VACIO, []);
         }
 
         if ($tipo === '') {
-            throw new RuntimeException(
-                'El documento del consumidor final viene sin su tipo: '
-                .'el tipo lo declara quien cobra, y no se deduce del formato.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONSUMIDOR_FINAL_TIPO_VACIO, []);
         }
 
         $admitidos = (new FiscalIdKinds($this->connection))->admitidos();
@@ -125,10 +129,10 @@ final readonly class FinalConsumerRule
         // El esquema que no declara su vocabulario no restringe: el tipo
         // declarado se acepta tal cual, y el hueco se ve en el comprobante.
         if ($admitidos !== [] && ! in_array($tipo, $admitidos, true)) {
-            throw new RuntimeException(
-                "El tipo «{$tipo}» del documento del consumidor final no es uno de los que admite el esquema: "
-                .'los admitidos son: '.implode(', ', $admitidos).'.'
-            );
+            throw new DomainException(DomainErrorCode::FISCAL_CONSUMIDOR_FINAL_TIPO_NO_ADMITIDO, [
+                'kind' => $tipo,
+                'admitted' => implode(', ', $admitidos),
+            ]);
         }
 
         return new FinalConsumerDocument($texto, $tipo);

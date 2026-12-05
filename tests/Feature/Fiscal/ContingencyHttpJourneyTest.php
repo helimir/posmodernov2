@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Auth\Enums\Permission;
+use App\Domain\Exceptions\DomainErrorCode;
 use App\Models\User;
 use App\Support\I18n\TranslationCatalog;
 use Illuminate\Support\Facades\DB;
@@ -224,7 +225,14 @@ test('test_registrar_y_remitir_los_pdfs_del_talonario_deja_constancia_en_la_audi
 
     $mismoDia->assertStatus(422);
 
-    expect((string) $mismoDia->json('errorMsg'))->toContain('dia siguiente');
+    // Y el motivo es el TEXTO del catalogo (F3-27): el codigo del dominio,
+    // con sus parametros puestos.
+    expect((string) $mismoDia->json('errorMsg'))->toBe(
+        app(TranslationCatalog::class)->translateCode(
+            DomainErrorCode::FISCAL_CONTINGENCIA_REMISION_MISMO_DIA,
+            ['form' => (int) $talonario['id'], 'date' => now()->toDateString()],
+        )
+    );
 
     // 3. Y al dia siguiente, si.
     $this->travelTo(now()->addDay()->startOfDay()->addHours(9));
@@ -249,7 +257,12 @@ test('test_registrar_y_remitir_los_pdfs_del_talonario_deja_constancia_en_la_audi
 
     $repetida->assertStatus(422);
 
-    expect((string) $repetida->json('errorMsg'))->toContain('duplicada');
+    expect((string) $repetida->json('errorMsg'))->toBe(
+        app(TranslationCatalog::class)->translateCode(
+            DomainErrorCode::FISCAL_CONTINGENCIA_YA_REMITIDO,
+            ['form' => (int) $talonario['id']],
+        )
+    );
 });
 
 test('test_imprimir_la_hoja_por_segunda_vez_pide_un_motivo_y_deja_constancia', function () {
