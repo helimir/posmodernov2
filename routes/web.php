@@ -13,6 +13,7 @@ use App\Http\Controllers\FiscalIssuanceController;
 use App\Http\Controllers\I18nBundleController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\PosHoldingController;
 use App\Http\Controllers\PublicReceiptController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReceiptDeliveryController;
@@ -231,6 +232,31 @@ Route::middleware(['auth'])->group(function () {
     Route::post('caja/cobrar', [PosController::class, 'checkout'])
         ->middleware('permission:sales.create')
         ->name('caja.cobrar');
+
+    // El PEDIDO EN ESPERA: el carrito que el cliente deja a medias y el cajero
+    // aparta para recuperar despues.
+    //
+    // ES UN ACTO DEL MOSTRADOR, DISTINTO de cobrar: por eso tiene su propio
+    // permiso (`pos.holding`) y no el de la venta (`sales.create`). Apartar no
+    // escribe una venta, no consume stock y no mueve la caja.
+    //
+    // Y LO QUE SE ESCRIBE es un POST: recuperar y descartar son HECHOS (el
+    // pedido pasa a `resumed` o a `discarded`), y un GET que cambia el estado
+    // es un GET que se puede repetir por accidente.
+    Route::get('caja/apartados', [PosHoldingController::class, 'index'])
+        ->middleware('permission:pos.holding')
+        ->name('caja.apartados');
+    Route::post('caja/apartados', [PosHoldingController::class, 'store'])
+        ->middleware('permission:pos.holding')
+        ->name('caja.apartados.apartar');
+    Route::post('caja/apartados/{holding}/recuperar', [PosHoldingController::class, 'resume'])
+        ->whereNumber('holding')
+        ->middleware('permission:pos.holding')
+        ->name('caja.apartados.recuperar');
+    Route::post('caja/apartados/{holding}/descartar', [PosHoldingController::class, 'discard'])
+        ->whereNumber('holding')
+        ->middleware('permission:pos.holding')
+        ->name('caja.apartados.descartar');
 
     // La CAJA DEL DIA: la pantalla con sus tres estados (no hay caja, esta
     // abierta, esta cerrada), la apertura y el cierre.

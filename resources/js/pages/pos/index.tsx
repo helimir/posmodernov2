@@ -20,7 +20,7 @@ import {
     subtractAmount,
 } from '@/lib/pos';
 import { Head, Link } from '@inertiajs/react';
-import { Loader2, Minus, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
+import { ClipboardList, Loader2, Minus, Pause, Plus, Search, Trash2, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
@@ -72,6 +72,56 @@ export interface PosCustomer {
 }
 
 /**
+ * A HELD ORDER: the cart the customer left half way and the cashier set
+ * aside.
+ *
+ * It is NOT a sale: it reserves no number, consumes no stock and writes no
+ * entry. It is a purchase half way, SAVED.
+ */
+export interface PosHolding {
+    id: number;
+    reference_no: string | null;
+    title: string | null;
+    status: string;
+    customer_id: number | null;
+    customer_name: string | null;
+    business_date: string;
+    expires_on: string;
+    created_at: string;
+    items: number;
+}
+
+/**
+ * A line of a held order, with the price FROZEN when it was set aside and
+ * the price of the store right now.
+ *
+ * The two prices travel together because the cashier has to SEE the
+ * difference before charging: charging an old price without saying so is the
+ * cashier's problem, and the system has to show it to them.
+ */
+export interface PosHoldingLine {
+    product_id: number;
+    code: string;
+    name: string;
+    type: 'product' | 'service';
+    quantity: string;
+    unit_price: string;
+    discount: string;
+    current_unit_price: string | null;
+    price_changed: boolean;
+}
+
+/**
+ * What the server answers when a held order is resumed: the order, its lines
+ * and whether any of them changed its price.
+ */
+export interface PosHoldingResume extends PosHolding {
+    customer: PosCustomer | null;
+    lines: PosHoldingLine[];
+    price_changed: boolean;
+}
+
+/**
  * The TYPE of the payment method that is DEBT: a payment with it is not a
  * cash collection, it is what the customer owes.
  */
@@ -102,6 +152,13 @@ export interface PosIndexProps {
      * courtesy, and a link that leads nowhere is a trap.
      */
     can_open_register: boolean;
+    /**
+     * Whether the user may SET A CART ASIDE (hold it).
+     *
+     * The server says it (`pos.holding`): holding is an act of the counter,
+     * DISTINCT from charging, and the button of the browser is a courtesy.
+     */
+    can_hold: boolean;
 }
 
 /**
@@ -153,9 +210,22 @@ interface PosFiscalRetry {
 /**
  * A line of the cart. The cart lives in the CLIENT: there is no table of
  * carts, and there will not be one.
+ *
+ * The product of a line is the LITTLE the cart needs: its id, its name and
+ * its price. A line that comes from a HELD ORDER carries the price that was
+ * frozen when the order was set aside, and that price is the one the cart
+ * charges.
  */
+interface CartProduct {
+    id: number;
+    code: string;
+    name: string;
+    type: 'product' | 'service';
+    sell_price: string;
+}
+
 interface CartLine {
-    product: PosProduct;
+    product: CartProduct;
     quantity: string;
     discount: string;
 }
@@ -191,6 +261,7 @@ export default function PosIndex({
     currency,
     register_open,
     can_open_register,
+    can_hold: canHold,
 }: PosIndexProps) {
     const { can } = usePermissions();
     const t = useTranslator();
@@ -220,6 +291,36 @@ export default function PosIndex({
     const [customerResults, setCustomerResults] = useState<PosCustomer[]>([]);
     const [customerSearching, setCustomerSearching] = useState(false);
     const [customerError, setCustomerError] = useState<string | null>(null);
+
+    /**
+     * EL PEDIDO EN ESPERA: el carrito que el cliente deja a medias.
+     *
+     * Y NO ES UNA VENTA: no reserva numero, no consume stock y no mueve la
+     * caja. Es el carrito guardado con su cliente, y el precio de cada linea
+     * CONGELADO en el momento de apartarlo.
+     */
+    const [holdings, setHoldings] = useState<PosHolding[]>([]);
+    const [holdingsOpen, setHoldingsOpen] = useState(false);
+    const [holdingsLoading, setHoldingsLoading] = useState(false);
+    const [holdingsError, setHoldingsError] = useState<string | null>(null);
+    const [holdOpen, setHoldOpen] = useState(false);
+    const [holdNote, setHoldNote] = useState('');
+    const [holdingBusy, setHoldingBusy] = useState(false);
+    const [holdingNotice, setHoldingNotice] = useState<string | null>(null);
+    /**
+     * El pedido en espera que se ha RECUPERADO: el que avisa del precio.
+     *
+     * Y SE QUEDA HASTA QUE SE COBRA: el cajero tiene que ver el aviso del
+     * precio antes de cobrar, no un aviso que se va solo.
+     */
+    const [resumed, setResumed] = useState<PosHoldingResume | null>(null);
+    /**
+     * El pedido en espera de donde viene el carrito.
+     *
+     * Y VIAJA CON EL COBRO: cuando la venta se cobra, el pedido se cierra. Sin
+     * este dato, el pedido se quedaria abierto y se podria cobrar dos veces.
+     */
+    const [holdingId, setHoldingId] = useState<number | null>(null);
 
     const firstSearch = useRef(true);
 
@@ -422,7 +523,159 @@ export default function PosIndex({
         setReceived('');
         setChargeError(null);
         setCustomer(null);
+        // El PEDIDO EN ESPERA del carrito deja de estar delante del cajero:
+        // si el carrito se vacia, el pedido vuelve a la lista (sigue vivo:
+        // recuperar NO borra el pedido).
+        setHoldingId(null);
+        setResumed(null);
+        setHoldingNotice(null);
     }, []);
+
+    /**
+     * LOS PEDIDOS EN ESPERA de la tienda: los que se pueden recuperar.
+     *
+     * Y SOLO LOS DE LA TIENDA ACTIVA: el servidor los filtra, y un pedido de
+     * otra tienda no sale ni aunque se sepa su numero.
+     */
+    const loadHoldings = useCallback(async () => {
+        setHoldingsLoading(true);
+        setHoldingsError(null);
+
+        try {
+            const data = await getJson<{ holdings?: PosHolding[] }>('/caja/apartados');
+
+            setHoldings(data.holdings ?? []);
+        } catch (error) {
+            setHoldingsError((error as Error).message);
+        } finally {
+            setHoldingsLoading(false);
+        }
+    }, []);
+
+    /**
+     * Abre la lista de los pedidos en espera.
+     */
+    const openHoldings = useCallback(() => {
+        setHoldingsOpen(true);
+        setHoldingsError(null);
+
+        void loadHoldings();
+    }, [loadHoldings]);
+
+    /**
+     * APARTA el carrito: lo guarda con su cliente y con el precio de ahora.
+     *
+     * Y NO ES VENDER: no hay venta, ni documento, ni stock que se mueva, ni
+     * caja que se toque. El carrito se queda guardado y el mostrador sigue
+     * libre para el siguiente cliente.
+     */
+    const holdTheCart = useCallback(async () => {
+        if (cart.length === 0) {
+            return;
+        }
+
+        setHoldingBusy(true);
+        setHoldingsError(null);
+
+        try {
+            const pedido: Record<string, unknown> = {
+                customer_id: customer?.id ?? null,
+                title: holdNote.trim() === '' ? null : holdNote.trim(),
+                lines,
+            };
+
+            // Si el carrito viene de un pedido RECUPERADO, ese pedido es el que
+            // se vuelve a apartar: una compra a medias tiene UN pedido, no dos.
+            if (holdingId !== null) {
+                pedido.holding_id = holdingId;
+            }
+
+            const respuesta = await postJson<PosHolding>('/caja/apartados', pedido);
+
+            clearCart();
+
+            setHoldingNotice(t('pos.holding.held_notice', { reference: respuesta.reference_no ?? '' }));
+            setHoldOpen(false);
+            setHoldNote('');
+
+            await loadHoldings();
+        } catch (error) {
+            setHoldingsError((error as Error).message);
+        } finally {
+            setHoldingBusy(false);
+        }
+    }, [cart.length, clearCart, customer, holdNote, holdingId, lines, loadHoldings, t]);
+
+    /**
+     * RECUPERA un pedido en espera: carga el carrito en la caja.
+     *
+     * Y EL CARRITO TRAE EL PRECIO CONGELADO: la linea del carrito lleva el
+     * precio del momento de apartar, y ese es el que se cobra. Y si el precio
+     * de la tienda es otro, la pantalla lo AVISA antes de cobrar.
+     */
+    const resumeHolding = useCallback(
+        async (id: number) => {
+            setHoldingBusy(true);
+            setHoldingsError(null);
+
+            try {
+                const respuesta = await postJson<PosHoldingResume>(`/caja/apartados/${id}/recuperar`, {});
+
+                setCart(
+                    respuesta.lines.map((linea) => ({
+                        product: {
+                            id: linea.product_id,
+                            code: linea.code,
+                            name: linea.name,
+                            type: linea.type,
+                            // El PRECIO CONGELADO: el del momento de apartar.
+                            sell_price: linea.unit_price,
+                        },
+                        quantity: linea.quantity,
+                        discount: linea.discount,
+                    })),
+                );
+
+                setCustomer(respuesta.customer);
+                setHoldingId(respuesta.id);
+                setResumed(respuesta);
+                setHoldingsOpen(false);
+                setHoldingNotice(t('pos.holding.resumed_notice', { reference: respuesta.reference_no ?? '' }));
+            } catch (error) {
+                setHoldingsError((error as Error).message);
+            } finally {
+                setHoldingBusy(false);
+            }
+        },
+        [t],
+    );
+
+    /**
+     * DESCARTA un pedido en espera: el cliente se lo lleva sin comprar.
+     */
+    const discardHolding = useCallback(
+        async (id: number) => {
+            if (!window.confirm(t('pos.holding.discard_confirm'))) {
+                return;
+            }
+
+            setHoldingBusy(true);
+            setHoldingsError(null);
+
+            try {
+                const respuesta = await postJson<PosHolding>(`/caja/apartados/${id}/descartar`, {});
+
+                setHoldingNotice(t('pos.holding.discarded_notice', { reference: respuesta.reference_no ?? '' }));
+
+                await loadHoldings();
+            } catch (error) {
+                setHoldingsError((error as Error).message);
+            } finally {
+                setHoldingBusy(false);
+            }
+        },
+        [loadHoldings, t],
+    );
 
     /**
      * The digits of the keypad: the amount the customer hands over.
@@ -541,7 +794,11 @@ export default function PosIndex({
         setChargeError(null);
 
         try {
-            const result = await postJson<PosSale>('/caja/cobrar', {
+            // El PEDIDO EN ESPERA viaja con la venta cuando la venta viene de
+            // un carrito recuperado: al cobrarse, el pedido se cierra. Sin
+            // este dato, el pedido se quedaria abierto y se podria cobrar dos
+            // veces.
+            const pedido: Record<string, unknown> = {
                 customer_id: customer?.id ?? null,
                 lines,
                 payments: [
@@ -550,7 +807,13 @@ export default function PosIndex({
                         amount: chargedAmount,
                     },
                 ],
-            });
+            };
+
+            if (holdingId !== null) {
+                pedido.holding_id = holdingId;
+            }
+
+            const result = await postJson<PosSale>('/caja/cobrar', pedido);
 
             setSale(result);
         } catch (error) {
@@ -558,7 +821,7 @@ export default function PosIndex({
         } finally {
             setCharging(false);
         }
-    }, [budget, cart.length, chargedAmount, customer, lines, paymentMethodId, t]);
+    }, [budget, cart.length, chargedAmount, customer, holdingId, lines, paymentMethodId, t]);
 
     /**
      * The RETRY of the fiscal issuance, right there in the till.
@@ -667,14 +930,92 @@ export default function PosIndex({
                 {/* THE CART: on the right, the lines and the payment. */}
                 <section className="flex min-h-0 flex-col lg:col-span-5">
                     <div data-testid="pos-cart" className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                        <div className="flex items-center justify-between px-3 pt-3">
-                            <h2 className="font-semibold">{t('pos.cart.title')}</h2>
+                        <div className="flex items-center justify-between gap-2 px-3 pt-3">
+                            <div className="flex items-center gap-2">
+                                <h2 className="font-semibold">{t('pos.cart.title')}</h2>
 
-                            <Button variant="ghost" size="sm" onClick={clearCart} disabled={cart.length === 0}>
-                                <Trash2 />
-                                {t('pos.cart.clear')}
-                            </Button>
+                                {/*
+                                  EL PEDIDO EN ESPERA: dos botones del
+                                  mostrador. APARTAR guarda el carrito con el
+                                  precio de ahora, y PEDIDOS EN ESPERA abre los
+                                  que hay guardados.
+
+                                  Y LOS DOS SOLO SALEN si el usuario puede
+                                  apartar: el permiso lo dice el servidor, y
+                                  un boton que devuelve un 403 es una trampa.
+                                */}
+                                {canHold && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setHoldOpen(true)}
+                                        disabled={cart.length === 0}
+                                        data-testid="pos-hold"
+                                    >
+                                        <Pause />
+                                        {t('pos.holding.hold_button')}
+                                    </Button>
+                                )}
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                                {canHold && (
+                                    <Button variant="outline" size="sm" onClick={openHoldings} data-testid="pos-holdings-open">
+                                        <ClipboardList />
+                                        {t('pos.holding.button')}
+                                    </Button>
+                                )}
+
+                                <Button variant="ghost" size="sm" onClick={clearCart} disabled={cart.length === 0}>
+                                    <Trash2 />
+                                    {t('pos.cart.clear')}
+                                </Button>
+                            </div>
                         </div>
+
+                        {/*
+                          EL AVISO DEL PEDIDO EN ESPERA: lo que acaba de pasar
+                          (se aparto, se recupero, se descarto) y, si el
+                          precio de la tienda ya no es el congelado, el
+                          AVISO DEL PRECIO.
+
+                          Y EL AVISO DEL PRECIO SE QUEDA HASTA QUE SE COBRA: el
+                          cajero tiene que verlo ANTES de cobrar, y un aviso
+                          que se va solo es un aviso que no se ve.
+                        */}
+                        {(holdingNotice !== null || (resumed !== null && resumed.price_changed)) && (
+                            <div
+                                data-testid="pos-holding-notice"
+                                className="border-primary/40 bg-primary/10 mx-3 mt-2 rounded-md border px-3 py-2 text-sm"
+                            >
+                                {holdingNotice !== null && <p>{holdingNotice}</p>}
+
+                                {resumed !== null && resumed.price_changed && (
+                                    <>
+                                        <p className="font-medium">{t('pos.holding.price_changed_title')}</p>
+
+                                        <ul className="list-inside list-disc">
+                                            {resumed.lines
+                                                .filter((linea) => linea.price_changed)
+                                                .map((linea) => (
+                                                    <li key={linea.product_id}>
+                                                        {linea.current_unit_price === null
+                                                            ? t('pos.holding.price_not_sold_line', {
+                                                                  product: linea.name,
+                                                                  was: formatAmount(linea.unit_price, currency),
+                                                              })
+                                                            : t('pos.holding.price_changed_line', {
+                                                                  product: linea.name,
+                                                                  was: formatAmount(linea.unit_price, currency),
+                                                                  now: formatAmount(linea.current_unit_price, currency),
+                                                              })}
+                                                    </li>
+                                                ))}
+                                        </ul>
+                                    </>
+                                )}
+                            </div>
+                        )}
 
                         <div className="flex-1 px-3 py-2">
                             {cart.length === 0 ? (
@@ -1016,6 +1357,115 @@ export default function PosIndex({
                             </div>
                         ))}
                     </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* THE HELD ORDERS: the carts the counter set aside. */}
+            <Dialog open={holdingsOpen} onOpenChange={setHoldingsOpen}>
+                <DialogContent className="max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>{t('pos.holding.list_title')}</DialogTitle>
+                        <DialogDescription>{t('pos.holding.list_description')}</DialogDescription>
+                    </DialogHeader>
+
+                    {holdingsError !== null && (
+                        <p data-testid="pos-holdings-error" className="text-destructive text-sm">
+                            {holdingsError}
+                        </p>
+                    )}
+
+                    <div className="max-h-80 overflow-y-auto">
+                        {holdingsLoading && <p className="text-muted-foreground py-4 text-center text-sm">{t('common.searching')}</p>}
+
+                        {!holdingsLoading && holdings.length === 0 && (
+                            <p className="text-muted-foreground py-4 text-center text-sm">{t('pos.holding.empty')}</p>
+                        )}
+
+                        {holdings.map((holding) => (
+                            <div key={holding.id} className="flex items-center justify-between gap-3 border-b py-2 last:border-0">
+                                <div>
+                                    <span className="font-medium">{holding.title ?? holding.reference_no}</span>
+
+                                    <span className="text-muted-foreground ml-2">
+                                        <Badge variant={holding.status === 'resumed' ? 'secondary' : 'default'}>
+                                            {holding.status === 'resumed' ? t('pos.holding.status_resumed') : t('pos.holding.status_held')}
+                                        </Badge>
+                                    </span>
+
+                                    <span className="text-muted-foreground block text-sm">
+                                        {t('pos.holding.reference')}: {holding.reference_no}
+                                    </span>
+
+                                    <span className="text-muted-foreground block text-sm">
+                                        {holding.customer_name ?? t('pos.holding.no_customer')} ·{' '}
+                                        {t('pos.holding.lines_count', { count: holding.items })} ·{' '}
+                                        {t('pos.holding.expires_on', { date: holding.expires_on })}
+                                    </span>
+                                </div>
+
+                                <div className="flex items-center gap-1">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        onClick={() => resumeHolding(holding.id)}
+                                        disabled={holdingBusy}
+                                        data-testid={`pos-holding-resume-${holding.id}`}
+                                    >
+                                        {t('pos.holding.resume')}
+                                    </Button>
+
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="ghost"
+                                        onClick={() => discardHolding(holding.id)}
+                                        disabled={holdingBusy}
+                                        aria-label={t('pos.holding.discard')}
+                                        data-testid={`pos-holding-discard-${holding.id}`}
+                                    >
+                                        <Trash2 />
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </DialogContent>
+            </Dialog>
+
+            {/* THE HELD CART: the note the cashier writes before setting it aside. */}
+            <Dialog open={holdOpen} onOpenChange={setHoldOpen}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{t('pos.holding.hold_title')}</DialogTitle>
+                        <DialogDescription>{t('pos.holding.hold_description')}</DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-2">
+                        <label htmlFor="pos-hold-note" className="text-sm font-medium">
+                            {t('pos.holding.note_label')}
+                        </label>
+
+                        <Input
+                            id="pos-hold-note"
+                            value={holdNote}
+                            onChange={(event) => setHoldNote(event.target.value)}
+                            placeholder={t('pos.holding.note_placeholder')}
+                            maxLength={255}
+                            data-testid="pos-hold-note"
+                        />
+                    </div>
+
+                    {holdingsError !== null && (
+                        <p data-testid="pos-hold-error" className="text-destructive text-sm">
+                            {holdingsError}
+                        </p>
+                    )}
+
+                    <DialogFooter>
+                        <Button onClick={holdTheCart} disabled={holdingBusy} data-testid="pos-hold-confirm">
+                            {t('pos.holding.confirm_hold')}
+                        </Button>
+                    </DialogFooter>
                 </DialogContent>
             </Dialog>
 

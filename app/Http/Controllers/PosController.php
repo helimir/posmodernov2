@@ -15,6 +15,7 @@ use App\Domain\Fiscal\FinalConsumerDocument;
 use App\Domain\Fiscal\FinalConsumerRule;
 use App\Domain\Fiscal\FiscalIssuanceRunner;
 use App\Domain\Fiscal\ValueObjects\FiscalIssuanceOutcome;
+use App\Domain\Pos\HoldingService;
 use App\Models\PaymentMethod;
 use App\Models\Store;
 use App\Print\CheckoutPrintQueue;
@@ -22,6 +23,7 @@ use App\Support\Audit\AuditWriter;
 use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosBudget;
+use App\Support\Pos\PosCartValidator;
 use App\Support\Pos\PosCatalog;
 use App\Support\Pos\PosContext;
 use App\Support\Store\StoreThresholds;
@@ -86,6 +88,7 @@ class PosController extends Controller
         private readonly CashRegisterService $registers,
         private readonly FiscalIssuanceRunner $emision,
         private readonly CheckoutPrintQueue $tickets,
+        private readonly HoldingService $holdings,
     ) {
         $this->catalog = new PosCatalog($connection);
     }
@@ -167,6 +170,10 @@ class PosController extends Controller
                 $context->businessDate()
             ) === 'open',
             'can_open_register' => $request->user()?->can(Permission::CashDayOpen->value) ?? false,
+            // EL PEDIDO EN ESPERA: si el usuario puede apartar un carrito. Lo
+            // decide el SERVIDOR: el boton del navegador es una cortesia, y
+            // un boton que no lleva a ningun sitio es una trampa.
+            'can_hold' => $request->user()?->can(Permission::PosHolding->value) ?? false,
         ]);
     }
 
@@ -354,6 +361,15 @@ class PosController extends Controller
         $customerId = isset($datos['customer_id']) ? (int) $datos['customer_id'] : null;
         $actorId = $request->user()?->id;
 
+        // EL PEDIDO EN ESPERA que consume esta venta, si la venta viene de un
+        // carrito RECUPERADO.
+        //
+        // Y POR QUE VA EN LA MISMA TRANSACCION: el pedido se cierra cuando se
+        // cobra, y si el cierre fallara la venta tampoco. Un pedido en espera
+        // que sigue abierto despues de cobrarse es un pedido que se puede
+        // cobrar dos veces.
+        $holdingId = isset($datos['holding_id']) ? (int) $datos['holding_id'] : null;
+
         // EL INTERRUPTOR de emision fiscal, RESUELTO UNA VEZ.
         //
         // Y LO MISMO QUE CONTESTA LA PREGUNTA DE SI LA VENTA ESPERA SU
@@ -389,7 +405,8 @@ class PosController extends Controller
                 $customerId,
                 $consumidorFinal,
                 $actorId,
-                $emisionHabilitada
+                $emisionHabilitada,
+                $holdingId
             ): array {
                 // LA CAJA DEL DIA, antes de cobrar. Va DENTRO de la
                 // transaccion: si la caja no esta abierta, la venta no se
@@ -413,6 +430,14 @@ class PosController extends Controller
                     // su borrador) cuando la emision esta habilitada.
                     emissionEnabled: $emisionHabilitada,
                 ));
+
+                // EL PEDIDO EN ESPERA, CONSUMIDO por la venta. Va DENTRO de la
+                // misma transaccion: si el cierre del pedido fallara, la
+                // venta tampoco, y un pedido que sigue abierto despues de
+                // cobrarse es un pedido que se puede cobrar dos veces.
+                if ($holdingId !== null) {
+                    $this->holdings->complete($holdingId, (int) $store->id, $resultado->saleId);
+                }
 
                 return $this->trasLaVenta($resultado, $context, $store, $customerId);
             });
@@ -917,10 +942,9 @@ class PosController extends Controller
             'final_consumer.document' => ['nullable', 'string', 'max:50'],
             'final_consumer.kind' => ['nullable', 'string', 'max:20'],
             'lines' => ['required', 'array', 'min:1'],
-            'lines.*.product_id' => ['required', 'integer', 'min:1'],
-            'lines.*.quantity' => ['required'],
-            'lines.*.unit_price' => ['required'],
-            'lines.*.discount' => ['nullable'],
+            // El pedido en espera que consume esta venta, si la venta viene
+            // de un carrito recuperado.
+            'holding_id' => ['nullable', 'integer', 'min:1'],
         ];
 
         if ($conPagos) {
@@ -935,34 +959,12 @@ class PosController extends Controller
             return (string) $validador->errors()->first();
         }
 
-        foreach ($datos['lines'] as $indice => $linea) {
-            try {
-                $cantidad = PosAmount::decimal($linea['quantity'] ?? null);
-            } catch (RuntimeException) {
-                return app(TranslationCatalog::class)->trans('pos.linea.cantidad_no_decimal', [
-                    'line' => $indice + 1,
-                ]);
-            }
+        // Las LINEAS: las reglas del CARRITO, las mismas que las del pedido
+        // en espera. Un carrito con dos reglas es un carrito con dos verdades.
+        $error = PosCartValidator::lines($datos);
 
-            if ($cantidad->isZero() || $cantidad->isNegative()) {
-                return app(TranslationCatalog::class)->trans('pos.linea.cantidad_no_positiva', [
-                    'line' => $indice + 1,
-                ]);
-            }
-
-            try {
-                $precio = PosAmount::decimal($linea['unit_price'] ?? null);
-            } catch (RuntimeException) {
-                return app(TranslationCatalog::class)->trans('pos.linea.precio_no_decimal', [
-                    'line' => $indice + 1,
-                ]);
-            }
-
-            if ($precio->isNegative()) {
-                return app(TranslationCatalog::class)->trans('pos.linea.precio_negativo', [
-                    'line' => $indice + 1,
-                ]);
-            }
+        if ($error !== null) {
+            return $error;
         }
 
         if (! $conPagos) {

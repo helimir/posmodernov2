@@ -38,6 +38,21 @@ enum Permission: string
     /** Pedir el presupuesto de una venta sin cobrarla. */
     case PosBudget = 'pos.budget';
 
+    /**
+     * APARTAR un pedido en espera: guardar el carrito para recuperarlo depois.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `sales.create` A PROPOSITO: *apartar no
+     * es cobrar*. Apartar no escribe una venta, no consume stock y no mueve
+     * la caja: es un ACTO DEL MOSTRADOR (el cliente se va un momento y el
+     * carrito se queda guardado), y cobra es un ACTO DE LA VENTA. El mismo
+     * criterio con el que la F3-03 separo `sales.void_request` de
+     * `sales.void`.
+     *
+     * Y QUIEN PUEDE COBRAR PUEDE APARTAR: el cajero tiene los dos, en la
+     * matriz de roles por defecto.
+     */
+    case PosHolding = 'pos.holding';
+
     /** Ver las ventas y el detalle de una venta. */
     case SalesRead = 'sales.read';
 
@@ -369,6 +384,7 @@ enum Permission: string
             self::DashboardRead => 'View the dashboard',
             self::PosAccess => 'Use the till',
             self::PosBudget => 'Quote a sale',
+            self::PosHolding => 'Hold an order at the counter',
             self::SalesRead => 'View sales',
             self::SalesCreate => 'Charge a sale',
             self::SalesFiscalRetry => 'Retry the fiscal issuance',

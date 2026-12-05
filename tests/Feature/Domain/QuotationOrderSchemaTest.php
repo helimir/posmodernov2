@@ -10,8 +10,13 @@ use Illuminate\Support\Facades\Schema;
  * Regla que fija: *el pedido en espera del POS no es un pedido comercial*. El
  * legacy tenia una sola tabla `quotation_info` con un `is_order` que decidia
  * que era, y los pedidos aparecian en el listado de cotizaciones. Aqui son
- * dos tablas con la misma forma, y el pedido en espera del POS tiene una
- * TERCERA: `held_orders`.
+ * dos tablas con la misma forma, y el pedido en espera del POS tiene las
+ * SUYAS: `pos_holdings` + `pos_holding_items`.
+ *
+ * Y SON DOS, y no tres: el legacy tenia `holding_info`, `holding_item` y
+ * `holding_price`, y la tercera existia porque el precio vivia APARTE de la
+ * linea. Aqui el precio unitario es de la linea, asi que la tercera tabla no
+ * tiene nada que guardar.
  */
 test('test_una_cotizacion_y_un_pedido_son_entidades_distintas', function () {
     // 1. Las dos entidades son tablas distintas, cada una con su desglose.
@@ -24,11 +29,10 @@ test('test_una_cotizacion_y_un_pedido_son_entidades_distintas', function () {
     expect(Schema::getColumnListing('quotations'))->not->toContain('is_order')
         ->and(Schema::getColumnListing('orders'))->not->toContain('is_order');
 
-    // 3. Y el pedido en espera del POS tiene SU PROPIA tabla: no es un pedido
-    //    comercial.
-    expect(Schema::hasTable('held_orders'))->toBeTrue()
-        ->and(Schema::hasTable('held_order_items'))->toBeTrue()
-        ->and(Schema::hasTable('held_order_totals'))->toBeTrue();
+    // 3. Y el pedido en espera del POS tiene SUS PROPIAS tablas: no es un
+    //    pedido comercial.
+    expect(Schema::hasTable('pos_holdings'))->toBeTrue()
+        ->and(Schema::hasTable('pos_holding_items'))->toBeTrue();
 
     $store = Store::create(['name' => 'Tienda de cotizaciones']);
 
@@ -114,28 +118,31 @@ test('test_una_cotizacion_y_un_pedido_son_entidades_distintas', function () {
         ->and(DB::table('order_totals')->where('order_id', $orderId)->count())->toBe(1);
 
     // 6. Y el pedido en espera del POS NO es un pedido comercial: su tabla es
-    //    otra, y su linea cuelga de `held_orders`.
-    $heldId = DB::table('held_orders')->insertGetId([
+    //    otra, y su linea cuelga de `pos_holdings`.
+    $heldId = DB::table('pos_holdings')->insertGetId([
         'store_id' => $store->id,
+        'customer_id' => null,
         'reference_no' => 'ESPERA-0001',
-        'date' => '2026-11-04',
         'status' => 'held',
+        'business_date' => '2026-11-04',
+        'expires_on' => '2026-11-05',
         'created_at' => now(),
         'updated_at' => now(),
     ]);
 
-    DB::table('held_order_items')->insert([
-        'held_order_id' => $heldId,
+    DB::table('pos_holding_items')->insert([
+        'holding_id' => $heldId,
         'product_id' => $productId,
         'quantity' => '1',
         'unit_price' => '10.0000',
+        'discount' => '0.0000',
         'created_at' => now(),
         'updated_at' => now(),
     ]);
 
     expect(DB::table('orders')->count())->toBe(1)
         ->and(DB::table('orders')->where('reference_no', 'ESPERA-0001')->count())->toBe(0)
-        ->and(DB::table('held_order_items')->where('held_order_id', $heldId)->count())->toBe(1)
+        ->and(DB::table('pos_holding_items')->where('holding_id', $heldId)->count())->toBe(1)
         // La linea del pedido en espera NO es una linea de pedido comercial.
         ->and(DB::table('order_items')->where('quantity', '1')->count())->toBe(0)
         ->and(DB::table('order_items')->where('quantity', '3')->count())->toBe(1);
