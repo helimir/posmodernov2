@@ -1,11 +1,11 @@
 <?php
 
+use App\Domain\GiftCard\GiftCardCancelInput;
 use App\Domain\GiftCard\GiftCardPaymentInput;
 use App\Domain\GiftCard\GiftCardSellInput;
 use App\Domain\GiftCard\GiftCardService;
 use App\Domain\GiftCard\GiftCardTopUpInput;
 use App\Support\Pos\PosContext;
-use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\PosFixture;
 
@@ -229,7 +229,7 @@ test('test_una_tarjeta_cancelada_no_se_borra_y_el_destino_de_su_saldo_queda_escr
         accounts: $contexto['accounts'],
     ));
 
-    $tarjetas->cancel(new App\Domain\GiftCard\GiftCardCancelInput(
+    $tarjetas->cancel(new GiftCardCancelInput(
         storeId: $contexto['storeId'],
         cardNo: $emitida['card_no'],
         reason: 'La tarjeta se perdio',
