@@ -42,7 +42,6 @@ export default [
             'vendor',
             'node_modules',
             'public',
-            'bootstrap/ssr',
             'tailwind.config.js',
             // Los ARTEFACTOS del E2E: el informe de Playwright y sus capturas
             // no son codigo del repositorio.
