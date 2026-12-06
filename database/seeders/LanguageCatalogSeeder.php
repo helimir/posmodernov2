@@ -487,6 +487,74 @@ class LanguageCatalogSeeder extends Seeder
             ],
             // LAS TARJETAS DE REGALO: el valor que la tienda tiene en la
             // gaveta y que NO es suyo hasta que la tarjeta se gaste.
+            'pos.pago.tarjeta_sin_numero' => [
+                'Write the number of the gift card.',
+                'Escribe el número de la tarjeta de regalo.',
+            ],
+            'pos.payment.gift_card_covers' => ['The card covers', 'La tarjeta cubre'],
+            'pos.payment.gift_card_no' => ['Card number', 'Número de tarjeta'],
+            'pos.payment.gift_card_note' => [
+                'The money of a gift card is already in the drawer: paying with it moves a liability of the store, not the cash.',
+                'El dinero de una tarjeta de regalo ya está en la gaveta: pagar con ella mueve un pasivo de la tienda, no el efectivo.',
+            ],
+            'pos.payment.gift_card_missing' => [
+                'Write the number of the gift card.',
+                'Escribe el número de la tarjeta de regalo.',
+            ],
+            'pos.gift_card.button' => ['Gift cards', 'Tarjetas de regalo'],
+            'pos.gift_card.list_title' => ['Gift cards', 'Tarjetas de regalo'],
+            'pos.gift_card.list_description' => [
+                'The gift cards of this store, with their balance and what they are worth.',
+                'Las tarjetas de regalo de esta tienda, con su saldo y lo que valen.',
+            ],
+            'pos.gift_card.empty' => [
+                'There are no gift cards right now.',
+                'No hay tarjetas de regalo ahora mismo.',
+            ],
+            'pos.gift_card.balance' => ['Balance', 'Saldo'],
+            'pos.gift_card.paid' => ['Paid', 'Pagado'],
+            'pos.gift_card.expires_at' => ['Expires on {date}', 'Caduca el {date}'],
+            'pos.gift_card.no_expiry' => ['No expiry', 'Sin caducidad'],
+            'pos.gift_card.status_active' => ['Active', 'Activa'],
+            'pos.gift_card.status_cancelled' => ['Cancelled', 'Cancelada'],
+            'pos.gift_card.topup' => ['Top up', 'Recargar'],
+            'pos.gift_card.cancel' => ['Cancel', 'Cancelar'],
+            'pos.gift_card.sell' => ['Sell a gift card', 'Vender una tarjeta'],
+            'pos.gift_card.sell_title' => ['Sell a gift card', 'Vender una tarjeta de regalo'],
+            'pos.gift_card.sell_description' => [
+                'The customer pays the price and the card is granted the value. The difference is a promotion: a marketing expense of the store.',
+                'El cliente paga el precio y a la tarjeta se le concede el valor. La diferencia es la promoción: un gasto de marketing de la tienda.',
+            ],
+            'pos.gift_card.paid_amount' => ['Amount paid', 'Importe pagado'],
+            'pos.gift_card.granted_amount' => ['Value granted', 'Valor concedido'],
+            'pos.gift_card.expires_label' => ['Expires on', 'Caduca el'],
+            'pos.gift_card.sell_confirm' => ['Sell', 'Vender'],
+            'pos.gift_card.sold_notice' => [
+                'The gift card {card} was sold with a balance of {balance}.',
+                'La tarjeta de regalo {card} se vendió con un saldo de {balance}.',
+            ],
+            'pos.gift_card.topup_title' => ['Top up a gift card', 'Recargar una tarjeta de regalo'],
+            'pos.gift_card.topup_description' => [
+                'The card {card} gets more value, and the money goes into the drawer.',
+                'La tarjeta {card} vale más, y el dinero entra en la gaveta.',
+            ],
+            'pos.gift_card.topup_amount' => ['Amount to add', 'Importe a añadir'],
+            'pos.gift_card.topup_confirm' => ['Top up', 'Recargar'],
+            'pos.gift_card.topped_notice' => [
+                'The gift card {card} was topped up: its balance is now {balance}.',
+                'La tarjeta de regalo {card} se recargó: su saldo ahora es {balance}.',
+            ],
+            'pos.gift_card.cancel_title' => ['Cancel the gift card', 'Cancelar la tarjeta de regalo'],
+            'pos.gift_card.cancel_description' => [
+                'The card {card} is not deleted: it is cancelled, and the destination of its balance is written.',
+                'La tarjeta {card} no se borra: se cancela, y el destino de su saldo queda escrito.',
+            ],
+            'pos.gift_card.cancel_reason' => ['Reason', 'Motivo'],
+            'pos.gift_card.cancel_confirm' => ['Cancel the card', 'Cancelar la tarjeta'],
+            'pos.gift_card.cancelled_notice' => [
+                'The gift card {card} was cancelled.',
+                'La tarjeta de regalo {card} se canceló.',
+            ],
             'pos.summary.title' => ['Sale completed', 'Venta completada'],
             'pos.summary.description' => [
                 'The sale was written and the numbers were reserved.',

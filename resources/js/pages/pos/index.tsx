@@ -20,7 +20,7 @@ import {
     subtractAmount,
 } from '@/lib/pos';
 import { Head, Link } from '@inertiajs/react';
-import { ClipboardList, FileText, Loader2, Minus, Pause, Plus, ScrollText, Search, Trash2, UserRound, X } from 'lucide-react';
+import { ClipboardList, FileText, Gift, Loader2, Minus, Pause, Plus, ScrollText, Search, Trash2, UserRound, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 /**
@@ -176,10 +176,37 @@ export interface PosQuotationDetail extends PosQuotation {
 }
 
 /**
+ * A GIFT CARD: the value the store holds and does not own yet.
+ *
+ * It is a LIABILITY of the store, not cash: the money went into the drawer
+ * when the card was sold, and paying with it moves the liability, not the
+ * cash.
+ */
+export interface PosGiftCard {
+    id: number;
+    card_no: string;
+    store_id: number;
+    customer_id: number | null;
+    /** The money PAID for the card: the emission plus its top-ups. */
+    value: string;
+    /** The balance LEFT on the card: what it still covers. */
+    balance: string;
+    expires_at: string | null;
+    status: string;
+    created_at: string;
+}
+
+/**
  * The TYPE of the payment method that is DEBT: a payment with it is not a
  * cash collection, it is what the customer owes.
  */
 const CREDIT_TYPE = 'credit';
+
+/**
+ * The TYPE of the payment method that is a GIFT CARD: a payment with it does
+ * not bring money into the drawer, it extinguishes a liability of the store.
+ */
+const GIFT_CARD_TYPE = 'gift_card';
 
 export interface PosIndexProps {
     store: PosStore;
@@ -228,6 +255,26 @@ export interface PosIndexProps {
      * The server says it (`quotation.read`).
      */
     can_read_quotations: boolean;
+    /**
+     * Whether the user may PAY with a gift card.
+     *
+     * The server says it (`gift_card.use`): paying with a card extinguishes a
+     * liability of the store, and it is not the same power as selling one.
+     */
+    can_use_gift_cards: boolean;
+    /**
+     * Whether the user may SELL and top up gift cards.
+     *
+     * The server says it (`gift_card.sell`): both are the same act, putting
+     * value into a card.
+     */
+    can_sell_gift_cards: boolean;
+    /**
+     * Whether the user may SEE the gift cards of the store.
+     *
+     * The server says it (`gift_card.read`).
+     */
+    can_read_gift_cards: boolean;
 }
 
 /**
@@ -341,6 +388,9 @@ export default function PosIndex({
     can_hold: canHold,
     can_quote: canQuote,
     can_read_quotations: canReadQuotations,
+    can_use_gift_cards: canUseGiftCards,
+    can_sell_gift_cards: canSellGiftCards,
+    can_read_gift_cards: canReadGiftCards,
 }: PosIndexProps) {
     const { can } = usePermissions();
     const t = useTranslator();
@@ -431,9 +481,53 @@ export default function PosIndex({
      */
     const [quotationId, setQuotationId] = useState<number | null>(null);
     /**
-     * La cotizacion cargada en el carrito, con su numero y su caducidad.
+     * The quotation loaded into the cart, with its number and its expiry.
      */
     const [loadedQuotation, setLoadedQuotation] = useState<PosQuotation | null>(null);
+
+    /**
+     * THE GIFT CARDS: the value the store holds and does not own yet.
+     *
+     * And they are their OWN book: the balance of a card is not the credit of
+     * its holder.
+     */
+    const [giftCards, setGiftCards] = useState<PosGiftCard[]>([]);
+    const [giftCardsOpen, setGiftCardsOpen] = useState(false);
+    const [giftCardsLoading, setGiftCardsLoading] = useState(false);
+    const [giftCardsError, setGiftCardsError] = useState<string | null>(null);
+    const [giftCardBusy, setGiftCardBusy] = useState(false);
+    const [giftCardNotice, setGiftCardNotice] = useState<string | null>(null);
+    /**
+     * The card being SOLD: the price the customer pays and the value the card
+     * is granted. The difference between the two is the PROMOTION, and it is
+     * a marketing expense of the store.
+     */
+    const [giftCardSellOpen, setGiftCardSellOpen] = useState(false);
+    const [giftCardPaid, setGiftCardPaid] = useState('');
+    const [giftCardGranted, setGiftCardGranted] = useState('');
+    const [giftCardExpiry, setGiftCardExpiry] = useState('');
+    /**
+     * The card being TOPPED UP, and the amount to add.
+     */
+    const [giftCardTopUpNo, setGiftCardTopUpNo] = useState<string | null>(null);
+    const [giftCardTopUpAmount, setGiftCardTopUpAmount] = useState('');
+    /**
+     * The card being CANCELLED, and the reason of the cancellation.
+     */
+    const [giftCardCancelNo, setGiftCardCancelNo] = useState<string | null>(null);
+    const [giftCardCancelReason, setGiftCardCancelReason] = useState('');
+    /**
+     * The NUMBER of the card that pays: it is the card's credential, and
+     * without it there is nothing to charge.
+     */
+    const [giftCardNumber, setGiftCardNumber] = useState('');
+    /**
+     * The AMOUNT that the card covers: what it pays of the sale.
+     *
+     * And it is a TEXT, not the keypad: the keypad counts money, and a card
+     * is not money (it is a liability of the store that moves).
+     */
+    const [giftCardAmount, setGiftCardAmount] = useState('');
 
     const firstSearch = useRef(true);
 
@@ -916,6 +1010,123 @@ export default function PosIndex({
     );
 
     /**
+     * THE GIFT CARDS of the store: the ones of the ACTIVE store, with their
+     * derived balance.
+     */
+    const loadGiftCards = useCallback(async () => {
+        setGiftCardsLoading(true);
+        setGiftCardsError(null);
+
+        try {
+            const data = await getJson<{ gift_cards?: PosGiftCard[] }>('/caja/tarjetas');
+
+            setGiftCards(data.gift_cards ?? []);
+        } catch (error) {
+            setGiftCardsError((error as Error).message);
+        } finally {
+            setGiftCardsLoading(false);
+        }
+    }, []);
+
+    /**
+     * Opens the list of the gift cards.
+     */
+    const openGiftCards = useCallback(() => {
+        setGiftCardsOpen(true);
+        setGiftCardsError(null);
+
+        void loadGiftCards();
+    }, [loadGiftCards]);
+
+    /**
+     * SELLS a gift card: the customer pays the price and the card is granted
+     * the value.
+     *
+     * And the money goes into the drawer: selling a card is a sale.
+     */
+    const sellGiftCard = useCallback(async () => {
+        setGiftCardBusy(true);
+        setGiftCardsError(null);
+
+        try {
+            const respuesta = await postJson<PosGiftCard>('/caja/tarjetas', {
+                paid_amount: giftCardPaid,
+                granted_amount: giftCardGranted === '' ? giftCardPaid : giftCardGranted,
+                expires_at: giftCardExpiry === '' ? null : giftCardExpiry,
+            });
+
+            setGiftCardNotice(t('pos.gift_card.sold_notice', { card: respuesta.card_no, balance: respuesta.balance }));
+            setGiftCardSellOpen(false);
+            setGiftCardPaid('');
+            setGiftCardGranted('');
+
+            await loadGiftCards();
+        } catch (error) {
+            setGiftCardsError((error as Error).message);
+        } finally {
+            setGiftCardBusy(false);
+        }
+    }, [giftCardExpiry, giftCardGranted, giftCardPaid, loadGiftCards, t]);
+
+    /**
+     * TAGS UP a gift card: more value for the same card.
+     */
+    const topUpGiftCard = useCallback(async () => {
+        if (giftCardTopUpNo === null) {
+            return;
+        }
+
+        setGiftCardBusy(true);
+        setGiftCardsError(null);
+
+        try {
+            const respuesta = await postJson<PosGiftCard>(`/caja/tarjetas/${encodeURIComponent(giftCardTopUpNo)}/recargar`, {
+                paid_amount: giftCardTopUpAmount,
+                granted_amount: giftCardTopUpAmount,
+            });
+
+            setGiftCardNotice(t('pos.gift_card.topped_notice', { card: respuesta.card_no, balance: respuesta.balance }));
+            setGiftCardTopUpNo(null);
+            setGiftCardTopUpAmount('');
+
+            await loadGiftCards();
+        } catch (error) {
+            setGiftCardsError((error as Error).message);
+        } finally {
+            setGiftCardBusy(false);
+        }
+    }, [giftCardTopUpAmount, giftCardTopUpNo, loadGiftCards, t]);
+
+    /**
+     * CANCELS a gift card: it is not deleted, and the destination of its
+     * balance is written.
+     */
+    const cancelGiftCard = useCallback(async () => {
+        if (giftCardCancelNo === null) {
+            return;
+        }
+
+        setGiftCardBusy(true);
+        setGiftCardsError(null);
+
+        try {
+            const respuesta = await postJson<PosGiftCard>(`/caja/tarjetas/${encodeURIComponent(giftCardCancelNo)}/cancelar`, {
+                reason: giftCardCancelReason,
+            });
+
+            setGiftCardNotice(t('pos.gift_card.cancelled_notice', { card: respuesta.card_no }));
+            setGiftCardCancelNo(null);
+            setGiftCardCancelReason('');
+
+            await loadGiftCards();
+        } catch (error) {
+            setGiftCardsError((error as Error).message);
+        } finally {
+            setGiftCardBusy(false);
+        }
+    }, [giftCardCancelNo, giftCardCancelReason, loadGiftCards, t]);
+
+    /**
      * The digits of the keypad: the amount the customer hands over.
      */
     const receivedAmount = useMemo(() => keypadAmount(received, currency), [received, currency]);
@@ -930,41 +1141,70 @@ export default function PosIndex({
         () => payment_methods.find((method) => String(method.id) === paymentMethodId)?.type === CREDIT_TYPE,
         [payment_methods, paymentMethodId],
     );
+    /**
+     * The GIFT CARD MODE: the chosen payment method is of type `gift_card`.
+     *
+     * And a gift card is not cash either: the money of the card went into
+     * the drawer when the card was SOLD, so paying with it moves a liability
+     * of the store and leaves the drawer alone. And a card does not give
+     * change: what it covers is what it covers.
+     */
+    const giftCardMode = useMemo(
+        () => payment_methods.find((method) => String(method.id) === paymentMethodId)?.type === GIFT_CARD_TYPE,
+        [payment_methods, paymentMethodId],
+    );
 
     /**
      * The AMOUNT that is charged: the total when it is credit, and what the
      * customer hands over when it is not.
+     *
+     * And a GIFT CARD covers what it covers: the amount is what the cashier
+     * types, and the server says no if it is more than what is left to charge
+     * (a card does not give change).
      */
     const chargedAmount = useMemo(() => {
-        if (!creditMode) {
-            return receivedAmount;
+        if (creditMode) {
+            return budget?.grand_total ?? '0.0000';
         }
 
-        return budget?.grand_total ?? '0.0000';
-    }, [budget, creditMode, receivedAmount]);
+        if (giftCardMode) {
+            return giftCardAmount === '' ? '0.0000' : giftCardAmount;
+        }
+
+        return receivedAmount;
+    }, [budget, creditMode, giftCardAmount, giftCardMode, receivedAmount]);
 
     /**
      * The CHANGE: what is left after paying the total.
+     *
+     * And a GIFT CARD GIVES NO CHANGE: the change of a card would be cash of
+     * the drawer, and the money of the card is already in it.
      */
     const change = useMemo(() => {
-        if (!budget) {
+        if (!budget || giftCardMode) {
             return '0.0000';
         }
 
         return subtractAmount(receivedAmount, budget.grand_total);
-    }, [receivedAmount, budget]);
+    }, [giftCardMode, receivedAmount, budget]);
 
     /**
      * The physical keyboard: the same keys as the on-screen keypad.
      *
      * In CREDIT MODE the keypad is off: there is no money to count, the
-     * whole total goes to the account of the customer.
+     * whole total goes to the account of the customer. And in GIFT CARD MODE
+     * it is off too: the card is not money, and the amount it covers is
+     * written in its own field.
      */
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
             const target = event.target;
 
             if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
+                return;
+            }
+
+            if (creditMode || giftCardMode) {
                 return;
             }
 
@@ -988,20 +1228,31 @@ export default function PosIndex({
         window.addEventListener('keydown', onKeyDown);
 
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, []);
+    }, [creditMode, giftCardMode]);
 
     /**
      * The PAYMENT METHOD changes.
      *
      * In CREDIT MODE there is no money to count, so the keypad starts from
-     * zero: the digits that were typed for another method are not money.
+     * zero: the digits that were typed for another method are not money. And
+     * in GIFT CARD MODE the card starts from zero too: the number of the card
+     * and the amount it covers are its own, and the digits of another method
+     * are not the card.
      */
     const changePaymentMethod = useCallback(
         (methodId: string) => {
             setPaymentMethodId(methodId);
 
-            if (payment_methods.find((method) => String(method.id) === methodId)?.type === CREDIT_TYPE) {
+            const tipo = payment_methods.find((method) => String(method.id) === methodId)?.type;
+
+            if (tipo === CREDIT_TYPE) {
                 setReceived('');
+            }
+
+            if (tipo === GIFT_CARD_TYPE) {
+                setReceived('');
+                setGiftCardNumber('');
+                setGiftCardAmount('');
             }
         },
         [payment_methods],
@@ -1027,6 +1278,14 @@ export default function PosIndex({
             return;
         }
 
+        // UNA TARJETA DE REGALO SIN NUMERO no se cobra: el numero de la
+        // tarjeta es su credencial, y sin el no hay nada que cobrar.
+        if (giftCardMode && giftCardNumber.trim() === '') {
+            setChargeError(t('pos.payment.gift_card_missing'));
+
+            return;
+        }
+
         setCharging(true);
         setChargeError(null);
 
@@ -1045,6 +1304,13 @@ export default function PosIndex({
                     },
                 ],
             };
+
+            // Y EL NUMERO DE LA TARJETA, en el pago que la usa.
+            if (giftCardMode) {
+                const pago = pedido.payments as Array<Record<string, unknown>>;
+
+                pago[0].gift_card_no = giftCardNumber.trim();
+            }
 
             if (holdingId !== null) {
                 pedido.holding_id = holdingId;
@@ -1066,7 +1332,19 @@ export default function PosIndex({
         } finally {
             setCharging(false);
         }
-    }, [budget, cart.length, chargedAmount, customer, holdingId, lines, paymentMethodId, quotationId, t]);
+    }, [
+        budget,
+        cart.length,
+        chargedAmount,
+        customer,
+        giftCardMode,
+        giftCardNumber,
+        holdingId,
+        lines,
+        paymentMethodId,
+        quotationId,
+        t,
+    ]);
 
     /**
      * The RETRY of the fiscal issuance, right there in the till.
@@ -1234,6 +1512,20 @@ export default function PosIndex({
                                     <Button variant="outline" size="sm" onClick={openQuotations} data-testid="pos-quotations-open">
                                         <ScrollText />
                                         {t('pos.quotation.button')}
+                                    </Button>
+                                )}
+
+                                {/*
+                                  LAS TARJETAS DE REGALO: el valor que la
+                                  tienda tiene en la gaveta y que no es suyo
+                                  hasta que la tarjeta se gaste. El boton sale
+                                  si el usuario puede venderlas o verlas: el
+                                  permiso lo dice el servidor.
+                                */}
+                                {(canSellGiftCards || canReadGiftCards) && (
+                                    <Button variant="outline" size="sm" onClick={openGiftCards} data-testid="pos-gift-cards-open">
+                                        <Gift />
+                                        {t('pos.gift_card.button')}
                                     </Button>
                                 )}
 
@@ -1509,18 +1801,30 @@ export default function PosIndex({
 
                                 <div className="bg-card rounded-lg border p-3">
                                     <span className="text-muted-foreground text-xs uppercase">
-                                        {creditMode ? t('pos.payment.on_credit') : t('pos.payment.received')}
+                                        {creditMode
+                                            ? t('pos.payment.on_credit')
+                                            : giftCardMode
+                                              ? t('pos.payment.gift_card_covers')
+                                              : t('pos.payment.received')}
                                     </span>
                                     <div data-testid="pos-received" className="text-3xl font-semibold tabular-nums">
                                         {creditMode
                                             ? budget === null
                                                 ? '—'
                                                 : formatAmount(budget.grand_total, currency)
-                                            : formatAmount(receivedAmount, currency)}
+                                            : giftCardMode
+                                              ? giftCardAmount === ''
+                                                  ? '—'
+                                                  : formatAmount(giftCardAmount, currency)
+                                              : formatAmount(receivedAmount, currency)}
                                     </div>
 
                                     {creditMode && (
                                         <p className="text-muted-foreground text-xs">{t('pos.payment.credit_note')}</p>
+                                    )}
+
+                                {giftCardMode && canUseGiftCards && (
+                                        <p className="text-muted-foreground text-xs">{t('pos.payment.gift_card_note')}</p>
                                     )}
                                 </div>
 
@@ -1552,6 +1856,48 @@ export default function PosIndex({
                                         {t('pos.customer.button')}
                                     </Button>
                                 </div>
+
+                                {/*
+                                  LA TARJETA DE REGALO: su NUMERO (su
+                                  credencial) y lo que COBRE de la venta. Y el
+                                  keypad se apaga: una tarjeta no es dinero que
+                                  se cuente, es un pasivo de la tienda que se
+                                  mueve.
+                                */}
+                                {giftCardMode && (
+                                    <div className="grid gap-2 sm:grid-cols-2">
+                                        <div className="space-y-1">
+                                            <label htmlFor="pos-gift-card-no" className="text-xs font-medium">
+                                                {t('pos.payment.gift_card_no')}
+                                            </label>
+
+                                            <Input
+                                                id="pos-gift-card-no"
+                                                value={giftCardNumber}
+                                                onChange={(event) => setGiftCardNumber(event.target.value.toUpperCase())}
+                                                aria-label={t('pos.payment.gift_card_no')}
+                                                autoComplete="off"
+                                                data-testid="pos-gift-card-no"
+                                                className="h-11"
+                                            />
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <label htmlFor="pos-gift-card-amount" className="text-xs font-medium">
+                                                {t('pos.payment.gift_card_covers')}
+                                            </label>
+
+                                            <Input
+                                                id="pos-gift-card-amount"
+                                                value={giftCardAmount}
+                                                onChange={(event) => setGiftCardAmount(event.target.value)}
+                                                inputMode="decimal"
+                                                data-testid="pos-gift-card-amount"
+                                                className="h-11 text-right tabular-nums"
+                                            />
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="grid w-full shrink-0 grid-cols-3 gap-2 sm:w-64">
@@ -1561,7 +1907,7 @@ export default function PosIndex({
                                         type="button"
                                         variant="outline"
                                         className="h-14 text-xl"
-                                        disabled={creditMode}
+                                        disabled={creditMode || giftCardMode}
                                         onClick={() => setReceived((current) => (current + digit).slice(0, 12))}
                                     >
                                         {digit}
@@ -1572,7 +1918,7 @@ export default function PosIndex({
                                     type="button"
                                     variant="outline"
                                     className="h-14 text-xl"
-                                    disabled={creditMode}
+                                    disabled={creditMode || giftCardMode}
                                     onClick={() => setReceived((current) => (current + '00').slice(0, 12))}
                                 >
                                     00
@@ -1582,7 +1928,7 @@ export default function PosIndex({
                                     type="button"
                                     variant="outline"
                                     className="h-14 text-xl"
-                                    disabled={creditMode}
+                                    disabled={creditMode || giftCardMode}
                                     onClick={() => setReceived('')}
                                 >
                                     C
@@ -1592,7 +1938,7 @@ export default function PosIndex({
                                     type="button"
                                     variant="outline"
                                     className="h-14 text-xl"
-                                    disabled={creditMode}
+                                    disabled={creditMode || giftCardMode}
                                     onClick={() => setReceived((current) => current.slice(0, -1))}
                                 >
                                     ⌫
@@ -1870,6 +2216,244 @@ export default function PosIndex({
                     <DialogFooter>
                         <Button onClick={quoteTheCart} disabled={quotationBusy} data-testid="pos-quote-confirm">
                             {t('pos.quotation.issue_confirm')}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* THE GIFT CARDS: the value the store holds and does not own yet. */}
+            <Dialog open={giftCardsOpen} onOpenChange={setGiftCardsOpen}>
+                <DialogContent className="max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle>{t('pos.gift_card.list_title')}</DialogTitle>
+                        <DialogDescription>{t('pos.gift_card.list_description')}</DialogDescription>
+                    </DialogHeader>
+
+                    {giftCardNotice !== null && (
+                        <p data-testid="pos-gift-card-notice" className="border-primary/40 bg-primary/10 rounded-md border px-3 py-2 text-sm">
+                            {giftCardNotice}
+                        </p>
+                    )}
+
+                    {giftCardsError !== null && (
+                        <p data-testid="pos-gift-cards-error" className="text-destructive text-sm">
+                            {giftCardsError}
+                        </p>
+                    )}
+
+                    <div className="max-h-80 overflow-y-auto">
+                        {giftCardsLoading && <p className="text-muted-foreground py-4 text-center text-sm">{t('common.searching')}</p>}
+
+                        {!giftCardsLoading && giftCards.length === 0 && (
+                            <p className="text-muted-foreground py-4 text-center text-sm">{t('pos.gift_card.empty')}</p>
+                        )}
+
+                        {giftCards.map((card) => (
+                            <div key={card.id} className="flex items-center justify-between gap-3 border-b py-2 last:border-0">
+                                <div>
+                                    <span className="font-medium">{card.card_no}</span>
+
+                                    <span className="text-muted-foreground ml-2">
+                                        <Badge variant={card.status === 'cancelled' ? 'secondary' : 'default'}>
+                                            {card.status === 'cancelled'
+                                                ? t('pos.gift_card.status_cancelled')
+                                                : t('pos.gift_card.status_active')}
+                                        </Badge>
+                                    </span>
+
+                                    <span className="text-muted-foreground block text-sm">
+                                        {t('pos.gift_card.balance')}: {formatAmount(card.balance, currency)} ·{' '}
+                                        {t('pos.gift_card.paid')}: {formatAmount(card.value, currency)}
+                                    </span>
+
+                                    <span className="text-muted-foreground block text-sm">
+                                        {card.expires_at === null
+                                            ? t('pos.gift_card.no_expiry')
+                                            : t('pos.gift_card.expires_at', { date: card.expires_at })}
+                                    </span>
+                                </div>
+
+                                {canSellGiftCards && card.status !== 'cancelled' && (
+                                    <div className="flex items-center gap-1">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={() => {
+                                                setGiftCardTopUpNo(card.card_no);
+                                                setGiftCardTopUpAmount('');
+                                            }}
+                                            disabled={giftCardBusy}
+                                            data-testid={`pos-gift-card-topup-${card.card_no}`}
+                                        >
+                                            {t('pos.gift_card.topup')}
+                                        </Button>
+
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant="ghost"
+                                            onClick={() => {
+                                                setGiftCardCancelNo(card.card_no);
+                                                setGiftCardCancelReason('');
+                                            }}
+                                            disabled={giftCardBusy}
+                                            data-testid={`pos-gift-card-cancel-${card.card_no}`}
+                                        >
+                                            {t('pos.gift_card.cancel')}
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+
+                    {canSellGiftCards && (
+                        <DialogFooter>
+                            <Button
+                                onClick={() => setGiftCardSellOpen(true)}
+                                disabled={giftCardBusy}
+                                data-testid="pos-gift-card-sell-open"
+                            >
+                                {t('pos.gift_card.sell')}
+                            </Button>
+                        </DialogFooter>
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            {/* THE SALE of a gift card: the price and the value granted. */}
+            <Dialog open={giftCardSellOpen} onOpenChange={setGiftCardSellOpen}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{t('pos.gift_card.sell_title')}</DialogTitle>
+                        <DialogDescription>{t('pos.gift_card.sell_description')}</DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-2">
+                        <div className="space-y-1">
+                            <label htmlFor="pos-gift-card-paid" className="text-sm font-medium">
+                                {t('pos.gift_card.paid_amount')}
+                            </label>
+
+                            <Input
+                                id="pos-gift-card-paid"
+                                value={giftCardPaid}
+                                onChange={(event) => setGiftCardPaid(event.target.value)}
+                                inputMode="decimal"
+                                data-testid="pos-gift-card-paid"
+                            />
+                        </div>
+
+                        <div className="space-y-1">
+                            <label htmlFor="pos-gift-card-granted" className="text-sm font-medium">
+                                {t('pos.gift_card.granted_amount')}
+                            </label>
+
+                            <Input
+                                id="pos-gift-card-granted"
+                                value={giftCardGranted}
+                                onChange={(event) => setGiftCardGranted(event.target.value)}
+                                inputMode="decimal"
+                                data-testid="pos-gift-card-granted"
+                            />
+                        </div>
+
+                        <div className="space-y-1">
+                            <label htmlFor="pos-gift-card-expiry" className="text-sm font-medium">
+                                {t('pos.gift_card.expires_label')}
+                            </label>
+
+                            <Input
+                                id="pos-gift-card-expiry"
+                                type="date"
+                                value={giftCardExpiry}
+                                onChange={(event) => setGiftCardExpiry(event.target.value)}
+                                data-testid="pos-gift-card-expiry"
+                            />
+                        </div>
+                    </div>
+
+                    {giftCardsError !== null && (
+                        <p data-testid="pos-gift-card-sell-error" className="text-destructive text-sm">
+                            {giftCardsError}
+                        </p>
+                    )}
+
+                    <DialogFooter>
+                        <Button onClick={sellGiftCard} disabled={giftCardBusy} data-testid="pos-gift-card-sell-confirm">
+                            {t('pos.gift_card.sell_confirm')}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* THE TOP UP of a gift card: more value for the same card. */}
+            <Dialog open={giftCardTopUpNo !== null} onOpenChange={(open) => !open && setGiftCardTopUpNo(null)}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{t('pos.gift_card.topup_title')}</DialogTitle>
+                        <DialogDescription>{t('pos.gift_card.topup_description', { card: giftCardTopUpNo ?? '' })}</DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-1">
+                        <label htmlFor="pos-gift-card-topup-amount" className="text-sm font-medium">
+                            {t('pos.gift_card.topup_amount')}
+                        </label>
+
+                        <Input
+                            id="pos-gift-card-topup-amount"
+                            value={giftCardTopUpAmount}
+                            onChange={(event) => setGiftCardTopUpAmount(event.target.value)}
+                            inputMode="decimal"
+                            data-testid="pos-gift-card-topup-amount"
+                        />
+                    </div>
+
+                    {giftCardsError !== null && (
+                        <p data-testid="pos-gift-card-topup-error" className="text-destructive text-sm">
+                            {giftCardsError}
+                        </p>
+                    )}
+
+                    <DialogFooter>
+                        <Button onClick={topUpGiftCard} disabled={giftCardBusy} data-testid="pos-gift-card-topup-confirm">
+                            {t('pos.gift_card.topup_confirm')}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            {/* THE CANCELLATION of a gift card: it is not deleted. */}
+            <Dialog open={giftCardCancelNo !== null} onOpenChange={(open) => !open && setGiftCardCancelNo(null)}>
+                <DialogContent className="max-w-md">
+                    <DialogHeader>
+                        <DialogTitle>{t('pos.gift_card.cancel_title')}</DialogTitle>
+                        <DialogDescription>{t('pos.gift_card.cancel_description', { card: giftCardCancelNo ?? '' })}</DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-1">
+                        <label htmlFor="pos-gift-card-cancel-reason" className="text-sm font-medium">
+                            {t('pos.gift_card.cancel_reason')}
+                        </label>
+
+                        <Input
+                            id="pos-gift-card-cancel-reason"
+                            value={giftCardCancelReason}
+                            onChange={(event) => setGiftCardCancelReason(event.target.value)}
+                            maxLength={500}
+                            data-testid="pos-gift-card-cancel-reason"
+                        />
+                    </div>
+
+                    {giftCardsError !== null && (
+                        <p data-testid="pos-gift-card-cancel-error" className="text-destructive text-sm">
+                            {giftCardsError}
+                        </p>
+                    )}
+
+                    <DialogFooter>
+                        <Button onClick={cancelGiftCard} disabled={giftCardBusy} data-testid="pos-gift-card-cancel-confirm">
+                            {t('pos.gift_card.cancel_confirm')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

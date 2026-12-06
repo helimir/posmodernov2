@@ -10,6 +10,7 @@ use App\Http\Controllers\ChartOfAccountsController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FiscalIssuanceController;
+use App\Http\Controllers\GiftCardController;
 use App\Http\Controllers\I18nBundleController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\PosController;
@@ -281,6 +282,33 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('quotation')
         ->middleware('permission:quotation.read')
         ->name('caja.cotizaciones.ver');
+
+    // LAS TARJETAS DE REGALO: el valor que la tienda tiene en la gaveta y que
+    // NO es suyo hasta que la tarjeta se gaste.
+    //
+    // Y LOS TRES PERMISOS DICEN LAS TRES COSAS: `gift_card.read` (verlas),
+    // `gift_card.sell` (venderlas y recargarlas: las dos cosas son PONER
+    // VALOR en una tarjeta) y `gift_card.use` (pagar con ellas).
+    //
+    // Y PAGAR CON UNA TARJETA NO ES UN ESTE PERMISO: es el camino del COBRO
+    // (`caja/cobrar`), que exige `sales.create` Y `gift_card.use`.
+    //
+    // Y LA CANCELACION va con el de vender: cancelar una tarjeta es un acto
+    // del mostrador sobre el VALOR de la tarjeta, como venderla o recargarla.
+    Route::get('caja/tarjetas', [GiftCardController::class, 'index'])
+        ->middleware('permission:gift_card.read')
+        ->name('caja.tarjetas');
+    Route::post('caja/tarjetas', [GiftCardController::class, 'store'])
+        ->middleware('permission:gift_card.sell')
+        ->name('caja.tarjetas.emitir');
+    Route::post('caja/tarjetas/{card}/recargar', [GiftCardController::class, 'topUp'])
+        ->where('card', '[A-Za-z0-9-]+')
+        ->middleware('permission:gift_card.sell')
+        ->name('caja.tarjetas.recargar');
+    Route::post('caja/tarjetas/{card}/cancelar', [GiftCardController::class, 'cancel'])
+        ->where('card', '[A-Za-z0-9-]+')
+        ->middleware('permission:gift_card.sell')
+        ->name('caja.tarjetas.cancelar');
 
     // La CAJA DEL DIA: la pantalla con sus tres estados (no hay caja, esta
     // abierta, esta cerrada), la apertura y el cierre.

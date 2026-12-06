@@ -157,7 +157,10 @@ class PosController extends Controller
                 'timezone' => $context->timezone()->getName(),
             ],
             'catalog' => $catalog['products'],
-            'payment_methods' => $this->paymentMethods((int) $store->id),
+            'payment_methods' => $this->paymentMethods(
+                (int) $store->id,
+                $request->user()?->can(Permission::GiftCardUse->value) ?? false,
+            ),
             'document_series_id' => $context->documentSeriesId(),
             'control_series_id' => $context->controlSeriesId(),
             'business_date' => $context->businessDate()->format('Y-m-d'),
@@ -183,6 +186,11 @@ class PosController extends Controller
             // Y si puede VER las cotizaciones de la tienda (las que ya
             // estan emitidas y se pueden convertir).
             'can_read_quotations' => $request->user()?->can(Permission::QuotationRead->value) ?? false,
+            // LAS TARJETAS DE REGALO: los tres permisos, y los dice el
+            // SERVIDOR (el boton del navegador es una cortesia).
+            'can_use_gift_cards' => $request->user()?->can(Permission::GiftCardUse->value) ?? false,
+            'can_sell_gift_cards' => $request->user()?->can(Permission::GiftCardSell->value) ?? false,
+            'can_read_gift_cards' => $request->user()?->can(Permission::GiftCardRead->value) ?? false,
         ]);
     }
 
@@ -423,6 +431,15 @@ class PosController extends Controller
         // servidor y el servidor lo dice, porque el navegador no es la
         // verdad de que un medio de pago sea de credito.
         $fallo = $this->creditoSinCliente($pagos, $customerId);
+
+        if ($fallo !== null) {
+            return response()->json(['errorMsg' => $fallo], 422);
+        }
+
+        // UN PAGO CON TARJETA DE REGALO SIN NUMERO no se cobra: el numero de
+        // la tarjeta es su credencial (quien lo tiene, lo gasta), y sin el no
+        // hay nada que cobrar.
+        $fallo = $this->tarjetaSinNumero($pagos);
 
         if ($fallo !== null) {
             return response()->json(['errorMsg' => $fallo], 422);
@@ -769,10 +786,37 @@ class PosController extends Controller
     }
 
     /**
+     * Un pago con TARJETA DE REGALO sin NUMERO no se cobra.
+     *
+     * REGLA que fija este metodo: *el numero de la tarjeta es su
+     * CREDENCIAL*. Quien lo tiene, lo gasta, asi que sin numero no hay nada
+     * que cobrar: la pantalla NO lo bloquea en el navegador (el navegador no
+     * sabe que medio de pago es el de tarjeta) y el servidor lo dice.
+     *
+     * @param  list<CheckoutPaymentInput>  $pagos
+     * @return string|null El mensaje del error, o `null` si el cobro es valido.
+     */
+    private function tarjetaSinNumero(array $pagos): ?string
+    {
+        foreach ($pagos as $pago) {
+            if ($pago->paymentMethodType !== PaymentMethod::TYPE_GIFT_CARD) {
+                continue;
+            }
+
+            if ($pago->giftCardNo === null || trim($pago->giftCardNo) === '') {
+                return app(TranslationCatalog::class)->trans('pos.pago.tarjeta_sin_numero');
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Los TIPOS de los medios de pago de una venta, de UNA consulta.
      *
      * El TIPO decide si un pago es un COBRO o es DEUDA: uno de tipo `credit`
-     * no genera movimiento de pago en el libro del cliente. Es DATO de la
+     * no genera movimiento de pago en el libro del cliente, y uno de tipo
+     * `gift_card` no mueve el efectivo (su saldo es un pasivo). Es DATO de la
      * fila (`payment_methods.type`), no un literal del codigo.
      *
      * @param  list<int|null>  $ids
@@ -920,9 +964,14 @@ class PosController extends Controller
      * el TIPO es lo que decide si un pago es un COBRO o es DEUDA: la caja
      * necesita saber cual es el de credito para poder cobrar a credito.
      *
+     * Y LA TARJETA DE REGALO es el caso que NO SE OFRECE a quien no puede
+     * usarla: el medio de pago de tipo `gift_card` solo sale para quien tiene
+     * `gift_card.use`. Un medio de pago que el navegador ofrece y el servidor
+     * rechaza es una trampa.
+     *
      * @return list<array{id: int, code: string, name: string, type: string}>
      */
-    private function paymentMethods(int $storeId): array
+    private function paymentMethods(int $storeId, bool $puedeUsarTarjetas): array
     {
         $rows = $this->connection->table('payment_method_stores')
             ->join('payment_methods', 'payment_methods.id', '=', 'payment_method_stores.payment_method_id')
@@ -940,13 +989,20 @@ class PosController extends Controller
         $methods = [];
 
         foreach ($rows as $row) {
+            $tipo = $row->type === null ? 'cash' : (string) $row->type;
+
+            // La TARJETA DE REGALO solo se ofrece a quien puede usarla.
+            if ($tipo === PaymentMethod::TYPE_GIFT_CARD && ! $puedeUsarTarjetas) {
+                continue;
+            }
+
             $methods[] = [
                 'id' => (int) $row->id,
                 'code' => (string) $row->code,
                 'name' => (string) $row->name,
                 // El tipo es DATO de la fila, y su DEFECTO es el efectivo: un
                 // medio de pago sin tipo declarado cobra en efectivo.
-                'type' => $row->type === null ? 'cash' : (string) $row->type,
+                'type' => $tipo,
             ];
         }
 
@@ -1016,6 +1072,9 @@ class PosController extends Controller
             $reglas['payments'] = ['required', 'array', 'min:1'];
             $reglas['payments.*.payment_method_id'] = ['nullable', 'integer', 'min:1'];
             $reglas['payments.*.amount'] = ['required'];
+            // El NUMERO de la tarjeta de regalo, en el pago que la usa: es su
+            // credencial, y sin el no hay nada que cobrar.
+            $reglas['payments.*.gift_card_no'] = ['nullable', 'string', 'max:50'];
         }
 
         $validador = Validator::make($datos, $reglas);
@@ -1134,6 +1193,10 @@ class PosController extends Controller
      * pago es un cobro o es deuda. El tipo decide el reparto (que se aplica
      * a la venta) y el asiento (que entra a la caja y que no).
      *
+     * Y EL NUMERO DE LA TARJETA DE REGALO viaja en el pago que la usa: es la
+     * credencial de la tarjeta, y solo tiene sentido en un pago de tipo
+     * `gift_card`.
+     *
      * @param  array<string, mixed>  $datos
      * @return list<CheckoutPaymentInput>
      */
@@ -1151,11 +1214,15 @@ class PosController extends Controller
 
         foreach ($datos['payments'] as $indice => $pago) {
             $medioId = $ids[$indice];
+            $tipo = $medioId === null ? null : ($tipos[$medioId] ?? null);
 
             $pagos[] = new CheckoutPaymentInput(
                 paymentMethodId: $medioId,
                 amount: PosAmount::declare($pago['amount'], 'importe del pago'),
-                paymentMethodType: $medioId === null ? null : ($tipos[$medioId] ?? null),
+                paymentMethodType: $tipo,
+                giftCardNo: $tipo === PaymentMethod::TYPE_GIFT_CARD
+                    ? (string) ($pago['gift_card_no'] ?? '')
+                    : null,
             );
         }
 

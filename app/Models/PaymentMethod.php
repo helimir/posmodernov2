@@ -18,6 +18,16 @@ class PaymentMethod extends Model
      */
     public const TYPE_CREDIT = 'credit';
 
+    /**
+     * El TIPO del medio de pago de TARJETA DE REGALO.
+     *
+     * Un pago con un metodo de este tipo NO es un cobro en efectivo: el
+     * saldo de la tarjeta es un PASIVO de la tienda, y el dinero esta en la
+     * gaveta desde que la tarjeta se vendio. Pagar con una tarjeta NO mueve el
+     * efectivo: mueve el pasivo, y el ingreso de la venta aparece.
+     */
+    public const TYPE_GIFT_CARD = 'gift_card';
+
     protected $fillable = [
         'code',
         'name',

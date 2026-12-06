@@ -150,6 +150,12 @@ final readonly class CashDay
      * cobro, y el cajero no lo cuenta: se marca como tal (`is_cash` a falso)
      * y se ve, pero no suma al total de efectivo.
      *
+     * Y *un pago con una TARJETA DE REGALO tampoco es dinero de la caja*: el
+     * saldo de la tarjeta es un pasivo de la tienda y el dinero esta en la
+     * gaveta desde que la tarjeta se vendio. Pagar con una tarjeta no mete
+     * nada en el cajon, asi que no puede sumar al total de efectivo (y si
+     * sumara, el arqueo se contradiria en la misma pantalla).
+     *
      * Es el CONTRASTE del cajero: lo que dice el sistema contra lo que
      * cuenta.
      *
@@ -208,7 +214,9 @@ final readonly class CashDay
                 'name' => $metodo === null ? null : (string) $metodo->name,
                 'type' => $tipo,
                 'amount' => PosAmount::text($fila->amount),
-                'is_cash' => $tipo !== PaymentMethod::TYPE_CREDIT,
+                // NI EL CREDITO NI LA TARJETA DE REGALO SON EFECTIVO: los dos
+                // son DEUDA o PASIVO, y el cajero no los cuenta en la gaveta.
+                'is_cash' => $tipo !== PaymentMethod::TYPE_CREDIT && $tipo !== PaymentMethod::TYPE_GIFT_CARD,
             ];
         }
 

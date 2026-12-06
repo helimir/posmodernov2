@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -57,6 +58,21 @@ class DemoPaymentMethodSeeder extends Seeder
     public const TIPO_EFECTIVO = 'cash';
 
     /**
+     * El codigo del medio de pago de TARJETA DE REGALO.
+     */
+    public const CODIGO_TARJETA = 'TARJETA-REGALO';
+
+    /**
+     * El TIPO del medio de pago de TARJETA DE REGALO.
+     *
+     * Y POR QUE ES UN TIPO PROPIO: un pago con este metodo NO es un cobro en
+     * efectivo. El saldo de la tarjeta es un PASIVO de la tienda, y el dinero
+     * esta en la gaveta desde que la tarjeta se vendio: pagar con una tarjeta
+     * mueve el pasivo, no el efectivo.
+     */
+    public const TIPO_TARJETA = 'gift_card';
+
+    /**
      * Siembra el medio de pago de efectivo y lo vincula a la tienda de
      * demostracion.
      */
@@ -80,21 +96,40 @@ class DemoPaymentMethodSeeder extends Seeder
                 'created_at' => $ahora,
                 'updated_at' => $ahora,
             ],
+            [
+                'code' => self::CODIGO_TARJETA,
+                'name' => 'Tarjeta de regalo',
+                'type' => self::TIPO_TARJETA,
+                'created_at' => $ahora,
+                'updated_at' => $ahora,
+            ],
         ], ['code'], ['name', 'type', 'updated_at']);
 
         $medioId = (int) DB::table('payment_methods')->where('code', self::CODIGO_EFECTIVO)->value('id');
+        $tarjetaId = (int) DB::table('payment_methods')->where('code', self::CODIGO_TARJETA)->value('id');
 
+        $this->vinculo($medioId, (int) $storeId, $ahora, 0);
+        $this->vinculo($tarjetaId, (int) $storeId, $ahora, 1);
+    }
+
+    /**
+     * El VINCULO del medio de pago con la tienda, si no lo hay.
+     *
+     * @param  Carbon  $ahora
+     */
+    private function vinculo(int $medioId, int $storeId, $ahora, int $orden): void
+    {
         $vinculo = DB::table('payment_method_stores')
             ->where('payment_method_id', $medioId)
-            ->where('store_id', (int) $storeId)
+            ->where('store_id', $storeId)
             ->value('id');
 
         if ($vinculo === null) {
             DB::table('payment_method_stores')->insert([
                 'payment_method_id' => $medioId,
-                'store_id' => (int) $storeId,
+                'store_id' => $storeId,
                 'status' => 'active',
-                'sort_order' => 0,
+                'sort_order' => $orden,
                 'created_at' => $ahora,
                 'updated_at' => $ahora,
             ]);
@@ -104,6 +139,7 @@ class DemoPaymentMethodSeeder extends Seeder
 
         DB::table('payment_method_stores')->where('id', $vinculo)->update([
             'status' => 'active',
+            'sort_order' => $orden,
             'updated_at' => $ahora,
         ]);
     }
