@@ -2600,6 +2600,30 @@ La caja del v2 tenia presupuesto (el carrito) ✅ y **pedido en espera** ✅, pe
 - 📌 **NO HAY PANTALLA DE HISTORIAL** (una cotizacion cobrada solo se ve en su venta) · **la auditoria no registra la emision de la cotizacion** (solo la venta deja rastro) · **el E2E no cubre la cotizacion** (el flujo de Playwright no llega a cotizar).
 - 📌 **LA REFERENCIA DEL LEGACY ERA MEDIA VERDAD**: su `?qref=` esta **muerto** (`admin/quotation.php` y `admin/order.php` enlazan a `pos.php?qref=`, pero `admin/pos.php` nunca lee `qref`) y el legacy **no tiene fecha de validez** en la cotizacion: la "fecha de validez" del contrato es una regla **nueva** ✅.
 
+### F3-32 — El catalogo se sirve entero por area, y la puerta que lo vigila (PR #230)
+
+Cerrar **tres** deudas que nacieron juntas, todas del mismo tema — **como se entrega el catalogo y como se vigila que lo que llega sea lo que el codigo dice** ✅.
+
+**EL `common` SALE DEL PROP COMPARTIDO**: hoy el prop llevaba el `common.*` entero (243 claves, 7 720 B de JSON) y **se escapa dentro del HTML** (cada comilla son 6 bytes ✅) → la pagina del mostrador pagaba **2 465 B con gzip** por el copy comun ✅. Ahora el `common` **se sirve como un area mas** (`GET /i18n/{locale}/common` ✅, con `ETag` y `Cache-Control` ✅) y el prop compartido **no lleva ni una clave** ✅. La pagina pide el area **antes de pintar** ✅: el copy **no puede aparecer como clave ni un instante** ✅ (una pantalla con las etiquetas en crudo es peor que una pantalla un poco mas lenta ✅).
+
+**La medicion, antes y despues**: la pagina del mostrador pasa de **13 663 a 11 201 B con gzip** ✅, y el copy que viaja en ella de **2 465 B a CERO** ✅. El `common` no pesa menos (7 720 B de JSON): pesa **menos veces** ✅.
+
+**EL SSR MUERTO SE ELIMINA** (no se construye, no se sirve, y ademas renderizaria **sin el copy** ✅ — un punto de entrada que pinta sin el texto es una trampa ✅). Se lleva su entrada de Vite, su script `build:ssr` y su ignore de ESLint ✅, y el motivo queda escrito ✅ (si algún dia vuelve a hacer falta SSR, un punto de entrada tiene que pedir los paquetes **antes** de renderizar, con URL absoluta, y vivir en `bootstrap/` ✅).
+
+**Y `ops:check-deployment` COMPRUEBA EL CATALOGO**: la instalacion real tiene que avisar si **su** catalogo **es** el del codigo ✅ (hoy no lo comprueba ✅). Y mira **todos los idiomas del codigo**, no solo el activo ✅ (el ingles es la fuente, y una instalacion que sirve en un idioma sin copy no esta lista ✅).
+
+**Y EL E2E AFIRMA QUE LA PANTALLA NO MUESTRA NI UNA CLAVE** (`expect(crudas).toEqual([])` ✅): compara el texto de la pantalla contra el catalogo que la aplicacion entrego, area por area ✅.
+
+**Suite**: verde (90 pruebas en la focalizada ✅; la CI corre la entera ✅).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL CATALOGO CACHEADO NO SABE DE QUE BASE ES**: la clave de Redis (`i18n.catalogo.<locale>`) no lleva el nombre de la base, asi que la de desarrollo y la `_e2e` se pisan ✅ → dio **422 claves faltantes FALSAS** hasta hacer `cache:clear` ✅. En produccion hay una sola base y no muerde ✅, pero en local y en el E2E puede ✅. **No se ha tocado**: cambiar la clave de cache es otra unidad ✅.
+- 🟡 **LA BASE DE DESARROLLO LOCAL ESTA ATRASADA** (le faltan 3 migraciones, las de la F3-31 ✅): preexistente ✅, y la puerta nueva lo dice **con su nombre** ✅ — que es justo para lo que existe ✅.
+- 🟡 **El techo de la pagina mide CERO**: ahora es una *promesa* (una pagina nunca lleva mas de 5 KB de copy en su HTML ✅), no una fotografia ✅. El diente real es la regla nueva (la prop sin copy ✅).
+- 🟡 **El E2E SIGUE CUBRIENDO SOLO EL `pos` Y EL `common`**: la afirmacion de "sin claves" mira las areas que declara la pantalla ✅; las demas (cash, sales, accounting…) no se comparan ✅.
+- ⚠️ **`npm run format:check` YA ESTABA ROJO EN `main`** (53 ficheros ✅): no es puerta ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
