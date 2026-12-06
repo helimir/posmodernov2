@@ -1,175 +1,231 @@
 {
     "accounting/accounts": [
-        "accounting"
+        "accounting",
+        "common"
     ],
     "accounting/audit": [
-        "accounting"
+        "accounting",
+        "common"
     ],
     "accounting/banking": [
-        "accounting"
+        "accounting",
+        "common"
     ],
     "accounting/expenses": [
-        "accounting"
+        "accounting",
+        "common"
     ],
     "accounting/incomes": [
-        "accounting"
+        "accounting",
+        "common"
     ],
     "auth/confirm-password": [
         "auth",
+        "common",
         "settings"
     ],
     "auth/forgot-password": [
-        "auth"
+        "auth",
+        "common"
     ],
     "auth/login": [
-        "auth"
+        "auth",
+        "common"
     ],
     "auth/register": [
         "accounting",
         "auth",
+        "common",
         "settings"
     ],
     "auth/reset-password": [
         "auth",
+        "common",
         "settings"
     ],
     "auth/verify-email": [
-        "auth"
+        "auth",
+        "common"
     ],
     "cash/day": [
-        "cash"
+        "cash",
+        "common"
     ],
     "catalog/form": [
-        "catalog"
+        "catalog",
+        "common"
     ],
     "catalog/index": [
-        "catalog"
+        "catalog",
+        "common"
     ],
     "credit/customer-installments": [
+        "common",
         "credit"
     ],
     "credit/installments": [
+        "common",
         "credit"
     ],
     "customers/form": [
         "catalog",
+        "common",
         "customers"
     ],
     "customers/index": [
+        "common",
         "customers"
     ],
     "customers/show": [
+        "common",
         "customers"
     ],
-    "dashboard": [],
+    "dashboard": [
+        "common"
+    ],
     "fiscal/contingency": [
+        "common",
         "fiscal"
     ],
     "fiscal/profiles": [
         "catalog",
+        "common",
         "fiscal"
     ],
     "fiscal/providers": [
+        "common",
         "fiscal"
     ],
     "fiscal/series": [
+        "common",
         "fiscal"
     ],
     "pos/index": [
+        "common",
         "pos"
     ],
     "printing/agents": [
         "catalog",
+        "common",
         "print"
     ],
     "printing/jobs": [
+        "common",
         "print"
     ],
     "printing/own-jobs": [
+        "common",
         "print"
     ],
     "printing/printers": [
+        "common",
         "print"
     ],
     "printing/targets": [
+        "common",
         "fiscal",
         "print"
     ],
     "purchasing/purchases": [
         "accounting",
+        "common",
         "purchasing"
     ],
     "purchasing/suppliers": [
+        "common",
         "purchasing"
     ],
     "reports/cash-book": [
+        "common",
         "reports"
     ],
     "reports/cash-count": [
+        "common",
         "reports"
     ],
     "reports/customer-aging": [
+        "common",
         "reports"
     ],
     "reports/period-z": [
+        "common",
         "reports"
     ],
     "reports/profit-and-loss": [
+        "common",
         "reports"
     ],
     "reports/sales": [
+        "common",
         "reports"
     ],
     "reports/sales-cashiers": [
+        "common",
         "reports"
     ],
     "reports/sales-products": [
+        "common",
         "reports"
     ],
     "reports/stock": [
+        "common",
         "reports"
     ],
     "reports/valued-inventory": [
+        "common",
         "reports"
     ],
     "reports/vat": [
+        "common",
         "reports"
     ],
     "roles/index": [
+        "common",
         "roles"
     ],
     "roles/show": [
+        "common",
         "roles"
     ],
     "sales/index": [
+        "common",
         "sales"
     ],
     "sales/returns": [
+        "common",
         "sales"
     ],
     "sales/show": [
+        "common",
         "sales"
     ],
     "sales/void-requests": [
+        "common",
         "sales"
     ],
     "settings/appearance": [
+        "common",
         "settings"
     ],
     "settings/password": [
+        "common",
         "settings"
     ],
     "settings/profile": [
+        "common",
         "settings"
     ],
     "settings/store": [
+        "common",
         "settings"
     ],
     "users/index": [
+        "common",
         "users"
     ],
     "welcome": [
         "auth",
+        "common",
         "welcome"
     ]
 }

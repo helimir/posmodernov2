@@ -122,26 +122,41 @@ The copy does not live in the code: it lives in `language_translations`
 (M25) and the server resolves it. The browser asks for it by **key**, never
 for a text.
 
-**THE CATALOGUE TRAVELS BY AREA** (F3-25). The shared prop of Inertia carries
-the `common.*`; every other area travels in **its own resource** with cache
-(`GET /i18n/{locale}/{area}`, with an `ETag` and a `Cache-Control`): the
-browser asks once and reuses it. The area of a key is **its prefix**
-(`common.`, `pos.`, `sales.`, `fiscal.`, `domain.`…), which already existed:
-no new scheme was invented. This changed the F3-13a contract ("one language
-on the wire, never the two") only in the *filtering*: it is still **one
-language**, but the catalogue is now split by area instead of travelling
-whole.
+**THE CATALOGUE TRAVELS BY AREA** (F3-25), **AND THE `common` INCLUDED**
+(F3-32). **The shared prop of Inertia carries NO copy at all** — not the
+`common.*`, nothing: it carries the **locale** and that is all. Every area
+travels in **its own resource** with cache (`GET /i18n/{locale}/{area}`, with
+an `ETag` and a `Cache-Control`): the browser asks once and reuses it. The
+area of a key is **its prefix** (`common.`, `pos.`, `sales.`, `fiscal.`,
+`domain.`…), which already existed: no new scheme was invented. This changed
+the F3-13a contract ("one language on the wire, never the two") only in the
+*filtering*: it is still **one language**, but the catalogue is now split by
+area instead of travelling whole.
+
+**THE BROWSER ASKS FOR THE AREA BEFORE IT PAINTS**: the Inertia `resolve`
+awaits the areas the screen declares, so the copy never shows up as a key for
+an instant. A screen with raw labels is worse than a slightly slower screen.
+If an area cannot be fetched, the key falls back to itself (visible, never
+empty) and the console says which area failed.
 
 **EVERY SCREEN DECLARES ITS AREAS**, in `resources/js/lib/i18n-areas.json` —
 one declaration, read by the browser and by `tests/Support/CatalogAreaScanner.php`.
 A screen that uses an area it does not declare would show the key instead of
-the text, and the suite would stay green.
+the text, and the suite would stay green. The `common` is **declared like any
+other area** (all 55 screens declare it): it is no longer special.
 
-**THE COST IS MEASURED AND HAS A CEILING**
-(`tests/Support/CatalogCost.php`): the JSON of the catalogue (≤ 100 000 B),
-its weight with gzip (≤ 25 000 B) and what the copy pays on a page of the
-counter (≤ 5 000 B with gzip). Today: 1 220 keys, 83 332 B of JSON, 20 835 B
-with gzip, and 2 424 B on the page of the counter (it used to pay 23 052 B).
+**THE COST IS MEASURED AND HAS A CEILING** (`tests/Support/CatalogCost.php`):
+**per area** (≤ 40 000 B of JSON, ≤ 10 000 B with gzip) and **what the copy
+pays on a page of the counter** (≤ 5 000 B with gzip). The whole-catalogue
+ceiling is **retired**: it measured a sum that no longer travels anywhere.
+Today: 1 431 keys, 106 698 B of JSON, 25 557 B with gzip, the largest area is
+`domain` (33 752 B / 7 361 B), and the page of the counter pays **0 B** of
+copy (it used to pay 2 465 B, and before that 23 052 B).
+
+**AND THE DEPLOYMENT CHECKS THE CATALOGUE** (F3-32): `ops:check-deployment`
+compares the catalogue of the base with the one of the code and **names the
+key that is missing and its area**, with the same criterion as the E2E. An
+installation with a stale catalogue does not find out by itself.
 
 **AND THE SCANNER HAS A WRITTEN LIMIT**: it judges a **direct literal** in a
 copy property (`{ label: 'Cuentas por cobrar' }` is a finding), and it does

@@ -186,15 +186,13 @@ test('test_el_catalogo_se_cachea_y_la_cache_se_invalida_cuando_se_escribe', func
 
 /**
  * La interfaz recibe SOLO el idioma activo: la prop compartida `i18n` lleva
- * el idioma y el `common.*` de su catalogo RESUELTO, y nunca los dos idiomas
- * por el cable.
+ * el idioma y NADA MAS, y nunca los dos idiomas por el cable.
  *
- * Y EL `common.*` Y SOLO EL `common.*`: el resto del catalogo viaja por areas,
- * en recursos aparte que el navegador pide una vez y reutiliza (F3-25). La
- * pagina del mostrador pagaba 23 052 bytes con gzip de copy antes de la
- * particion, y paga 2 825.
+ * Y SIN COPY: desde la F3-32 el copy viaja por areas, en recursos aparte que
+ * el navegador pide una vez y reutiliza (el `common` incluido). La prop
+ * compartida lleva el idioma, que es lo que dice que area hay que pedir.
  */
-test('test_la_propiedad_compartida_entrega_el_idioma_activo_y_su_catalogo', function () {
+test('test_la_propiedad_compartida_entrega_el_idioma_activo_y_sin_copy', function () {
 
     $usuario = User::factory()->create();
     UserSetting::query()->create(['user_id' => $usuario->id, 'language' => 'es']);
@@ -204,29 +202,9 @@ test('test_la_propiedad_compartida_entrega_el_idioma_activo_y_su_catalogo', func
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('i18n.locale', 'es')
-            // Las claves del catalogo llevan PUNTOS, asi que se comprueban
-            // sobre el mapa: la notacion de punto de Inertia leeria
-            // `translations.pos` como una clave anidada.
-            ->where('i18n.translations', function ($traducciones): bool {
-                if ($traducciones->isEmpty()) {
-                    return false;
-                }
-
-                // Y el mapa es PLANO: una clave del catalogo y su texto.
-                // No es un mapa de idiomas.
-                if (! $traducciones->every(fn ($valor): bool => is_string($valor))) {
-                    return false;
-                }
-
-                // Y solo el `common`: el resto viaja por areas.
-                foreach ($traducciones->keys() as $clave) {
-                    if (! str_starts_with((string) $clave, 'common.')) {
-                        return false;
-                    }
-                }
-
-                return true;
-            })
+            // Y el copy NO viaja en la prop: ni el `common` ni ninguna otra
+            // area.
+            ->missing('i18n.translations')
             ->etc());
 });
 

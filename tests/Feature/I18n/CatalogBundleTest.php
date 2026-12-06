@@ -96,39 +96,66 @@ test('test_el_area_del_catalogo_viaja_con_cache_y_con_un_etag', function () {
 });
 
 /**
- * La prop compartida lleva el `common.*` y SOLO el `common.*`.
+ * La prop compartida NO lleva NINGUN copy.
  *
- * Y NO LLEVA EL MAPA DE AREAS: el navegador lo lleva en su propio codigo
- * (los assets se cachean como los de JavaScript), y el mapa no tiene que
- * viajar en cada pagina.
+ * REGLA que fija: *el copy no viaja en la prop compartida*. Ni el `common` ni
+ * ninguna otra area: la prop lleva el IDIOMA (que es lo que dice que area hay
+ * que pedir) y nada mas. El copy viaja por areas, en recursos aparte que el
+ * navegador pide una vez y reutiliza.
+ *
+ * Y POR QUE: el `common` viaja en CADA pagina, y la prop compartida se
+ * ESCRIBE DENTRO del HTML (cada comilla son seis bytes). Medido: eran 2 465
+ * bytes con gzip en la pagina del mostrador, y el `common` son 243 claves
+ * (7 720 bytes de JSON) que se pagan en cada pantalla aunque la pantalla no
+ * las use.
+ *
+ * Y LA CONSECUENCIA en el navegador: el area se pide ANTES de pintar, y por
+ * eso el copy no puede aparecer como clave ni un instante.
  */
-test('test_la_propiedad_compartida_lleva_el_common_y_solo_el_common', function () {
+test('test_la_propiedad_compartida_no_lleva_ningun_copy', function () {
 
     $respuesta = $this->get('/');
 
     $respuesta->assertOk()
         ->assertInertia(fn ($page) => $page
             ->where('i18n.locale', 'en')
-            ->where('i18n.translations', function ($traducciones): bool {
-                // La prop llega como COLECCION (es lo que entrega la
-                // comprobacion de Inertia), no como array.
-                $claves = is_array($traducciones)
-                    ? array_keys($traducciones)
-                    : $traducciones->keys()->all();
-
-                if ($claves === []) {
-                    return false;
-                }
-
-                foreach ($claves as $clave) {
-                    if (! str_starts_with((string) $clave, 'common.')) {
-                        return false;
-                    }
-                }
-
-                return true;
-            })
+            // Y el copy NO esta: ni el `common` ni ninguna otra area.
+            ->missing('i18n.translations')
             ->etc());
+});
+
+/**
+ * El `common` se sirve como un AREA MAS: por su recurso, con cache.
+ *
+ * REGLA que fija: *el `common` es un area como cualquier otra*. Se pide por
+ * `GET /i18n/{locale}/common`, con su `ETag` y su `Cache-Control`, y el
+ * navegador lo guarda como cualquier otro: la segunda visita a una pantalla no
+ * vuelve a pagar el copy.
+ *
+ * Y NO LLEVA EL MAPA DE AREAS en la prop: el navegador lo lleva en su propio
+ * codigo (los assets se cachean como los de JavaScript), y el mapa no tiene que
+ * viajar en cada pagina.
+ */
+test('test_el_common_se_sirve_como_un_area_mas_y_con_cache', function () {
+
+    $respuesta = $this->get('/i18n/es/common');
+
+    $respuesta->assertOk();
+
+    $bundle = $respuesta->json();
+
+    // 1. El area tiene SUS claves, y SOLO las suyas.
+    expect($bundle)->not->toBeEmpty()
+        ->and($bundle)->toHaveKey('common.cancel');
+
+    foreach (array_keys($bundle) as $clave) {
+        expect((string) $clave)->toStartWith('common.');
+    }
+
+    // 2. Y viaja CON CACHE, como cualquier area: el navegador la pide una vez.
+    expect($respuesta->headers->get('Cache-Control'))->toContain('max-age=')
+        ->and($respuesta->headers->get('Cache-Control'))->toContain('public')
+        ->and($respuesta->headers->get('ETag'))->not->toBeNull();
 });
 
 /**

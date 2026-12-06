@@ -89,4 +89,60 @@ final readonly class CatalogIntegrity
 
         return $this->missingKeys($locale) === [];
     }
+
+    /**
+     * Los IDIOMAS que declara el codigo.
+     *
+     * Y PARA QUE SE PUEDA DECIR: el que vigila (el despliegue) no tiene que
+     * saber que el codigo declara dos idiomas: pregunta, y este dice.
+     *
+     * @return list<string>
+     */
+    public function declaredLocales(): array
+    {
+        return array_keys((new LanguageCatalogSeeder)->idiomas());
+    }
+
+    /**
+     * Las CLAVES que el CODIGO declara, en un idioma.
+     *
+     * Y PARA QUE SE PUEDA DECIR: el numero de claves es lo que le dice a
+     * quien instala que el catalogo de su base no esta vacio de casualidad.
+     */
+    public function declaredKeys(string $locale): int
+    {
+        return count((new LanguageCatalogSeeder)->catalogoDe($locale));
+    }
+
+    /**
+     * Las CLAVES que faltan, en TODOS los idiomas que declara el codigo.
+     *
+     * REGLA que fija este metodo: *se miran TODOS los idiomas del codigo*,
+     * no solo el activo. El ingles es la FUENTE del catalogo: si a la base le
+     * faltan sus filas, el espanol sale del respaldo... que tampoco esta. Y
+     * una instalacion que sirve en un idioma que no tiene copy no esta lista,
+     * aunque el otro idioma este perfecto.
+     *
+     * Y POR QUE AQUI Y NO EN EL QUE COMPRUEBA: el que vigila (el E2E, el
+     * despliegue) solo tiene que preguntar; quien sabe que idiomas declara
+     * el codigo es esta clase, que ya lo sabe.
+     *
+     * @return array<string, list<array{key: string, area: string}>>
+     */
+    public function missingKeysByLocale(): array
+    {
+        $faltan = [];
+
+        foreach (array_keys((new LanguageCatalogSeeder)->idiomas()) as $locale) {
+            $faltantes = $this->missingKeys($locale);
+
+            if ($faltantes === []) {
+                continue;
+            }
+
+            $faltan[$locale] = $faltantes;
+        }
+
+        return $faltan;
+    }
 }

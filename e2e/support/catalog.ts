@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 import { type Page } from '@playwright/test';
 
 import { DATABASE } from './env';
@@ -131,6 +135,56 @@ export async function translation(page: Page, key: string): Promise<string> {
     }
 
     return texto;
+}
+
+/**
+ * El MAPA de las areas por pantalla: la MISMA declaracion que lee el
+ * navegador (`resources/js/lib/i18n-areas.json`).
+ *
+ * Y POR QUE SE LEE EL FICHERO y no se adivina: la declaracion de las areas de
+ * cada pantalla es una sola verdad, y esa verdad esta en el fichero. El E2E
+ * que la leyera de otro sitio seria otra verdad.
+ */
+export function mapaDeAreas(): Record<string, string[]> {
+    const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+    const contenido = readFileSync(path.join(raiz, 'resources/js/lib/i18n-areas.json'), 'utf8');
+
+    return JSON.parse(contenido) as Record<string, string[]>;
+}
+
+/**
+ * Las CLAVES del catalogo que se ven EN CRUDO en la pantalla.
+ *
+ * REGLA que fija esta funcion: *la pantalla no enseña ninguna clave*. Una
+ * clave en crudo (`pos.register.notice`) es un fallo que se ve: la persona
+ * esta leyendo el identificador del copy, no el copy. Y el E2E tiene que
+ * poder decirlo de TODA la pantalla, no solo de la etiqueta que el test mira.
+ *
+ * Y SE COMPARA con el CATALOGO que la propia aplicacion entrego (el area por
+ * area, por el mismo recurso que pide el navegador), y no con una lista
+ * escrita aqui: la comparacion tiene que probar a la aplicacion, no al E2E.
+ */
+export async function clavesEnCrudo(page: Page, pantalla: string): Promise<string[]> {
+    const locale = await activeLocale(page);
+
+    const areas = mapaDeAreas()[pantalla] ?? [];
+
+    const texto = await page.locator('body').innerText();
+
+    const encontradas: string[] = [];
+
+    for (const area of areas) {
+        const paquete = await areaBundle(page, locale, area);
+
+        for (const clave of Object.keys(paquete)) {
+            if (texto.includes(clave)) {
+                encontradas.push(clave);
+            }
+        }
+    }
+
+    return encontradas;
 }
 
 /**

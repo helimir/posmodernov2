@@ -74,12 +74,14 @@ class HandleInertiaRequests extends Middleware
             // ajustes, el cajero que esta en la caja no tendria donde
             // cambiar de tienda, que es justo donde hace falta.
             'active_store' => $usuario === null ? null : $this->activeStore($usuario),
-            // EL IDIOMA y su CATALOGO.
+            // EL IDIOMA ACTIVO. Y NADA MAS.
             //
             // REGLA que fija esta clase: *por el cable viaja UN idioma, el
-            // activo, y su catalogo ya resuelto*. El idioma es el ajuste del
-            // propio usuario, y el catalogo sale de la base (que es la fuente
-            // del copy) a traves del motor de la i18n, que lo cachea.
+            // activo*. Y SIN COPY: el copy viaja por areas, en recursos
+            // aparte que el navegador pide una vez y reutiliza (F3-25), y el
+            // `common` tambien es un area mas desde la F3-32. La prop
+            // compartida lleva el idioma, que es lo que dice que area hay que
+            // pedir.
             'i18n' => $this->i18n($usuario),
             // Los IDIOMAS que se pueden elegir: el catalogo de la tabla
             // `languages`. NO son las traducciones: son los nombres de los
@@ -90,29 +92,31 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
-     * El IDIOMA ACTIVO y el CATALOGO que la interfaz consume.
+     * El IDIOMA ACTIVO. Y NADA MAS.
      *
-     * REGLA que fija este metodo: *la prop compartida lleva el `common.*` y
-     * solo el `common.*`*. El resto del catalogo viaja por areas, en recursos
-     * aparte que el navegador pide una vez y reutiliza (F3-25).
+     * REGLA que fija este metodo: *la prop compartida NO lleva copy*. Ni el
+     * `common` ni ninguna otra area: el copy viaja por areas, en recursos
+     * aparte que el navegador pide una vez y reutiliza (F3-25), y desde la
+     * F3-32 el `common` tambien es un area mas.
      *
-     * Y POR QUE: el catalogo entero viajava en CADA pagina, y eso se pagaba
-     * en cada pagina (medido: 1 220 claves, 84 884 bytes de JSON y 21 639
-     * con gzip; el 88 % del peso con gzip de la pagina del mostrador era
-     * copy). El `common.*` es la base que todas las pantallas necesitan, y lo
-     * demas se pide cuando la pantalla lo necesita.
+     * Y POR QUE: la prop compartida se escribe DENTRO del HTML, y cada
+     * comilla del JSON son seis bytes en el HTML. El `common` son 243 claves
+     * (7 720 bytes de JSON) que se pagaban en CADA pagina, mas o menos, sin
+     * que la pantalla los usara. Medido: la pagina del mostrador pagaba 2 465
+     * bytes con gzip por el copy, y ahora son cero.
      *
-     * @return array{locale: string, translations: array<string, string>}
+     * Y LO QUE QUEDA en la prop es el IDIOMA: es lo que dice que area hay que
+     * pedir (el idioma va en la URL del recurso, porque la cache del
+     * navegador es por idioma).
+     *
+     * @return array{locale: string}
      */
     private function i18n(?User $usuario): array
     {
         $catalogo = app(TranslationCatalog::class);
 
-        $locale = $catalogo->locale($usuario);
-
         return [
-            'locale' => $locale,
-            'translations' => $catalogo->bundle($locale, 'common'),
+            'locale' => $catalogo->locale($usuario),
         ];
     }
 

@@ -3,6 +3,7 @@
 namespace App\Support\Deployment;
 
 use App\Console\Schedule\PosSchedule;
+use App\Support\I18n\CatalogIntegrity;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\Redis;
@@ -28,7 +29,10 @@ use Throwable;
  */
 final readonly class DeploymentReadiness
 {
-    public function __construct(private Connection $connection) {}
+    public function __construct(
+        private Connection $connection,
+        private CatalogIntegrity $integridad,
+    ) {}
 
     /**
      * TODAS las comprobaciones, en el orden en que se leen.
@@ -49,6 +53,7 @@ final readonly class DeploymentReadiness
         $checks[] = $this->redis();
         $checks[] = $this->phpExtensions();
         $checks[] = $this->storage();
+        $checks[] = $this->catalogo();
 
         // Los INTERRUPTORES: uno por interruptor, para que cada uno se lea con
         // su nombre de variable de entorno y no en un bloque de texto.
@@ -494,6 +499,70 @@ final readonly class DeploymentReadiness
             $label,
             DeploymentCheck::OK,
             'Escribible.',
+        );
+    }
+
+    /**
+     * El CATALOGO del copy: el de la base es el del CODIGO.
+     *
+     * REGLA que fija esta comprobacion: *la instalacion avisa si su catalogo
+     * NO es el del codigo*. Con el MISMO criterio que el E2E (la F3-27): el
+     * catalogo del codigo (el que declara el sembrador) contra el de la base
+     * (el que resuelve el motor).
+     *
+     * Y POR QUE ES UNA COMPROBACION DEL DESPLIEGUE: el E2E lo comprueba, pero
+     * el E2E es una puerta de la CI. El que instala el sistema en la tienda
+     * del cliente no pasa por el E2E, y una base con el catalogo atrasado
+     * servia las CLAVES en crudo (`pos.cart.title` en vez de "Carrito") sin
+     * que nadie se enterara. Un despliegue que no se puede usar no esta
+     * listo, aunque todo lo demas este en su sitio.
+     *
+     * Y LO QUE SE DICE: la clave que falta, SU AREA y el idioma. Un "el
+     * catalogo esta atrasado" sin nombres obliga a otra ronda de busqueda.
+     */
+    private function catalogo(): DeploymentCheck
+    {
+        $label = 'El catalogo del copy';
+
+        $faltan = $this->integridad->missingKeysByLocale();
+
+        if ($faltan !== []) {
+            $detalle = [];
+
+            foreach ($faltan as $locale => $claves) {
+                $nombres = [];
+
+                foreach (array_slice($claves, 0, 10) as $clave) {
+                    $nombres[] = $clave['key']." (area '".$clave['area']."')";
+                }
+
+                if (count($claves) > 10) {
+                    $nombres[] = '... y '.(count($claves) - 10).' clave(s) mas.';
+                }
+
+                $detalle[] = "idioma '{$locale}': ".implode(', ', $nombres);
+            }
+
+            return new DeploymentCheck(
+                'catalog',
+                $label,
+                DeploymentCheck::FAILED,
+                'El catalogo de la base NO es el del codigo: faltan '.array_sum(array_map('count', $faltan)).' clave(s) ('
+                    .implode(' | ', $detalle).'). Se siembra con `php artisan db:seed --class=LanguageCatalogSeeder`.',
+            );
+        }
+
+        $idiomas = [];
+
+        foreach ($this->integridad->declaredLocales() as $locale) {
+            $idiomas[] = $locale.' ('.$this->integridad->declaredKeys($locale).' claves)';
+        }
+
+        return new DeploymentCheck(
+            'catalog',
+            $label,
+            DeploymentCheck::OK,
+            'El catalogo de la base es el del codigo: '.implode(', ', $idiomas).'.',
         );
     }
 

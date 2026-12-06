@@ -1,6 +1,4 @@
-import { type SharedData } from '@/types';
-import { usePage } from '@inertiajs/react';
-import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import areasPorPantalla from './i18n-areas.json';
 
 /**
@@ -8,17 +6,17 @@ import areasPorPantalla from './i18n-areas.json';
  *
  * REGLA que fija este fichero: *el copy no vive en el codigo*. El texto sale
  * del CATALOGO (la tabla `language_translations`), que el servidor resuelve y
- * manda en la prop compartida `i18n`. Aqui no hay literales de interfaz, solo
- * la CLAVE: una clave es un identificador, no un texto.
+ * que el navegador pide POR AREAS. Aqui no hay literales de interfaz, solo la
+ * CLAVE: una clave es un identificador, no un texto.
  *
  * Y EL ESPACIO DE CLAVES ES EL MISMO QUE EN PHP: `pos.cart.title` es la misma
  * clave en el servidor y en el navegador. Un texto y su clave no pueden
  * separarse, o la traduccion deja de traducir la pantalla.
  *
- * Y EL CATALOGO VIJA POR AREAS (F3-25): la prop compartida lleva el
- * `common.*` (la base que todas las pantallas necesitan) y cada AREA viaja
- * en su propio recurso, con cache: el navegador pide el area una vez y la
- * reutiliza. El area de una clave es su PREFIJO (`pos.`, `sales.`,
+ * Y EL CATALOGO VIJA POR AREAS (F3-25), Y EL `common` TAMBIEN (F3-32): la
+ * prop compartida NO lleva copy, ni el `common` ni ninguna otra area. Cada
+ * area viaja en su propio recurso, con cache: el navegador pide el area una
+ * vez y la reutiliza. El area de una clave es su PREFIJO (`pos.`, `sales.`,
  * `fiscal.`...), que ya existe.
  *
  * Y LA CADENA DE RESPALDO la resuelve el servidor (idioma activo, luego idioma
@@ -31,12 +29,6 @@ export type TranslateValues = Record<string, string | number>;
 
 /** The TRANSLATOR: a key of the catalogue, and its text. */
 export type Translate = (key: string, values?: TranslateValues) => string;
-
-/**
- * El catalogo VACIO: el que se usa cuando la prop compartida no ha llegado.
- * Es una constante para que el traductor sea estable.
- */
-const SIN_CATALOGO: Record<string, string> = {};
 
 /**
  * Los PAQUETES ya descargados, por area.
@@ -121,6 +113,9 @@ export function prepararIdioma(locale: string): void {
  * Y LA DECLARACION esta en `i18n-areas.json`, que leen el navegador y el
  * escaner de areas: no hay dos verdades. El area de una clave es su prefijo,
  * y una pantalla que use un area que no declara enseñaria la clave en crudo.
+ *
+ * Y EL `common` SE DECLARA COMO CUALQUIERA (F3-32): ya no viaja en la prop
+ * compartida, asi que se pide por su recurso, y cada pantalla lo declara.
  */
 export function areasDe(pantalla: string): string[] {
     const declaradas = (areasPorPantalla as Record<string, string[]>)[pantalla] ?? [];
@@ -131,9 +126,15 @@ export function areasDe(pantalla: string): string[] {
 /**
  * Descarga los PAQUETES de las areas de una pantalla.
  *
+ * Y SE ESPERA A QUE LLEGUEN: el `resolve` de Inertia espera a esta llamada
+ * ANTES de pintar la pantalla, y por eso el copy no puede aparecer como clave
+ * ni un instante (una pantalla con las etiquetas en crudo es peor que una
+ * pantalla un poco mas lenta).
+ *
  * Y NO FALLA: si el area no llega (sin red, o un 404), la clave se ve en
- * crudo, VISIBLE y nunca vacia, y el area se pide otra vez en la siguiente
- * pantalla. Un fallo de la red no puede dejar la aplicacion sin pintar.
+ * crudo, VISIBLE y nunca vacia, la consola avisa, y el area se pide otra vez
+ * en la siguiente pantalla. Un fallo de la red no puede dejar la aplicacion
+ * sin pintar.
  */
 export async function cargarAreas(areas: string[]): Promise<void> {
     await Promise.all(areas.map((area) => cargarArea(area)));
@@ -164,6 +165,11 @@ async function cargarArea(area: string): Promise<void> {
 
 /**
  * PIDE un area al servidor y la guarda en el almacen.
+ *
+ * Y EL FALLO SE AVISA: un area que no llega deja sus claves EN CRUDO, y una
+ * pantalla con las etiquetas en crudo es un fallo que se ve. El aviso va a la
+ * CONSOLA (que es donde lo mira quien diagnostica) y el traductor cae en la
+ * clave, que es visible y nunca vacia.
  */
 async function descargarArea(area: string): Promise<void> {
     try {
@@ -172,6 +178,8 @@ async function descargarArea(area: string): Promise<void> {
         });
 
         if (!respuesta.ok) {
+            console.warn(`[i18n] El area "${area}" del idioma "${idioma}" no se pudo pedir (HTTP ${respuesta.status}): sus claves saldran en crudo.`);
+
             return;
         }
 
@@ -180,8 +188,9 @@ async function descargarArea(area: string): Promise<void> {
         paquetes.set(area, paquete);
 
         notificar();
-    } catch {
+    } catch (error) {
         // SIN RED: la clave se ve en crudo y el area se pide otra vez.
+        console.warn(`[i18n] El area "${area}" del idioma "${idioma}" no se pudo pedir: sus claves saldran en crudo.`, error);
     }
 }
 
@@ -208,27 +217,21 @@ export function translate(translations: Record<string, string>, key: string, val
 /**
  * The TRANSLATOR of the screen: the catalogue of the ACTIVE language.
  *
- * El CATALOGO llega por los datos COMPARTIDOS de Inertia (`usePage().props`),
- * y no por los props de la pagina: el copy es el mismo en todas las
- * pantallas, y meterlo en los props de cada pagina seria una segunda verdad
- * (y un prop por pagina).
- *
  * Y EL TRADUCTOR ES ESTABLE: el mismo mapa de traducciones da el mismo
  * traductor, y los `useCallback` de la pantalla no se rehacen en cada
  * render.
  *
- * Y EL MAPA es el `common.*` de la prop compartida MAS los paquetes de las
- * areas que la pantalla ha descargado: el `common` viaja en cada pagina, y
- * las areas se piden cuando hacen falta.
+ * Y EL MAPA son los PAQUETES de las areas que la pantalla ha descargado: el
+ * `common` y las demas areas de la pantalla viajan en sus propios recursos
+ * (con cache), y la prop compartida NO lleva copy (F3-32).
+ *
+ * Y LO QUE NO SE VE NUNCA: una pantalla que pide su area ANTES de pintarse
+ * (el `resolve` de Inertia espera a las areas) no muestra ni una clave en
+ * crudo. Si el area no llega, el traductor cae en la clave: VISIBLE y nunca
+ * vacia, y la consola avisa de que el area no se pudo pedir.
  */
 export function useTranslator(): Translate {
-    const { i18n } = usePage<SharedData>().props;
-
-    const comunes = i18n?.translations ?? SIN_CATALOGO;
-
     const cargados = useSyncExternalStore(suscribir, estado, estado);
 
-    const mapa = useMemo(() => ({ ...comunes, ...cargados }), [comunes, cargados]);
-
-    return useCallback((key, values) => translate(mapa, key, values), [mapa]);
+    return useCallback((key, values) => translate(cargados, key, values), [cargados]);
 }
