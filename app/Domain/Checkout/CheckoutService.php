@@ -11,6 +11,8 @@ use App\Domain\Fiscal\FinalConsumerRule;
 use App\Domain\Fiscal\FiscalDocumentOutbox;
 use App\Domain\Fiscal\NumberSeries;
 use App\Domain\Fiscal\TaxRateResolver;
+use App\Domain\GiftCard\GiftCardPaymentInput;
+use App\Domain\GiftCard\GiftCardService;
 use App\Domain\Inventory\LotConsumer;
 use App\Domain\Sales\SalePaymentStatus;
 use App\Domain\Tax\TaxCalculator;
@@ -81,6 +83,14 @@ use RuntimeException;
  * por los pagos que no son de credito) y debita la cuenta por cobrar lo que
  * QUEDA. Un pago de tipo `credit` no es dinero de la caja.
  *
+ * Y LA TARJETA DE REGALO es el TERCER caso, y no es un cobro en efectivo: el
+ * saldo de una tarjeta es un PASIVO de la tienda (el dinero esta en la gaveta
+ * desde que la tarjeta se vendio), asi que pagar con ella NO mueve el
+ * efectivo: el DEBE del asiento es del pasivo de las tarjetas, y el pasivo se
+ * convierte en ingreso de la venta. Y lo que la tarjeta cubre se escribe en
+ * el LIBRO de la tarjeta, DENTRO de la MISMA transaccion de la venta: una
+ * tarjeta cobrada dos veces es un pasivo que se extingue dos veces.
+ *
  * LAS REGLAS DEL COBRO, Y DONDE VIVEN:
  *
  *  - EL ESTADO DE PAGO lo decide `SalePaymentStatus`: `paid` si lo COBRADO
@@ -113,6 +123,7 @@ final readonly class CheckoutService
         private SalePaymentStatus $paymentStatus,
         private CustomerBalanceService $balances,
         private FiscalDocumentOutbox $outbox,
+        private GiftCardService $giftCards,
     ) {}
 
     /**
@@ -371,6 +382,29 @@ final readonly class CheckoutService
                 'updated_at' => now(),
             ]);
 
+            // 9 bis. LAS TARJETAS DE REGALO: el pasivo que se extingue con la
+            //        venta.
+            //
+            //        Y VA DENTRO de la misma transaccion: si la tarjeta no
+            //        cubre, no se cobra. Y el movimiento se escribe en el
+            //        LIBRO de la tarjeta (no en el del cliente): el saldo de
+            //        una tarjeta no es el credito de su titular.
+            foreach ($input->payments as $indice => $payment) {
+                if ($payment->paymentMethodType !== PaymentMethod::TYPE_GIFT_CARD) {
+                    continue;
+                }
+
+                $this->giftCards->apply(new GiftCardPaymentInput(
+                    storeId: $input->storeId,
+                    cardNo: (string) ($payment->giftCardNo ?? ''),
+                    amount: $reparto[$indice]->applied,
+                    businessDate: $input->businessDate,
+                    saleId: $saleId,
+                    referenceNo: $invoiceNo,
+                    actorId: $input->actorId,
+                ));
+            }
+
             // 10. EL ASIENTO CONTABLE. El tipo sale del catalogo
             //     (`ledger_entry_types`), no de un literal.
             $this->ledgerWriter->write(
@@ -553,6 +587,12 @@ final readonly class CheckoutService
      * recorren en su ORDEN; el `change` es lo que sobra, y se devuelve al
      * cliente.
      *
+     * Y LA TARJETA DE REGALO ES LA EXCEPCION, y la tiene porque no puede ser
+     * de otra manera: una tarjeta NO DA CAMBIO. Lo que cubre es lo que cubre,
+     * y si el importe es mayor que lo que queda del total, el cobro FALLA con
+     * su motivo (y la venta no se escribe): el cambio de una tarjeta seria
+     * efectivo de la caja, y un pago con tarjeta no es un pago en efectivo.
+     *
      * @param  list<CheckoutPaymentInput>  $pagos  Los pagos de la entrada.
      * @param  string  $total  El total de la venta, como texto decimal.
      * @return list<CheckoutPaymentAllocation>
@@ -564,6 +604,29 @@ final readonly class CheckoutService
 
         foreach ($pagos as $indice => $pago) {
             $recibido = BigDecimal::of($pago->amount)->toScale(4, RoundingMode::HALF_UP);
+
+            // UNA TARJETA NO DA CAMBIO: lo aplicado es lo que la tarjeta
+            // cubre, y no puede ser mas de lo que queda del total.
+            if ($pago->paymentMethodType === PaymentMethod::TYPE_GIFT_CARD) {
+                if ($recibido->isGreaterThan($restante)) {
+                    throw new DomainException(DomainErrorCode::CHECKOUT_TARJETA_EXCEDE_TOTAL, [
+                        'amount' => (string) $recibido,
+                        'remaining' => (string) $restante,
+                    ]);
+                }
+
+                $reparto[] = new CheckoutPaymentAllocation(
+                    index: $indice,
+                    received: (string) $recibido,
+                    applied: (string) $recibido,
+                    change: '0.0000',
+                    type: $pago->paymentMethodType,
+                );
+
+                $restante = $restante->minus($recibido);
+
+                continue;
+            }
 
             // Lo APLICADO es lo recibido, hasta donde alcanza el total: lo
             // que sobra es el CAMBIO.
@@ -591,6 +654,12 @@ final readonly class CheckoutService
      * caja*. Es DEUDA, no cobro: no entra al cajon, y lo que no cubre queda en
      * la cuenta por cobrar del cliente.
      *
+     * Y LO QUE SE COBRA NO ES LO MISMO QUE LO QUE ENTRA EN LA CAJA: una venta
+     * pagada con una TARJETA DE REGALO esta cobrada (el pasivo se extingue y
+     * el ingreso aparece), pero NO entra ni un peso en el cajon. Por eso hay
+     * DOS cifras: `cobrado()` (lo que salda la venta) y `enCaja()` (lo que
+     * entra en el cajon).
+     *
      * @param  list<CheckoutPaymentAllocation>  $reparto
      */
     private function cobrado(array $reparto): BigDecimal
@@ -609,6 +678,57 @@ final readonly class CheckoutService
     }
 
     /**
+     * LO QUE ENTRA EN LA CAJA: lo aplicado por los pagos que son EFECTIVO.
+     *
+     * REGLA que fija este metodo: *una tarjeta de regalo NO mete dinero en la
+     * caja*. El saldo de una tarjeta es un PASIVO de la tienda, y el dinero
+     * esta en la gaveta desde que la tarjeta se vendio: pagar con ella mueve
+     * el pasivo, no el efectivo. Por eso el DEBE del asiento de una venta
+     * pagada con tarjeta es del pasivo de las tarjetas, y el cajon no se
+     * mueve.
+     *
+     * @param  list<CheckoutPaymentAllocation>  $reparto
+     */
+    private function enCaja(array $reparto): BigDecimal
+    {
+        $enCaja = BigDecimal::zero()->toScale(4, RoundingMode::HALF_UP);
+
+        foreach ($reparto as $pago) {
+            if ($pago->type === PaymentMethod::TYPE_CREDIT || $pago->type === PaymentMethod::TYPE_GIFT_CARD) {
+                continue;
+            }
+
+            $enCaja = $enCaja->plus(BigDecimal::of($pago->applied));
+        }
+
+        return $enCaja->toScale(4, RoundingMode::HALF_UP);
+    }
+
+    /**
+     * LO QUE PAGAN LAS TARJETAS DE REGALO: la suma de lo aplicado por los
+     * pagos de tipo `gift_card`.
+     *
+     * Y ESTA CIFRA ES LA QUE EXTINGUE EL PASIVO: el DEBE del asiento de la
+     * venta va a la cuenta del pasivo de las tarjetas, y no a la caja.
+     *
+     * @param  list<CheckoutPaymentAllocation>  $reparto
+     */
+    private function pagadoConTarjetas(array $reparto): BigDecimal
+    {
+        $tarjetas = BigDecimal::zero()->toScale(4, RoundingMode::HALF_UP);
+
+        foreach ($reparto as $pago) {
+            if ($pago->type !== PaymentMethod::TYPE_GIFT_CARD) {
+                continue;
+            }
+
+            $tarjetas = $tarjetas->plus(BigDecimal::of($pago->applied));
+        }
+
+        return $tarjetas->toScale(4, RoundingMode::HALF_UP);
+    }
+
+    /**
      * Las lineas del asiento de la venta.
      *
      * REGLA que fija este metodo: *una venta con cliente reparte el total
@@ -621,6 +741,12 @@ final readonly class CheckoutService
      *    los pagos que no son de credito) y debita la cuenta por cobrar lo que
      *    QUEDA. Un pago de tipo `credit` no es dinero de la caja: no aporta al
      *    efectivo, y lo que no cubre se queda como deuda del cliente.
+     *  - CON UNA TARJETA DE REGALO: lo que la tarjeta cubre debita el PASIVO
+     *    de las tarjetas, y no la caja. El saldo de una tarjeta es un pasivo
+     *    de la tienda (el dinero esta en la gaveta desde que la tarjeta se
+     *    vendio), y aqui ese pasivo se convierte en ingreso de la venta. La
+     *    caja no se mueve: el DEBE es de otra cuenta, y el arqueo de la gaveta
+     *    sigue cuadrando.
      *
      * El asiento CUADRA: el debe es el total y el haber es el ingreso mas el
      * impuesto. Cuando el total redondeado no es exactamente la base mas el
@@ -643,27 +769,32 @@ final readonly class CheckoutService
 
         $lines = [];
 
-        if ($input->customerId === null) {
-            // SIN CLIENTE: el total entero va a la caja.
-            $lines[] = [
-                'account' => $this->account($input, 'cash'),
-                'debit' => (string) $total,
-                'credit' => '0',
-            ];
-        } else {
-            // CON CLIENTE: lo cobrado va a la caja y lo que queda, a la cuenta
-            // por cobrar del cliente.
-            $cobrado = $this->cobrado($reparto);
+        // LO QUE ENTRA EN LA CAJA y LO QUE PAGAN LAS TARJETAS: las dos
+        // cifras del reparto, y las dos van a su cuenta.
+        $enCaja = $this->enCaja($reparto);
+        $tarjetas = $this->pagadoConTarjetas($reparto);
 
-            if (! $cobrado->isZero()) {
+        if ($input->customerId === null) {
+            // SIN CLIENTE: lo que entra en la caja va a la caja.
+            if (! $enCaja->isZero()) {
                 $lines[] = [
                     'account' => $this->account($input, 'cash'),
-                    'debit' => (string) $cobrado,
+                    'debit' => (string) $enCaja,
+                    'credit' => '0',
+                ];
+            }
+        } else {
+            // CON CLIENTE: lo que entra en la caja va a la caja y lo que
+            // queda, a la cuenta por cobrar del cliente.
+            if (! $enCaja->isZero()) {
+                $lines[] = [
+                    'account' => $this->account($input, 'cash'),
+                    'debit' => (string) $enCaja,
                     'credit' => '0',
                 ];
             }
 
-            $aCobrar = $total->minus($cobrado)->toScale(4, RoundingMode::HALF_UP);
+            $aCobrar = $total->minus($enCaja)->minus($tarjetas)->toScale(4, RoundingMode::HALF_UP);
 
             if (! $aCobrar->isZero()) {
                 $lines[] = [
@@ -672,6 +803,18 @@ final readonly class CheckoutService
                     'credit' => '0',
                 ];
             }
+        }
+
+        // LA TARJETA DE REGALO: el DEBE es del PASIVO de las tarjetas, y no
+        // de la caja. El dinero de la tarjeta esta en la gaveta desde que la
+        // tarjeta se vendio, y aqui el pasivo se convierte en ingreso de la
+        // venta.
+        if (! $tarjetas->isZero()) {
+            $lines[] = [
+                'account' => $this->account($input, 'gift_card_liability'),
+                'debit' => (string) $tarjetas,
+                'credit' => '0',
+            ];
         }
 
         $lines[] = [

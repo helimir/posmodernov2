@@ -293,6 +293,14 @@ class PermissionSeeder extends Seeder
                 Permission::InstallmentRead,
                 Permission::InstallmentCreate,
                 Permission::InstallmentCollect,
+                // Y LAS TARJETAS DE REGALO: el mostrador es quien las vende,
+                // quien las recarga y quien cobra con ellas. Las tres son
+                // operaciones del DIA (el valor de una tarjeta es un pasivo
+                // que la tienda tiene en la gaveta desde que la vendio), asi
+                // que son del mostrador y no del contador.
+                Permission::GiftCardRead,
+                Permission::GiftCardSell,
+                Permission::GiftCardUse,
                 // Y LA CONTINGENCIA EN PAPEL: el mostrador es quien esta
                 // delante cuando el sistema electronico se cae, asi que es
                 // quien abre el talonario, quien declara los documentos
@@ -374,6 +382,12 @@ class PermissionSeeder extends Seeder
                 // supervisar. Lo que NO hace es cobrar una cuota: cobrar es
                 // una operacion del mostrador.
                 Permission::InstallmentRead,
+                // Y LAS TARJETAS DE REGALO, EN LECTURA: el contador ve el
+                // pasivo de las tarjetas (el dinero de la tienda que no es
+                // suyo hasta que la tarjeta se gaste) porque es lo que tiene
+                // que supervisar. NO las vende ni las recarga: eso es una
+                // operacion del mostrador.
+                Permission::GiftCardRead,
                 // Y LA CONTINGENCIA EN PAPEL, EN LECTURA Y CON LA REMISION:
                 // el contador ve los talonarios de la tienda (que papel se
                 // uso y cuanto se gasto de el) porque es lo que tiene que

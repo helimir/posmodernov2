@@ -1,0 +1,250 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Domain\Exceptions\DomainException;
+use App\Domain\GiftCard\GiftCardCancelInput;
+use App\Domain\GiftCard\GiftCardSellInput;
+use App\Domain\GiftCard\GiftCardService;
+use App\Domain\GiftCard\GiftCardTopUpInput;
+use App\Support\Pos\PosAmount;
+use App\Support\Pos\PosContext;
+use Illuminate\Database\Connection;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use RuntimeException;
+
+/**
+ * Las TARJETAS DE REGALO de la tienda: verlas, venderlas, recargarlas y
+ * cancelarlas.
+ *
+ * Esta clase NO decide nada de negocio: EMITE, RECARGA, CANCELA y LISTA, y
+ * delega las reglas en `GiftCardService`, que es quien sabe que el saldo de
+ * una tarjeta es un PASIVO derivado de su libro, que venderla es una venta (el
+ * dinero entra en la caja) y que cancelar una tarjeta no la borra.
+ *
+ * LO QUE HACE ESTA CLASE, Y POR QUE:
+ *
+ *  - RESUELVE EL CONTEXTO (la tienda activa y su fecha de negocio) a traves
+ *    de `PosContext`, el mismo que usa el cobro: vender una tarjeta y cobrar
+ *    con ella hablan de la MISMA tienda y del MISMO dia.
+ *  - PASA EL PLAN DE CUENTAS de la tienda al dominio (`PosContext::accounts()`):
+ *    las cuentas son DATO del negocio, y el dominio no inventa un plan.
+ *  - VALIDA la entrada antes de tocar el dominio, y responde 422 con
+ *    `{ errorMsg }` cuando algo no vale.
+ *  - DECLARA los importes (texto decimal) antes de que el dominio los
+ *    guarde: un importe es un texto decimal, nunca un `float`.
+ *
+ * Y LO QUE NO HACE: no cobra, no escribe ventas y no emite comprobantes. La
+ * VENTA de una tarjeta es un movimiento contable propio (el tipo `gift_card`),
+ * no una venta de mercaderia: no consume stock y no tiene numero fiscal. Y
+ * pagar con una tarjeta es el camino del COBRO (`caja/cobrar`), que exige
+ * `sales.create` y el permiso de usar las tarjetas.
+ */
+class GiftCardController extends Controller
+{
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly GiftCardService $giftCards,
+    ) {}
+
+    /**
+     * LAS TARJETAS de la tienda, con su saldo DERIVADO.
+     *
+     * REGLA que fija este metodo: *la tarjeta es de una tienda, y aqui solo se
+     * ven las de la TIENDA ACTIVA*. El cajero de otra tienda no las ve: una
+     * tarjeta es una cosa del mostrador donde se vendio.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        try {
+            $contexto = $this->contexto($request);
+
+            $tarjetas = $this->giftCards->cardsOf((int) $contexto->store()->id);
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
+        } catch (RuntimeException $fallo) {
+            return response()->json(['errorMsg' => $fallo->getMessage()], 422);
+        }
+
+        return response()->json(['gift_cards' => $tarjetas]);
+    }
+
+    /**
+     * VENDE una tarjeta: la emision, con su numero y su valor concedido.
+     *
+     * REGLA que fija este metodo: *vender una tarjeta es una VENTA*. El dinero
+     * entra en la caja y la tienda queda debiendo el valor concedido. Y lo
+     * que la tarjeta concede puede ser MAS de lo que se cobra: esa diferencia
+     * es la PROMOCION, y es un gasto de marketing de la tienda.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $datos = $request->all();
+
+        $error = $this->valida($datos, 'sell');
+
+        if ($error !== null) {
+            return response()->json(['errorMsg' => $error], 422);
+        }
+
+        try {
+            $contexto = $this->contexto($request);
+            $store = $contexto->store();
+
+            $tarjeta = $this->giftCards->sell(new GiftCardSellInput(
+                storeId: (int) $store->id,
+                customerId: isset($datos['customer_id']) && (int) $datos['customer_id'] > 0
+                    ? (int) $datos['customer_id']
+                    : null,
+                paidAmount: PosAmount::declare($datos['paid_amount'], 'importe pagado'),
+                grantedAmount: PosAmount::declare($datos['granted_amount'], 'valor concedido'),
+                expiresAt: isset($datos['expires_at']) && trim((string) $datos['expires_at']) !== ''
+                    ? (string) $datos['expires_at']
+                    : null,
+                businessDate: $contexto->businessDate(),
+                issuedAt: $contexto->issuedAt(),
+                accounts: $contexto->accounts(),
+                actorId: $request->user()?->id,
+            ));
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
+        } catch (RuntimeException $fallo) {
+            return response()->json(['errorMsg' => $fallo->getMessage()], 422);
+        }
+
+        return response()->json($tarjeta, 201);
+    }
+
+    /**
+     * RECARGA una tarjeta: mas valor para la misma tarjeta.
+     *
+     * REGLA que fija este metodo: *recargar es otra VENTA*. El dinero entra en
+     * la caja, el pasivo de la tienda sube y la tarjeta es la misma.
+     */
+    public function topUp(Request $request, string $card): JsonResponse
+    {
+        $datos = $request->all();
+
+        $error = $this->valida($datos, 'topup');
+
+        if ($error !== null) {
+            return response()->json(['errorMsg' => $error], 422);
+        }
+
+        try {
+            $contexto = $this->contexto($request);
+            $store = $contexto->store();
+
+            $tarjeta = $this->giftCards->topUp(new GiftCardTopUpInput(
+                storeId: (int) $store->id,
+                cardNo: $card,
+                paidAmount: PosAmount::declare($datos['paid_amount'], 'importe pagado'),
+                grantedAmount: PosAmount::declare(
+                    $datos['granted_amount'] ?? $datos['paid_amount'],
+                    'valor concedido'
+                ),
+                businessDate: $contexto->businessDate(),
+                issuedAt: $contexto->issuedAt(),
+                accounts: $contexto->accounts(),
+                actorId: $request->user()?->id,
+            ));
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
+        } catch (RuntimeException $fallo) {
+            return response()->json(['errorMsg' => $fallo->getMessage()], 422);
+        }
+
+        return response()->json($tarjeta);
+    }
+
+    /**
+     * CANCELA una tarjeta: no la borra, y el destino de su saldo queda
+     * escrito.
+     *
+     * REGLA que fija este metodo: *cancelar una tarjeta escribe el destino de
+     * su saldo*. El saldo no se devuelve al cliente (el dinero estaba en la
+     * gaveta desde que se vendio la tarjeta) y no se pierde en silencio: se
+     * extingue el pasivo y se reconoce el ingreso de la rotura.
+     */
+    public function cancel(Request $request, string $card): JsonResponse
+    {
+        $datos = $request->all();
+
+        $error = $this->valida($datos, 'cancel');
+
+        if ($error !== null) {
+            return response()->json(['errorMsg' => $error], 422);
+        }
+
+        try {
+            $contexto = $this->contexto($request);
+            $store = $contexto->store();
+
+            $tarjeta = $this->giftCards->cancel(new GiftCardCancelInput(
+                storeId: (int) $store->id,
+                cardNo: $card,
+                reason: (string) ($datos['reason'] ?? ''),
+                businessDate: $contexto->businessDate(),
+                issuedAt: $contexto->issuedAt(),
+                accounts: $contexto->accounts(),
+                actorId: $request->user()?->id,
+            ));
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
+        } catch (RuntimeException $fallo) {
+            return response()->json(['errorMsg' => $fallo->getMessage()], 422);
+        }
+
+        return response()->json($tarjeta);
+    }
+
+    /**
+     * El CONTEXTO de la peticion: la tienda activa y su fecha de negocio.
+     *
+     * Y SE CREA AQUI, DENTRO de la accion, y no en el constructor: el
+     * controlador es un objeto que puede sobrevivir a una peticion, y un
+     * contexto guardado en la instancia seria el contexto de la peticion
+     * ANTERIOR.
+     */
+    private function contexto(Request $request): PosContext
+    {
+        return new PosContext($this->connection, $request->user()?->id);
+    }
+
+    /**
+     * VALIDA la entrada de la tarjeta.
+     *
+     * REGLA que fija este metodo: *una tarjeta sin precio, o sin valor
+     * concedido, no es una tarjeta*. Se responde 422 y el dominio no se toca.
+     *
+     * Y CADA OPERACION PIDE LO SUYO: la cancelacion no pide un precio (no
+     * vende nada: extingue una deuda), y la emision y la recarga si.
+     *
+     * @param  array<string, mixed>  $datos
+     * @param  string  $operacion  `sell`, `topup` o `cancel`.
+     * @return string|null El mensaje del error, o `null` si todo esta bien.
+     */
+    private function valida(array $datos, string $operacion): ?string
+    {
+        $reglas = [
+            'customer_id' => ['nullable', 'integer', 'min:1'],
+            'expires_at' => ['nullable', 'date_format:Y-m-d'],
+            'reason' => ['nullable', 'string', 'max:500'],
+        ];
+
+        if ($operacion === 'sell' || $operacion === 'topup') {
+            $reglas['paid_amount'] = ['required'];
+            $reglas['granted_amount'] = ['nullable'];
+        }
+
+        $validador = Validator::make($datos, $reglas);
+
+        if ($validador->fails()) {
+            return (string) $validador->errors()->first();
+        }
+
+        return null;
+    }
+}

@@ -95,10 +95,10 @@ test('test_la_semilla_completa_el_esquema_y_los_catalogos_sin_banderas_contables
     }
 
     // 4. Y los catalogos que la semilla completa estan SEMBRADOS: el catalogo
-    //    de tipos de asiento (los NUEVE base: los siete de siempre, el de la
-    //    compra y el de la correccion del saldo de apertura) y el de categorias
-    //    de IVA.
-    expect(DB::table('ledger_entry_types')->count())->toBe(9);
+    //    de tipos de asiento (los DIEZ base: los siete de siempre, el de la
+    //    compra, el de la correccion del saldo de apertura y el de la tarjeta
+    //    de regalo) y el de categorias de IVA.
+    expect(DB::table('ledger_entry_types')->count())->toBe(10);
 
     $categorias = DB::table('tax_categories')->orderBy('code')->pluck('code')->all();
 

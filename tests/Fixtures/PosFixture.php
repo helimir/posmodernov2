@@ -473,6 +473,36 @@ final class PosFixture
     }
 
     /**
+     * El MEDIO DE PAGO DE TARJETA DE REGALO de la tienda.
+     *
+     * Es el metodo cuyo TIPO es `gift_card`: un pago con el NO es un cobro en
+     * efectivo, es un PASIVO de la tienda que se extingue con la venta. Y el
+     * dinero NO entra en el cajon: esta en la gaveta desde que la tarjeta se
+     * vendio.
+     */
+    public static function medioDePagoDeTarjeta(int $storeId): int
+    {
+        $medioId = DB::table('payment_methods')->insertGetId([
+            'code' => 'HUMO-TARJETA-REGALO',
+            'name' => 'Tarjeta de regalo',
+            'type' => 'gift_card',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('payment_method_stores')->insert([
+            'payment_method_id' => $medioId,
+            'store_id' => $storeId,
+            'status' => 'active',
+            'sort_order' => 2,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $medioId;
+    }
+
+    /**
      * El PRODUCTO de la caja y su ficha en la tienda.
      */
     private static function producto(int $storeId, int $categoryId): int

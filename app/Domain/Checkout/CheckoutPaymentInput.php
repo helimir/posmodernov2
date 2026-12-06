@@ -10,10 +10,15 @@ namespace App\Domain\Checkout;
  * referencia, el cambio): viaja como `jsonb`.
  *
  * `paymentMethodType` es el TIPO del medio de pago (`cash`, `card`,
- * `transfer`, `credit`) y es DATO de la entrada: el dominio NO consulta la
- * base de datos para saberlo. El tipo decide si un pago es un COBRO (entra
- * al cajon) o es DEUDA (no entra), y por eso el reparto y el asiento
- * contable lo necesitan antes de escribir nada.
+ * `transfer`, `credit`, `gift_card`) y es DATO de la entrada: el dominio NO
+ * consulta la base de datos para saberlo. El tipo decide si un pago es un
+ * COBRO (entra al cajon), es DEUDA (no entra) o es un PASIVO que se extingue
+ * (una tarjeta de regalo), y por eso el reparto y el asiento contable lo
+ * necesitan antes de escribir nada.
+ *
+ * Y `giftCardNo` es el NUMERO de la tarjeta de regalo que paga, y solo tiene
+ * sentido en un pago de tipo `gift_card`: es la credencial de la tarjeta (quien
+ * lo tiene, lo gasta).
  */
 final readonly class CheckoutPaymentInput
 {
@@ -31,5 +36,12 @@ final readonly class CheckoutPaymentInput
          * declarado cobra en efectivo, y ese es el DEFECTO del catalogo.
          */
         public ?string $paymentMethodType = null,
+        /**
+         * El NUMERO de la tarjeta de regalo que paga.
+         *
+         * Es `null` en cualquier pago que no sea de tipo `gift_card`: el
+         * dominio solo mira este dato en los pagos de tarjeta de regalo.
+         */
+        public ?string $giftCardNo = null,
     ) {}
 }

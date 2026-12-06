@@ -42,6 +42,11 @@ class AccountingCatalogSeeder extends Seeder
     private const CATEGORIAS = [
         ['code' => 'GASTO-ADMIN', 'name' => 'Gastos de administracion', 'account_code' => '5110000'],
         ['code' => 'GASTO-MERCADERIA', 'name' => 'Compras de mercaderia', 'account_code' => '5010000'],
+        // La PROMOCION de las tarjetas de regalo: el valor que se concede por
+        // encima de lo que se cobra es un GASTO de marketing de la tienda, y
+        // por eso se carga en la cuenta que esta categoria declara. El
+        // codigo es el que usa el dominio (`GiftCardService`).
+        ['code' => 'GASTO-PROMOCION-TARJETAS', 'name' => 'Promocion de tarjetas de regalo', 'account_code' => '5120000'],
     ];
 
     /**

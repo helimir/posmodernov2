@@ -12,7 +12,7 @@ use Tests\Fixtures\PosFixture;
  *
  * Reglas que fija:
  *
- *  - el plan sembrado tiene los SIETE roles que el sistema necesita, y la
+ *  - el plan sembrado tiene los OCHO roles que el sistema necesita, y la
  *    tienda puede COBRAR con el: el plan sembrado no es un adorno, es el que
  *    resuelve el checkout;
  *  - sembrar dos veces NO DUPLICA ni una cuenta ni un vinculo: el sembrador
@@ -22,7 +22,7 @@ use Tests\Fixtures\PosFixture;
 /**
  * El plan sembrado tiene los siete roles y la tienda puede cobrar.
  */
-test('test_el_plan_sembrado_tiene_los_siete_roles_y_la_tienda_puede_cobrar', function () {
+test('test_el_plan_sembrado_tiene_los_ocho_roles_y_la_tienda_puede_cobrar', function () {
     // La emision fiscal APAGADA: este test prueba el PLAN, no el canal
     // fiscal.
     config(['fiscal.emission_enabled' => false]);
@@ -42,6 +42,9 @@ test('test_el_plan_sembrado_tiene_los_siete_roles_y_la_tienda_puede_cobrar', fun
         'equity' => '3100000',
         // El INVENTARIO: donde se asienta el stock que entra con la compra.
         'inventory' => '1300000',
+        // El PASIVO DE LAS TARJETAS DE REGALO: el dinero de la tienda que
+        // no es suyo hasta que la tarjeta se gaste.
+        'gift_card_liability' => '2120000',
     ]);
 
     expect($plan->missingRoles((int) $escenario['store_id']))->toBe([]);
@@ -101,7 +104,7 @@ test('test_sembrar_dos_veces_no_duplica_cuentas_ni_vinculos', function () {
         ->count();
 
     expect($cuentas)->toBeGreaterThan(0)
-        ->and($vinculos)->toBe(7);
+        ->and($vinculos)->toBe(8);
 
     // La segunda siembra.
     (new ChartOfAccountsSeeder)->run();
@@ -125,6 +128,9 @@ test('test_sembrar_dos_veces_no_duplica_cuentas_ni_vinculos', function () {
         'equity' => '3100000',
         // El INVENTARIO: donde se asienta el stock que entra con la compra.
         'inventory' => '1300000',
+        // El PASIVO DE LAS TARJETAS DE REGALO: el dinero de la tienda que
+        // no es suyo hasta que la tarjeta se gaste.
+        'gift_card_liability' => '2120000',
     ]);
 
     // Y cada rol lo cumple UNA cuenta.

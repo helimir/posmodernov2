@@ -373,6 +373,32 @@ enum Permission: string
     case InstallmentCollect = 'installment.collect';
 
     /**
+     * VER las tarjetas de regalo de la tienda: su numero, su saldo y su
+     * libro.
+     */
+    case GiftCardRead = 'gift_card.read';
+
+    /**
+     * VENDER una tarjeta de regalo y RECARGARLA.
+     *
+     * Y LAS DOS COSAS EN UN MISMO PERMISO, y el motivo es que las dos son la
+     * MISMA cosa: *poner valor en una tarjeta*. Venderla es emitirla con un
+     * valor concedido, y recargarla es emitirle mas valor. Las dos meten
+     * dinero en la caja y las dos suben el pasivo de la tienda.
+     */
+    case GiftCardSell = 'gift_card.sell';
+
+    /**
+     * PAGAR con una tarjeta de regalo.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `gift_card.sell` A PROPOSITO: *vender una
+     * tarjeta es poner valor en el pasivo de la tienda; pagar con ella es
+     * extinguir ese pasivo*. Quien vende el valor no tiene por que poder
+     * gastarlo, y quien lo gasta no tiene por que poder crear valores.
+     */
+    case GiftCardUse = 'gift_card.use';
+
+    /**
      * El MODULO del permiso: la parte del slug antes del punto.
      *
      * Es la columna `permissions.module`, y sale del propio slug: el modulo
@@ -481,6 +507,9 @@ enum Permission: string
             self::InstallmentRead => 'View the installment plans and their quotas',
             self::InstallmentCreate => 'Agree the installment plan of a credit sale',
             self::InstallmentCollect => 'Collect an installment',
+            self::GiftCardRead => 'View the gift cards',
+            self::GiftCardSell => 'Sell and top up gift cards',
+            self::GiftCardUse => 'Charge a sale with a gift card',
         };
     }
 
