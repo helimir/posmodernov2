@@ -485,6 +485,8 @@ class LanguageCatalogSeeder extends Seeder
                 'A sale does not come from a held order and a quotation at the same time.',
                 'Una venta no viene de un pedido en espera y de una cotización a la vez.',
             ],
+            // LAS TARJETAS DE REGALO: el valor que la tienda tiene en la
+            // gaveta y que NO es suyo hasta que la tarjeta se gaste.
             'pos.summary.title' => ['Sale completed', 'Venta completada'],
             'pos.summary.description' => [
                 'The sale was written and the numbers were reserved.',
@@ -2319,6 +2321,58 @@ class LanguageCatalogSeeder extends Seeder
             'domain.quotation.ya_aceptada' => [
                 'The quotation {quotation} was already accepted: it is already a sale.',
                 'La cotización {quotation} ya se aceptó: ya es una venta.',
+            ],
+            'domain.gift_card.inexistente' => [
+                'The gift card {card} does not exist in this store.',
+                'La tarjeta de regalo {card} no existe en esta tienda.',
+            ],
+            'domain.gift_card.cancelada' => [
+                'The gift card {card} was cancelled: it cannot be used.',
+                'La tarjeta de regalo {card} está cancelada: no se puede usar.',
+            ],
+            'domain.gift_card.ya_cancelada' => [
+                'The gift card {card} was already cancelled.',
+                'La tarjeta de regalo {card} ya estaba cancelada.',
+            ],
+            'domain.gift_card.caducada' => [
+                'The gift card {card} expired on {expires_at}: it cannot be used.',
+                'La tarjeta de regalo {card} caducó el {expires_at}: no se puede usar.',
+            ],
+            'domain.gift_card.sin_saldo' => [
+                'The gift card {card} has a balance of {balance} and it cannot cover {amount}.',
+                'La tarjeta de regalo {card} tiene un saldo de {balance} y no puede cubrir {amount}.',
+            ],
+            'domain.gift_card.importe_no_positivo' => [
+                'The amount of the gift card ({amount}) is not positive.',
+                'El importe de la tarjeta de regalo ({amount}) no es positivo.',
+            ],
+            'domain.gift_card.promocion_negativa' => [
+                'A gift card cannot grant less than it is paid for: {granted} granted against {paid} paid.',
+                'Una tarjeta de regalo no puede conceder menos de lo que se paga: {granted} concedido contra {paid} pagado.',
+            ],
+            'domain.gift_card.caducidad_invalida' => [
+                'The expiry date {expires_at} of the gift card is not a valid date, or it is already past.',
+                'La fecha de caducidad {expires_at} de la tarjeta de regalo no es una fecha válida, o ya pasó.',
+            ],
+            'domain.gift_card.cancelacion_sin_motivo' => [
+                'The cancellation of a gift card needs a reason.',
+                'La cancelación de una tarjeta de regalo necesita un motivo.',
+            ],
+            'domain.gift_card.sin_cuenta_rol' => [
+                'The store has no account for the role {role}: the gift cards cannot be posted.',
+                'La tienda no tiene cuenta para el rol {role}: no se pueden asentar las tarjetas de regalo.',
+            ],
+            'domain.gift_card.sin_cuenta_promocion' => [
+                'The expense category {category} does not exist, or it does not say where the promotion is charged.',
+                'La categoría de gasto {category} no existe, o no dice dónde se carga la promoción.',
+            ],
+            'domain.gift_card.sin_numero' => [
+                'A free number for the gift card could not be found.',
+                'No se encontró un número libre para la tarjeta de regalo.',
+            ],
+            'domain.checkout.tarjeta_excede_total' => [
+                'The gift card payment of {amount} is more than the {remaining} that is left to charge: a gift card does not give change.',
+                'El pago con tarjeta de regalo de {amount} es más que lo que queda por cobrar ({remaining}): una tarjeta de regalo no da cambio.',
             ],
             'domain.cash_day.ya_abierta' => [
                 'The store {store} already has a cash register open for the business date {date}.',

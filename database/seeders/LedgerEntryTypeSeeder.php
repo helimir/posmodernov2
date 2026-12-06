@@ -32,13 +32,18 @@ use Illuminate\Support\Facades\DB;
  * familia), ni un ajuste (un ajuste no corrige el asiento de apertura de una
  * familia), ni una devolucion.
  *
+ * Y EL TIPO DE LA TARJETA DE REGALO (`gift_card`) es el DECIMO, y es de la
+ * misma clase: el movimiento de una tarjeta (su emision, su recarga y su
+ * cancelacion) es un HECHO con su fecha y su traza, y no es ninguno de los
+ * otros nueve: no es una venta de mercaderia, ni un gasto, ni un ajuste.
+ *
  * M18 tambien deja los siete base en la migracion, la M45 deja el de la
- * compra y la M52 el de la correccion, y el motivo es que hay pruebas que se
- * apoyan en el catalogo SIN sembrar (`RefreshDatabase` migra pero no siembra):
- * el 0.7.1-T comprueba que el catalogo esta sembrado despues de migrar. El
- * seeder es la lista AUTORITATIVA y hace `upsert` de los mismos nueve:
- * siembra y migracion no pueden discrepar, y volver a sembrar no duplica
- * nada.
+ * compra, la M52 el de la correccion y la M55 el de la tarjeta, y el motivo es
+ * que hay pruebas que se apoyan en el catalogo SIN sembrar (`RefreshDatabase`
+ * migra pero no siembra): el 0.7.1-T comprueba que el catalogo esta sembrado
+ * despues de migrar. El seeder es la lista AUTORITATIVA y hace `upsert` de los
+ * mismos diez: siembra y migracion no pueden discrepar, y volver a sembrar no
+ * duplica nada.
  */
 class LedgerEntryTypeSeeder extends Seeder
 {
@@ -88,6 +93,7 @@ class LedgerEntryTypeSeeder extends Seeder
             ['opening_balance', 'Saldo de apertura'],
             ['purchase', 'Compra'],
             ['opening_balance_correction', 'Correccion de saldo de apertura'],
+            ['gift_card', 'Tarjeta de regalo'],
         ];
     }
 }

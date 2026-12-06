@@ -5,11 +5,12 @@ namespace App\Domain\Accounting\Enums;
 /**
  * El ROL que una cuenta cumple en el plan de una tienda.
  *
- * Los seis roles son los que el sistema necesita para operar: la caja, la
- * cartera de clientes, los ingresos, el impuesto por pagar, el pasivo y el
- * capital. Cada uno exige un TIPO de cuenta, y esa exigencia es la
- * INVARIANTE del plan: si a la cuenta de ingresos se le asigna el rol de la
- * caja, el balance no cuadra y nadie se entera hasta que cuadra mal.
+ * Los roles son los que el sistema necesita para operar: la caja, la cartera
+ * de clientes, los ingresos, el impuesto por pagar, el pasivo, el capital, el
+ * inventario y el pasivo de las tarjetas de regalo. Cada uno exige un TIPO de
+ * cuenta, y esa exigencia es la INVARIANTE del plan: si a la cuenta de
+ * ingresos se le asigna el rol de la caja, el balance no cuadra y nadie se
+ * entera hasta que cuadra mal.
  *
  * EL ROL DEL CAPITAL ('equity') es la CONTRAPARTIDA del saldo de partida: al
  * abrir la caja, el dinero que se cuenta a mano se carga a la cuenta de
@@ -64,6 +65,23 @@ enum AccountRole: string
     case Inventory = 'inventory';
 
     /**
+     * El PASIVO de las TARJETAS DE REGALO.
+     *
+     * Y POR QUE ES UN ROL PROPIO, Y NO EL `liability` DE SIEMPRE: el rol
+     * `liability` es el pasivo de la TIENDA (el credito a favor del cliente y
+     * las deudas a proveedores), y el pasivo de las tarjetas es OTRO hecho
+     * con OTRO significado: el dinero que la tienda tiene en la gaveta y que
+     * NO es suyo hasta que la tarjeta se gaste. Con un solo rol, el saldo de
+     * las tarjetas se pierde dentro de las cuentas por pagar y nadie puede
+     * auditar cuanto debe la tienda por sus tarjetas.
+     *
+     * Y NO ES OBLIGATORIO DEL PLAN COMPLETO NI DEL COBRO: una tienda sin el
+     * sigue cobrando (la decision de la F2-13b: NINGUNA TIENDA DEJA DE
+     * COBRAR). Lo que no puede es ASENTAR una tarjeta de regalo.
+     */
+    case GiftCardLiability = 'gift_card_liability';
+
+    /**
      * El TIPO de cuenta que el rol exige.
      *
      * REGLA que fija este metodo: *el rol exige su tipo*. La caja y la
@@ -76,7 +94,7 @@ enum AccountRole: string
     {
         return match ($this) {
             self::Cash, self::Receivable, self::Inventory => AccountType::Asset,
-            self::TaxPayable, self::Liability => AccountType::Liability,
+            self::TaxPayable, self::Liability, self::GiftCardLiability => AccountType::Liability,
             self::Revenue => AccountType::Income,
             self::Equity => AccountType::Equity,
         };

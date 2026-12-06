@@ -498,6 +498,9 @@ class ChartOfAccountsController extends Controller
             AccountRole::Liability->value => 'Liability',
             AccountRole::Equity->value => 'Equity',
             AccountRole::Inventory->value => 'Inventory',
+            // El PASIVO DE LAS TARJETAS DE REGALO: el dinero de la tienda que
+            // no es suyo hasta que la tarjeta se gaste.
+            AccountRole::GiftCardLiability->value => 'Gift card liability',
         ];
 
         $roles = [];

@@ -57,11 +57,13 @@ class ChartOfAccountsSeeder extends Seeder
         ['code' => '1400000', 'name' => 'Cuentas por cobrar a proveedores', 'type' => 'asset'],
         ['code' => '2100000', 'name' => 'Cuentas por pagar y creditos a favor de clientes', 'type' => 'liability'],
         ['code' => '2110000', 'name' => 'Impuesto por pagar', 'type' => 'liability'],
+        ['code' => '2120000', 'name' => 'Pasivo de las tarjetas de regalo', 'type' => 'liability'],
         ['code' => '3100000', 'name' => 'Capital social', 'type' => 'equity'],
         ['code' => '4010000', 'name' => 'Ventas', 'type' => 'income'],
         ['code' => '4020000', 'name' => 'Otros ingresos', 'type' => 'income'],
         ['code' => '5010000', 'name' => 'Costo de ventas', 'type' => 'expense'],
         ['code' => '5110000', 'name' => 'Gastos de administracion', 'type' => 'expense'],
+        ['code' => '5120000', 'name' => 'Gastos de promocion y marketing', 'type' => 'expense'],
     ];
 
     /**
@@ -88,6 +90,12 @@ class ChartOfAccountsSeeder extends Seeder
         // rol es OPCIONAL: una tienda sin el puede comprar igual, y lo que se
         // avisa es la contabilidad, no el hecho.
         'inventory' => '1300000',
+        // El PASIVO DE LAS TARJETAS DE REGALO: el dinero que la tienda tiene
+        // en la gaveta y que no es suyo hasta que la tarjeta se gaste. Es un
+        // rol PROPIO (y no el `liability` de siempre) para que el saldo de las
+        // tarjetas se pueda auditar SOLO. Y es OPCIONAL: una tienda sin el
+        // sigue cobrando, y lo que no puede es asentar una tarjeta de regalo.
+        'gift_card_liability' => '2120000',
     ];
 
     /**

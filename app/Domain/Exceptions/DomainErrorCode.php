@@ -113,6 +113,51 @@ final class DomainErrorCode
     public const QUOTATION_YA_ACEPTADA = 'domain.quotation.ya_aceptada';
 
     // -----------------------------------------------------------------------
+    // `domain.gift_card.*`: las TARJETAS DE REGALO.
+    //
+    // Y LA REGLA DE ESTE BLOQUE: el saldo de una tarjeta es un PASIVO, no
+    // efectivo. Los fallos se distinguen porque el que cobra tiene que saber
+    // el MOTIVO: una tarjeta que no existe, una cancelada, una caducada y
+    // una sin saldo son cuatro hechos distintos.
+    // -----------------------------------------------------------------------
+
+    /** La tarjeta NO EXISTE (o es de otra tienda). */
+    public const GIFT_CARD_INEXISTENTE = 'domain.gift_card.inexistente';
+
+    /** La tarjeta esta CANCELADA: la tienda ya la dio por terminada. */
+    public const GIFT_CARD_CANCELADA = 'domain.gift_card.cancelada';
+
+    /** La tarjeta YA ESTA CANCELADA: no se cancela dos veces. */
+    public const GIFT_CARD_YA_CANCELADA = 'domain.gift_card.ya_cancelada';
+
+    /** La tarjeta HA CADUCADO: su fecha de validez ya paso. */
+    public const GIFT_CARD_CADUCADA = 'domain.gift_card.caducada';
+
+    /** El SALDO de la tarjeta NO CUBRE lo que se quiere pagar con ella. */
+    public const GIFT_CARD_SIN_SALDO = 'domain.gift_card.sin_saldo';
+
+    /** El importe de la tarjeta no es POSITIVO: una tarjeta no vale cero. */
+    public const GIFT_CARD_IMPORTE_NO_POSITIVO = 'domain.gift_card.importe_no_positivo';
+
+    /** Lo CONCEDIDO es menor que lo PAGADO: conceder menos no es una promocion. */
+    public const GIFT_CARD_PROMOCION_NEGATIVA = 'domain.gift_card.promocion_negativa';
+
+    /** La CADUCIDAD no es una fecha, o ya paso. */
+    public const GIFT_CARD_CADUCIDAD_INVALIDA = 'domain.gift_card.caducidad_invalida';
+
+    /** La CANCELACION no tiene MOTIVO: nadie sabria por que se cancelo. */
+    public const GIFT_CARD_CANCELACION_SIN_MOTIVO = 'domain.gift_card.cancelacion_sin_motivo';
+
+    /** El PLAN de la tienda no tiene la cuenta del pasivo de las tarjetas. */
+    public const GIFT_CARD_SIN_CUENTA_ROL = 'domain.gift_card.sin_cuenta_rol';
+
+    /** La CATEGORIA de promocion no existe o no dice donde se carga. */
+    public const GIFT_CARD_SIN_CUENTA_PROMOCION = 'domain.gift_card.sin_cuenta_promocion';
+
+    /** No se encontro un NUMERO de tarjeta libre. */
+    public const GIFT_CARD_SIN_NUMERO = 'domain.gift_card.sin_numero';
+
+    // -----------------------------------------------------------------------
     // `domain.cash_day.*`: la caja del dia.
     // -----------------------------------------------------------------------
 
@@ -189,6 +234,9 @@ final class DomainErrorCode
     public const CHECKOUT_PRODUCTO_SIN_CATEGORIA = 'domain.checkout.producto_sin_categoria';
 
     public const CHECKOUT_SIN_CUENTA_ROL = 'domain.checkout.sin_cuenta_rol';
+
+    /** El pago con una TARJETA excede lo que queda del total: una tarjeta no da cambio. */
+    public const CHECKOUT_TARJETA_EXCEDE_TOTAL = 'domain.checkout.tarjeta_excede_total';
 
     // -----------------------------------------------------------------------
     // `domain.sales.void.*`: la anulacion de la venta.
@@ -842,6 +890,19 @@ final class DomainErrorCode
             self::QUOTATION_VALIDEZ_INVALIDA => true,
             self::QUOTATION_YA_ACEPTADA => true,
 
+            self::GIFT_CARD_INEXISTENTE => true,
+            self::GIFT_CARD_CANCELADA => true,
+            self::GIFT_CARD_YA_CANCELADA => true,
+            self::GIFT_CARD_CADUCADA => true,
+            self::GIFT_CARD_SIN_SALDO => true,
+            self::GIFT_CARD_IMPORTE_NO_POSITIVO => true,
+            self::GIFT_CARD_PROMOCION_NEGATIVA => true,
+            self::GIFT_CARD_CADUCIDAD_INVALIDA => true,
+            self::GIFT_CARD_CANCELACION_SIN_MOTIVO => true,
+            self::GIFT_CARD_SIN_CUENTA_ROL => true,
+            self::GIFT_CARD_SIN_CUENTA_PROMOCION => true,
+            self::GIFT_CARD_SIN_NUMERO => true,
+
             self::CASH_DAY_YA_ABIERTA => true,
             self::CASH_DAY_SIN_CUENTA_CAPITAL => true,
             self::CASH_DAY_INEXISTENTE => true,
@@ -876,6 +937,7 @@ final class DomainErrorCode
             self::CHECKOUT_PERFIL_INEXISTENTE => true,
             self::CHECKOUT_PRODUCTO_SIN_CATEGORIA => true,
             self::CHECKOUT_SIN_CUENTA_ROL => true,
+            self::CHECKOUT_TARJETA_EXCEDE_TOTAL => true,
 
             self::SALES_VOID_SIN_PASIVO => true,
 

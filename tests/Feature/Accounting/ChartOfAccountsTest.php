@@ -91,6 +91,9 @@ test('test_la_resolucion_devuelve_el_mapa_de_rol_a_codigo_de_la_tienda', functio
         'equity' => '3100000',
         // El INVENTARIO: donde se asienta el stock de la tienda.
         'inventory' => '1300000',
+        // El PASIVO DE LAS TARJETAS DE REGALO: el dinero de la tienda que no
+        // es suyo hasta que la tarjeta se gaste.
+        'gift_card_liability' => '2120000',
     ]);
 });
 

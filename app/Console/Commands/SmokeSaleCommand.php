@@ -20,6 +20,7 @@ use App\Domain\Fiscal\NumberSeries;
 use App\Domain\Fiscal\PublicReceiptToken;
 use App\Domain\Fiscal\TaxRateResolver;
 use App\Domain\Fiscal\ValueObjects\FiscalIssuanceOutcome;
+use App\Domain\GiftCard\GiftCardService;
 use App\Domain\Inventory\LotConsumer;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Sales\SalePaymentStatus;
@@ -355,6 +356,9 @@ class SmokeSaleCommand extends Command
             // PUBLICO (F3-12): se acuña con el borrador, en esa misma
             // transaccion.
             new FiscalDocumentOutbox($this->connection, new PublicReceiptToken($this->connection)),
+            // LAS TARJETAS DE REGALO: el libro de la tarjeta y su pasivo, con
+            // la MISMA conexion que el checkout.
+            new GiftCardService($this->connection),
         );
     }
 
