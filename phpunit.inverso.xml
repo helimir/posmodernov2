@@ -43,10 +43,6 @@
             <directory>tests/Architecture</directory>
         </testsuite>
         <testsuite name="Feature">
-            <!-- Los ficheros SUELTOS de la carpeta, en orden inverso. -->
-            <file>tests/Feature/SalesPageTest.php</file>
-            <file>tests/Feature/ExampleTest.php</file>
-            <file>tests/Feature/DashboardTest.php</file>
             <!-- Las CARPETAS, al reves. -->
             <directory>tests/Feature/Tax</directory>
             <directory>tests/Feature/Sync</directory>
@@ -56,6 +52,7 @@
             <directory>tests/Feature/Purchasing</directory>
             <directory>tests/Feature/Printing</directory>
             <directory>tests/Feature/Print</directory>
+            <directory>tests/Feature/Paginas</directory>
             <directory>tests/Feature/Pos</directory>
             <directory>tests/Feature/Ops</directory>
             <directory>tests/Feature/Inventory</directory>
