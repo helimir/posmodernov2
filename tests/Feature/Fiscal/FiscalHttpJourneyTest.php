@@ -4,6 +4,7 @@ use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\WithoutWrappingTransaction;
 use Tests\Fixtures\PosFixture;
+use Tests\Support\HttpJourney;
 use Tests\Support\PosHttpServer;
 
 /**
@@ -27,34 +28,11 @@ use Tests\Support\PosHttpServer;
 uses(WithoutWrappingTransaction::class);
 
 /**
- * El token CSRF de una pagina: lo lee del meta del blade.
+ * EL TOKEN CSRF y LA PAGINA DE INERTIA los lee `HttpJourney` (en
+ * `tests/Support/`): los leen TAMBIEN el camino de la caja y el del catalogo,
+ * y un ayudante que vive en un solo fichero de pruebas solo funciona si ese
+ * fichero se carga antes que el otro.
  */
-function token_csrf_de_la_emision(string $html): string
-{
-    if (preg_match('/name="csrf-token" content="([^"]+)"/', $html, $coincidencia) !== 1) {
-        return '';
-    }
-
-    return $coincidencia[1];
-}
-
-/**
- * La PAGINA de Inertia que devuelve el servidor: el componente y sus props.
- *
- * @return array<string, mixed>
- */
-function pagina_de_inertia_de_la_emision(string $html): array
-{
-    if (preg_match('/data-page="([^"]+)"/', $html, $coincidencia) !== 1) {
-        return [];
-    }
-
-    $json = html_entity_decode($coincidencia[1], ENT_QUOTES, 'UTF-8');
-
-    $pagina = json_decode($json, true);
-
-    return is_array($pagina) ? $pagina : [];
-}
 
 /**
  * El CAMINO COMPLETO: login, caja y cobro, por HTTP de verdad.
@@ -71,7 +49,7 @@ function cobrar_por_http(PosHttpServer $servidor, array $escenario, array $entor
     $jar = new CookieJar;
 
     $login = $servidor->cliente($jar)->get($servidor->url('/login'));
-    $token = token_csrf_de_la_emision($login->body());
+    $token = HttpJourney::tokenCsrf($login->body());
 
     $servidor->cliente($jar, ['allow_redirects' => false])
         ->withHeaders(['X-CSRF-TOKEN' => $token, 'Accept' => 'application/json'])
@@ -82,7 +60,7 @@ function cobrar_por_http(PosHttpServer $servidor, array $escenario, array $entor
 
     // El token del login ya no vale: entrar regenera la sesion.
     $caja = $servidor->cliente($jar)->get($servidor->url('/caja'));
-    $token = token_csrf_de_la_emision($caja->body());
+    $token = HttpJourney::tokenCsrf($caja->body());
 
     return $servidor->cliente($jar)
         ->withHeaders([
