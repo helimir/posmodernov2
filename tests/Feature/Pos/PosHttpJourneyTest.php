@@ -3,6 +3,7 @@
 use GuzzleHttp\Cookie\CookieJar;
 use Tests\Concerns\WithoutWrappingTransaction;
 use Tests\Fixtures\PosFixture;
+use Tests\Support\HttpJourney;
 use Tests\Support\PosHttpServer;
 
 /**
@@ -33,38 +34,11 @@ use Tests\Support\PosHttpServer;
 uses(WithoutWrappingTransaction::class);
 
 /**
- * El token CSRF de una pagina: lo lee del meta del blade.
+ * EL TOKEN CSRF y LA PAGINA DE INERTIA los lee `HttpJourney` (en
+ * `tests/Support/`): los usan TAMBIEN el camino del catalogo, y un ayudante
+ * que vive en un solo fichero de pruebas solo funciona si ese fichero se
+ * carga antes que el otro.
  */
-function token_csrf_de(string $html): string
-{
-    if (preg_match('/name="csrf-token" content="([^"]+)"/', $html, $coincidencia) !== 1) {
-        return '';
-    }
-
-    return $coincidencia[1];
-}
-
-/**
- * La PAGINA de Inertia que devuelve el servidor: el componente y sus props.
- *
- * El HTML lleva la pagina en el atributo `data-page`, con el JSON escapado.
- * Se lee y se desescapa, para poder afirmar sobre el componente y sobre las
- * props y no sobre el HTML.
- *
- * @return array<string, mixed>
- */
-function pagina_de_inertia(string $html): array
-{
-    if (preg_match('/data-page="([^"]+)"/', $html, $coincidencia) !== 1) {
-        return [];
-    }
-
-    $json = html_entity_decode($coincidencia[1], ENT_QUOTES, 'UTF-8');
-
-    $pagina = json_decode($json, true);
-
-    return is_array($pagina) ? $pagina : [];
-}
 
 /**
  * El camino completo de la caja, por HTTP de verdad.
@@ -103,7 +77,7 @@ test('test_el_camino_de_la_caja_por_http_loguea_presupuesta_y_cobra', function (
 
         expect($login->status())->toBe(200);
 
-        $token = token_csrf_de($login->body());
+        $token = HttpJourney::tokenCsrf($login->body());
 
         expect($token)->not->toBe('');
 
@@ -125,7 +99,7 @@ test('test_el_camino_de_la_caja_por_http_loguea_presupuesta_y_cobra', function (
 
         // La pagina de Inertia renderiza el componente de la caja, con el
         // escenario que la pantalla necesita.
-        $pagina = pagina_de_inertia($caja->body());
+        $pagina = HttpJourney::inertiaPage($caja->body());
 
         expect($pagina['component'] ?? null)->toBe('pos/index')
             ->and($pagina['props']['store']['name'] ?? null)->toBe('Tienda de demostracion')
@@ -136,7 +110,7 @@ test('test_el_camino_de_la_caja_por_http_loguea_presupuesta_y_cobra', function (
         // el token CSRF. El navegador no se entera porque cada pagina trae el
         // suyo; un cliente HTTP tiene que hacer lo mismo. Con el token viejo
         // el servidor responde 419.
-        $token = token_csrf_de($caja->body());
+        $token = HttpJourney::tokenCsrf($caja->body());
 
         expect($token)->not->toBe('');
 
@@ -196,7 +170,7 @@ test('test_el_camino_de_la_caja_por_http_loguea_presupuesta_y_cobra', function (
             ->get($servidor->url('/caja'));
 
         expect($otraVez->status())->toBe(200)
-            ->and(pagina_de_inertia($otraVez->body())['component'] ?? null)->toBe('pos/index');
+            ->and(HttpJourney::inertiaPage($otraVez->body())['component'] ?? null)->toBe('pos/index');
     } finally {
         $servidor->stop();
     }
