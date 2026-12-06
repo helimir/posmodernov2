@@ -33,16 +33,12 @@ namespace Tests\Support;
  *  - `pantalla-que-no-existe`: una entrada del mapa sin pantalla. El mapa
  *    miente sobre lo que hay.
  *  - `area-no-declarada`: la pantalla usa una clave de un area que no
- *    declara. La clave no llegara.
+ *    declara. La clave no llegara. Y EL `common` NO ESTA EXENTO (F3-32): es un
+ *    area como cualquier otra, y se pide por su recurso como las demas.
  *  - `area-inventada`: la pantalla declara un area que el catalogo no tiene.
  */
 final class CatalogAreaScanner
 {
-    /**
-     * El area que viaja en TODAS las paginas: no hay que declararla.
-     */
-    public const AREA_COMPARTIDA = 'common';
-
     /**
      * La raiz del proyecto: se deduce del propio fichero.
      */
@@ -136,18 +132,16 @@ final class CatalogAreaScanner
 
         // 3. Y el area de cada clave de la pantalla (con sus imports) tiene
         //    que estar declarada.
+        //
+        //    Y EL `common` NO TIENE TRATO ESPECIAL (F3-32): antes viajaba en la
+        //    prop compartida y por eso estaba exento; ahora es un area como
+        //    cualquier otra, y una pantalla que lo use y no lo declare no
+        //    pide el area: sus claves no llegan y la persona ve
+        //    `common.total` en vez del texto.
         foreach ($pantallas as $pantalla) {
             $declaradas = $mapa[$pantalla] ?? [];
 
-            foreach (self::areasDe($pantalla) as $area) {
-                if ($area === self::AREA_COMPARTIDA) {
-                    continue;
-                }
-
-                if (in_array($area, $declaradas, true)) {
-                    continue;
-                }
-
+            foreach (self::areasNoDeclaradas($pantalla, $declaradas) as $area) {
                 $hallazgos[] = [
                     'tipo' => 'area-no-declarada',
                     'pantalla' => $pantalla,
@@ -266,6 +260,38 @@ final class CatalogAreaScanner
         sort($nombres);
 
         return $nombres;
+    }
+
+    /**
+     * Las AREAS que una pantalla USA y NO DECLARA.
+     *
+     * REGLA que fija este metodo: *ninguna area queda sin declarar, y el
+     * `common` tampoco*. El `common` era el area exenta (viajava en la prop
+     * compartida); desde la F3-32 es un area como cualquier otra, y se pide
+     * por su recurso como las demas.
+     *
+     * Y POR QUE ES UN METODO APARTE: la comprobacion tiene que poder hacerse
+     * sobre una DECLARACION que no es la del mapa (una pantalla que se ha
+     * olvidado del `common`), y eso solo se puede probar si el metodo recibe
+     * las areas declaradas. Un escaner que solo sabe del mapa no puede
+     * teaches que habria encontrado.
+     *
+     * @param  list<string>  $declaradas
+     * @return list<string>
+     */
+    public static function areasNoDeclaradas(string $pantalla, array $declaradas): array
+    {
+        $sinDeclarar = [];
+
+        foreach (self::areasDe($pantalla) as $area) {
+            if (in_array($area, $declaradas, true)) {
+                continue;
+            }
+
+            $sinDeclarar[] = $area;
+        }
+
+        return $sinDeclarar;
     }
 
     /**

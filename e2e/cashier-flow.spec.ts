@@ -1,4 +1,4 @@
-import { translation } from './support/catalog';
+import { clavesEnCrudo, translation } from './support/catalog';
 import { expect, test } from './support/fixtures';
 import {
     addProductToCart,
@@ -38,7 +38,8 @@ test.describe('el flujo del cajero', () => {
         // esta abierta, y lo dice con el COPY DEL CATALOGO que la propia
         // aplicacion entrego (no con un texto escrito en el test). El copy se
         // lee POR EL AREA (`pos`), que es el recurso que pide el navegador: la
-        // prop compartida solo lleva el `common.*`.
+        // prop compartida NO lleva copy (F3-32), ni el `common` ni ninguna otra
+        // area.
         const aviso = page.getByTestId('pos-register-notice');
 
         await expect(aviso).toBeVisible();
@@ -46,6 +47,15 @@ test.describe('el flujo del cajero', () => {
         const textoAviso = await translation(page, 'pos.register.notice');
 
         await expect(aviso).toContainText(textoAviso);
+
+        // Y LA PANTALLA NO MUESTRA CLAVES: ni una. La comparacion del aviso
+        // dice que ESE texto llego; esto dice que no hay NINGUNA clave en
+        // crudo en toda la pantalla (una que este test no mire). El copy se
+        // pide ANTES de pintar, asi que una etiqueta en crudo no puede
+        // aparecer ni un instante.
+        const crudas = await clavesEnCrudo(page, 'pos/index');
+
+        expect(crudas).toEqual([]);
 
         const codigo = await firstProductCode(page);
 

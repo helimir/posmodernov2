@@ -26,6 +26,13 @@ namespace Tests\Support;
  * techo que mide una cifra que nadie descarga no vigila nada: vigila el
  * area, que es lo que el navegador baja de una vez.
  *
+ * Y EL TECHO DEL CATALOGO ENTERO ESTA RETIRADO (F3-32), con su motivo: desde
+ * la F3-32 el `common` tambien es un area, y la prop compartida NO lleva
+ * NINGUN copy. La suma de las 1 220 claves no la baja nadie de una vez: la
+ * baja el navegador, area por area, y cada area tiene su propio techo. Un
+ * techo que mide una suma que nadie descarga no vigila nada; el que vigila es
+ * el del area (lo que se descarga) y el de la pagina (que ya no lleva copy).
+ *
  * Y EL JSON LLEVA LOS ACENTOS: `JSON_UNESCAPED_UNICODE` los deja como son.
  * Un catalogo con los acentos escapados (`\u00e1` pesa seis bytes) pesa mas
  * y se lee peor en cualquier herramienta que lo mire.
@@ -69,14 +76,17 @@ final class CatalogCost
     /**
      * El TECHO de lo que el copy PAGA en una pagina, con gzip.
      *
-     * Y POR QUE 5 000: esta es la cifra que ve el cliente. La pagina del
-     * mostrador (`/caja`) pesa 13 871 bytes con gzip, y sin copy pesa 11 046:
-     * el copy pagaba 23 052 bytes (el 68 % de la pagina) y con la particion
-     * por areas paga 2 825 (el 20 %).
+     * Y EL NUMERO NO CAMBIA (F3-32), aunque lo que mide sea CERO: desde la
+     * F3-32 la prop compartida no lleva NINGUN copy (el `common` es un area
+     * mas, y se baja por su recurso), asi que la pagina del mostrador no paga
+     * nada por el copy. Antes pagaba 2 465 bytes con gzip, y antes de eso
+     * 23 052.
      *
-     * Y EL MARGEN es de un 77 % sobre lo que mide hoy: el techo tiene que
-     * dejar crecer el copy, pero no en silencio. Un copy que se dispara es un
-     * copy que nadie ha leido.
+     * Y POR QUE 5 000, entonces: lo que promete es que una pagina NUNCA
+     * lleva mas de 5 KB de copy en su HTML. Hoy no lleva ninguno, y el dia
+     * que alguien meta el catalogo en la prop compartida, la cifra salta y el
+     * techo se rompe en la CI. El techo es la PROMESA, y la promesa no caduca
+     * porque hoy valga cero.
      */
     public const TECHO_PAGINA = 5000;
 
@@ -147,6 +157,72 @@ final class CatalogCost
             'datos' => strlen($datos),
             'datos_gzip' => strlen((string) gzencode($datos, 9)),
         ];
+    }
+
+    /**
+     * El COPY que viaja en los DATOS COMPARTIDOS de una pagina: las claves y
+     * sus textos.
+     *
+     * Y SE MIDE POR SU CONTENIDO, no por su forma: lo que se busca es el mapa
+     * `clave => texto` que la prop compartida lleva, y no un texto suelto. Una
+     * pagina que lleva el catalogo entero lleva un mapa; una pagina que no
+     * lleva copy, no lleva nada.
+     *
+     * Y LOS DATOS VIENEN ESCAPADOS: la prop se escribe DENTRO del HTML (cada
+     * comilla son seis bytes), asi que hay que deshacer el escape antes de
+     * leer el JSON. Un solo deshacer: dos devolverian el texto con las
+     * entidades puestas.
+     *
+     * @return array<string, string>
+     */
+    public static function copyEn(string $html): array
+    {
+        $datos = html_entity_decode(self::datosDe($html), ENT_QUOTES | ENT_HTML401, 'UTF-8');
+
+        $pagina = json_decode($datos, true);
+
+        if (! is_array($pagina)) {
+            return [];
+        }
+
+        $prop = $pagina['props'] ?? [];
+
+        if (! is_array($prop)) {
+            return [];
+        }
+
+        $i18n = $prop['i18n'] ?? [];
+
+        if (! is_array($i18n)) {
+            return [];
+        }
+
+        $traducciones = $i18n['translations'] ?? [];
+
+        if (! is_array($traducciones)) {
+            return [];
+        }
+
+        return array_map('strval', $traducciones);
+    }
+
+    /**
+     * El COSTE del copy que viaja en una pagina: sus bytes de JSON y con
+     * gzip.
+     *
+     * Y EL COPY QUE NO ESTA CUESTA CERO: una pagina sin copy no paga nada por
+     * el copy, y decir "0 bytes" es lo que dice la verdad.
+     *
+     * @param  array<string, string>  $copy
+     * @return array{claves: int, json: int, gzip: int}
+     */
+    public static function costeDeCopy(array $copy): array
+    {
+        if ($copy === []) {
+            return ['claves' => 0, 'json' => 0, 'gzip' => 0];
+        }
+
+        return self::de($copy);
     }
 
     /**

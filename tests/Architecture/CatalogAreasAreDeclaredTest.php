@@ -45,7 +45,53 @@ test('test_el_escaner_de_areas_ve_las_areas_de_la_pantalla_y_de_sus_componentes'
     //    area de la pantalla que lo usa.
     expect(CatalogAreaScanner::areasDe('reports/sales'))->toContain('reports');
 
-    // 3. Y el `common` es el area de todas las pantallas: viaja en la prop
-    //    compartida y no hay que declararlo.
+    // 3. Y el `common` tambien es un area que la pantalla USA: viaja en su
+    //    propio recurso, y por eso hay que declararlo.
     expect(CatalogAreaScanner::areasDe('pos/index'))->toContain('common');
+});
+
+/**
+ * El `common` se DECLARA como un area mas, en todas las pantallas.
+ *
+ * REGLA que fija: *el `common` es un area como cualquier otra*. Ya no viaja
+ * en la prop compartida (eso es lo que lo hacia especial): se pide por su
+ * recurso, con cache, como las demas. Y por eso cada pantalla lo DECLARA:
+ * una pantalla que use claves del `common` y no lo declare no pide el area, y
+ * la persona ve `common.total` en vez del texto.
+ *
+ * Y LA DECLARACION esta en UN sitio (`resources/js/lib/i18n-areas.json`), que
+ * lo leen el navegador y el escaner: no hay dos verdades.
+ */
+test('test_cada_pantalla_declara_el_common_como_un_area_mas', function () {
+    $mapa = CatalogAreaScanner::mapa();
+
+    expect($mapa)->not->toBeEmpty();
+
+    foreach ($mapa as $pantalla => $areas) {
+        expect(in_array('common', $areas, true))->toBeTrue(
+            'La pantalla '.$pantalla.' no declara el area `common`: el navegador no pediria el copy comun y la pantalla ensenaria claves.'
+        );
+    }
+});
+
+/**
+ * Y EL ESCANER LO EXIGE: el `common` NO tiene trato especial.
+ *
+ * REGLA que fija: *el escaner no perdona el `common`*. Antes estaba exento
+ * (viajava en la prop compartida y no habia que declararlo); ahora es un area
+ * como cualquier otra, y el escaner lo vigila como a las demas.
+ *
+ * Y SIN ESTA PRUEBA, un escaner que no escanea pasaria en verde: el
+ * guardiano que no mira no vigila nada.
+ */
+test('test_el_escaner_de_areas_exige_el_common_como_cualquiera_otra_area', function () {
+    // 1. La pantalla de la caja USA el `common` (el escaner lo ve).
+    expect(CatalogAreaScanner::areasDe('pos/index'))->toContain('common');
+
+    // 2. Y si no lo declara, el escaner lo dice: el `common` no tiene trato
+    //    especial, y una pantalla que no lo declara no pide el area.
+    expect(CatalogAreaScanner::areasNoDeclaradas('pos/index', ['pos']))->toContain('common');
+
+    // 3. Y con la declaracion buena, no dice nada.
+    expect(CatalogAreaScanner::areasNoDeclaradas('pos/index', ['common', 'pos']))->toBeEmpty();
 });

@@ -42,11 +42,10 @@ export interface SharedData {
      */
     active_store: ActiveStore | null;
     /**
-     * The CATALOGUE of the interface: the active language and its texts.
+     * The ACTIVE LANGUAGE: the setting of the user, or the default of the
+     * installation.
      *
-     * It travels in the SHARED data because it is the same in every screen:
-     * the copy no longer lives in the code, and the copy comes from the
-     * database.
+     * It travels in the SHARED data because it is the same in every screen.
      */
     i18n: I18nProps;
     /**
@@ -71,16 +70,16 @@ export interface LanguageOption {
 /**
  * The CATALOGUE of the interface, as the server hands it over.
  *
- * `locale` is the ACTIVE language: the setting of the user, or the default
- * of the installation. `translations` is the RESOLVED catalogue of that
- * language: a FLAT map of key to text, already with the fallback language
- * underneath.
+ * `locale` is the ACTIVE language: the setting of the user, or the default of
+ * the installation.
  *
- * ONE language travels on the wire: never the two of them.
+ * AND THERE IS NO COPY HERE: the copy travels by AREA, in its own resource
+ * (`GET /i18n/{locale}/{area}`, with cache), and the browser asks for the
+ * areas its screen declares BEFORE it paints. The shared data carries the
+ * LANGUAGE, which is what says which area has to be asked for.
  */
 export interface I18nProps {
     locale: string;
-    translations: Record<string, string>;
 }
 
 export interface ActiveStore {
