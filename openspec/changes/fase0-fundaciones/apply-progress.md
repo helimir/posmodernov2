@@ -2682,6 +2682,32 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LA CAJA NO COBRA CON DOS MEDIOS DE PAGO A LA VEZ** (el dominio si lo admite ✅; la pantalla tiene un selector ✅).
 - 🟡 **NO HAY BACKOFFICE DE TARJETAS NI PDF CON EL SALDO** (vive en un dialogo de la caja ✅), y **el E2E del cajero no pasa por las tarjetas** ✅.
 
+### F3-35 — El CORTE, ENSAYABLE: las cifras del legacy se sacan con un script y el dia se ejecuta (PR #236)
+
+**LA GUIA DEL CORTE DECIA QUE CERTIFICAR, PERO NO HABIA CON QUE SACARLO**: cada quien extraia las cifras a mano ✅ y el guion del dia se tecleaba ✅. Ahora **las cuatro familias salen con un script** ✅ (el stock ✅, los clientes ✅, los proveedores ✅, las cuentas bancarias ✅) y **el dia entero es ejecutable** ✅.
+
+**Y EL CSV QUE SALE ES EL QUE EL IMPORT ACEPTA**: el mismo esquema ✅ (`kind,entity_code,quantity,amount,as_of` ✅ — **cinco columnas, no cuatro** ✅: el contrato lo decia mal ✅), las mismas reglas de signo ✅ y el mismo formato decimal ✅ → el dia **no tiene un paso manual** ✅.
+
+**LA ARITMETICA LA HACE EL V2, NO EL SQL DEL LEGACY**: las columnas del legacy son `UNSIGNED` ✅ y en su motor (MariaDB 10.4 ✅) **`due - balance` de un cliente con 697 de credito devuelve `0.0000`** ✅ — un cero silencioso ✅, y un cero es **CERTIFICAR UN CERO** ✅. Las columnas crudas viajan y la resta la hace el dominio ✅, con `BigDecimal` ✅.
+
+**Y LO QUE EL LEGACY NO TIENE, NO SE INVENTA**: el legacy **no tiene el valor del stock** ✅ → el importe va **vacio** ✅ (nunca cero ✅) y el comando **sale con codigo 1** ✅ hasta que la direccion financiera certifique el valor ✅.
+
+**EL DIA DA UN VEREDICTO, NO UN LOG**: *el corte puede hacerse* ✅ o *esto es lo que falta* ✅ (que certificaciones faltan ✅, que interruptores no estan como el dia los quiere ✅) — y **los interruptores que el dia NO quiere tambien avisan** ✅ (la emision fiscal apagada ✅, el sync del legacy encendido ✅, el adaptador encendido ✅).
+
+**Y EL ENSAYO ES IDEMPOTENTE**: el segundo ensayo importa **0** y salta las 15 ✅ → el dia se puede repetir ✅ sin duplicar nada ✅.
+
+**Y EL DESFASE FALSO SE ARREGLO AQUI** (⚠️ fuera del nucleo de la unidad ✅, en su propio commit ✅): `OpeningBalanceFamilies` **invertia el signo del neto** ✅ y el libro lo mide con su signo ✅ → **toda familia con credito a favor salia "DESFIASADO"** ✅, y en el corte con el legacy eso es **lo NORMAL** ✅. Sin arreglarlo, el ensayo se podia hacer **una vez** ✅ y la segunda mentia ✅.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL IDENTIFICATIVO QUE VIAJA NO ES UN DOCUMENTO FISCAL**: el legacy no lo tiene ✅ → viaja el `customer_id`/`sup_id` ✅ y el catalogo del v2 tiene que llevar esa correspondencia en el `tax_id` ✅: **es del mantenedor** ✅.
+- 🔴 **LA FIRMA DEL ENSAYO NO ES LA DE LA DIRECCION FINANCIERA**: en el ensayo firma el usuario del mantenedor ✅; el dia de verdad firma el cliente ✅.
+- 🟡 **EL ENSAYO EXIGE QUE EL CATALOGO DEL V2 SEA EL DEL LEGACY**: cualquier producto con existencias o cuenta bancaria de mas es un saldo sin certificar ✅ y **bloquea** la comprobacion ✅ (y tiene razon ✅).
+- 🟡 **LA CI NO TIENE MySQL**: las consultas se prueban con un espejo del legacy en PostgreSQL ✅ (en **otra sesion** ✅, o la transaccion de `RefreshDatabase` lo esconde ✅) y el arnes contra el MySQL real ✅.
+- 🟡 **NADA IMPIDE ENSAYAR CONTRA PRODUCCION**: la guarda es `--confirm` ✅ y que el comando imprima la base ✅; no hay un candado mas ✅.
+- 🟡 **EL ENSAYO NO MIGRO EL HISTORICO** ✅ (no es de esta unidad ✅) y el apagado del `sync.php` del legacy sigue siendo un paso manual con evidencia fechada ✅.
+- ⚠️ **ENTORNO (esta maquina)**: Postgres y Redis escuchan **solo en IPv6** ✅ → el `.env` local va con `DB_HOST=localhost` ✅ (con `127.0.0.1` expira ✅). **No es un defecto del codigo** ✅: con `127.0.0.1` las pruebas de `ops:check-deployment` salian rojas por **timeout de conexion** ✅, no por el despliegue ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

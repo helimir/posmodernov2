@@ -807,6 +807,17 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       (cobrado + promocion = el pasivo) · una tarjeta **no se borra, se cancela** (el defecto del legacy
       es estructuralmente imposible) · y puede ser **anonima** (su libro es el suyo, no el del cliente).
 
+- [x] **F3-35** **El CORTE, ENSAYABLE: las cifras del legacy se sacan con un script y el dia se ejecuta.**
+  Dep: F3-14, F3-15, F3-17, F3-20, F3-22
+    - **F3-35 (PR #236, fusionada)**: las **cuatro familias** salen con un script (stock, clientes,
+      proveedores, cuentas bancarias) y el **CSV que sale es el que el import acepta** (cinco columnas) ·
+      la **aritmetica la hace el v2** (el `UNSIGNED` del legacy devuelve `0.0000` en un cliente con
+      credito: un cero silencioso) · **lo que el legacy no tiene no se inventa** (el valor del stock va
+      vacio y el comando sale con codigo 1) · el dia da un **veredicto** (se puede hacer / esto es lo que
+      falta) y **avisa tambien de los interruptores que el dia no quiere** · el ensayo es
+      **idempotente** · y se **arreglo el desfase falso** (el signo del neto estaba invertido: toda
+      familia con credito a favor salia DESFIASADO, y en el corte eso es lo normal).
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41 (O1)** y la **API del SENIAT (O4)**. El Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
