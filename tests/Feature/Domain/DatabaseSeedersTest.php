@@ -57,6 +57,7 @@ test('test_la_semilla_deja_el_catalogo_de_tipos_de_asiento_y_el_mapa_de_traducci
         'adjustment',
         'bank_movement',
         'expense',
+        'gift_card',
         'opening_balance',
         'opening_balance_correction',
         'purchase',
