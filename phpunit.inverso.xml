@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    EL SEGUNDO ORDEN DE LA SUITE.
+
+    `phpunit.xml` corre la suite en el orden ALFABETICO (el que lleva la suite
+    desde el principio). Este fichero corre la MISMA suite en el orden
+    INVERSO: las carpetas de `tests/Feature` al reves, y las tres suites en el
+    orden inverso tambien.
+
+    POR QUE EXISTE: una suite verde por el orden alfabetico es un verde
+    accidental. En `main` habia DOS fallos que solo se veian al reordenar:
+
+      - `CatalogHttpJourneyTest` usaba `token_csrf_de()`, que solo existia en
+        `PosHttpJourneyTest`: aislado, el fichero reventaba;
+      - `tests/Feature/I18n` (y `tests/Feature/Domain`) antes de
+        `tests/Feature/Accounting` dejaban el catalogo de cuentas sembrado
+        FUERA de la transaccion, y los tests de saldos de apertura morian con
+        `accounts_code_unique`.
+
+    La CI no lo sufria porque `Accounting` corria antes que `I18n`: nadie lo
+    decidio, paso. Una bomba de relojería que solo duele el dia que alguien
+    reordena.
+
+    Y POR QUE UN SEGUNDO FICHERO Y NO UN SEGUNDO `<testsuite>`: PHPUnit no deja
+    que un fichero de pruebas este en DOS suites de la misma configuracion (el
+    segundo lo avisa y lo descarta), asi que los dos órdenes tienen que vivir
+    en dos configuraciones.
+
+    Y EL ENTORNO ESTA DUPLICADO A PROPOSITO: las dos configuraciones tienen que
+    declarar EXACTAMENTE el mismo entorno, y eso lo comprueba
+    `tests/Architecture/SuiteOrderIndependenceTest.php` (que compara los dos
+    bloques `<php>` y los dos conjuntos de ficheros). Una puerta que depende de
+    que alguien recuerde actualizar dos ficheros es una puerta que se abre sola.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <!-- EL ORDEN INVERSO: arquitectura, luego caracteristicas, luego unidad. -->
+        <testsuite name="Architecture">
+            <directory>tests/Architecture</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <!-- Los ficheros SUELTOS de la carpeta, en orden inverso. -->
+            <file>tests/Feature/SalesPageTest.php</file>
+            <file>tests/Feature/ExampleTest.php</file>
+            <file>tests/Feature/DashboardTest.php</file>
+            <!-- Las CARPETAS, al reves. -->
+            <directory>tests/Feature/Tax</directory>
+            <directory>tests/Feature/Sync</directory>
+            <directory>tests/Feature/Settings</directory>
+            <directory>tests/Feature/Sales</directory>
+            <directory>tests/Feature/Reports</directory>
+            <directory>tests/Feature/Purchasing</directory>
+            <directory>tests/Feature/Printing</directory>
+            <directory>tests/Feature/Print</directory>
+            <directory>tests/Feature/Pos</directory>
+            <directory>tests/Feature/Ops</directory>
+            <directory>tests/Feature/Inventory</directory>
+            <directory>tests/Feature/Installation</directory>
+            <directory>tests/Feature/I18n</directory>
+            <directory>tests/Feature/Fiscal</directory>
+            <directory>tests/Feature/Domain</directory>
+            <directory>tests/Feature/Database</directory>
+            <directory>tests/Feature/Customers</directory>
+            <directory>tests/Feature/Credit</directory>
+            <directory>tests/Feature/Console</directory>
+            <directory>tests/Feature/Checkout</directory>
+            <directory>tests/Feature/Catalog</directory>
+            <directory>tests/Feature/Cash</directory>
+            <directory>tests/Feature/Auth</directory>
+            <directory>tests/Feature/Audit</directory>
+            <directory>tests/Feature/Accounting</directory>
+        </testsuite>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="CACHE_STORE" value="array"/>
+        <!-- Tests run on PostgreSQL, the same engine used in production.
+             SQLite cannot prove row-level locking or the atomic fiscal
+             number reservation, so it is not an acceptable test engine here. -->
+        <env name="DB_CONNECTION" value="pgsql"/>
+        <env name="DB_HOST" value="127.0.0.1"/>
+        <env name="DB_PORT" value="5432"/>
+        <env name="DB_DATABASE" value="pos_moderno_v2_test"/>
+        <env name="DB_USERNAME" value="pos"/>
+        <env name="DB_PASSWORD" value="pos"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <!-- The fiscal emission switch is OFF for the suite, whatever the
+             local `.env` says: a module stays off until its channel is
+             validated, and a developer's machine must not decide whether the
+             suite is green. The tests that need the switch ON declare it
+             explicitly (`config(['fiscal.emission_enabled' => true])`), and the
+             ones that need the HTTP path with it ON declare it in the
+             environment of the server they start.
+
+             The value is `(false)` and not `false` because PHPUnit turns the
+             literal `false` into an EMPTY string, and `env()` reads an
+             empty variable as an empty value, not as a boolean. -->
+        <env name="FISCAL_EMISSION_ENABLED" value="(false)"/>
+    </php>
+</phpunit>
