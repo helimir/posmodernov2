@@ -16,6 +16,7 @@ use App\Models\SupplierStore;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\AccountCatalogue;
 
 /**
  * F3-17-T — las CUATRO familias de saldos certificados llegan al estado
@@ -87,14 +88,10 @@ function escena_de_los_caminos(): array
     ];
 
     foreach ($cuentas as $codigo => [$nombre, $tipo]) {
-        $accountId = (int) DB::table('accounts')->insertGetId([
-            'code' => $codigo,
-            'name' => $nombre,
-            'type' => $tipo,
-            'is_active' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        // La CUENTA es del catalogo (y su codigo es su clave natural): si
+        // otra prueba ya la dejo sembrada, se REUTILIZA. Lo que es de esta
+        // escena es su PLAN, el vinculo con la tienda.
+        $accountId = AccountCatalogue::ensure($codigo, $nombre, $tipo);
 
         // El BANCO tiene su cuenta contable propia, pero NO es un rol del
         // plan: la cuenta de una cuenta bancaria la declara su vinculo con la

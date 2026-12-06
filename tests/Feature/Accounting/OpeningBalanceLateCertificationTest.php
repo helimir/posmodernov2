@@ -11,6 +11,7 @@ use App\Models\SupplierStore;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\AccountCatalogue;
 
 /**
  * F3-22-T — el SALDO TARDIO tambien llega al ESTADO OPERATIVO.
@@ -69,14 +70,10 @@ function escena_del_saldo_tardio(): array
     ];
 
     foreach ($cuentas as $rol => [$codigo, $nombre, $tipo]) {
-        $accountId = (int) DB::table('accounts')->insertGetId([
-            'code' => $codigo,
-            'name' => $nombre,
-            'type' => $tipo,
-            'is_active' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+        // La CUENTA es del catalogo (y su codigo es su clave natural): si
+        // otra prueba ya la dejo sembrada, se REUTILIZA. Lo que es de esta
+        // escena es su PLAN, el vinculo con la tienda.
+        $accountId = AccountCatalogue::ensure($codigo, $nombre, $tipo);
 
         DB::table('store_accounts')->insert([
             'account_id' => $accountId,
