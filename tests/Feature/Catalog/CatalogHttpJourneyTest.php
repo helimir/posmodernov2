@@ -1,11 +1,10 @@
 <?php
 
 use GuzzleHttp\Cookie\CookieJar;
-use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Tests\Concerns\WithoutWrappingTransaction;
 use Tests\Fixtures\PosFixture;
+use Tests\Support\HttpJourney;
 use Tests\Support\PosHttpServer;
 
 /**
@@ -35,25 +34,15 @@ use Tests\Support\PosHttpServer;
 uses(WithoutWrappingTransaction::class);
 
 /**
- * El CLIENTE del camino: con las cookies de la sesion y con margen de tiempo.
+ * EL TOKEN CSRF y LA PAGINA DE INERTIA los lee `HttpJourney` (en
+ * `tests/Support/`): los usan TAMBIEN el camino de la caja, y un ayudante
+ * que vive en un solo fichero de pruebas solo funciona si ese fichero se
+ * carga antes que el otro.
  *
- * REGLA que fija este helper: *una peticion del camino espera a un servidor
- * que arranca la aplicacion entera*. El limite por defecto del cliente HTTP
- * (treinta segundos) es el MISMO que el del arranque del servidor, asi que
- * basta con que la maquina vaya cargada para que el camino se caiga por
- * tiempo. Aqui se espera de sobra.
- *
- * @param  array<string, mixed>  $opciones
- * @return PendingRequest
+ * Y EL CLIENTE del camino es el del propio servidor (`PosHttpServer::cliente`):
+ * una peticion del camino espera a un servidor que arranca la aplicacion
+ * entera, y el margen lo pone el arnes, no cada fichero por su cuenta.
  */
-function catalogo_cliente(CookieJar $jar, array $opciones = [])
-{
-    return Http::withOptions(array_merge([
-        'cookies' => $jar,
-        'timeout' => 180,
-        'connect_timeout' => 30,
-    ], $opciones));
-}
 
 /**
  * El STOCK de un producto: una COMPRA que abre el lote.
@@ -117,23 +106,23 @@ test('test_el_producto_creado_por_http_aparece_en_la_caja_con_el_precio_del_cata
         $jar = new CookieJar;
 
         // 2. SIN SESION, el catalogo NO se sirve: redirige al login.
-        $sinSesion = catalogo_cliente($jar, ['allow_redirects' => false])
+        $sinSesion = $servidor->cliente($jar, ['allow_redirects' => false])
             ->get($servidor->url('/catalogo'));
 
         expect($sinSesion->status())->toBe(302)
             ->and((string) $sinSesion->header('Location'))->toContain('/login');
 
         // 3. El login, con su token CSRF.
-        $login = catalogo_cliente($jar)
+        $login = $servidor->cliente($jar)
             ->get($servidor->url('/login'));
 
         expect($login->status())->toBe(200);
 
-        $token = token_csrf_de($login->body());
+        $token = HttpJourney::tokenCsrf($login->body());
 
         expect($token)->not->toBe('');
 
-        $sesion = catalogo_cliente($jar, ['allow_redirects' => false])
+        $sesion = $servidor->cliente($jar, ['allow_redirects' => false])
             ->withHeaders(['X-CSRF-TOKEN' => $token, 'Accept' => 'application/json'])
             ->post($servidor->url('/login'), [
                 'email' => 'catalogo@camino.test',
@@ -144,18 +133,18 @@ test('test_el_producto_creado_por_http_aparece_en_la_caja_con_el_precio_del_cata
 
         // 4. La pagina del catalogo: el token NUEVO (el login regenera la
         //    sesion, y con ella el token).
-        $pagina = catalogo_cliente($jar)
+        $pagina = $servidor->cliente($jar)
             ->get($servidor->url('/catalogo'));
 
         expect($pagina->status())->toBe(200)
-            ->and(pagina_de_inertia($pagina->body())['component'] ?? null)->toBe('catalog/index');
+            ->and(HttpJourney::inertiaPage($pagina->body())['component'] ?? null)->toBe('catalog/index');
 
-        $token = token_csrf_de($pagina->body());
+        $token = HttpJourney::tokenCsrf($pagina->body());
 
         expect($token)->not->toBe('');
 
         // 5. El ALTA del producto, por la API del catalogo.
-        $alta = catalogo_cliente($jar, ['allow_redirects' => false])
+        $alta = $servidor->cliente($jar, ['allow_redirects' => false])
             ->withHeaders([
                 'X-CSRF-TOKEN' => $token,
                 'Accept' => 'application/json',
@@ -187,12 +176,12 @@ test('test_el_producto_creado_por_http_aparece_en_la_caja_con_el_precio_del_cata
 
         // 7. La CAJA: el producto aparece con el precio del catalogo y con el
         //    stock real.
-        $caja = catalogo_cliente($jar)
+        $caja = $servidor->cliente($jar)
             ->get($servidor->url('/caja'));
 
         expect($caja->status())->toBe(200);
 
-        $props = pagina_de_inertia($caja->body())['props'] ?? [];
+        $props = HttpJourney::inertiaPage($caja->body())['props'] ?? [];
 
         $enLaCaja = collect($props['catalog'] ?? [])->firstWhere('code', 'HUMO-CATALOGO-001');
 
@@ -202,7 +191,7 @@ test('test_el_producto_creado_por_http_aparece_en_la_caja_con_el_precio_del_cata
 
         // 8. Y el COBRO usa ese precio: el motor calcula sobre el precio
         //    cobrado (30.0000 con el 16 % del perfil de demostracion).
-        $presupuesto = catalogo_cliente($jar)
+        $presupuesto = $servidor->cliente($jar)
             ->withHeaders([
                 'X-CSRF-TOKEN' => $token,
                 'Accept' => 'application/json',

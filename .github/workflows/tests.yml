@@ -96,8 +96,28 @@ jobs:
       - name: Type Check
         run: npm run typecheck
 
+      # LA SUITE CORRE EN LOS DOS ORDENES.
+      #
+      # El primero es el de siempre (`phpunit.xml`): el ALFABETICO, con el que
+      # se ha escrito la suite. El segundo es el INVERSO
+      # (`phpunit.inverso.xml`): las mismas pruebas, con las carpetas al reves.
+      #
+      # Y POR QUE LOS DOS: una suite verde solo en un orden es una LOTERIA con
+      # buena suerte. En `main` habia dos fallos que solo se veian al reordenar
+      # (un ayudante que un fichero de pruebas tomaba prestado a otro, y el
+      # `accounts_code_unique` de los tests de saldos de apertura), y la CI no
+      # los sufria porque el orden alfabetico los tapaba. Un fallo que solo
+      # duele el dia que alguien reordena es una bomba de relojería, y la
+      # puerta que la desarma es correr los dos ordenes.
+      #
+      # Y EL TIEMPO: los dos ordenes corren la suite ENTERA, y el tiempo se
+      # multiplica. El informe de la unidad F3-33 lo midio (la suite entera
+      # tarda entre 42 y 66 minutos en local, y los dos ordenes, el doble).
       - name: Tests
         run: ./vendor/bin/pest
+
+      - name: Tests (the inverse order)
+        run: ./vendor/bin/pest --configuration phpunit.inverso.xml
 
   # EL E2E DEL CAJERO: el flujo del mostrador, en un navegador de verdad.
   #

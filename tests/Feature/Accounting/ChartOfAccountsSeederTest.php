@@ -92,7 +92,13 @@ test('test_sembrar_dos_veces_no_duplica_cuentas_ni_vinculos', function () {
     $escenario = PosFixture::escenario();
 
     $cuentas = DB::table('accounts')->count();
-    $vinculos = DB::table('store_accounts')->count();
+
+    // Los vinculos se CUENTAN de la tienda del escenario: el plan es POR
+    // TIENDA, y contar la tabla entera seria medir lo que otra prueba dejo
+    // sembrado, no lo que esta sembro.
+    $vinculos = DB::table('store_accounts')
+        ->where('store_id', $escenario['store_id'])
+        ->count();
 
     expect($cuentas)->toBeGreaterThan(0)
         ->and($vinculos)->toBe(7);
@@ -101,7 +107,9 @@ test('test_sembrar_dos_veces_no_duplica_cuentas_ni_vinculos', function () {
     (new ChartOfAccountsSeeder)->run();
 
     expect(DB::table('accounts')->count())->toBe($cuentas)
-        ->and(DB::table('store_accounts')->count())->toBe($vinculos);
+        ->and(DB::table('store_accounts')
+            ->where('store_id', $escenario['store_id'])
+            ->count())->toBe($vinculos);
 
     // Y el plan sigue siendo el MISMO: los roles no se han movido.
     $plan = new ChartOfAccounts(DB::connection());
