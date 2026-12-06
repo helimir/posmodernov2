@@ -2654,6 +2654,34 @@ mismo fichero en dos `<testsuite>` (lo avisa y lo descarta ✅).
 - 📌 **`PosHttpServer::stop()` NO MATA el hijo `php -S`** (cada journey test filtra un servidor ✅, y quedo un `artisan serve` huerfano de marzo ✅).
 - 📌 **`tests/Feature/Ops/BackupRestoreTest.php` (6 pruebas) no corrio en local**: esta maquina no tiene `pg_dump`/`pg_restore` ✅. Es un limite del ENTORNO, igual en los dos ordenes ✅, y no de esta unidad ✅ (en la CI corre ✅).
 
+### F3-34 — Las tarjetas de regalo: vender, recargar y pagar con ellas (PR #234)
+
+Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pero **no habia modelo, ni dominio, ni caja**: existian y el negocio no las podia usar ✅. Y son justo lo que un comercio usa para **marketing y campanas promocionales** ✅.
+
+**LA VERDAD DE LA TARJETA ES SU LIBRO DE MOVIMIENTOS** y `balance` es la cache ✅: `gift_card_topups` **se renombra y se amplia** → `gift_card_ledger_entries` es el libro (issued/topup/spent/cancelled ✅, con el signo en el importe ✅). *Una tabla llamada "recargas" que registra gastos es una mentira por el nombre* ✅.
+
+**EL SALDO DE LA TARJETA ES UN PASIVO DE LA TIENDA**, no efectivo ✅ → **vender y recargar son VENTAS** (el DEBE es de la caja ✅) y **pagar con la tarjeta NO mueve el efectivo** ✅ (su dinero ya esta en la gaveta desde que se vendio ✅): lo que baja es el pasivo y lo que sube es el ingreso ✅. Por eso el checkout separa **`cobrado()`** (lo que salda la venta ✅) de **`enCaja()`** (lo que entra en el cajon ✅).
+
+**Y EL PASIVO DE LAS TARJETAS TIENE SU PROPIA CUENTA**: el rol `liability` es el de los **proveedores** ✅ → las tarjetas necesitan el suyo ✅ (el rol nuevo `gift_card_liability` ✅, **enum de Postgres** ✅, no un varchar con un CHECK ✅), con su cuenta `2120000` ✅.
+
+**LA PROMOCION (marketing)**: el saldo concedido puede ser **mayor** que lo pagado ✅ (la diferencia es la promocion ✅, y el esquema ya lo permitia: `value` es lo pagado y `balance` es lo concedido ✅) → y esa diferencia es un **GASTO de la tienda** (marketing ✅) y **NO** un descuento ✅ (el descuento ya baja el ingreso ✅, y aqui haria que el pasivo no cuadrase con el ingreso ✅). **Y CUADRA**: cobrado 80 + promocion 20 = 100 = el pasivo ✅.
+
+**UNA TARJETA NO SE BORRA: SE CANCELA** ✅ (el estado ya existia ✅) → el defecto del legacy (*"al borrar una tarjeta se generan **dos retiros** y se borran las recargas → el saldo en caja no reconcilia con la tarjeta" ✅) es **estructuralmente imposible** aqui ✅.
+
+**Y LA TARJETA PUEDE SER ANONIMA** ✅ (`customer_id` es nullable ✅): su libro es el suyo ✅, **no** el del cliente ✅ (el saldo de una tarjeta **no** es el credito del cliente ✅, y si compartieran libro, el titular podria gastarlo como credito ✅).
+
+**Suite**: verde (la CI la corrio entera en los dos ordenes ✅).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA VENTA DE UNA TARJETA NO EMITE COMPROBANTE FISCAL**: la tarjeta es un instrumento, no mercaderia. **La decision es del mantenedor y del reglamento** ✅.
+- 🟡 **LA CADUCIDAD NO MUEVE EL DINERO POR SI SOLA**: una tarjeta caducada conserva su saldo hasta que alguien la **cancela** (la cancelacion es la operacion que escribe el destino ✅). La caducidad es una fecha y se deriva ✅.
+- 🟡 **LA RECARGA NO RENUEVA LA CADUCIDAD** (el legacy si lo hacia ✅).
+- 🟡 **LA CANCELACION COMPARTE EL PERMISO DE VENDER**: con tres permisos, cancelar no es "poner valor" ni "gastarlo"; si el mantenedor la quiere como supervision, hace falta un cuarto ✅.
+- 🟡 **LA PROMOCION NO ES UN GASTO REGISTRADO**: el contador la ve en el libro y en la cuenta de marketing ✅, no en la pantalla de gastos ✅.
+- 🟡 **LA CAJA NO COBRA CON DOS MEDIOS DE PAGO A LA VEZ** (el dominio si lo admite ✅; la pantalla tiene un selector ✅).
+- 🟡 **NO HAY BACKOFFICE DE TARJETAS NI PDF CON EL SALDO** (vive en un dialogo de la caja ✅), y **el E2E del cajero no pasa por las tarjetas** ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

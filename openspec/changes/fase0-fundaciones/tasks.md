@@ -796,6 +796,17 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       que los del catalogo contaban) · y la suite corre en **DOS ordenes** (`phpunit.xml` y
       `phpunit.inverso.xml`), **los dos en verde** con los mismos 1 238 ficheros, y la CI corre **los dos**.
 
+- [x] **F3-34** **Las TARJETAS DE REGALO: vender, recargar y pagar con ellas.** Las tablas ya estaban
+  (la M15) pero no habia modelo, ni dominio, ni caja: existian y el negocio no las podia usar. Dep:
+  F3-30, F3-31
+    - **F3-34 (PR #234, fusionada)**: la verdad de la tarjeta es **su libro de movimientos** (`balance`
+      es la cache ✅) · el **saldo es un PASIVO** de la tienda: vender y recargar son **ventas** y **pagar
+      con la tarjeta no mueve el efectivo** (su dinero ya esta en la gaveta) · el pasivo de las tarjetas
+      tiene **su propia cuenta** (el rol `liability` es el de los proveedores) · la **promocion** (lo
+      concedido por encima de lo pagado) es un **gasto de marketing** y no un descuento, y **cuadra**
+      (cobrado + promocion = el pasivo) · una tarjeta **no se borra, se cancela** (el defecto del legacy
+      es estructuralmente imposible) · y puede ser **anonima** (su libro es el suyo, no el del cliente).
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41 (O1)** y la **API del SENIAT (O4)**. El Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
