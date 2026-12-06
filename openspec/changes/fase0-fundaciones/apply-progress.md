@@ -2624,6 +2624,36 @@ Cerrar **tres** deudas que nacieron juntas, todas del mismo tema — **como se e
 - 🟡 **El E2E SIGUE CUBRIENDO SOLO EL `pos` Y EL `common`**: la afirmacion de "sin claves" mira las areas que declara la pantalla ✅; las demas (cash, sales, accounting…) no se comparan ✅.
 - ⚠️ **`npm run format:check` YA ESTABA ROJO EN `main`** (53 ficheros ✅): no es puerta ✅.
 
+### F3-33 — El aislamiento de la suite: que la CI este verde por CIERTO, no por el orden alfabetico (PR #232)
+
+Hoy la suite **solo es verde por el orden alfabetico** de los directorios, y eso es una **bomba de relojería**
+✅ (la F3-29 y la F3-31 lo dejaron escrito ✅). Dos fallos concretos, **verificados identicos en `main`** ✅: (a)
+`CatalogHttpJourneyTest` usa la funcion `token_csrf_de()`, que **solo existe** en `PosHttpJourneyTest` → si el
+primero corre sin el segundo, revienta ✅; (b) `tests/Feature/I18n` antes de `tests/Feature/Accounting` en el
+mismo proceso → `accounts_code_unique` en los tests de saldos de apertura (que **confirman** filas ✅). En la CI
+no se sufre porque `Accounting` corre **antes** que `I18n` (alfabetico ✅) — o sea: **nadie lo decidio, paso** ✅.
+
+**EL AYUDANTE COMPARTIDO VIVE DONDE LOS AYUDANTES COMPARTIDOS**: `token_csrf_de()` pasa a `tests/Support/` ✅.
+Un ayudante que solo existe porque otro fichero estaba antes es un **accidente**, no un contrato ✅.
+
+**Y NINGUNA PRUEBA DEPENDE DEL ORDEN**: el fallo venia de que los tests de saldos de apertura **confirmaban**
+filas que los tests del catalogo **contaban** ✅. Y **que se vea**: la suite corre ahora en **DOS ordenes**
+(`phpunit.xml` y `phpunit.inverso.xml` ✅) y **los dos estan verdes**, con los **mismos 1 238 ficheros**
+(`--list-tests` identico ✅). El segundo orden es **otro fichero de configuracion** porque PHPUnit no acepta el
+mismo fichero en dos `<testsuite>` (lo avisa y lo descarta ✅).
+
+**Y LA PUERTA LO DICE**: la CI corre **los dos ordenes**, en secuencia ✅.
+
+**Suite**: verde en los dos ordenes (1 238 pruebas en cada uno ✅).
+
+### Lo que queda abierto, con nombre
+
+- 📌 **EL SEGUNDO ORDEN ES OTRO FICHERO DE CONFIGURACION** (con el `<php>` duplicado a proposito ✅), y **PHPUnit no encuentra las pruebas de Pest con `<file>`** (la clase se genera en runtime ✅): los 3 ficheros sueltos de `tests/Feature` se movieron a `tests/Feature/Paginas/` ✅. El nombre `Paginas` es una **categoria mia**, no del repo ✅.
+- 📌 **PROPUESTA si el tiempo moleste**: matriz con una base por orden → el reloj de pared no se duplica ✅, pero exige que `pgsql_b` siga a `DB_DATABASE` (hoy esta clavado a un literal ✅).
+- 📌 **`tests/Feature/Sales/SaleVoidReversalTest.php` declara `escenario_de_la_reversa()` MUERTA** ✅.
+- 📌 **`PosHttpServer::stop()` NO MATA el hijo `php -S`** (cada journey test filtra un servidor ✅, y quedo un `artisan serve` huerfano de marzo ✅).
+- 📌 **`tests/Feature/Ops/BackupRestoreTest.php` (6 pruebas) no corrio en local**: esta maquina no tiene `pg_dump`/`pg_restore` ✅. Es un limite del ENTORNO, igual en los dos ordenes ✅, y no de esta unidad ✅ (en la CI corre ✅).
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

@@ -787,6 +787,15 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       quien sabe si el ticket salio.
 ### Lo que NO entra en este corte (y por que)
 
+- [x] **F3-33** **El AISLAMIENTO de la suite: que la CI este verde por CIERTO, no por el orden
+  alfabetico.** Hoy la suite solo es verde por el orden de los directorios, y eso es una **bomba de
+  relojería**. Dep: F3-29, F3-31
+    - **F3-33 (PR #232, fusionada)**: el ayudante compartido (`token_csrf_de()`) pasa a `tests/Support/`
+      (un ayudante que existe solo porque otro fichero estaba antes es un **accidente**, no un contrato) ·
+      **ninguna prueba depende del estado que otra dejo** (los tests de saldos de apertura confirmaban filas
+      que los del catalogo contaban) · y la suite corre en **DOS ordenes** (`phpunit.xml` y
+      `phpunit.inverso.xml`), **los dos en verde** con los mismos 1 238 ficheros, y la CI corre **los dos**.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41 (O1)** y la **API del SENIAT (O4)**. El Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
