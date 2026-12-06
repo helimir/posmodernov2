@@ -1509,19 +1509,3 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       el copy) · y `ops:check-deployment` **comprueba el catalogo** de la instalacion (hoy no lo comprueba) y
       mira **todos los idiomas del codigo**.
 
-- [x] **F3-32** **El catalogo se sirve entero por area, y la puerta que lo vigila.** Tres deudas del mismo
-  tema: como se entrega el catalogo y como se vigila que lo que llega sea lo que el codigo dice. Dep:
-  F3-25, F3-27
-    - **F3-32 (PR #230, fusionada)**: el `common` **sale del prop compartido** (se sirve como un area
-      mas, con cache) y la pagina lo pide **antes de pintar** (el copy no puede aparecer como clave ni un
-      instante) → la pagina del mostrador pasa de **13 663 a 11 201 B con gzip** y el copy que viaja en ella,
-      de **2 465 B a CERO** · el **SSR muerto se elimina** (no se construye, no se sirve, y renderizaria sin
-      el copy) · y `ops:check-deployment` **comprueba el catalogo** de la instalacion (hoy no lo comprueba) y
-      mira **todos los idiomas del codigo**.
-
-| Fuera | Por que |
-|---|---|
-| El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41** y la **API del SENIAT**: el Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
-| La **remision mensual al SENIAT** (~900 l) | depende del adaptador; las tablas (`fiscal_periodic_reports`, `fiscal_contingency_forms`) ya estan en el esquema |
-| El **cliente .NET del agente LAN** (1 500-2 500 l, fuera de PHP) | decision tomada (.NET, servicio nativo), pero es otro lenguaje y otro repositorio: aqui **solo se cierra el contrato** |
-| El **motor de reportes sin gastos** (~3 300 l) | **dependencia interna**: sin **F3-07**, "ingresos y gastos" daria ceros. Los reportes van **despues** de los gastos, no en paralelo |
