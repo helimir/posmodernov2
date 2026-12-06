@@ -220,7 +220,12 @@ class ImportOpeningBalancesCommand extends Command
                 $campos = array_map(static fn ($valor): string => trim((string) $valor), $fila);
 
                 // La cabecera se salta: la primera linea que dice `kind`.
-                if ($numero === 1 && strtolower($campos[0]) === 'kind') {
+                //
+                // Y EL BOM (la marca de orden de bytes que Excel pone al
+                // principio de un CSV): sin quitarlo, la cabecera no se
+                // reconoce y el fichero entero se rechaza con un motivo que
+                // no dice nada de la marca invisible que lleva delante.
+                if ($numero === 1 && strtolower(ltrim($campos[0], "\xEF\xBB\xBF")) === 'kind') {
                     continue;
                 }
 

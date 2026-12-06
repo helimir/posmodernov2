@@ -1,8 +1,9 @@
 # La ventana de solo lectura del legacy: cómo se hace el corte
 
 - **Ámbito**: Fase 3 — F3-14 (el corte con el legacy, preparado), F3-15 (los
-  saldos certificados llegan al estado operativo) y F3-20 (el desfase del
-  asiento se corrige con un asiento nuevo)
+  saldos certificados llegan al estado operativo), F3-20 (el desfase del
+  asiento se corrige con un asiento nuevo) y **F3-35 (el corte, ENSAYABLE:
+  las cifras se sacan con un script y el día se ejecuta entero)**
 - **Estado**: la **FECHA DEL CORTE ESTÁ EN BLANCO** (ver §7). Se decide al desplegar.
 - **Decisiones del mantenedor que esta guía aplica**: la ventana es de **30 días**
   (D1); **la dirección financiera del cliente** certifica los cuatro saldos (D2);
@@ -297,6 +298,21 @@ el v2 guarda **una sola cantidad con signo y de sentido contrario**.
 | `supplier_balance` | `supplier_to_store.balance` (`pos_moderno.sql:5252`), **con signo** (no lleva `UNSIGNED`, a diferencia de las dos del cliente): lo **suma** la compra (`_inc/purchase.php:313`), lo **resta** el pago al proveedor (`_inc/purchase_payment.php:90`) y lo **resta** la devolución (`_inc/purchase_return.php:234`). Positivo = lo que la **tienda** debe al proveedor. | **El mismo sentido** (positivo = deuda con el proveedor), pero **acotado a cero**: **`v2 = max(0, balance)`**. El v2 no representa el anticipo (un proveedor al que se le pagó de más): su saldo es una deuda, y una deuda no es negativa (`app/Domain/Purchasing/SupplierService.php:130`). Lo que el legacy haya pagado de más de la deuda **no se traslada**: hay que decirlo en voz alta el día del corte. |
 | `cash` | `bank_account_to_store` **NO tiene columna de saldo**: son contadores `deposit`, `withdraw`, `transfer_from_other` y `transfer_to_other` (`pos_moderno.sql:66-69`). El legacy deriva el saldo en `_inc/model/bankaccount.php:139`: **`balance = (deposit + transfer_from_other) − (withdraw + transfer_to_other)`**. | **El mismo**: **`v2 = (deposit + transfer_from_other) − (withdraw + transfer_to_other)`**, positivo = la cuenta tiene dinero. |
 
+**Y EL CÓDIGO QUE VIAJA CON LA CIFRA** es el que el v2 entiende (la columna
+`entity_code` del CSV): el **código del producto** (`products.p_code`), el
+**identificativo del cliente** (`customers.customer_id`) y del **proveedor**
+(`suppliers.sup_id`, **no** su `code_name`, que es un código y no el
+identificador), y el **nombre de la cuenta bancaria** (`bank_accounts.account_name`).
+**NO es el id de la fila del legacy** (`c2s_id`, `s2s_id`, `ba2s`, el `id` de
+`product_to_store`): esos son del legacy y el v2 no los entiende.
+
+**Y UNA DEUDA CON NOMBRE**: el legacy **no tiene documento fiscal** ni de sus
+clientes ni de sus proveedores (su formulario no tiene ese campo), así que el
+identificativo que viaja es el del legacy (un número). El v2 lo guarda en
+`customers.tax_id` y `suppliers.tax_id`, y **esa correspondencia es del
+mantenedor**: el catálogo del v2 tiene que llevar el identificativo del legacy
+para que las cifras se resuelvan (§7).
+
 **DOS TRAMPAS DEL LEGACY, POR QUÉ LAS CIFRAS SE SACAN CON UNA CONSULTA Y NO A
 OJO**:
 
@@ -308,18 +324,105 @@ OJO**:
   factura el stock se devuelve a mano y **sin transacción** (`_inc/invoice.php:79`).
   Por eso la cifra que se certifica es la que ve el cliente, y el v2 vuelve a
   contarla desde **sus** lotes.
+- **Y UNA TERCERA, QUE NO ESTA EN EL LISTADO: LA RESTA DEL CLIENTE, EN EL SQL,
+  DA CERO**. Las columnas `balance` y `due` son `DECIMAL(25,4) UNSIGNED`, y en
+  el motor del legacy (MariaDB 10.4, comprobado contra el legacy de
+  demostración) **la resta de dos decimales sin signo que sale negativa se
+  recorta a CERO**: `due - balance` escrito en el SQL devuelve `0.0000` para un
+  cliente con 697 de crédito. O sea: la regla "el valor del cliente es
+  `due - balance`" es cierta, pero SOLO si la resta se hace sobre valores **con
+  signo**. Por eso el script de extracción (§4.4.1) trae las columnas **crudas**
+  y la aritmética la hace el v2, con `BigDecimal`: el signo del v2 no puede
+  depender de cómo el motor del legacy trate un `UNSIGNED`.
+
+### 4.4.1 Las cifras se SACAN con un script: `ops:extract-legacy-balances`
+
+**LA GUÍA DICE DE DÓNDE SALE CADA CIFRA, PERO NO HABÍA CON QUE SACARLAS**: cada
+quien las sacaba a mano, de una pantalla del legacy o de un `tinker`, y el día
+del corte las teclea. Una cifra copiada a mano es una cifra que nadie ha
+contrastado, y un día que depende de teclear cifras no es un día **mecánico**.
+
+```bash
+# Las CUATRO familias del legacy, al CSV que el import del v2 espera:
+php artisan ops:extract-legacy-balances \
+    --store=1 \
+    --out=cifras.csv \
+    --as-of=2026-12-01 \
+    --stock-values=valores-del-stock.csv
+```
+
+| Opción | Qué es |
+|---|---|
+| `--store=<id>` | **La tienda del LEGACY** (no la del v2: son dos espacios de identificadores) |
+| `--out=<csv>` | El fichero de salida. **No pisa** una extracción anterior (hace falta `--force`) |
+| `--as-of=<AAAA-MM-DD>` | La fecha del saldo: la del corte. Por defecto, hoy |
+| `--stock-values=<csv>` | **Los VALORES del stock, que el legacy NO tiene** (§4.4.2) |
+
+**LO QUE HACE**, con las consultas **exactas** de la tabla de §4.4 (una por
+familia, contra el MySQL del legacy):
+
+- **el stock**: `product_to_store.quantity_in_stock` (la CANTIDAD, tal cual: es
+  un contador y no se "arregla"), con el código del producto;
+- **los clientes**: `customer_to_store.balance` y `customer_to_store.due`, con
+  el identificativo del cliente;
+- **los proveedores**: `supplier_to_store.balance`, con el identificativo del
+  proveedor;
+- **las cuentas bancarias**: los cuatro contadores de
+  `bank_account_to_store` (`deposit`, `withdraw`, `transfer_from_other`,
+  `transfer_to_other`), con el nombre de la cuenta.
+
+**Y LA SALIDA es el CSV que el import espera** (`kind,entity_code,quantity,
+amount,as_of`), con las reglas de signo del v2 ya aplicadas: el cliente con
+`due - balance` y el signo invertido, el proveedor con `max(0, balance)`, la
+cuenta con sus cuatro contadores.
+
+**Y LOS ANTICIPOS SE DICEN EN VOZ ALTA**: un proveedor al que el legacy pagó de
+más (su saldo negativo) se carga con **cero** (el v2 no representa un anticipo:
+su saldo es una deuda, y una deuda no es negativa), y el comando **lo dice**,
+porque lo que el legacy pagó de más no se traslada y eso tiene que saberlo
+alguien.
+
+#### 4.4.2 El VALOR del stock: lo que el legacy NO tiene
+
+**EL LEGACY SOLO TIENE EL CONTADOR de existencias**: del valor del inventario no
+tiene nada (no hay ningún precio del stock guardado en ningún sitio). Por eso
+**el valor lo certifica la dirección financiera del cliente**, y el script lo
+recibe de un **fichero** (`--stock-values`), no de una pantalla:
+
+```csv
+code,value
+84719278,1234.5000
+93376297,1500.0000
+```
+
+**SIN ESE FICHERO LOS SALDOS DE STOCK NO SALEN**: el importe va **vacío** (un
+valor de cero sería **certificar un cero**, que es justo las dos verdades que
+el corte evita) y el comando sale con **código 1** diciendo qué productos
+faltan. El fichero de salida se escribe igual, para que las **cantidades** (que
+el legacy sí tiene) no se pierdan.
+
+**Y LA CONEXIÓN AL LEGACY** es la suya, con sus propias credenciales
+(`LEGACY_DB_HOST`, `LEGACY_DB_PORT`, `LEGACY_DB_DATABASE`, `LEGACY_DB_USERNAME`,
+`LEGACY_DB_PASSWORD`). El v2 **nunca escribe** en el legacy: es de solo
+lectura, y el legacy nunca habla con el v2.
 
 ### 4.5 Cómo se CARGAN los saldos: `ops:import-opening-balances`
 
 Los saldos **se cargan de un fichero**, no a mano: la familia de stock escala con
-el catálogo (cientos de productos), y el día del corte no puede depender de que
+el catalogo (cientos de productos), y el día del corte no puede depender de que
 alguien escriba un `tinker` por producto.
 
 ```bash
 php artisan ops:import-opening-balances --store=<id> --file=<csv>
 ```
 
+**Y ESE FICHERO LO PRODUCE EL SCRIPT DE EXTRACCIÓN** (§4.4.1): el fichero que
+sale de `ops:extract-legacy-balances` es **exactamente** el que este comando
+se come. No hay que "adaptar" uno al otro: la prueba de ida y vuelta es el
+ensayo del día (§Anexo).
+
 El fichero es un CSV con **`kind,entity_code,quantity,amount,as_of`**:
+
 
 ```csv
 kind,entity_code,quantity,amount,as_of
@@ -490,7 +593,7 @@ En el guion del día del corte esto no aparece: ahí se cargan, firman y aplican
 
 | Quién | Qué hace | Cuándo |
 |---|---|---|
-| **El mantenedor** | Extrae las cifras del legacy (§4.4), arma el **fichero CSV** y las **carga** con `ops:import-opening-balances` | Antes del corte |
+| **El mantenedor** | **Extrae las cifras del legacy** con `ops:extract-legacy-balances` (§4.4.1) y las **carga** con `ops:import-opening-balances` | Antes del corte |
 | **La dirección financiera del cliente** | **CERTIFICA** los cuatro saldos: revisa el checklist, firma, y su nombre queda en `certified_by` con su fecha. La firma la escribe `ops:certify-opening-balances` | Antes del corte, el mismo día del corte |
 | **El mantenedor** | **APLICA** los saldos certificados al estado operativo: `ops:apply-opening-balances --store=<id> --confirm` (el lote de apertura del stock, el movimiento de apertura del cliente y los asientos) | El día del corte, antes de encender el v2 |
 | **El cliente** | **ENVÍA el aviso** a su contador y a su personal (`docs/aviso-cliente-contador.md`) | Antes del corte |
@@ -592,12 +695,15 @@ legacy sale de la ventana de solo lectura.
 
 **Lo que hay que tener listo antes de fijar la fecha**:
 
-- [ ] Las cifras del legacy extraídas **en el signo del v2** (§4.4).
+- [ ] Las cifras del legacy **extraídas con el script** (`ops:extract-legacy-balances`), en el signo del v2 (§4.4).
+- [ ] Los **valores del stock** certificados por la dirección financiera, en su fichero (§4.4.2).
+- [ ] El **catálogo del v2 con los códigos del legacy** (los del producto, los identificativos del cliente y del proveedor, y el nombre de la cuenta bancaria): sin él, las cifras no se resuelven.
 - [ ] Los saldos **cargados** con `ops:import-opening-balances` (código 0).
 - [ ] Los saldos **certificados** con `ops:certify-opening-balances --confirm`.
 - [ ] `php artisan ops:opening-balances-checklist` sale con **código 0**.
 - [ ] `php artisan ops:check-opening-balances` sale con **código 0**.
 - [ ] Los saldos certificados **aplicados** al estado operativo: `php artisan ops:apply-opening-balances --store=<id> --confirm` (código 0). Si sale con **código 1**, hay un **desfase**: se corrige con `php artisan ops:correct-opening-balances --store=<id> --reason="<motivo>" --confirm` y se vuelve a comprobar (§4.9).
+- [ ] **El día ENSAYADO entero** con `ops:cutover-dry-run` contra una base de usar y tirar (§Anexo): código 0.
 - [ ] El aviso (`docs/aviso-cliente-contador.md`) enviado por el cliente.
 - [ ] El `.env` del legacy listo para `SYNC_ENABLED=false`.
 - [ ] La nota de evidencia del apagado, preparada para firmarse.
@@ -606,8 +712,51 @@ legacy sale de la ventana de solo lectura.
 
 ## Anexo: el guion del día del corte
 
+**EL GUION ESTÁ ESCRITO Y EJECUTABLE**: `ops:cutover-dry-run` hace el día
+**entero y en orden** (cargar → firmar → aplicar → comprobar), avisa de los
+**interruptores** que el día exige y da un **veredicto**: *el corte puede
+hacerse* o *esto es lo que falta*. Y se puede **ensayar contra una base de usar
+y tirar**, sin tocar producción.
+
+```bash
+# El ENSAYO: contra una base DE USAR Y TIRAR, y con el codigo de salida como
+# veredicto (0 = el corte puede hacerse).
+DB_DATABASE=pos_moderno_v2_ensayo php artisan ops:cutover-dry-run \
+    --store=1 \
+    --csv=cifras.csv \
+    --by=<user-id> \
+    --confirm
+```
+
+| Opción | Qué es |
+|---|---|
+| `--store=<id>` | **La tienda del V2** (obligatoria) |
+| `--csv=<csv>` | El fichero de cifras: el que produce `ops:extract-legacy-balances` (obligatorio) |
+| `--by=<user-id>` | **Quién firma**: el usuario del v2 que firma los saldos (obligatorio) |
+| `--confirm` | **Obligatoria para escribir**: sin ella el comando dice QUÉ va a hacer y no escribe nada |
+
+**LO QUE HACE, EN ORDEN**:
+
+1. **Los interruptores**: la emisión fiscal **encendida**, el sync del legacy
+   **apagado**, el adaptador del legacy **apagado** (y el agente LAN **se avisa**,
+   pero no bloquea: depende de si la tienda imprime por la LAN). Los que no son
+   los que el día necesita **bloquean** el veredicto, y se dice **por qué**.
+2. **La carga**: `ops:import-opening-balances`.
+3. **La firma**: `ops:certify-opening-balances`.
+4. **La aplicación**: `ops:apply-opening-balances`.
+5. **La comprobación**: `ops:check-opening-balances`.
+
+**Y EL VEREDICTO es el código de salida**: cero cuando el corte puede hacerse,
+distinto de cero cuando falta algo — y el comando **dice qué falta**.
+
+**Y ES IDEMPOTENTE**: el día se puede repetir (el import salta lo ya cargado,
+la firma salta lo ya firmado y la aplicación salta lo ya aplicado), y el
+segundo ensayo dice lo mismo que el primero **sin duplicar nada**.
+
+### Y el guion, escrito (para cuando el día se hace SIN ensayo)
+
 1. **El legacy deja de vender** (los terminales, las cajas). Nadie opera en el legacy.
-2. Se extraen las cifras del legacy (§4.4) y se arma el **fichero CSV** (con la **cantidad y el valor** del stock).
+2. Se **extraen las cifras del legacy** con `ops:extract-legacy-balances` (§4.4.1) y se arma el **fichero CSV** (con la **cantidad y el valor** del stock).
 3. Se **cargan** los saldos: `php artisan ops:import-opening-balances --store=<id> --file=<csv>` → **código 0**.
 4. La **dirección financiera del cliente** revisa el checklist (`php artisan ops:opening-balances-checklist`) y lo firma: `php artisan ops:certify-opening-balances --store=<id> --by=<user-id> --confirm` → **código 0**.
 5. Se imprime la hoja y se guarda el `--json` como evidencia.
@@ -617,6 +766,7 @@ legacy sale de la ventana de solo lectura.
 9. Se **apaga el `sync.php` del legacy** (`SYNC_ENABLED=false`) — **el mismo día**.
 10. Se firma la **nota de evidencia del apagado** y se archiva con el checklist.
 11. El cliente **envía el aviso** a su contador y a su personal.
+
 
 ---
 
@@ -634,6 +784,11 @@ legacy sale de la ventana de solo lectura.
 
 | Qué | Dónde |
 |---|---|
+| **El comando que extrae las cifras del legacy** | `app/Console/Commands/ExtractLegacyBalancesCommand.php` |
+| **El comando que ENSAYA el día entero** | `app/Console/Commands/CutoverDryRunCommand.php` |
+| La extracción (las consultas y las cifras crudas) | `app/Domain/Cutover/LegacyBalanceExtractor.php` |
+| El CSV y las reglas de signo del v2 | `app/Domain/Cutover/LegacyOpeningBalancesCsv.php` |
+| Los interruptores que el día exige | `app/Domain/Cutover/CutoverSwitches.php` |
 | El comando del checklist | `app/Console/Commands/OpeningBalancesChecklistCommand.php` |
 | El comando que carga los saldos | `app/Console/Commands/ImportOpeningBalancesCommand.php` |
 | El comando que firma los saldos | `app/Console/Commands/CertifyOpeningBalancesCommand.php` |
