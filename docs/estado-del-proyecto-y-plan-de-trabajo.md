@@ -185,9 +185,9 @@ las que son **tuyas**.
 
 | # | Unidad | Por qué | Tamaño |
 |---|---|---|---|
-| 1 | **El `common` fuera del prop compartido** (servirlo como un área más, con cache) | La página del mostrador pagaría **2 424 B** menos (de 13 489 a 11 065 B con gzip) | ~10 líneas |
-| 2 | **`DeploymentReadiness` mirando el catálogo** | Una instalación real con el catálogo atrasado **no avisa**: el `ops:check-deployment` no lo comprueba (la clase ya sirve: es plug-and-play) | ~20 l |
-| 3 | **El SSR que no pide los paquetes** | `resources/js/ssr.jsx` renderizaría sin el copy de las áreas. No hay `bootstrap/ssr.js` y la CI no construye esa entrada | pequeño |
+| 1 | ~~**El `common` fuera del prop compartido** (servirlo como un área más, con cache)~~ | **Hecho (F3-32)**: el `common` es un área más, con su recurso, su `ETag` y su `Cache-Control`. La prop compartida **no lleva ningún copy**: la página del mostrador pasó de **13 663 a 11 198 B** con gzip, y el copy que paga pasó de **2 465 a 0 B** | — |
+| 2 | ~~**`DeploymentReadiness` mirando el catálogo**~~ | **Hecho (F3-32)**: el `ops:check-deployment` compara el catálogo de la base con el del código y **nombra la clave que falta y su área**. Una instalación con el catálogo atrasado **ahora se entera** | — |
+| 3 | ~~**El SSR que no pide los paquetes**~~ | **Hecho (F3-32)**: `resources/js/ssr.jsx` está **borrado**. No había `bootstrap/ssr.js`, la CI no construía esa entrada, y con el catálogo por áreas renderizaría sin el copy | — |
 | 4 | **Los tests de aislamiento preexistentes** | `CatalogHttpJourneyTest` usa `token_csrf_de()`, que solo existe en `PosHttpJourneyTest`; y el orden I18n/Accounting choca con `accounts_code_unique`. La CI no lo sufre por el orden alfabético, pero es una bomba de relojería | pequeño |
 | 5 | **La pantalla de transferencias entre almacenes** | Sus 5 frases son diagnóstico y serán **copy** el día que exista (hoy es dominio huérfano) | ~300 l |
 
