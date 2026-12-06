@@ -33,11 +33,23 @@ use Illuminate\Database\Connection;
  *  - la LINEA NETA de la familia (`neto`), CON su signo: el saldo del cliente
  *    con credito a favor es NEGATIVO, y su signo dice de que lado va la
  *    cartera;
+ *  - el VALOR ABSOLUTO de esa linea neta (`total`): es lo que se escribe en
+ *    las lineas del asiento, porque el libro no admite lineas de importe
+ *    negativo (el signo va en el DEBE y en el HABER);
  *  - las CUENTAS del asiento: el cargo, el abono y la ANCLA (la cuenta que
  *    lleva el signo del neto, que es la que se mira para saber cuanto vale
  *    la familia en el libro);
  *  - y la FECHA DE NEGOCIO del asiento de apertura: la mas antigua de sus
  *    cifras certificadas.
+ *
+ * Y EL NETO Y EL LIBRO HABLAN EL MISMO IDIOMA: el libro mide una familia como
+ * lo que su cuenta de ancla tiene DEBE menos HABER (CON SU SIGNO, asi que una
+ * familia con credito a favor es negativa), y la linea neta de la familia lleva
+ * ese mismo signo. Comparar una cifra con el signo cambiado contra otra con
+ * su signo es comparar dos cosas distintas: eso salia como un DESFASE FALSO en
+ * toda familia con credito a favor (el cliente que nos debe menos de lo que ha
+ * pagado, y la cuenta de caja en descubierto), que en el corte con el legacy
+ * es lo NORMAL.
  *
  * Y LOS IMPORTES NUNCA SON FLOAT: viajan como texto decimal, a escala 4, con
  * el redondeo half-up del motor de impuestos.
@@ -149,7 +161,13 @@ final readonly class OpeningBalanceFamilies
                 'familia' => self::FAMILIA_CLIENTE,
                 'reference_type' => self::ASIENTO_CLIENTE,
                 'reference_id' => $storeId,
-                'neto' => $esDebito ? $neto : $this->opuesto($neto),
+                // LA LINEA NETA CON SU SIGNO: el libro mide la familia como lo
+                // que su cuenta tiene DEBE menos HABER, y esa cifra lleva el
+                // signo. Si aqui se invirtiera, una familia con credito a favor
+                // (el cliente nos debe menos de lo que ha pagado: lo NORMAL, y
+                // lo que el legacy produce) se compararia contra una cifra
+                // con el signo cambiado y saldria un DESFASE FALSO.
+                'neto' => $neto,
                 'total' => (string) BigDecimal::of($neto)->abs()->toScale(self::SCALE, RoundingMode::HALF_UP),
                 'cargo_rol' => $esDebito ? AccountRole::Receivable : AccountRole::Equity,
                 'cargo_cuenta' => null,
@@ -175,7 +193,10 @@ final readonly class OpeningBalanceFamilies
                 'familia' => self::FAMILIA_PROVEEDOR,
                 'reference_type' => self::ASIENTO_PROVEEDOR,
                 'reference_id' => $storeId,
-                'neto' => $esDebito ? $neto : $this->opuesto($neto),
+                // LA LINEA NETA CON SU SIGNO (como en la familia de los
+                // clientes): el anticipo es NEGATIVO, y el libro lo mide con
+                // ese signo.
+                'neto' => $neto,
                 'total' => (string) BigDecimal::of($neto)->abs()->toScale(self::SCALE, RoundingMode::HALF_UP),
                 'cargo_rol' => $esDebito ? AccountRole::Liability : AccountRole::Equity,
                 'cargo_cuenta' => null,
@@ -321,9 +342,10 @@ final readonly class OpeningBalanceFamilies
                 'familia' => self::FAMILIA_CAJA,
                 'reference_type' => self::ASIENTO_CAJA,
                 'reference_id' => (int) $vinculo->id,
-                'neto' => $esDebito
-                    ? (string) $importe->toScale(self::SCALE, RoundingMode::HALF_UP)
-                    : $this->opuesto((string) $importe->toScale(self::SCALE, RoundingMode::HALF_UP)),
+                // LA LINEA NETA CON SU SIGNO (como en las familias de los
+                // clientes y de los proveedores): una cuenta en descubierto es
+                // NEGATIVA, y el libro la mide con ese signo.
+                'neto' => (string) $importe->toScale(self::SCALE, RoundingMode::HALF_UP),
                 'total' => (string) $importe->abs()->toScale(self::SCALE, RoundingMode::HALF_UP),
                 'cargo_rol' => $esDebito
                     ? ($cuenta === '' ? AccountRole::Cash : null)
@@ -401,22 +423,6 @@ final readonly class OpeningBalanceFamilies
         }
 
         return (string) $suma;
-    }
-
-    /**
-     * El mismo importe, con el SIGNO CAMBIADO.
-     *
-     * El cero no tiene signo: un cero sigue siendo cero.
-     */
-    private function opuesto(string $importe): string
-    {
-        $numero = BigDecimal::of($importe);
-
-        if ($numero->isZero()) {
-            return (string) $numero->toScale(self::SCALE, RoundingMode::HALF_UP);
-        }
-
-        return (string) $numero->negated()->toScale(self::SCALE, RoundingMode::HALF_UP);
     }
 
     /**
