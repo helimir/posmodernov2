@@ -77,19 +77,31 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * que no es de ninguna campana y la campana que no existe) y dos en el
  * servicio de las tarjetas (la que ya se vendio y la que todavia no se
  * vendio). Todos son de COPY: los ve alguien en una pantalla.
+ *
+ * Y LA F3-39 (las transferencias entre almacenes) SUMO ONCE Y CAMBIO CINCO: la
+ * transferencia tiene PANTALLA (la lista, la ficha y el alta), asi que sus
+ * fallos dejan de ser DIAGNOSTICOS (los veia solo el operador, porque el
+ * dominio era huerfano) y pasan a ser COPY (los ve una persona). Los cinco
+ * codigos del diagnostico se retiran y entran trece codigos de copy: la
+ * transferencia que no existe, la que va a la misma tienda, la que no tiene
+ * lineas, la que esta en un estado en el que la operacion no aplica, el lote
+ * de salida que no existe, el que no es del producto, el que no esta en el
+ * origen, el que no tiene stock, el producto sin ficha en el origen, la linea
+ * sin cantidad positiva, la linea sin producto, la linea sin lote y la
+ * cancelacion sin motivo.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 226 frases, en los dos tipos.
-    expect($inventario['total'])->toBe(226)
-        ->and($inventario['copy'])->toBe(181)
-        ->and($inventario['diagnostico'])->toBe(45)
+    // 1. El INVENTARIO: 237 frases, en los dos tipos.
+    expect($inventario['total'])->toBe(237)
+        ->and($inventario['copy'])->toBe(197)
+        ->and($inventario['diagnostico'])->toBe(40)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(44)
+    expect($inventario['clases'])->toHaveCount(45)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Cutover/LegacyCatalogueImporter.php',
             'app/Domain/Fiscal/ContingencyService.php',
@@ -97,6 +109,8 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
             'app/Domain/GiftCard/GiftCardCampaignService.php',
             'app/Domain/GiftCard/GiftCardNumber.php',
             'app/Domain/GiftCard/GiftCardService.php',
+            'app/Domain/Inventory/TransferNumber.php',
+            'app/Domain/Inventory/TransferService.php',
             'app/Domain/Purchasing/PurchaseService.php',
             'app/Domain/Quotation/QuotationService.php',
             'app/Domain/Quotation/QuotationTemplate.php'

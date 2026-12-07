@@ -3359,25 +3359,57 @@ class LanguageCatalogSeeder extends Seeder
                 'The certified value of the opening lot is negative: the inventory is not worth what it is not worth.',
                 'El valor certificado del lote de apertura es negativo: el inventario no vale lo que no vale.',
             ],
-            'domain.inventory.diagnostico.transferencia_misma_tienda' => [
-                'A transfer to the same store is not a transfer.',
-                'Una transferencia a la misma tienda no es una transferencia.',
+            'domain.inventory.transferencia_inexistente' => [
+                'The transfer {transfer} does not exist.',
+                'La transferencia {transfer} no existe.',
             ],
-            'domain.inventory.diagnostico.transferencia_linea_cantidad_no_positiva' => [
-                'A line of the transfer asks for a quantity that is not positive: there is no stock to move.',
-                'Una línea de la transferencia pide una cantidad no positiva: no hay stock que mover.',
+            'domain.inventory.transferencia_misma_tienda' => [
+                'A transfer cannot go to the same store ({store}).',
+                'Una transferencia no puede ir a la misma tienda ({store}).',
             ],
-            'domain.inventory.diagnostico.transferencia_inexistente' => [
-                'The transfer does not exist.',
-                'La transferencia no existe.',
+            'domain.inventory.transferencia_sin_lineas' => [
+                'A transfer without lines is not a transfer.',
+                'Una transferencia sin líneas no es una transferencia.',
             ],
-            'domain.inventory.diagnostico.transferencia_no_en_transito' => [
-                'The transfer is not in transit: it cannot be received.',
-                'La transferencia no está en tránsito: no se puede recibir.',
+            'domain.inventory.transferencia_estado_no_valido' => [
+                'The transfer {transfer} is in the state {status}: this operation does not apply to it.',
+                'La transferencia {transfer} está en el estado {status}: esta operación no le aplica.',
             ],
-            'domain.inventory.diagnostico.transferencia_producto_fuera_de_origen' => [
-                'The product has no record in the source store: the transfer cannot be received.',
-                'El producto no tiene ficha en la tienda origen: no se puede recibir la transferencia.',
+            'domain.inventory.transferencia_lote_inexistente' => [
+                'The exit lot {lot} does not exist.',
+                'El lote de salida {lot} no existe.',
+            ],
+            'domain.inventory.transferencia_lote_de_otro_producto' => [
+                'The exit lot {lot} is not of the product {product}.',
+                'El lote de salida {lot} no es del producto {product}.',
+            ],
+            'domain.inventory.transferencia_lote_de_otra_tienda' => [
+                'The exit lot {lot} is not in the origin store {store}.',
+                'El lote de salida {lot} no está en el almacén origen {store}.',
+            ],
+            'domain.inventory.transferencia_lote_sin_stock' => [
+                'The exit lot {lot} only has {available} available.',
+                'El lote de salida {lot} solo tiene {available} disponibles.',
+            ],
+            'domain.inventory.transferencia_producto_fuera_de_origen' => [
+                'The product {product} has no record in the origin store {store}: there is no stock to move.',
+                'El producto {product} no tiene ficha en el almacén origen {store}: no hay stock que mover.',
+            ],
+            'domain.inventory.transferencia_linea_cantidad_no_positiva' => [
+                'The line of the product {product} asks for a quantity that is not positive.',
+                'La línea del producto {product} pide una cantidad que no es positiva.',
+            ],
+            'domain.inventory.transferencia_linea_sin_producto' => [
+                'A line without a product is not a line.',
+                'Una línea sin producto no es una línea.',
+            ],
+            'domain.inventory.transferencia_linea_sin_lote' => [
+                'A line without an exit lot is not a line.',
+                'Una línea sin lote de salida no es una línea.',
+            ],
+            'domain.inventory.transferencia_cancelacion_sin_motivo' => [
+                'The cancellation of a transfer needs a reason.',
+                'La cancelación de una transferencia necesita un motivo.',
             ],
             'domain.cutover.diagnostico.catalogo_codigo_faltante' => [
                 'A line of the legacy catalogue has no code: the v2 identifies by code, and a code is not invented.',

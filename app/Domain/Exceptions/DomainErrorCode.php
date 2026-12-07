@@ -718,23 +718,64 @@ final class DomainErrorCode
 
     /**
      * Los DIAGNOSTICOS del inventario: el LOTE DE APERTURA (que se abre desde
-     * la consola, con el saldo de apertura) y la TRANSFERENCIA entre
-     * almacenes (que todavia no tiene pantalla: es DOMINIO HUERFANO, y su
-     * fallo solo lo veria quien lo invoque).
+     * la consola, con el saldo de apertura).
+     *
+     * Y LA TRANSFERENCIA YA NO ES UN DIAGNOSTICO: tiene PANTALLA (F3-39), y
+     * un fallo que ve una persona en una pantalla es COPY: su frase sale del
+     * catalogo y lleva DATOS (los parametros), no texto libre.
      */
     public const INVENTORY_DIAGNOSTICO_LOTE_APERTURA_CANTIDAD_NO_POSITIVA = 'domain.inventory.diagnostico.lote_apertura_cantidad_no_positiva';
 
     public const INVENTORY_DIAGNOSTICO_LOTE_APERTURA_VALOR_NEGATIVO = 'domain.inventory.diagnostico.lote_apertura_valor_negativo';
 
-    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_MISMA_TIENDA = 'domain.inventory.diagnostico.transferencia_misma_tienda';
+    // -----------------------------------------------------------------------
+    // `domain.inventory.transferencia_*`: la TRANSFERENCIA entre almacenes
+    // (F3-39).
+    //
+    // Y SON COPY, NO DIAGNOSTICOS: la transferencia tiene pantalla (la lista,
+    // la ficha y el alta), y su fallo lo ve la persona. Su frase sale del
+    // catalogo y lleva los DATOS del fallo (la tienda, el lote, el producto),
+    // no texto libre.
+    // -----------------------------------------------------------------------
 
-    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_LINEA_CANTIDAD_NO_POSITIVA = 'domain.inventory.diagnostico.transferencia_linea_cantidad_no_positiva';
+    /** La transferencia NO EXISTE (o es de otra tienda). */
+    public const INVENTORY_TRANSFERENCIA_INEXISTENTE = 'domain.inventory.transferencia_inexistente';
 
-    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_INEXISTENTE = 'domain.inventory.diagnostico.transferencia_inexistente';
+    /** Una transferencia A LA MISMA TIENDA no es una transferencia. */
+    public const INVENTORY_TRANSFERENCIA_MISMA_TIENDA = 'domain.inventory.transferencia_misma_tienda';
 
-    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_NO_EN_TRANSITO = 'domain.inventory.diagnostico.transferencia_no_en_transito';
+    /** Una transferencia SIN LINEAS no es una transferencia. */
+    public const INVENTORY_TRANSFERENCIA_SIN_LINEAS = 'domain.inventory.transferencia_sin_lineas';
 
-    public const INVENTORY_DIAGNOSTICO_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN = 'domain.inventory.diagnostico.transferencia_producto_fuera_de_origen';
+    /** La transferencia esta en un estado en el que la operacion no aplica. */
+    public const INVENTORY_TRANSFERENCIA_ESTADO_NO_VALIDO = 'domain.inventory.transferencia_estado_no_valido';
+
+    /** El LOTE DE SALIDA no existe. */
+    public const INVENTORY_TRANSFERENCIA_LOTE_INEXISTENTE = 'domain.inventory.transferencia_lote_inexistente';
+
+    /** El LOTE DE SALIDA no es del producto de la linea. */
+    public const INVENTORY_TRANSFERENCIA_LOTE_DE_OTRO_PRODUCTO = 'domain.inventory.transferencia_lote_de_otro_producto';
+
+    /** El LOTE DE SALIDA no esta en el almacen ORIGEN. */
+    public const INVENTORY_TRANSFERENCIA_LOTE_DE_OTRA_TIENDA = 'domain.inventory.transferencia_lote_de_otra_tienda';
+
+    /** El LOTE DE SALIDA no tiene stock suficiente. */
+    public const INVENTORY_TRANSFERENCIA_LOTE_SIN_STOCK = 'domain.inventory.transferencia_lote_sin_stock';
+
+    /** El PRODUCTO no tiene ficha en el almacen ORIGEN. */
+    public const INVENTORY_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN = 'domain.inventory.transferencia_producto_fuera_de_origen';
+
+    /** Una linea pide una cantidad que no es positiva. */
+    public const INVENTORY_TRANSFERENCIA_LINEA_CANTIDAD_NO_POSITIVA = 'domain.inventory.transferencia_linea_cantidad_no_positiva';
+
+    /** Una linea no tiene producto. */
+    public const INVENTORY_TRANSFERENCIA_LINEA_SIN_PRODUCTO = 'domain.inventory.transferencia_linea_sin_producto';
+
+    /** Una linea no tiene lote de salida. */
+    public const INVENTORY_TRANSFERENCIA_LINEA_SIN_LOTE = 'domain.inventory.transferencia_linea_sin_lote';
+
+    /** La CANCELACION de una transferencia necesita un motivo. */
+    public const INVENTORY_TRANSFERENCIA_CANCELACION_SIN_MOTIVO = 'domain.inventory.transferencia_cancelacion_sin_motivo';
 
     // -----------------------------------------------------------------------
     // `domain.purchasing.*`: las COMPRAS (F3-29). La compra, la devolucion al
@@ -901,15 +942,11 @@ final class DomainErrorCode
             self::CREDITO_DIAGNOSTICO_IMPORTE_COBRO_NO_TEXTO => true,
             self::CREDITO_DIAGNOSTICO_IMPORTE_CUOTA_NO_TEXTO => true,
 
-            // Los DIAGNOSTICOS del INVENTARIO: el lote de apertura y la
-            // transferencia entre almacenes (que no tiene pantalla todavia).
+            // Los DIAGNOSTICOS del INVENTARIO: el lote de apertura (que se
+            // abre desde la consola, con el saldo de apertura). La
+            // TRANSFERENCIA ya no es un diagnostico: tiene pantalla (F3-39).
             self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_CANTIDAD_NO_POSITIVA => true,
             self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_VALOR_NEGATIVO => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_MISMA_TIENDA => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_LINEA_CANTIDAD_NO_POSITIVA => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_INEXISTENTE => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_NO_EN_TRANSITO => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN => true,
 
             // Los DIAGNOSTICOS del CORTE con el legacy (F3-36): la carga del
             // catalogo la hace el mantenedor, desde la consola, el dia del
@@ -1211,11 +1248,19 @@ final class DomainErrorCode
             self::INVENTORY_LINEA_VENTA_SIN_TRAZA => true,
             self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_CANTIDAD_NO_POSITIVA => true,
             self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_VALOR_NEGATIVO => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_MISMA_TIENDA => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_LINEA_CANTIDAD_NO_POSITIVA => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_INEXISTENTE => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_NO_EN_TRANSITO => true,
-            self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN => true,
+            self::INVENTORY_TRANSFERENCIA_INEXISTENTE => true,
+            self::INVENTORY_TRANSFERENCIA_MISMA_TIENDA => true,
+            self::INVENTORY_TRANSFERENCIA_SIN_LINEAS => true,
+            self::INVENTORY_TRANSFERENCIA_ESTADO_NO_VALIDO => true,
+            self::INVENTORY_TRANSFERENCIA_LOTE_INEXISTENTE => true,
+            self::INVENTORY_TRANSFERENCIA_LOTE_DE_OTRO_PRODUCTO => true,
+            self::INVENTORY_TRANSFERENCIA_LOTE_DE_OTRA_TIENDA => true,
+            self::INVENTORY_TRANSFERENCIA_LOTE_SIN_STOCK => true,
+            self::INVENTORY_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN => true,
+            self::INVENTORY_TRANSFERENCIA_LINEA_CANTIDAD_NO_POSITIVA => true,
+            self::INVENTORY_TRANSFERENCIA_LINEA_SIN_PRODUCTO => true,
+            self::INVENTORY_TRANSFERENCIA_LINEA_SIN_LOTE => true,
+            self::INVENTORY_TRANSFERENCIA_CANCELACION_SIN_MOTIVO => true,
 
             self::PURCHASING_LINEA_DESCUENTO_MAYOR_QUE_IMPORTE => true,
             self::PURCHASING_IMPORTE_COMPRA_NO_POSITIVO => true,

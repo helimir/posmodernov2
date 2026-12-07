@@ -11,10 +11,15 @@ use Illuminate\Database\Connection;
 /**
  * La regla FIFO del stock por lotes, SIN traza.
  *
- * Este collaborator es la UNICA implementacion del consumo FIFO: la usan la
- * venta (`LotConsumer`) y la transferencia (`TransferService`). La regla es una
- * sola y no puede vivir en dos sitios: si el FIFO de la venta y el de la
- * transferencia se desincronizasen, el mismo lote se consumiria dos veces.
+ * Este collaborator es la UNICA implementacion del consumo FIFO: la usa la
+ * venta (`LotConsumer`). La regla es una sola y no puede vivir en dos sitios:
+ * si el FIFO de la venta y el de otro camino se desincronizasen, el mismo
+ * lote se consumiria dos veces.
+ *
+ * Y LA TRANSFERENCIA NO USA ESTA REGLA (F3-39): la transferencia declara el
+ * LOTE DE SALIDA de cada linea (la mercaderia que se traslada es la que se
+ * nombra, no "la mas antigua que haya"), asi que su consumo lo hace la
+ * linea, sobre su lote.
  *
  * El orden es por ANTIGUEDAD y, a igualdad, por id: `ORDER BY received_at
  * ASC, id ASC`. El desempate por id es lo que hace el consumo determinista:
@@ -29,9 +34,7 @@ use Illuminate\Database\Connection;
  *
  * Aqui NO se escribe la traza: este collaborator solo dice DE QUE LOTE sale
  * CUANTO y CUANTO CUESTA. La traza la escribe el llamador, en la tabla que
- * le corresponde: una venta escribe en `sale_item_lot_consumptions` y una
- * transferencia en `transfer_item_lot_consumptions`. Una transferencia no
- * tiene venta, asi que no puede usar la traza de las ventas.
+ * le corresponde: una venta escribe en `sale_item_lot_consumptions`.
  *
  * El legacy no hacia esto: su `UPDATE` de consumo no filtraba por el id del
  * lote y tocaba TODOS los lotes activos del producto (defecto H1, ADR-0004).
