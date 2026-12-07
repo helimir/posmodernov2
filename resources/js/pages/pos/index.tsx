@@ -1851,7 +1851,13 @@ export default function PosIndex({
                                         </SelectContent>
                                     </Select>
 
-                                    <Button type="button" variant="outline" className="h-11" onClick={() => setCustomerOpen(true)}>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="h-11"
+                                        onClick={() => setCustomerOpen(true)}
+                                        data-testid="pos-customer-open"
+                                    >
                                         <UserRound />
                                         {t('pos.customer.button')}
                                     </Button>
@@ -1980,6 +1986,7 @@ export default function PosIndex({
                             autoComplete="off"
                             autoFocus
                             className="pl-9"
+                            data-testid="pos-customer-search"
                         />
                     </div>
 
@@ -2009,6 +2016,7 @@ export default function PosIndex({
                                         setCustomer(result);
                                         setCustomerOpen(false);
                                     }}
+                                    data-testid={`pos-customer-choose-${result.id}`}
                                 >
                                     {t('pos.customer.choose')}
                                 </Button>
