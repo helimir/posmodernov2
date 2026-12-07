@@ -37,6 +37,7 @@ class GiftCardCampaign extends Model
     protected function casts(): array
     {
         return [
+            'name' => 'string',
             'card_count' => 'integer',
             'granted_amount' => 'decimal:4',
             'expires_at' => 'date',
