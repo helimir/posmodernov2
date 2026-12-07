@@ -2708,6 +2708,32 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **EL ENSAYO NO MIGRO EL HISTORICO** ✅ (no es de esta unidad ✅) y el apagado del `sync.php` del legacy sigue siendo un paso manual con evidencia fechada ✅.
 - ⚠️ **ENTORNO (esta maquina)**: Postgres y Redis escuchan **solo en IPv6** ✅ → el `.env` local va con `DB_HOST=localhost` ✅ (con `127.0.0.1` expira ✅). **No es un defecto del codigo** ✅: con `127.0.0.1` las pruebas de `ops:check-deployment` salian rojas por **timeout de conexion** ✅, no por el despliegue ✅.
 
+### F3-36 — El CATALOGO DEL LEGACY: los productos y sus precios pasan al v2 (PR #238)
+
+**NO HABIA NINGUN CAMINO PARA EL CATALOGO**: los `ops:` tenian los saldos ✅, la fiscalidad ✅ y las impresoras ✅, pero **nada traia los productos** ✅ → el dia del corte, el POS **no tenia que vender** ✅ (y una cantidad de stock sin el producto al que pertenece no es nada ✅).
+
+**Y EL CATALOGO Y EL STOCK SON DOS IMPORTACIONES DISTINTAS, Y NINGUNA ESCRIBE EN EL TERRENO DE LA OTRA**: el catalogo trae las **definiciones** (el producto ✅, su categoria ✅, su marca ✅, su unidad ✅, su impuesto ✅ y sus **PRECIOS** ✅) y el stock lo trae **la importacion de los saldos** ✅ → el catalogo **nunca escribe existencias** ✅ (y hay una prueba que lo comprueba ✅).
+
+**Y LA IDENTIFICACION ES POR CODIGO, NO POR ID**: el legacy identifica por id ✅ (la `category` de un producto es un id ✅) y el v2 por codigo ✅ → la extraccion **resuelve los codigos** ✅ y la importacion **resuelve o crea** ✅ → **importarlo dos veces no duplica nada** ✅ (0 creados, 0 actualizados, 0 errores ✅).
+
+**EL CATALOGO PROPIO DE LA APLICACION NO SE COPIA: SE TRADUCE**: el legacy siembra sus categorias de gasto ✅, sus ingresos ✅ y sus formas de pago ✅ **en INGLES** ✅ y el v2 las tiene **en ESPANOL** ✅ → las equivalencias son **DATO sembrado** ✅ (como el `legacy_translation_map` ✅: la decision es del mantenedor ✅, no un `if` en el codigo ✅) → "Compra de Productos" → "Compras de mercaderia" ✅, "Contra entrega" → "Efectivo" ✅, "Tarjeta de regalo" → "Tarjeta de regalo" ✅.
+
+**Y LO QUE NO HAY EQUIVALENCIA SE DICE EN VOZ ALTA, NO SE COPIA**: **23 filas** del catalogo propio del legacy (14 categorias de gasto ✅, 8 ingresos ✅ y el medio de pago "VISA" ✅) **no se copian** ✅ → el mantenedor las crea en espanol ✅ y declara la equivalencia ✅ (un nombre ingles en la interfaz es un defecto ✅).
+
+**Y EL IMPUESTO NO COINCIDE**: el legacy aplica el GGX al **18%** ✅ y el v2 cobra el **16%** ✅ → la equivalencia la declara el mantenedor ✅ y el desajuste **se avisa por producto** ✅.
+
+**Y EL ENSAYO LO COMPRUEBA**: sin catalogo cargado, el veredicto dice *"sin productos, el stock no tiene a quien colgar, y el POS no tiene que vender"* ✅; con el catalogo cargado, *"el corte puede hacerse"* ✅ → y el guion de la guia tiene ya **dos** importaciones ✅, **en orden** ✅ (el catalogo primero ✅).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL IMPUESTO DEL LEGACY NO COINCIDE CON EL DEL v2** (18% vs 16%): hay que verlo **antes del corte** ✅ (la equivalencia la declara el mantenedor ✅).
+- 🔴 **23 FILAS DEL CATALOGO PROPIO DEL LEGACY SIN EQUIVALENCIA** (14 categorias de gasto ✅, 8 ingresos ✅ y el medio de pago "VISA" ✅): el mantenedor las crea en espanol ✅ y declara la equivalencia ✅.
+- 🟡 **LOS VINCULOS POR TIENDA DE CATEGORIAS, MARCAS Y UNIDADES NO SE CREAN** (el legacy tiene `category_to_store`/`brand_to_store`/`unit_to_store` con su `status` ✅): nada en `app/` los lee ✅ → una categoria que el legacy tenia **apagada** en esa tienda entra igual ✅.
+- 🟡 **LAS CAJAS DEL LEGACY NO VIENEN** (`box_to_store` ✅): el v2 tiene `boxes` ✅ y `products.box_id` ✅, pero no estaban en el contrato ✅.
+- 🟡 **LA TIENDA DE DEMONSTRACION MOLESTA A LA COMPROBACION** (preexistente de la F3-35 ✅).
+- 🟡 **LOS IDENTIFICATIVOS DEL CLIENTE Y DEL PROVEEDOR SIGUEN SIENDO DEL MANTENEDOR** ✅ (el legacy no tiene documento fiscal ✅).
+- ⚠️ **ENTORNO**: el `phpunit.xml` versionado **fuerza** `DB_HOST=127.0.0.1` ✅ y esta maquina solo escucha en IPv6 ✅ → en local se corre con `phpunit.local.xml` ✅ (una copia con `localhost` ✅, en `.git/info/exclude` ✅). **No es un defecto del codigo** ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

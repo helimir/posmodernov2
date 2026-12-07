@@ -818,6 +818,15 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       **idempotente** · y se **arreglo el desfase falso** (el signo del neto estaba invertido: toda
       familia con credito a favor salia DESFIASADO, y en el corte eso es lo normal).
 
+- [x] **F3-36** **El CATALOGO DEL LEGACY: los productos y sus precios pasan al v2.** No habia ningun
+  camino: el dia del corte, el POS no tenia que vender. Dep: F3-35
+    - **F3-36 (PR #238, fusionada)**: el catalogo trae las **definiciones** y sus **precios** ✅ y
+      **nunca** las existencias ✅ (el stock es de los saldos ✅) · la identificacion es **por codigo** ✅
+      (importarlo dos veces no duplica nada ✅) · el catalogo propio de la aplicacion **se traduce, no se
+      copia** ✅ (las equivalencias son dato sembrado ✅) y lo que no tiene equivalencia **se dice en voz
+      alta** ✅ · el **impuesto del legacy (18%) no coincide con el del v2 (16%)** ✅ y se avisa por
+      producto ✅ · y el ensayo del corte **comprueba el catalogo** ✅.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41 (O1)** y la **API del SENIAT (O4)**. El Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
