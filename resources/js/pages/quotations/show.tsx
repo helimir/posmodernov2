@@ -1,5 +1,5 @@
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -284,14 +284,25 @@ export default function QuotationShow({ quotation, print_targets, currency }: Qu
                     </CardHeader>
 
                     <CardContent className="flex flex-wrap items-end gap-3">
+                        {/*
+                          EL PAPEL: un enlace NORMAL, no el `Link` de Inertia.
+
+                          Y POR QUE: el papel es una PAGINA QUE NO ES DE INERTIA
+                          (es el documento que el navegador imprime), y el
+                          `Link` de Inertia intercepta el clic y la pide como
+                          una visita de Inertia: la respuesta no es una pagina
+                          de Inertia y la visita se rompe. El papel se abre en
+                          otra pestana, como el comprobante fiscal.
+                        */}
                         <Button asChild variant="outline">
-                            <Link
+                            <a
                                 href={`/cotizaciones/${quotation.id}/documento`}
                                 target="_blank"
+                                rel="noreferrer"
                                 data-testid="quotation-paper"
                             >
                                 {t('quotations.show.paper')}
-                            </Link>
+                            </a>
                         </Button>
 
                         {can('quotation.print') && print_targets.length > 0 ? (
