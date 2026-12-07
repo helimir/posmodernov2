@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Domain\Exceptions\DomainException;
+use App\Domain\Quotation\QuotationExpiry;
+use App\Domain\Quotation\QuotationRenderer;
+use App\Domain\Quotation\QuotationTemplate;
+use App\Models\PrintJob;
+use App\Models\PrintTarget;
+use App\Models\Quotation;
+use App\Print\PrintJobDispatcher;
+use App\Print\QuotationPrintPayload;
+use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
+use App\Support\Pos\PosBudget;
+use App\Support\Pos\PosContext;
+use App\Support\Pos\PosCurrency;
+use App\Support\Pos\PosQuotationLines;
+use DateTimeImmutable;
+use Illuminate\Database\Connection;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use RuntimeException;
+
+/**
+ * LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
+ *
+ * REGLA que fija esta clase: *una cotizacion es un DOCUMENTO PARA EL
+ * CLIENTE, y un documento que no sale de la tienda no es un documento*. Se
+ * emitia, se le daba a mano y se perdia.
+ *
+ * Y LOS DOS CAMINOS SON LOS DEL SISTEMA, Y NO OTROS:
+ *
+ *  - EL PAPEL: el HTML con el CSS de la impresora termica, que el navegador
+ *    imprime (o guarda como PDF). Es el MISMO transporte `browser` que el
+ *    comprobante fiscal.
+ *  - LA IMPRESORA: el trabajo encolado en la MISMA cola que el comprobante y
+ *    el Z, con los bytes congelados por el servidor.
+ *
+ * Y NO HAY UN SEGUNDO SISTEMA DE IMPRESION para las cotizaciones: no hay
+ * tabla nueva de entregas, ni motor de PDF, ni cola aparte. El mismo pipeline
+ * que imprime el comprobante imprime la cotizacion.
+ *
+ * Y LA COTIZACION ES DE SU TIENDA: la de otra tienda es un 404, no se le
+ * dice que existe.
+ */
+final class QuotationDocumentController extends Controller
+{
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly QuotationRenderer $renderer,
+        private readonly QuotationExpiry $expiry,
+        private readonly PosBudget $budget,
+        private readonly PosCurrency $currency,
+        private readonly PrintJobDispatcher $dispatcher,
+    ) {}
+
+    /**
+     * EL PAPEL de la cotizacion: el HTML que se ve y se imprime.
+     */
+    public function documento(Request $request, int $quotation): Response
+    {
+        $plantilla = $this->plantilla($quotation);
+
+        return response()->view('quotations.show', [
+            'html' => $this->renderer->render($plantilla),
+            'denomination' => QuotationPrintPayload::DENOMINACION,
+            'documentNumber' => $plantilla->referenceNo,
+            'businessDate' => $plantilla->businessDate,
+            'validUntil' => $plantilla->validUntil,
+            'customerName' => $plantilla->customerName,
+            'total' => $plantilla->grandTotal,
+            'currency' => $plantilla->currencyCode,
+            'storeName' => $plantilla->storeName,
+            'backToQuotations' => true,
+        ]);
+    }
+
+    /**
+     * ENCOLAR la cotizacion a un destino de impresion de la tienda.
+     *
+     * El destino tiene que ser FISICO: el transporte `browser` no tiene
+     * endpoint, porque el navegador es el destino (y el papel de arriba ya
+     * se imprime desde ahi).
+     *
+     * Y EL FALLO DEL RENDERER NO SE RODEA: si la cotizacion no se puede
+     * componer en el ancho que declara el destino, el error se devuelve con
+     * su mensaje intacto. Una cotizacion recortada es una cotizacion falsa.
+     */
+    public function imprimir(Request $request, int $quotation): JsonResponse
+    {
+        $modelo = Quotation::query()->find($quotation);
+
+        abort_if($modelo === null, 404);
+
+        $destino = PrintTarget::find((int) $request->input('print_target_id'));
+
+        if ($destino === null || (int) $destino->store_id !== (int) $modelo->store_id) {
+            return response()->json([
+                'errorMsg' => app(TranslationCatalog::class)->trans('quotations.print.destino_de_otra_tienda'),
+            ], 422);
+        }
+
+        if (! in_array((string) $destino->transport, PrintTarget::TRANSPORTES_FISICOS, true)) {
+            return response()->json([
+                'errorMsg' => app(TranslationCatalog::class)->trans('quotations.print.destino_no_es_impresora'),
+            ], 422);
+        }
+
+        try {
+            $plantilla = $this->plantilla($quotation);
+
+            $jobId = $this->dispatcher->dispatch(
+                (int) $modelo->store_id,
+                (int) $destino->id,
+                QuotationPrintPayload::fromTemplate($plantilla),
+                $request->user()?->id,
+                null,
+                null,
+                PrintJob::KIND_QUOTATION,
+                null,
+                $quotation,
+            );
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
+        } catch (RuntimeException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelFallo($fallo)], 422);
+        }
+
+        // LA CONSTANCIA: la cotizacion salio de la tienda, y con ella su
+        // numero. Una oferta que el negocio no sabe que entrego es una oferta
+        // que nadie puede defender.
+        (new AuditWriter($this->connection))->recordFor(
+            $request,
+            'quotation.printed',
+            'quotation',
+            $quotation,
+            [
+                'reference_no' => (string) $modelo->reference_no,
+                'print_target_id' => (int) $destino->id,
+                'print_job_id' => $jobId,
+            ],
+            (int) $modelo->store_id
+        );
+
+        return response()->json([
+            'job_id' => $jobId,
+            'quotation_id' => $quotation,
+        ], 201);
+    }
+
+    /**
+     * EL MODELO del documento: la cotizacion con el desglose del motor.
+     */
+    private function plantilla(int $quotation): QuotationTemplate
+    {
+        $modelo = Quotation::query()
+            ->with(['customer:id,name,tax_id'])
+            ->with('store:id,name')
+            ->with('items.product:id,code,name')
+            ->find($quotation);
+
+        abort_if($modelo === null, 404);
+
+        $storeId = (int) $modelo->store_id;
+
+        $zona = (new PosContext($this->connection))->timezoneOf($storeId);
+
+        $emitido = $modelo->issued_at;
+
+        $instante = $emitido === null
+            ? new DateTimeImmutable('now', $zona)
+            : $emitido->copy()->setTimezone($zona)->toDateTimeImmutable();
+
+        $lineas = [];
+
+        foreach ($modelo->items as $item) {
+            $lineas[] = [
+                'product_id' => (int) $item->product_id,
+                'quantity' => (string) $item->quantity,
+                'unit_price' => (string) $item->unit_price,
+                'discount' => (string) $item->discount,
+            ];
+        }
+
+        $totales = $this->budget->quoteDetallada(
+            $storeId,
+            (int) $modelo->series_id,
+            $instante,
+            PosQuotationLines::deCobro($lineas),
+        );
+
+        $moneda = $this->currency->forSeries((int) $modelo->series_id);
+
+        $caducada = $this->expiry->isExpired(
+            $modelo->valid_until === null ? '' : $modelo->valid_until->format('Y-m-d'),
+            // EL RELOJ DE LA TIENDA, LEIDO AHORA: el papel dice si la oferta
+            // caducó con el dia de la tienda de ESTA peticion.
+            $this->expiry->businessDateOf($storeId),
+        );
+
+        return QuotationTemplate::fromQuotation(
+            $this->connection,
+            (int) $modelo->id,
+            $totales,
+            (string) ($modelo->store?->name ?? ''),
+            (string) $moneda['code'],
+            $caducada,
+        );
+    }
+}

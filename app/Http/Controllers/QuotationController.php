@@ -7,6 +7,7 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\Quotation\QuotationExpiry;
 use App\Domain\Quotation\QuotationService;
 use App\Domain\Quotation\QuotationStatus;
+use App\Models\PrintTarget;
 use App\Models\Quotation;
 use App\Models\Sale;
 use App\Support\Audit\AuditWriter;
@@ -154,6 +155,7 @@ class QuotationController extends Controller
      *    business_date, issued_at, valid_until, notes, customer, store, lines,
      *    totals, sold, sale_id, sale_reference_no, can_cancel, cancelled_at,
      *    cancel_reason }`.
+     *  - `print_targets`: los destinos FISICOS de la tienda.
      *  - `currency`: la moneda del perfil de la serie de la cotizacion.
      */
     public function show(Request $request, int $quotation): Response
@@ -227,6 +229,7 @@ class QuotationController extends Controller
                     && $estado->esCancelable()
                     && ($request->user()?->can(Permission::QuotationCancel->value) ?? false),
             ],
+            'print_targets' => $this->destinosDeImpresion($storeId),
             'currency' => $moneda,
         ]);
     }
@@ -500,6 +503,32 @@ class QuotationController extends Controller
             ->all()));
     }
 
+    /**
+     * Los DESTINOS de impresion FISICOS de la tienda.
+     *
+     * @return list<array{id: int, name: string, transport: string}>
+     */
+    private function destinosDeImpresion(int $storeId): array
+    {
+        $filas = $this->connection->table('print_targets')
+            ->where('store_id', $storeId)
+            ->where('is_active', true)
+            ->whereIn('transport', PrintTarget::TRANSPORTES_FISICOS)
+            ->orderBy('name')
+            ->get(['id', 'name', 'transport']);
+
+        $destinos = [];
+
+        foreach ($filas as $fila) {
+            $destinos[] = [
+                'id' => (int) $fila->id,
+                'name' => (string) $fila->name,
+                'transport' => (string) $fila->transport,
+            ];
+        }
+
+        return $destinos;
+    }
 
     /**
      * El FILTRO de estado: uno que existe, o ninguno.

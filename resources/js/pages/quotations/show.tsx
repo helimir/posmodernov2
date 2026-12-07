@@ -6,9 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
 import { useTranslator } from '@/lib/i18n';
+import { usePermissions } from '@/lib/permissions';
 import { type PosCurrency, formatAmount } from '@/lib/pos';
 import { useState } from 'react';
 
@@ -61,6 +63,7 @@ export interface QuotationSheet {
 
 export interface QuotationShowProps {
     quotation: QuotationSheet;
+    print_targets: { id: number; name: string; transport: string }[];
     currency: PosCurrency;
 }
 
@@ -73,9 +76,14 @@ export interface QuotationShowProps {
  * only appears where it makes sense (an issued quotation, and a user who may
  * cancel it).
  *
+ * AND THE QUOTATION LEAVES THE STORE FROM HERE: the PAPER is the document
+ * the customer takes away (printed from the browser, or saved as a PDF), and
+ * the PRINTER is the same queue of jobs that prints the fiscal receipt.
  */
-export default function QuotationShow({ quotation, currency }: QuotationShowProps) {
+export default function QuotationShow({ quotation, print_targets, currency }: QuotationShowProps) {
     const t = useTranslator();
+    const { can } = usePermissions();
+    const [destino, setDestino] = useState('');
     const [motivo, setMotivo] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [aviso, setAviso] = useState<string | null>(null);
@@ -114,6 +122,24 @@ export default function QuotationShow({ quotation, currency }: QuotationShowProp
         }
     };
 
+    /**
+     * The PRINTER: the quotation goes out through the same queue of jobs as
+     * the fiscal receipt.
+     */
+    const imprimir = async () => {
+        setError(null);
+        setAviso(null);
+
+        try {
+            await postJson(`/cotizaciones/${quotation.id}/imprimir`, {
+                print_target_id: Number(destino),
+            });
+
+            setAviso(t('quotations.show.print_done'));
+        } catch (fallo) {
+            setError(fallo instanceof Error ? fallo.message : String(fallo));
+        }
+    };
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
@@ -252,6 +278,47 @@ export default function QuotationShow({ quotation, currency }: QuotationShowProp
                     </CardContent>
                 </Card>
 
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">{t('quotations.show.print')}</CardTitle>
+                    </CardHeader>
+
+                    <CardContent className="flex flex-wrap items-end gap-3">
+                        <Button asChild variant="outline">
+                            <Link
+                                href={`/cotizaciones/${quotation.id}/documento`}
+                                target="_blank"
+                                data-testid="quotation-paper"
+                            >
+                                {t('quotations.show.paper')}
+                            </Link>
+                        </Button>
+
+                        {can('quotation.print') && print_targets.length > 0 ? (
+                            <>
+                                <div className="flex flex-col gap-1">
+                                    <Label htmlFor="print_target_id">{t('print.targets.count_one')}</Label>
+                                    <Select value={destino} onValueChange={setDestino}>
+                                        <SelectTrigger id="print_target_id" className="w-56">
+                                            <SelectValue placeholder={t('print.targets.count_one')} />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {print_targets.map((destino) => (
+                                                <SelectItem key={destino.id} value={String(destino.id)}>
+                                                    {destino.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <Button onClick={imprimir} disabled={destino === ''}>
+                                    {t('quotations.show.print')}
+                                </Button>
+                            </>
+                        ) : null}
+                    </CardContent>
+                </Card>
 
                 {quotation.can_cancel ? (
                     <Card>

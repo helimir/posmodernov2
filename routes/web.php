@@ -18,6 +18,7 @@ use App\Http\Controllers\PosHoldingController;
 use App\Http\Controllers\PosQuotationController;
 use App\Http\Controllers\PublicReceiptController;
 use App\Http\Controllers\QuotationController;
+use App\Http\Controllers\QuotationDocumentController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReceiptDeliveryController;
 use App\Http\Controllers\Reports\AccountingReportController;
@@ -311,6 +312,21 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:quotation.cancel')
         ->name('cotizaciones.cancelar');
 
+    // LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
+    //
+    // EL PAPEL es el transporte `browser` (el navegador imprime, o guarda el
+    // PDF), y la IMPRESORA es la MISMA cola de trabajos que el comprobante
+    // fiscal y el Z: no hay un segundo sistema de impresion.
+    //
+    // Y EL DESTINO DEBE SER FISICO: el navegador ya es el destino del papel.
+    Route::get('cotizaciones/{quotation}/documento', [QuotationDocumentController::class, 'documento'])
+        ->whereNumber('quotation')
+        ->middleware('permission:quotation.read')
+        ->name('cotizaciones.documento');
+    Route::post('cotizaciones/{quotation}/imprimir', [QuotationDocumentController::class, 'imprimir'])
+        ->whereNumber('quotation')
+        ->middleware('permission:quotation.print')
+        ->name('cotizaciones.imprimir');
 
     // LAS TARJETAS DE REGALO: el valor que la tienda tiene en la gaveta y que
     // NO es suyo hasta que la tarjeta se gaste.
