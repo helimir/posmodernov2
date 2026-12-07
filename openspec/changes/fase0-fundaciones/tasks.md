@@ -837,6 +837,15 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       alta** ✅ · el **impuesto del legacy (18%) no coincide con el del v2 (16%)** ✅ y se avisa por
       producto ✅ · y el ensayo del corte **comprueba el catalogo** ✅.
 
+- [x] **F3-38** **LAS CAMPAÑAS DE TARJETAS: un lote para una promocion, que se sigue.** Dep: F3-34
+    - **F3-38 (PR #242, fusionada)**: una campana es un **lote declarado** ✅ (nombre, cuantas, el saldo que
+      concede, la caducidad y **la categoria donde se carga su promocion** ✅) que **emite las tarjetas** ✅ ·
+      **emitir no es vender** (no entra dinero ✅, no nace pasivo ✅, el saldo nace en cero ✅ y el estado
+      `issued` ✅) · la **promocion se carga en la categoria de la campana** ✅ (no en la global ✅) · el
+      **libro se lee con sumas** ✅ (un movimiento o dos ✅: los dos caminos dan las mismas cifras ✅) · se
+      **sigue** (vendidas, dinero, promocion, pendientes ✅) y sale la **hoja de codigos** ✅ · y de paso, la
+      **clave de cache del catalogo** lleva el nombre de la base ✅ (fin de las claves faltantes falsas ✅).
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41 (O1)** y la **API del SENIAT (O4)**. El Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |

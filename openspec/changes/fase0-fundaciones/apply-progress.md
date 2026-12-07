@@ -2760,6 +2760,31 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LA COTIZACION NO CONGELA LA TASA** (heredada de la F3-31 ✅).
 - 🟡 **NO HAY REIMPRESION DE UNA COTIZACION** (`PrintJobReprinter` cubre el comprobante y el Z ✅, no esto ✅).
 
+### F3-38 — Las CAMPAÑAS DE TARJETAS: un lote para una promocion, que se sigue (PR #242)
+
+**LA TARJETA SE VENDIA DE UNA EN UNA**: una tienda que quiere una campana (Navidad ✅, fidelizacion ✅) tenia que **emitir las tarjetas una a una** ✅ y **no tenia ninguna idea de como le fue** ✅. Ahora una campana es un **lote declarado** ✅ (su nombre ✅, cuantas tarjetas ✅, el saldo que concede ✅, la caducidad ✅ y **la categoria donde se carga su promocion** ✅) → y **emite las tarjetas** ✅ (un codigo por tarjeta ✅, en el libro de cada una ✅).
+
+**Y EMITIR UNA TARJETA NO ES VENDERLA**: al emitir **no entra dinero** ✅, **no nace ningun pasivo** ✅ (la promesa de la tienda empieza cuando se **vende** ✅) y la tarjeta nace con **su saldo en cero** ✅ y su estado `issued` ✅ (asi no se puede usar como forma de pago ✅). Y si la emision concediera el saldo, **el sumatorio de las tarjetas no cuadraria con el pasivo de la tienda** ✅.
+
+**Y LA PROMOCION SE CARGA EN LA CATEGORIA QUE DECLARA LA CAMPAÑA** ✅ (no en la constante global ✅) → dos campanas distintas pueden cargar a cuentas distintas ✅ (la global `GASTO-PROMOCION-TARJETAS` queda para las tarjetas sueltas ✅).
+
+**Y EL LIBRO SE LEE CON SUMAS**: el saldo es la **suma** de los movimientos ✅, lo pagado la suma de lo pagado ✅ y la promocion la suma de las promociones ✅ → da igual si la emision y la venta son **un** movimiento ✅ (la F3-34 ✅) o **dos** ✅ (la campana ✅, con el caso nuevo `sold` ✅) → los dos caminos dan las mismas cifras ✅.
+
+**Y LA CAMPAÑA SE SIGUE**: 100 emitidas ✅, 1 vendida ✅, 99 pendientes ✅, 80 de dinero ✅ y 20 de promocion ✅ → con su pantalla ✅ (la lista ✅ y la ficha ✅) → y **la hoja de codigos para imprimir** ✅ (una campana sin los codigos que imprimir no es una campana ✅). Y **vender dos veces la misma tarjeta se rechaza** ✅ (422 ✅, con su motivo ✅).
+
+**Y DE PASO, LA CLAVE DE CACHE DEL CATALOGO DE TRADUCCIONES**: era `i18n.catalogo.<locale>` ✅ **sin el nombre de la base** ✅ → en un almacen compartido (el Redis del desarrollo y el del E2E son el mismo ✅) **las dos bases se pisan** ✅ y el E2E da claves faltantes **falsas** ✅ → ahora la clave lleva el nombre de la base ✅ (y el nombre viene de la **conexion** ✅, no de un literal ✅) → esta en **su propio commit** ✅ ✅.
+
+### Lo que queda abierto, con nombre
+
+- 🔸 **EL PERMISO DE LAS CAMPAÑAS NO SEPARA DECLARAR DE VER**: con uno solo (`gift_card.campaign` ✅, del cajero ✅) **el contador no ve las campanas** ✅ → una unidad posterior puede partirlo ✅ como las cotizaciones ✅.
+- 🔸 **EL DIALOGO DE LA CAJA NO VENDE TARJETAS DE CAMPAÑA**: la venta sale de la **ficha** de la campana ✅.
+- 🔸 **LA RECARGA DE UNA TARJETA DE CAMPAÑA CARGA LA PROMOCION EN LA CATEGORIA GLOBAL** (la F3-34 no se toca ✅).
+- 🔸 **LA LISTA DE CAMPAÑAS NO PAGINA** (las tarjetas de la ficha si ✅).
+- 🔸 **LA HOJA DE CODIGOS SALE EN INGLES** (el papel es **decision de negocio** ✅, como el comprobante y la cotizacion ✅).
+- 🔸 **LA TARJETA DE CAMPAÑA NO ADMITE CLIENTE** (es anonima ✅).
+- ⚠️ **EL CONTRATO DE LA UNIDAD DECIA `GC-` + 9 Y EL CODIGO GENERA `GC-` + 10**: se reutilizo el generador de la F3-34 ✅ (un solo formato ✅, una sola credencial ✅) en vez de crear un formato paralelo ✅.
+- ⚠️ **CODEGRAPH ESTA ROTO EN ESTA MAQUINA** (`disk I/O error` en `codegraph_explore` ✅): se leyo con las herramientas de fichero ✅, sin fallbacks silenciosos ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
