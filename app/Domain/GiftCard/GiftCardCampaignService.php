@@ -34,6 +34,12 @@ use Illuminate\Database\Connection;
  * vendieron, cuanto dinero entro, cuanta promocion costo y cuantas quedan. Y
  * NO CON UN CONTADOR: un contador guardado en la cabecera se desincroniza del
  * libro, y el libro es la verdad.
+ *
+ * Y SUS FRASES SON COPY: las ve la persona en la pantalla de las campanas
+ * (una campana sin nombre, una caducidad que ya paso, una categoria que no
+ * dice donde se carga).
+ *
+ * @frases copy
  */
 final readonly class GiftCardCampaignService
 {

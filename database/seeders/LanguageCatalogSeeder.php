@@ -1569,6 +1569,50 @@ class LanguageCatalogSeeder extends Seeder
             'quotations.status.issued' => ['Issued', 'Emitida'],
 
             // ---------------------------------------------------------------
+            // `giftcards.*`: el copy de esta area (las CAMPANAS de tarjetas de
+            // regalo: el lote declarado, su seguimiento y la hoja de codigos).
+            // ---------------------------------------------------------------
+            'giftcards.index.category' => ['Promotion category', 'Categoría de la promoción'],
+            'giftcards.index.cards' => ['Cards', 'Tarjetas'],
+            'giftcards.index.count_many' => ['campaigns', 'campañas'],
+            'giftcards.index.count_one' => ['campaign', 'campaña'],
+            'giftcards.index.declare' => ['Declare a campaign', 'Declarar una campaña'],
+            'giftcards.index.declare_explained' => ['The store declares the lot and the campaign issues its cards: one code each, on the sheet that gets printed and cut.', 'La tienda declara el lote y la campaña emite sus tarjetas: un código cada una, en la hoja que se imprime y se corta.'],
+            'giftcards.index.declared' => ['The campaign {name} was declared: {cards} cards were issued.', 'La campaña {name} quedó declarada: se emitieron {cards} tarjetas.'],
+            'giftcards.index.empty' => ['There are no campaigns to show.', 'No hay campañas que mostrar.'],
+            'giftcards.index.expires_at' => ['Expires', 'Caduca'],
+            'giftcards.index.explained' => ['A campaign is a batch of gift cards the business declares: how many cards, the balance each one grants, the expiry and the category where its promotion is charged.', 'Una campaña es un lote de tarjetas de regalo que declara el negocio: cuantas tarjetas, el saldo que concede cada una, la caducidad y la categoría donde se carga su promoción.'],
+            'giftcards.index.form_card_count' => ['How many cards', 'Cuántas tarjetas'],
+            'giftcards.index.form_category' => ['Category of the promotion', 'Categoría de la promoción'],
+            'giftcards.index.form_expires' => ['Expiry', 'Caducidad'],
+            'giftcards.index.form_granted' => ['Balance each card grants', 'Saldo que concede cada tarjeta'],
+            'giftcards.index.form_name' => ['Name of the campaign', 'Nombre de la campaña'],
+            'giftcards.index.form_submit' => ['Declare and issue', 'Declarar y emitir'],
+            'giftcards.index.money_in' => ['Money in', 'Dinero'],
+            'giftcards.index.name' => ['Name', 'Nombre'],
+            'giftcards.index.no_expiry' => ['No expiry', 'Sin caducidad'],
+            'giftcards.index.pending' => ['Pending', 'Pendientes'],
+            'giftcards.index.promotion' => ['Promotion', 'Promoción'],
+            'giftcards.index.sold' => ['Sold', 'Vendidas'],
+            'giftcards.index.title' => ['Gift card campaigns', 'Campañas de tarjetas'],
+            'giftcards.show.card_balance' => ['Balance', 'Saldo'],
+            'giftcards.show.card_code' => ['Code', 'Código'],
+            'giftcards.show.card_paid' => ['Paid', 'Pagado'],
+            'giftcards.show.card_promotion' => ['Promotion', 'Promoción'],
+            'giftcards.show.card_status' => ['Status', 'Estado'],
+            'giftcards.show.cards_title' => ['Its cards', 'Sus tarjetas'],
+            'giftcards.show.granted' => ['Grants', 'Concede'],
+            'giftcards.show.sell' => ['Sell a card', 'Vender una tarjeta'],
+            'giftcards.show.sell_confirm' => ['Sell this card', 'Vender esta tarjeta'],
+            'giftcards.show.sell_explained' => ['The card grants what the campaign declared; the customer pays what the till charges.', 'La tarjeta concede lo que declaró la campaña; el cliente paga lo que cobra el mostrador.'],
+            'giftcards.show.sell_paid' => ['What the customer pays', 'Lo que paga el cliente'],
+            'giftcards.show.sheet' => ['Open the codes sheet', 'Ver la hoja de códigos'],
+            'giftcards.show.sold_notice' => ['The card {card} was sold: its balance is {balance}.', 'La tarjeta {card} quedó vendida: su saldo es {balance}.'],
+            'giftcards.show.status_active' => ['Sold', 'Vendida'],
+            'giftcards.show.status_cancelled' => ['Cancelled', 'Cancelada'],
+            'giftcards.show.status_issued' => ['Not sold yet', 'Sin vender'],
+
+            // ---------------------------------------------------------------
             // `purchasing.*`: el copy de esta area.
             // ---------------------------------------------------------------
             'purchasing.purchases.count_many' => ['purchases', 'compras'],

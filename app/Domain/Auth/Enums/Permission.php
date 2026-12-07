@@ -424,6 +424,22 @@ enum Permission: string
     case GiftCardUse = 'gift_card.use';
 
     /**
+     * LAS CAMPANAS de tarjetas: el lote declarado, su seguimiento y la hoja
+     * de codigos que se imprime.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `gift_card.sell` A PROPOSITO: *vender una
+     * tarjeta es un ACTO del mostrador (poner valor en una tarjeta concreta);
+     * declarar una campana es DECIDIR un lote*. Una campana es una
+     * decision de negocio con un coste (la promocion que se carga en la
+     * contabilidad), y ese coste lo declara quien administra, no quien esta
+     * en el mostrador.
+     *
+     * Y LA VENTA DE UNA TARJETA DE CAMPANA NO ES ESTE PERMISO: es la venta
+     * de la tarjeta, y por eso sigue siendo `gift_card.sell`.
+     */
+    case GiftCardCampaign = 'gift_card.campaign';
+
+    /**
      * El MODULO del permiso: la parte del slug antes del punto.
      *
      * Es la columna `permissions.module`, y sale del propio slug: el modulo
@@ -537,6 +553,7 @@ enum Permission: string
             self::GiftCardRead => 'View the gift cards',
             self::GiftCardSell => 'Sell and top up gift cards',
             self::GiftCardUse => 'Charge a sale with a gift card',
+            self::GiftCardCampaign => 'Declare and follow the gift card campaigns',
         };
     }
 

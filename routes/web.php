@@ -10,6 +10,7 @@ use App\Http\Controllers\ChartOfAccountsController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FiscalIssuanceController;
+use App\Http\Controllers\GiftCardCampaignController;
 use App\Http\Controllers\GiftCardController;
 use App\Http\Controllers\I18nBundleController;
 use App\Http\Controllers\IncomeController;
@@ -350,10 +351,42 @@ Route::middleware(['auth'])->group(function () {
         ->where('card', '[A-Za-z0-9-]+')
         ->middleware('permission:gift_card.sell')
         ->name('caja.tarjetas.recargar');
+    // Y LA VENTA DE UNA TARJETA QUE YA ESTA EMITIDA: la de una campana. Es
+    // un acto del MOSTRADOR (poner valor en una tarjeta concreta), asi que
+    // lleva el permiso de vender, no el de las campanas.
+    Route::post('caja/tarjetas/{card}/vender', [GiftCardController::class, 'vender'])
+        ->where('card', '[A-Za-z0-9-]+')
+        ->middleware('permission:gift_card.sell')
+        ->name('caja.tarjetas.vender');
     Route::post('caja/tarjetas/{card}/cancelar', [GiftCardController::class, 'cancel'])
         ->where('card', '[A-Za-z0-9-]+')
         ->middleware('permission:gift_card.sell')
         ->name('caja.tarjetas.cancelar');
+
+    // LAS CAMPANAS DE TARJETAS: el lote declarado, el que se sigue y la hoja
+    // de codigos que se imprime.
+    //
+    // Y EL PERMISO es PROPIO (`gift_card.campaign`): declarar una campana es
+    // DECIDIR un lote con un coste (la promocion que se carga en la
+    // contabilidad), y no es un acto del mostrador como vender una tarjeta.
+    //
+    // Y LA VENTA de una tarjeta de campana NO es de aqui: es la venta de la
+    // tarjeta (`gift_card.sell`), en el mostrador.
+    Route::get('campanas', [GiftCardCampaignController::class, 'index'])
+        ->middleware('permission:gift_card.campaign')
+        ->name('campanas.index');
+    Route::get('campanas/{campaign}', [GiftCardCampaignController::class, 'show'])
+        ->whereNumber('campaign')
+        ->middleware('permission:gift_card.campaign')
+        ->name('campanas.show');
+    Route::post('campanas', [GiftCardCampaignController::class, 'store'])
+        ->middleware('permission:gift_card.campaign')
+        ->name('campanas.declarar');
+    // LA HOJA DE CODIGOS: el papel que se imprime y se corta.
+    Route::get('campanas/{campaign}/codigos', [GiftCardCampaignController::class, 'codigos'])
+        ->whereNumber('campaign')
+        ->middleware('permission:gift_card.campaign')
+        ->name('campanas.codigos');
 
     // La CAJA DEL DIA: la pantalla con sus tres estados (no hay caja, esta
     // abierta, esta cerrada), la apertura y el cierre.

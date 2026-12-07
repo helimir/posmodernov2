@@ -69,23 +69,33 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * modelo del documento. Los tres codigos NUEVOS son de COPY (los ve alguien
  * en una pantalla) y los demas son codigos ya declarados que ahora se lanzan
  * desde otro sitio.
+ *
+ * Y LA F3-38 (las campanas de tarjetas) SUMO DOCE: diez en el servicio de las
+ * campanas (la campana sin nombre, la que no tiene tarjetas, la que concede un
+ * saldo que no es positivo, la que caduca en una fecha que ya paso, la que
+ * declara una categoria que no existe o no dice donde se carga, la tarjeta
+ * que no es de ninguna campana y la campana que no existe) y dos en el
+ * servicio de las tarjetas (la que ya se vendio y la que todavia no se
+ * vendio). Todos son de COPY: los ve alguien en una pantalla.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 213 frases, en los dos tipos.
-    expect($inventario['total'])->toBe(213)
-        ->and($inventario['copy'])->toBe(168)
+    // 1. El INVENTARIO: 226 frases, en los dos tipos.
+    expect($inventario['total'])->toBe(226)
+        ->and($inventario['copy'])->toBe(181)
         ->and($inventario['diagnostico'])->toBe(45)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(42)
+    expect($inventario['clases'])->toHaveCount(44)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Cutover/LegacyCatalogueImporter.php',
             'app/Domain/Fiscal/ContingencyService.php',
             'app/Domain/Fiscal/ReceiptDelivery.php',
+            'app/Domain/GiftCard/GiftCardCampaignService.php',
+            'app/Domain/GiftCard/GiftCardNumber.php',
             'app/Domain/GiftCard/GiftCardService.php',
             'app/Domain/Purchasing/PurchaseService.php',
             'app/Domain/Quotation/QuotationService.php',

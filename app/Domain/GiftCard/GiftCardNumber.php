@@ -25,6 +25,11 @@ use Illuminate\Database\Connection;
  * Y LA CLASE ES UNA, porque el formato es UNO: la tarjeta que emite una
  * campana y la que se vende en el mostrador llevan el MISMO numero, y dos
  * formatos serian dos credenciales.
+ *
+ * Y SU FRASE ES COPY: la ve la persona en la pantalla (no se encontro un
+ * numero libre).
+ *
+ * @frases copy
  */
 final class GiftCardNumber
 {
