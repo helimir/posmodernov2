@@ -55,23 +55,28 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  *
  * Y EL INVENTARIO ES EL DEL CONTRATO: las 35 frases de la F3-27, las 114 de
  * la F3-29, las 10 de la cotizacion (F3-31) y las 15 de las tarjetas de
- * regalo (F3-34), partidas en copy de pantalla y diagnostico de operador. El
+ * regalo (F3-34), partida en copy de pantalla y diagnostico de operador. El
  * recuento solo BAJA: la deuda con nombre se convierte en codigos, y el numero
  * dice cuanto queda.
+ *
+ * Y LA F3-36 (el catalogo del legacy) SUMO tres: los fallos de la carga del
+ * catalogo son de OPERADOR (la carga la hace el mantenedor, desde la consola,
+ * el dia del corte), asi que son diagnosticos y su frase viaja en el `detail`.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 203 frases, en los dos tipos.
-    expect($inventario['total'])->toBe(203)
+    // 1. El INVENTARIO: 206 frases, en los dos tipos.
+    expect($inventario['total'])->toBe(206)
         ->and($inventario['copy'])->toBe(161)
-        ->and($inventario['diagnostico'])->toBe(42)
+        ->and($inventario['diagnostico'])->toBe(45)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(40)
+    expect($inventario['clases'])->toHaveCount(41)
         ->and(array_keys($inventario['clases']))->toContain(
+            'app/Domain/Cutover/LegacyCatalogueImporter.php',
             'app/Domain/Fiscal/ContingencyService.php',
             'app/Domain/Fiscal/ReceiptDelivery.php',
             'app/Domain/GiftCard/GiftCardService.php',

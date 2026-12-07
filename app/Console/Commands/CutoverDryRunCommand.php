@@ -19,23 +19,30 @@ use Symfony\Component\Console\Output\BufferedOutput;
  * el operador. Y no habia forma de ensayo el dia entero sin tocar produccion.
  *
  * Y EL DIA SE HACE CON LOS COMANDOS DEL DIA: este comando llama a
- * `ops:import-opening-balances`, `ops:certify-opening-balances`,
- * `ops:apply-opening-balances` y `ops:check-opening-balances`. No hay una
- * segunda copia de la carga, ni de la firma, ni de la aplicacion: el guion
- * escrito y el guion ejecutado son el MISMO codigo, y por eso no pueden
- * discrepar.
+ * `ops:import-legacy-catalogue`, `ops:import-opening-balances`,
+ * `ops:certify-opening-balances`, `ops:apply-opening-balances` y
+ * `ops:check-opening-balances`. No hay una segunda copia de la carga, ni de la
+ * firma, ni de la aplicacion: el guion escrito y el guion ejecutado son el
+ * MISMO codigo, y por eso no pueden discrepar.
+ *
+ * Y EL CATALOGO VA PRIMERO: el dia del corte el POS tiene que vender, y para
+ * vender hacen falta los productos. El stock lo traen los saldos, y una
+ * cantidad de stock sin el producto al que pertenece no es nada: por eso la
+ * carga del catalogo va ANTES que la de las cifras, y por eso el ensayo
+ * COMPRUEBA que el catalogo este cargado (sin productos, el stock no tiene a
+ * quien colgar, y el veredicto lo dice).
  *
  * Y EL VEREDICTO es el del codigo de salida: cero cuando el corte puede
  * hacerse, distinto de cero cuando falta algo. Y el comando DICE que falta.
- *
- * Y ES IDEMPOTENTE: el dia se puede repetir (el import salta lo ya cargado,
- * la firma salta lo ya firmado y la aplicacion salta lo ya aplicado), y el
- * segundo ensayo dice lo mismo que el primero sin duplicar nada.
  *
  * Y EL CORTE NO SE DA POR HECHO SIN SUS CONDICIONES: los interruptores que el
  * dia exige se comprueban (la emision fiscal encendida, el sync del legacy y
  * el del adaptador apagados), y los que estan encendidos y no deberian se
  * AVIISAN con su motivo.
+ *
+ * Y ES IDEMPOTENTE: el dia se puede repetir (el import salta lo ya cargado,
+ * la firma salta lo ya firmado y la aplicacion salta lo ya aplicado), y el
+ * segundo ensayo dice lo mismo que el primero sin duplicar nada.
  *
  * Y SIN `--confirm` NO SE ESCRIBE NADA: el ensayo dice QUE va a hacer. Y el
  * ensayo se hace contra una base DE USAR Y TIRAR: el comando dice contra que
@@ -47,6 +54,7 @@ class CutoverDryRunCommand extends Command
     protected $signature = 'ops:cutover-dry-run
                             {--store= : La tienda del v2 (obligatorio)}
                             {--csv= : El fichero CSV con las cifras (obligatorio)}
+                            {--catalogue= : El DIRECTORIO con los CSV del catalogo del legacy (opcional: si no viene, se comprueba el que ya este cargado)}
                             {--by= : El id del usuario del v2 que firma (obligatorio)}
                             {--confirm : Ejecuta el dia. Sin esta opcion, el comando dice QUE va a hacer y no escribe NADA}';
 
@@ -93,6 +101,19 @@ class CutoverDryRunCommand extends Command
             (string) $tienda->name,
             $csv,
         ));
+
+        $catalogo = $this->catalogue();
+
+        if ($catalogo === null && $this->option('catalogue') !== null && $this->option('catalogue') !== '') {
+            // El DIRECTORIO se ha dado y no vale: el ensayo no puede seguir sin
+            // el catalogo que el dia necesita.
+            return self::FAILURE;
+        }
+
+        if ($catalogo !== null) {
+            $this->line('Catalogo: '.$catalogo);
+        }
+
         $this->line('');
 
         $problemas = $this->lineaDeLosInterruptores();
@@ -106,29 +127,45 @@ class CutoverDryRunCommand extends Command
 
         $pasos = [];
 
+        // EL CATALOGO VA PRIMERO: el dia del corte el POS tiene que vender, y
+        // para vender hacen falta los productos. El stock lo traen los saldos,
+        // y una cantidad de stock sin el producto al que pertenece no es nada.
+        if ($catalogo !== null) {
+            $pasos[] = $this->lineaDe(
+                '2. CARGA del catalogo',
+                'ops:import-legacy-catalogue',
+                ['--store' => $storeId, '--dir' => $catalogo],
+            );
+        }
+
         $pasos[] = $this->lineaDe(
-            '2. CARGA de las cifras',
+            '3. CARGA de las cifras',
             'ops:import-opening-balances',
             ['--store' => $storeId, '--file' => $csv],
         );
 
         $pasos[] = $this->lineaDe(
-            '3. FIRMA de los saldos',
+            '4. FIRMA de los saldos',
             'ops:certify-opening-balances',
             ['--store' => $storeId, '--by' => $firma, '--confirm' => true],
         );
 
         $pasos[] = $this->lineaDe(
-            '4. APLICACION al estado operativo',
+            '5. APLICACION al estado operativo',
             'ops:apply-opening-balances',
             ['--store' => $storeId, '--by' => $firma, '--confirm' => true],
         );
 
         $pasos[] = $this->lineaDe(
-            '5. COMPROBACION de los saldos',
+            '6. COMPROBACION de los saldos',
             'ops:check-opening-balances',
             [],
         );
+
+        // EL CATALOGO TIENE QUE ESTAR CARGADO: sin productos, el stock que
+        // traen los saldos no tiene a quien colgar, y el corte puede hacerse
+        // con un POS que no vende.
+        $problemas = array_merge($problemas, $this->compruebaElCatalogo($storeId));
 
         $fallos = array_values(array_filter($pasos, static fn (array $paso): bool => $paso['codigo'] !== 0));
 
@@ -163,6 +200,42 @@ class CutoverDryRunCommand extends Command
         }
 
         return self::FAILURE;
+    }
+
+    /**
+     * COMPRUEBA que el CATALOGO este cargado.
+     *
+     * REGLA que fija este metodo: *sin productos, el stock no tiene a quien
+     * colgar*. El dia del corte el POS tiene que vender, y el stock lo traen
+     * los saldos: un corte con el stock cargado y sin catalogo es un corte con
+     * una caja que no vende. Asi que el ensayo lo COMPRUEBA y el veredicto lo
+     * dice.
+     *
+     * @return list<string>
+     */
+    private function compruebaElCatalogo(int $storeId): array
+    {
+        $productos = $this->connection->table('product_stores')
+            ->where('store_id', $storeId)
+            ->where('status', 'active')
+            ->distinct()
+            ->count('product_id');
+
+        $this->line('');
+        $this->line(sprintf(
+            '  CATALOGO: %d producto(s) con ficha en la tienda',
+            $productos,
+        ));
+
+        if ($productos > 0) {
+            return [];
+        }
+
+        $problema = 'el catalogo no esta cargado: sin productos, el stock no tiene a quien colgar, y el POS no tiene que vender';
+
+        $this->error('  '.$problema);
+
+        return [$problema];
     }
 
     /**
@@ -227,6 +300,30 @@ class CutoverDryRunCommand extends Command
         }
 
         return ['titulo' => $titulo, 'codigo' => $codigo, 'salida' => $salida];
+    }
+
+    /**
+     * El DIRECTORIO del catalogo: el que produce la extraccion del legacy.
+     *
+     * Es OPCIONAL: si no viene, el ensayo no carga el catalogo y se limita a
+     * COMPROBAR que el que ya esta cargado sirve (que es lo que importa: el
+     * dia necesita un catalogo, de donde venga).
+     */
+    private function catalogue(): ?string
+    {
+        $valor = $this->option('catalogue');
+
+        if ($valor === null || $valor === '') {
+            return null;
+        }
+
+        if (! is_dir($valor)) {
+            $this->error("El directorio del catalogo '{$valor}' no existe.");
+
+            return null;
+        }
+
+        return (string) $valor;
     }
 
     /**

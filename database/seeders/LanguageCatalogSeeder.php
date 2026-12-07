@@ -3251,6 +3251,18 @@ class LanguageCatalogSeeder extends Seeder
                 'The product has no record in the source store: the transfer cannot be received.',
                 'El producto no tiene ficha en la tienda origen: no se puede recibir la transferencia.',
             ],
+            'domain.cutover.diagnostico.catalogo_codigo_faltante' => [
+                'A line of the legacy catalogue has no code: the v2 identifies by code, and a code is not invented.',
+                'Una linea del catalogo del legacy no tiene codigo: el v2 lo identifica por codigo, y un codigo no se inventa.',
+            ],
+            'domain.cutover.diagnostico.catalogo_importe_invalido' => [
+                'An amount of the legacy catalogue is not a decimal: the file is rejected as a whole.',
+                'Un importe del catalogo del legacy no es un decimal: el fichero se rechaza entero.',
+            ],
+            'domain.cutover.diagnostico.catalogo_clasificacion_desconocida' => [
+                'A product of the legacy catalogue declares a classification that the catalogue does not have.',
+                'Un producto del catalogo del legacy declara una clasificacion que el catalogo no tiene.',
+            ],
             'domain.purchasing.linea_descuento_mayor_que_importe' => [
                 'The line of the product {product} has a discount GREATER than its amount: a purchase cannot cost less than zero.',
                 'La línea del producto {product} tiene un descuento MAYOR que su importe: una compra no puede costar menos que cero.',

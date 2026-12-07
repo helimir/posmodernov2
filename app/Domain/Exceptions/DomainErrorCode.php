@@ -765,6 +765,26 @@ final class DomainErrorCode
 
     public const SALES_LINEA_SIN_DISPONIBLE = 'domain.sales.linea_sin_disponible';
 
+    // -----------------------------------------------------------------------
+    // `domain.cutover.diagnostico.*`: el CORTE con el legacy (F3-36). Los
+    // fallos de la carga del catalogo.
+    //
+    // Y SON DIAGNOSTICOS: la carga del catalogo la hace el mantenedor, desde
+    // la consola, el dia del corte. Su frase la lee el operador (en la consola
+    // o en el log), y viaja en el `detail` del codigo: no la ve ninguna
+    // pantalla, y traducirla perderia el dato que la hace util (el codigo del
+    // producto, el nombre de la clasificacion que no se resuelve).
+    // -----------------------------------------------------------------------
+
+    /** Una linea del catalogo sin CODIGO: el v2 lo identifica por codigo. */
+    public const CUTOVER_DIAGNOSTICO_CATALOGO_CODIGO_FALTANTE = 'domain.cutover.diagnostico.catalogo_codigo_faltante';
+
+    /** Un IMPORTE del catalogo que no es un decimal: el fichero se rechaza. */
+    public const CUTOVER_DIAGNOSTICO_CATALOGO_IMPORTE_INVALIDO = 'domain.cutover.diagnostico.catalogo_importe_invalido';
+
+    /** Una CLASIFICACION que el catalogo no tiene: la linea no se puede traer. */
+    public const CUTOVER_DIAGNOSTICO_CATALOGO_CLASIFICACION_DESCONOCIDA = 'domain.cutover.diagnostico.catalogo_clasificacion_desconocida';
+
     /**
      * Los CODIGOS declarados: la lista que el catalogo tiene que hablar.
      *
@@ -843,6 +863,13 @@ final class DomainErrorCode
             self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_INEXISTENTE => true,
             self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_NO_EN_TRANSITO => true,
             self::INVENTORY_DIAGNOSTICO_TRANSFERENCIA_PRODUCTO_FUERA_DE_ORIGEN => true,
+
+            // Los DIAGNOSTICOS del CORTE con el legacy (F3-36): la carga del
+            // catalogo la hace el mantenedor, desde la consola, el dia del
+            // corte. Su frase la lee el operador, en el `detail`.
+            self::CUTOVER_DIAGNOSTICO_CATALOGO_CODIGO_FALTANTE => true,
+            self::CUTOVER_DIAGNOSTICO_CATALOGO_IMPORTE_INVALIDO => true,
+            self::CUTOVER_DIAGNOSTICO_CATALOGO_CLASIFICACION_DESCONOCIDA => true,
         ];
     }
 
@@ -1164,6 +1191,12 @@ final class DomainErrorCode
             self::SALES_CANTIDAD_DEVUELTA_NO_POSITIVA => true,
             self::SALES_LINEA_DE_OTRA_VENTA => true,
             self::SALES_LINEA_SIN_DISPONIBLE => true,
+
+            // Los DIAGNOSTICOS del CORTE con el legacy (F3-36): la carga del
+            // catalogo la hace el mantenedor, desde la consola.
+            self::CUTOVER_DIAGNOSTICO_CATALOGO_CODIGO_FALTANTE => true,
+            self::CUTOVER_DIAGNOSTICO_CATALOGO_IMPORTE_INVALIDO => true,
+            self::CUTOVER_DIAGNOSTICO_CATALOGO_CLASIFICACION_DESCONOCIDA => true,
         ];
     }
 }
