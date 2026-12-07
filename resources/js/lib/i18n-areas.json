@@ -126,6 +126,15 @@
         "fiscal",
         "print"
     ],
+    "quotations/index": [
+        "common",
+        "quotations"
+    ],
+    "quotations/show": [
+        "common",
+        "print",
+        "quotations"
+    ],
     "purchasing/purchases": [
         "accounting",
         "common",

@@ -235,6 +235,10 @@ class PermissionSeeder extends Seeder
                 // ES una venta).
                 Permission::QuotationCreate,
                 Permission::QuotationRead,
+                // Y SACAR LA COTIZACION EN PAPEL: el mostrador es quien se la
+                // lleva al cliente. NO es el contador: el contador no entrega
+                // nada, supervisa.
+                Permission::QuotationPrint,
                 // Y LA TIENDA ACTIVA: el mostrador que trabaja en dos
                 // tiendas tiene que poder cambiar de tienda, porque si no
                 // cobra siempre en la primera. NO es la configuracion de la
@@ -345,6 +349,12 @@ class PermissionSeeder extends Seeder
                 // negocio firma con el cliente) porque es lo que tiene que
                 // supervisar. NO las emite: eso es del mostrador.
                 Permission::QuotationRead,
+                // Y CANCELAR una cotizacion: cerrar la oferta es una
+                // CORRECCION de supervision, y por eso lo tiene quien
+                // supervisa (el contador), no el mostrador que la emitio. Lo
+                // mismo que con `sales.void` y con `expense.cancel`: quien
+                // registro el hecho no es quien lo deshace.
+                Permission::QuotationCancel,
                 // Y EXPORTA los reportes: el contador es quien responde de
                 // los ficheros que salen del sistema (la declaracion, el
                 // cierre del mes). El cajero no ve reportes ni los saca.

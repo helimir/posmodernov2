@@ -17,6 +17,7 @@ use App\Http\Controllers\PosController;
 use App\Http\Controllers\PosHoldingController;
 use App\Http\Controllers\PosQuotationController;
 use App\Http\Controllers\PublicReceiptController;
+use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReceiptDeliveryController;
 use App\Http\Controllers\Reports\AccountingReportController;
@@ -282,6 +283,34 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('quotation')
         ->middleware('permission:quotation.read')
         ->name('caja.cotizaciones.ver');
+
+    // EL BACKOFFICE DE LAS COTIZACIONES: la lista y la ficha.
+    //
+    // ES UNA PANTALLA DE GESTION, y por eso tiene SU permiso (`quotation.read`)
+    // y no el de la caja. Y LA UNICA ESCRITURA es la CANCELACION: una
+    // cotizacion emitida NO SE CAMBIA (sus numeros ya son la promesa del
+    // negocio), asi que si hay que corregirla se cancela y se emite otra.
+    //
+    // Y EL ALCANCE lo pone el propio modelo (`StoreScope`): una cotizacion de
+    // otra tienda es un 404, no se le dice que existe.
+    Route::get('cotizaciones', [QuotationController::class, 'index'])
+        ->middleware('permission:quotation.read')
+        ->name('cotizaciones.index');
+    Route::get('cotizaciones/{quotation}', [QuotationController::class, 'show'])
+        ->whereNumber('quotation')
+        ->middleware('permission:quotation.read')
+        ->name('cotizaciones.show');
+
+    // LA CANCELACION de una cotizacion: cerrar la oferta, con su motivo.
+    //
+    // ES UNA SUPERVISION, y por eso lleva SU propio permiso
+    // (`quotation.cancel`): quien emitio la oferta no es quien la cierra. Es
+    // el mismo criterio que con `sales.void` y con `expense.cancel`.
+    Route::post('cotizaciones/{quotation}/cancelacion', [QuotationController::class, 'cancelar'])
+        ->whereNumber('quotation')
+        ->middleware('permission:quotation.cancel')
+        ->name('cotizaciones.cancelar');
+
 
     // LAS TARJETAS DE REGALO: el valor que la tienda tiene en la gaveta y que
     // NO es suyo hasta que la tarjeta se gaste.

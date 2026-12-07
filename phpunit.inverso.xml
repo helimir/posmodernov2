@@ -50,6 +50,7 @@
             <directory>tests/Feature/Sales</directory>
             <directory>tests/Feature/Reports</directory>
             <directory>tests/Feature/Purchasing</directory>
+            <directory>tests/Feature/Quotation</directory>
             <directory>tests/Feature/Printing</directory>
             <directory>tests/Feature/Print</directory>
             <directory>tests/Feature/Paginas</directory>

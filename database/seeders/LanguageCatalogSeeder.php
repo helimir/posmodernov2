@@ -1533,6 +1533,37 @@ class LanguageCatalogSeeder extends Seeder
             'print.targets.new' => ['New print destination', 'Nuevo destino de impresión'],
 
             // ---------------------------------------------------------------
+            // `quotations.*`: el copy de esta area (el BACKOFFICE de las
+            // cotizaciones).
+            // ---------------------------------------------------------------
+            'quotations.index.all_customers' => ['All customers', 'Todos los clientes'],
+            'quotations.index.all_statuses' => ['All statuses', 'Todos los estados'],
+            'quotations.index.count_many' => ['quotations', 'cotizaciones'],
+            'quotations.index.count_one' => ['quotation', 'cotización'],
+            'quotations.index.empty' => ['There are no quotations to show.', 'No hay cotizaciones que mostrar.'],
+            'quotations.index.filter_customer' => ['Customer', 'Cliente'],
+            'quotations.index.filter_status' => ['Status', 'Estado'],
+            'quotations.index.number' => ['Number', 'Número'],
+            'quotations.index.title' => ['Quotations', 'Cotizaciones'],
+            'quotations.index.valid_until' => ['Valid until', 'Válida hasta'],
+            'quotations.show.cancel' => ['Cancel the quotation', 'Cancelar la cotización'],
+            'quotations.show.cancel_confirm' => ['Cancel this quotation', 'Cancelar esta cotización'],
+            'quotations.show.cancel_done' => ['The quotation was cancelled.', 'La cotización quedó cancelada.'],
+            'quotations.show.cancel_explained' => ['An issued quotation is not modified: its number is already the promise of the business. To correct it, cancel it and issue another one.', 'Una cotización emitida no se modifica: su número ya es la promesa del negocio. Para corregirla, cancélela y emita otra.'],
+            'quotations.show.cancel_reason' => ['Reason of the cancellation', 'Motivo de la cancelación'],
+            'quotations.show.cancel_title' => ['Cancel the quotation {reference}', 'Cancelar la cotización {reference}'],
+            'quotations.show.cancelled_at' => ['Cancelled at', 'Cancelada el'],
+            'quotations.show.lines' => ['Lines', 'Líneas'],
+            'quotations.show.notes' => ['Notes', 'Notas'],
+            'quotations.show.not_sold' => ['Not sold', 'No vendida'],
+            'quotations.show.sold' => ['Sold', 'Vendida'],
+            'quotations.show.totals' => ['Totals', 'Totales'],
+            'quotations.status.accepted' => ['Converted into a sale', 'Convertida en venta'],
+            'quotations.status.cancelled' => ['Cancelled', 'Cancelada'],
+            'quotations.status.expired' => ['Expired', 'Caducada'],
+            'quotations.status.issued' => ['Issued', 'Emitida'],
+
+            // ---------------------------------------------------------------
             // `purchasing.*`: el copy de esta area.
             // ---------------------------------------------------------------
             'purchasing.purchases.count_many' => ['purchases', 'compras'],
@@ -2389,6 +2420,18 @@ class LanguageCatalogSeeder extends Seeder
             'domain.quotation.ya_aceptada' => [
                 'The quotation {quotation} was already accepted: it is already a sale.',
                 'La cotización {quotation} ya se aceptó: ya es una venta.',
+            ],
+            'domain.quotation.cancelada' => [
+                'The quotation {quotation} is cancelled: a closed offer cannot be charged.',
+                'La cotización {quotation} está cancelada: una oferta cerrada no se cobra.',
+            ],
+            'domain.quotation.cancelacion_sin_motivo' => [
+                'Cancelling a quotation needs a reason: nobody would know why it was closed.',
+                'Cancelar una cotización exige un motivo: nadie sabría por qué se cerró.',
+            ],
+            'domain.quotation.no_cancelable' => [
+                'The quotation {quotation} cannot be cancelled: it is already a sale, or it is already cancelled.',
+                'La cotización {quotation} no se puede cancelar: ya es una venta, o ya está cancelada.',
             ],
             'domain.gift_card.inexistente' => [
                 'The gift card {card} does not exist in this store.',
