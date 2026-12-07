@@ -21,6 +21,11 @@ class DatabaseSeeder extends Seeder
      *     catalogo no hay libro.
      *  2. `LegacyTranslationMapSeeder`: el mapa de traduccion del terminal
      *     legacy. Sin el, el adaptador del sync rechaza cualquier lote real.
+     *  2. `LegacyCatalogueEquivalencesSeeder`: las EQUIVALENCIAS del catalogo
+     *     del legacy (las categorias de gasto, los ingresos, las formas de pago
+     *     y el impuesto). Sin ellas, la importacion del catalogo no puede
+     *     TRADUCIR el catalogo propio de la aplicacion, y lo que no se puede
+     *     traducir se dice en voz alta el dia del corte.
      *  3. `TaxonomySeeder`: las monedas, los paises y los formatos numericos.
      *     El perfil fiscal los necesita (`fiscal_profiles.country_id` y
      *     `default_currency_id`).
@@ -89,6 +94,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             LedgerEntryTypeSeeder::class,
             LegacyTranslationMapSeeder::class,
+            LegacyCatalogueEquivalencesSeeder::class,
             TaxonomySeeder::class,
             DemoStoreSeeder::class,
             PermissionSeeder::class,

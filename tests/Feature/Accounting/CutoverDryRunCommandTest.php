@@ -43,7 +43,7 @@ use Tests\Support\AccountCatalogue;
  * El ESCENARIO del ensayo: el legacy con sus cifras, el catalogo del v2 con
  * las mismas entidades, y el fichero de saldos que sale de la extraccion.
  *
- * @return array{store_id: int, user_id: int, csv: string}
+ * @return array{store_id: int, user_id: int, csv: string, catalogue: string}
  */
 function escena_del_ensayo(): array
 {
@@ -52,6 +52,9 @@ function escena_del_ensayo(): array
 
     $csv = sys_get_temp_dir().'/ensayo-'.bin2hex(random_bytes(6)).'.csv';
     $valores = sys_get_temp_dir().'/ensayo-valores-'.bin2hex(random_bytes(6)).'.csv';
+    $catalogo = sys_get_temp_dir().'/ensayo-catalogo-'.bin2hex(random_bytes(6));
+
+    mkdir($catalogo, 0o777, true);
 
     file_put_contents($valores, "code,value\n"
         ."84719278,1234.5000\n"
@@ -65,6 +68,13 @@ function escena_del_ensayo(): array
         '--out' => $csv,
         '--as-of' => '2026-12-01',
         '--stock-values' => $valores,
+    ]);
+
+    // Y EL CATALOGO del legacy, que el dia carga ANTES que las cifras: sin
+    // productos, el stock no tiene a quien colgar.
+    Artisan::call('ops:extract-legacy-catalogue', [
+        '--store' => 1,
+        '--out' => $catalogo,
     ]);
 
     @unlink($valores);
@@ -154,6 +164,7 @@ function escena_del_ensayo(): array
         'store_id' => (int) $tienda->id,
         'user_id' => (int) $firma->id,
         'csv' => $csv,
+        'catalogue' => $catalogo,
     ];
 }
 
@@ -182,6 +193,7 @@ test('test_el_ensayo_del_corte_hace_el_dia_entero_y_dice_que_el_corte_puede_hace
     $codigo = Artisan::call('ops:cutover-dry-run', [
         '--store' => $escena['store_id'],
         '--csv' => $escena['csv'],
+        '--catalogue' => $escena['catalogue'],
         '--by' => $escena['user_id'],
         '--confirm' => true,
     ]);
@@ -219,6 +231,7 @@ test('test_el_ensayo_del_corte_se_puede_repetir_sin_duplicar_nada', function () 
     $opciones = [
         '--store' => $escena['store_id'],
         '--csv' => $escena['csv'],
+        '--catalogue' => $escena['catalogue'],
         '--by' => $escena['user_id'],
         '--confirm' => true,
     ];
@@ -262,6 +275,7 @@ test('test_el_ensayo_avisa_cuando_los_interruptores_no_son_los_del_dia', functio
     $codigo = Artisan::call('ops:cutover-dry-run', [
         '--store' => $escena['store_id'],
         '--csv' => $escena['csv'],
+        '--catalogue' => $escena['catalogue'],
         '--by' => $escena['user_id'],
         '--confirm' => true,
     ]);
@@ -297,6 +311,7 @@ test('test_el_ensayo_avisa_de_los_interruptores_encendidos_que_no_deberian', fun
     $codigo = Artisan::call('ops:cutover-dry-run', [
         '--store' => $escena['store_id'],
         '--csv' => $escena['csv'],
+        '--catalogue' => $escena['catalogue'],
         '--by' => $escena['user_id'],
         '--confirm' => true,
     ]);
@@ -321,6 +336,7 @@ test('test_el_ensayo_sin_confirm_no_escribe_nada', function () {
     $codigo = Artisan::call('ops:cutover-dry-run', [
         '--store' => $escena['store_id'],
         '--csv' => $escena['csv'],
+        '--catalogue' => $escena['catalogue'],
         '--by' => $escena['user_id'],
     ]);
     $salida = Artisan::output();
@@ -348,6 +364,7 @@ test('test_el_ensayo_dice_que_falta_cuando_una_cifra_no_se_puede_cargar', functi
     $codigo = Artisan::call('ops:cutover-dry-run', [
         '--store' => $escena['store_id'],
         '--csv' => $escena['csv'],
+        '--catalogue' => $escena['catalogue'],
         '--by' => $escena['user_id'],
         '--confirm' => true,
     ]);
@@ -357,6 +374,36 @@ test('test_el_ensayo_dice_que_falta_cuando_una_cifra_no_se_puede_cargar', functi
         ->and($salida)->not->toContain('el corte puede hacerse')
         ->and($salida)->toContain('NO-EXISTE')
         ->and(DB::table('opening_balances')->where('store_id', $escena['store_id'])->count())->toBe(0);
+
+    @unlink($escena['csv']);
+});
+
+/**
+ * EL ENSAYO COMPRUEBA QUE EL CATALOGO ESTE CARGADO: sin productos, el stock
+ * no tiene a quien colgar, y el dia del corte el POS tiene que vender. El
+ * veredicto lo dice.
+ */
+test('test_el_ensayo_dice_que_falta_el_catalogo_cuando_no_esta_cargado', function () {
+    interruptores_del_dia();
+
+    $escena = escena_del_ensayo();
+
+    // Una tienda SIN CATALOGO: los productos (y sus fichas) no existen.
+    DB::table('products')->delete();
+
+    $codigo = Artisan::call('ops:cutover-dry-run', [
+        '--store' => $escena['store_id'],
+        '--csv' => $escena['csv'],
+        '--by' => $escena['user_id'],
+        '--confirm' => true,
+    ]);
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(1)
+        ->and($salida)->not->toContain('el corte puede hacerse')
+        // Y DICE que falta el catalogo, y POR QUE.
+        ->and($salida)->toContain('catalogo')
+        ->and($salida)->toContain('no tiene a quien colgar');
 
     @unlink($escena['csv']);
 });

@@ -2,8 +2,9 @@
 
 - **Ámbito**: Fase 3 — F3-14 (el corte con el legacy, preparado), F3-15 (los
   saldos certificados llegan al estado operativo), F3-20 (el desfase del
-  asiento se corrige con un asiento nuevo) y **F3-35 (el corte, ENSAYABLE:
-  las cifras se sacan con un script y el día se ejecuta entero)**
+  asiento se corrige con un asiento nuevo), **F3-35 (el corte, ENSAYABLE:
+  las cifras se sacan con un script y el día se ejecuta entero)** y **F3-36 (el
+  CATÁLOGO del legacy: los productos y sus precios pasan al v2)**
 - **Estado**: la **FECHA DEL CORTE ESTÁ EN BLANCO** (ver §7). Se decide al desplegar.
 - **Decisiones del mantenedor que esta guía aplica**: la ventana es de **30 días**
   (D1); **la dirección financiera del cliente** certifica los cuatro saldos (D2);
@@ -32,6 +33,12 @@ El v2 **arranca en cero**. En su base no hay ni una venta de antes del corte. Lo
 | `customer_balance` | El saldo y la deuda de cada cliente, por tienda | `opening_balances` |
 | `supplier_balance` | El saldo y la deuda de cada proveedor, por tienda | `opening_balances` |
 | `cash` | El saldo de cada cuenta bancaria, por cuenta y tienda | `opening_balances` |
+
+**Y EL CATÁLOGO NO ES UN SALDO**: es el **catálogo** (los productos con su
+categoría, su marca, su unidad, su impuesto y **su precio por tienda**), y se
+carga con su **propia importación** (§4.10). El stock es cosa de los saldos; el
+catálogo es cosa del catálogo, y **una cantidad de stock sin el producto al que
+pertenece no es nada**.
 
 **POR QUÉ NO SE MIGRA**: un histórico migrado a medias es peor que un histórico
 que se consulta donde está. En el momento del corte hay dos cosas que no se
@@ -587,12 +594,130 @@ corregir, el desfase es **cero** y el comando sale con **código 0**.
 En el guion del día del corte esto no aparece: ahí se cargan, firman y aplican
 **todos** los saldos de una vez, y el desfase no llega a existir.
 
+### 4.10 El CATÁLOGO: cómo se saca y cómo se carga
+
+**El catálogo del legacy también se saca con un script y se carga con un
+comando**: `ops:extract-legacy-catalogue` y `ops:import-legacy-catalogue`. Y
+**va antes que los saldos**: el día del corte el POS tiene que vender, y para
+vender hacen falta los productos; el stock lo traen los saldos, y una cantidad
+de stock sin el producto al que pertenece no es nada.
+
+#### 4.10.1 Lo que trae el catálogo, y lo que NO trae
+
+| Qué | De dónde sale en el legacy | Dónde vive en el v2 |
+|---|---|---|
+| Las **categorías** | `categorys.category_slug` (el código) y `categorys.category_name` (el nombre, del cliente) | `categories` (con su jerarquía: el padre viaja como código) |
+| Las **marcas** | `brands.code_name` y `brands.brand_name` | `brands` |
+| Las **unidades** | `units.code_name` y `units.unit_name` | `units` |
+| Los **productos** | `products.p_code`, `products.p_name` y `products.p_type` | `products` |
+| El **precio** y el **coste** | `product_to_store.sell_price` y `product_to_store.purchase_price`, **POR TIENDA** | `product_stores.sell_price` y `product_stores.purchase_price` |
+| El **impuesto** | `product_to_store.taxrate_id` → `taxrates.code_name`, **POR TIENDA** | `product_stores.tax_category_id` (el override de la tienda) |
+
+**Y LO QUE NO TRAE, Y POR QUÉ**:
+
+- **Las existencias**: el contador de `product_to_store.quantity_in_stock` **no
+  se lee**. El stock es cosa de la importación de los saldos (§4.5), y **dos
+  fuentes para el stock son dos verdades**: el catálogo trae las DEFINICIONES
+  (el producto, su categoría, su marca, su unidad, su impuesto y sus precios) y
+  nunca las existencias.
+- **La identidad fiscal de la tienda** (el RIF, el régimen, el certificado): el
+  legacy trae datos de mentira, y el v2 tiene los suyos. No se tocan.
+- **Las series de numeración fiscal**: las tiene el v2, y la numeración es
+  atómica: traer las del legacy la rompería.
+
+#### 4.10.2 Los ficheros: uno por familia
+
+```bash
+php artisan ops:extract-legacy-catalogue \
+    --store=1 \
+    --out=catalogo/
+```
+
+| Opción | Qué es |
+|---|---|
+| `--store=<id>` | **La tienda del LEGACY** (no la del v2: son dos espacios de identificadores) |
+| `--out=<directorio>` | El directorio de salida. **No pisa** una extracción anterior (hace falta `--force`) |
+
+**LA SALIDA** son **siete CSV, uno por familia**, y cada uno lleva su cabecera,
+que es su contrato:
+
+| Fichero | Columnas |
+|---|---|
+| `categories.csv` | `code,name,parent_code` |
+| `brands.csv` | `code,name` |
+| `units.csv` | `code,name` |
+| `products.csv` | `code,name,type,category_code,brand_code,unit_code,tax_code,price,cost,tax_rate` |
+| `expense_categories.csv` | `code,name` |
+| `income_sources.csv` | `code,name` |
+| `payment_methods.csv` | `code,name` |
+
+**Y LA IDENTIFICACIÓN ES POR CÓDIGO, NO POR ID**: el legacy identifica por id
+(el `category_id` de un producto es un id, y el `taxrate_id` también), y el v2
+por código. Lo que viaja es el **código de la entidad** (`p_code`,
+`category_slug`, `code_name`), nunca el id de la fila del legacy.
+
+**Y LOS PRECIOS**: el legacy los guarda en `float`, y un `float` no es un
+dinero. Viajan como **texto decimal con la escala de cuatro decimales** del v2
+(`decimal(25,4)`), y el coste es la base del margen.
+
+**Y LO QUE EL LEGACY NO IDENTIFICA, NO SE INVENTA**: un producto **sin código**
+no se puede traer (el v2 lo identifica por código), y dos productos con el
+**mismo código** no se pueden distinguir. Los dos **se dicen, con su nombre**,
+y ninguno se inventa.
+
+#### 4.10.3 Cómo se carga: `ops:import-legacy-catalogue`
+
+```bash
+php artisan ops:import-legacy-catalogue --store=1 --dir=catalogo/
+```
+
+| Opción | Qué es |
+|---|---|
+| `--store=<id>` | **La tienda del V2** (obligatoria) |
+| `--dir=<directorio>` | El directorio de los CSV (obligatorio): el que produce `ops:extract-legacy-catalogue` |
+
+**LA IMPORTACIÓN RESUELVE O CREA POR CÓDIGO** (la clave natural), de manera que
+**el mismo catálogo importado dos veces no duplica nada**: lo actualiza. Y es
+**atómica**: un error en una línea aborta el fichero entero (o entra todo el
+fichero o no entra nada).
+
+**Y EL CATÁLOGO PROPIO DE LA APLICACIÓN NO SE COPIA: SE TRADUCE.** Las
+categorías de gasto, los ingresos y las formas de pago del legacy están en
+**INGLÉS**, y el v2 los tiene en **ESPAÑOL**. La importación **no crea** ninguna
+fila de esas tres familias: **mapea** cada fila del legacy contra la tabla de
+**equivalencias** (`legacy_catalogue_equivalences`, que es **dato sembrado**, no
+código), y **lo que no se pudo mapear se dice en voz alta**, porque un nombre
+inglés en la interfaz del v2 es un defecto. Los nombres de los productos, de las
+categorías, de las marcas y de las unidades son del cliente y **vienen tal
+cual**.
+
+| Tabla del legacy | Tabla del v2 | Qué se mapea |
+|---|---|---|
+| `expense_categorys` | `expense_categories` | La categoría de gasto |
+| `income_sources` | `income_sources` | El origen de ingreso |
+| `pmethods` | `payment_methods` | El medio de pago (y su **vínculo con la tienda**: sin él, la caja de esa tienda no tiene con qué cobrar) |
+| `taxrates` | `tax_categories` | El impuesto: una tasa del legacy es una **categoría** del v2 (el v2 no guarda un porcentaje en el producto) |
+
+**Y EL PORCENTAJE NO SE TRASLADA**: lo declara el perfil fiscal del v2. Si el
+legacy cobra un 18% y el v2 un 16%, la importación **lo avisa**: la
+equivalencia la declara el mantenedor, y ese desajuste hay que verlo antes del
+corte.
+
+#### 4.10.4 Lo que el v2 NO adopta del legacy
+
+| Qué | Por qué no |
+|---|---|
+| La **identidad fiscal** de la tienda (el RIF, el régimen, el certificado) | El legacy trae datos de mentira, y el v2 tiene los suyos |
+| Las **series de numeración fiscal** | Las tiene el v2, y la numeración es **atómica**: traer las del legacy la rompería |
+| Las **existencias** | Las traen los saldos, certificados por la dirección financiera (§4.4) |
+
 ---
 
 ## 5. Quién hace qué
 
 | Quién | Qué hace | Cuándo |
 |---|---|---|
+| **El mantenedor** | **Extrae el catálogo del legacy** con `ops:extract-legacy-catalogue` (§4.10) y lo **carga** con `ops:import-legacy-catalogue`, y **dice en voz alta** lo que no se pudo mapear | Antes del corte |
 | **El mantenedor** | **Extrae las cifras del legacy** con `ops:extract-legacy-balances` (§4.4.1) y las **carga** con `ops:import-opening-balances` | Antes del corte |
 | **La dirección financiera del cliente** | **CERTIFICA** los cuatro saldos: revisa el checklist, firma, y su nombre queda en `certified_by` con su fecha. La firma la escribe `ops:certify-opening-balances` | Antes del corte, el mismo día del corte |
 | **El mantenedor** | **APLICA** los saldos certificados al estado operativo: `ops:apply-opening-balances --store=<id> --confirm` (el lote de apertura del stock, el movimiento de apertura del cliente y los asientos) | El día del corte, antes de encender el v2 |
@@ -695,6 +820,9 @@ legacy sale de la ventana de solo lectura.
 
 **Lo que hay que tener listo antes de fijar la fecha**:
 
+- [ ] El **catálogo del legacy extraído con el script** (`ops:extract-legacy-catalogue`), con sus precios por tienda (§4.10).
+- [ ] El **catálogo del legacy cargado** con `ops:import-legacy-catalogue` (código 0), y **sin existencias**: las traen los saldos.
+- [ ] Las **equivalencias** del catálogo propio de la aplicación (las categorías de gasto, los ingresos, las formas de pago y el impuesto) sembradas en `legacy_catalogue_equivalences`: lo que no tiene equivalencia **se dice el día del corte**.
 - [ ] Las cifras del legacy **extraídas con el script** (`ops:extract-legacy-balances`), en el signo del v2 (§4.4).
 - [ ] Los **valores del stock** certificados por la dirección financiera, en su fichero (§4.4.2).
 - [ ] El **catálogo del v2 con los códigos del legacy** (los del producto, los identificativos del cliente y del proveedor, y el nombre de la cuenta bancaria): sin él, las cifras no se resuelven.
@@ -723,6 +851,7 @@ y tirar**, sin tocar producción.
 # veredicto (0 = el corte puede hacerse).
 DB_DATABASE=pos_moderno_v2_ensayo php artisan ops:cutover-dry-run \
     --store=1 \
+    --catalogue=catalogo/ \
     --csv=cifras.csv \
     --by=<user-id> \
     --confirm
@@ -730,7 +859,8 @@ DB_DATABASE=pos_moderno_v2_ensayo php artisan ops:cutover-dry-run \
 
 | Opción | Qué es |
 |---|---|
-| `--store=<id>` | **La tienda del V2** (obligatoria) |
+| `--store=<id>` | La tienda del V2 (obligatoria) |
+| `--catalogue=<directorio>` | El directorio del catálogo: el que produce `ops:extract-legacy-catalogue`. **Opcional**: si no viene, el ensayo no carga el catálogo y se limita a **comprobar** que el que ya esté cargado sirve |
 | `--csv=<csv>` | El fichero de cifras: el que produce `ops:extract-legacy-balances` (obligatorio) |
 | `--by=<user-id>` | **Quién firma**: el usuario del v2 que firma los saldos (obligatorio) |
 | `--confirm` | **Obligatoria para escribir**: sin ella el comando dice QUÉ va a hacer y no escribe nada |
@@ -741,10 +871,16 @@ DB_DATABASE=pos_moderno_v2_ensayo php artisan ops:cutover-dry-run \
    **apagado**, el adaptador del legacy **apagado** (y el agente LAN **se avisa**,
    pero no bloquea: depende de si la tienda imprime por la LAN). Los que no son
    los que el día necesita **bloquean** el veredicto, y se dice **por qué**.
-2. **La carga**: `ops:import-opening-balances`.
-3. **La firma**: `ops:certify-opening-balances`.
-4. **La aplicación**: `ops:apply-opening-balances`.
-5. **La comprobación**: `ops:check-opening-balances`.
+2. **La carga del catálogo**: `ops:import-legacy-catalogue` (si viene el
+   directorio). Va **antes** que las cifras: sin productos, el stock no tiene a
+   quien colgar.
+3. **La comprobación del catálogo**: el ensayo **comprueba que el catálogo está
+   cargado** (productos con ficha en la tienda). Si no hay, **el veredicto lo
+   dice**: el corte puede hacerse con un POS que no vende.
+4. **La carga**: `ops:import-opening-balances`.
+5. **La firma**: `ops:certify-opening-balances`.
+6. **La aplicación**: `ops:apply-opening-balances`.
+7. **La comprobación**: `ops:check-opening-balances`.
 
 **Y EL VEREDICTO es el código de salida**: cero cuando el corte puede hacerse,
 distinto de cero cuando falta algo — y el comando **dice qué falta**.
@@ -756,16 +892,17 @@ segundo ensayo dice lo mismo que el primero **sin duplicar nada**.
 ### Y el guion, escrito (para cuando el día se hace SIN ensayo)
 
 1. **El legacy deja de vender** (los terminales, las cajas). Nadie opera en el legacy.
-2. Se **extraen las cifras del legacy** con `ops:extract-legacy-balances` (§4.4.1) y se arma el **fichero CSV** (con la **cantidad y el valor** del stock).
-3. Se **cargan** los saldos: `php artisan ops:import-opening-balances --store=<id> --file=<csv>` → **código 0**.
-4. La **dirección financiera del cliente** revisa el checklist (`php artisan ops:opening-balances-checklist`) y lo firma: `php artisan ops:certify-opening-balances --store=<id> --by=<user-id> --confirm` → **código 0**.
-5. Se imprime la hoja y se guarda el `--json` como evidencia.
-6. `php artisan ops:check-opening-balances` → **código 0**. El corte puede hacerse.
-7. Se **aplican** los saldos certificados al estado operativo: `php artisan ops:apply-opening-balances --store=<id> --confirm` → **código 0**. El lote de apertura del stock, el movimiento de apertura del cliente y los asientos. **Es idempotente**: si se corre dos veces, la segunda lo dice y no duplica nada.
-8. Se **enciende el v2**.
-9. Se **apaga el `sync.php` del legacy** (`SYNC_ENABLED=false`) — **el mismo día**.
-10. Se firma la **nota de evidencia del apagado** y se archiva con el checklist.
-11. El cliente **envía el aviso** a su contador y a su personal.
+2. Se **extrae el catálogo del legacy** con `ops:extract-legacy-catalogue` (§4.10) y se **carga** con `ops:import-legacy-catalogue` → **código 0**. El catálogo va **antes** que las cifras: sin productos, el stock no tiene a quien colgar.
+3. Se **extraen las cifras del legacy** con `ops:extract-legacy-balances` (§4.4.1) y se arma el **fichero CSV** (con la **cantidad y el valor** del stock).
+4. Se **cargan** los saldos: `php artisan ops:import-opening-balances --store=<id> --file=<csv>` → **código 0**.
+5. La **dirección financiera del cliente** revisa el checklist (`php artisan ops:opening-balances-checklist`) y lo firma: `php artisan ops:certify-opening-balances --store=<id> --by=<user-id> --confirm` → **código 0**.
+6. Se imprime la hoja y se guarda el `--json` como evidencia.
+7. `php artisan ops:check-opening-balances` → **código 0**. El corte puede hacerse.
+8. Se **aplican** los saldos certificados al estado operativo: `php artisan ops:apply-opening-balances --store=<id> --confirm` → **código 0**. El lote de apertura del stock, el movimiento de apertura del cliente y los asientos. **Es idempotente**: si se corre dos veces, la segunda lo dice y no duplica nada.
+9. Se **enciende el v2**.
+10. Se **apaga el `sync.php` del legacy** (`SYNC_ENABLED=false`) — **el mismo día**.
+11. Se firma la **nota de evidencia del apagado** y se archiva con el checklist.
+12. El cliente **envía el aviso** a su contador y a su personal.
 
 
 ---
@@ -785,6 +922,12 @@ segundo ensayo dice lo mismo que el primero **sin duplicar nada**.
 | Qué | Dónde |
 |---|---|
 | **El comando que extrae las cifras del legacy** | `app/Console/Commands/ExtractLegacyBalancesCommand.php` |
+| **El comando que extrae el CATALOGO del legacy** | `app/Console/Commands/ExtractLegacyCatalogueCommand.php` |
+| **El comando que carga el CATALOGO del legacy** | `app/Console/Commands/ImportLegacyCatalogueCommand.php` |
+| La extracción del catálogo (las consultas y las filas crudas) | `app/Domain/Cutover/LegacyCatalogueExtractor.php` |
+| Los CSV del catálogo (una familia por fichero) | `app/Domain/Cutover/LegacyCatalogueCsv.php` |
+| La carga del catálogo (resuelve o crea por código, y es atómica) | `app/Domain/Cutover/LegacyCatalogueImporter.php` |
+| Las equivalencias del catálogo propio de la aplicación | `legacy_catalogue_equivalences` (`database/seeders/LegacyCatalogueEquivalencesSeeder.php`) |
 | **El comando que ENSAYA el día entero** | `app/Console/Commands/CutoverDryRunCommand.php` |
 | La extracción (las consultas y las cifras crudas) | `app/Domain/Cutover/LegacyBalanceExtractor.php` |
 | El CSV y las reglas de signo del v2 | `app/Domain/Cutover/LegacyOpeningBalancesCsv.php` |
