@@ -102,7 +102,7 @@ final class LegacyCatalogueImporter
      * @return array{creados: array<string, int>, actualizados: array<string, int>, mapeados: list<array<string, string>>, sin_mapear: list<array<string, string>>, avisos: list<array<string, string>>}
      *
      * @throws DomainException Cuando una linea no es valida: el fichero entero
-     *                        se rechaza.
+     *                         se rechaza.
      */
     public function import(int $storeId, array $catalogo): array
     {
