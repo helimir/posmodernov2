@@ -2734,6 +2734,32 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LOS IDENTIFICATIVOS DEL CLIENTE Y DEL PROVEEDOR SIGUEN SIENDO DEL MANTENEDOR** ✅ (el legacy no tiene documento fiscal ✅).
 - ⚠️ **ENTORNO**: el `phpunit.xml` versionado **fuerza** `DB_HOST=127.0.0.1` ✅ y esta maquina solo escucha en IPv6 ✅ → en local se corre con `phpunit.local.xml` ✅ (una copia con `localhost` ✅, en `.git/info/exclude` ✅). **No es un defecto del codigo** ✅.
 
+### F3-37 — El BACKOFFICE DE LAS COTIZACIONES: la cotizacion se ve, se consulta y sale de la tienda (PR #240)
+
+**UNA COTIZACION QUE NO SE VE, NO EXISTE**: la cotizacion existia ✅ (la F3-31 ✅) pero **no habia donde verla** ✅ → se emitia, se le daba al cliente **a mano** ✅ y se perdia ✅. Ahora hay **lista** ✅ (con su estado ✅, su fecha ✅, su cliente ✅ y su importe ✅ — el del motor ✅), **filtros** ✅ por estado ✅ y por cliente ✅, y la **ficha** ✅ (sus lineas ✅, sus totales ✅, sus impuestos ✅, su caducidad ✅ y si **se vendio** ✅).
+
+**Y EL PDF: LA COTIZACION TIENE QUE PODER SALIR DE LA TIENDA**: un **documento** para el cliente ✅ → por la **misma cola** del comprobante ✅ (bytes congelados ✅, `document_kind=quotation` ✅), **no un segundo sistema de impresion** ✅.
+
+**Y UNA COTIZACION EMITIDA NO SE CAMBIA** (es la misma regla que las ventas ✅: un hecho corregido es otro hecho ✅): `PUT`/`PATCH` → **405** ✅ y la unica escritura es la **cancelacion** ✅ (marca ✅, pide motivo ✅, no borra ✅, no devuelve el numero ✅, es terminal ✅).
+
+**Y CADA USARIO SOLO VE SU TIENDA**: la cotizacion de otra tienda es **404** ✅.
+
+**Y EL E2E LO CUBRE**: `e2e/quotation-flow.spec.ts` ✅ → la caja emite ✅, la lista la muestra ✅ y el papel sale **con su contenido** ✅ (no que el fichero existe ✅).
+
+**Y EL ARNÉS ENCONTRO UN DEFECTO REAL QUE LA PRUEBA DEL REPO NO VEIA**: la caducidad **memorizaba el dia de la tienda** ✅ y el enrutador **guarda la instancia del controlador** entre peticiones ✅ → la lista seguia diciendo "vigente" con el reloj ya movido ✅. La prueba del repo pasaba **solo por el orden de las peticiones** ✅: un verde que no es verde ✅. Ahora la comparacion es **pura** ✅ (dos fechas, una respuesta ✅) y el reloj lo resuelve el controlador **una vez por peticion** ✅.
+
+**Y EL E2E ENCONTRO UN BUG DE INTERFAZ**: el papel se abria con el `Link` de Inertia ✅, que intercepta el clic y se rompe ✅ (el papel **no** es una pagina de Inertia ✅) → ahora es un `<a target="_blank">` ✅, como el comprobante fiscal ✅.
+
+**Y EL CONTRATO Y EL REPO SE CONTRADECIAN EN LA CADUCIDAD**: el contrato decia que una caducada no se puede convertir ✅ y la F3-31 tiene una prueba **verde con nombre propio** que dice lo contrario ✅ → **manda el repo** ✅ (la caducidad **avisa**, no bloquea ✅) y no se toco esa regla ✅.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **LA COTIZACION NO SE ENTREGA POR CORREO**: el papel sale ✅ y la cola imprime ✅, pero el correo (que es de la F3-12 ✅) no esta pedido ✅.
+- 🟡 **EL PAPEL IMPRESO VA EN INGLES** (como el comprobante fiscal ✅): la **interfaz** va en espanol ✅; el papel es una **decision de negocio** ✅.
+- 🟡 **LA LISTA PIERDE LOS FILTROS AL PAGINAR** (el `router.get` de la pagina no los lleva ✅).
+- 🟡 **LA COTIZACION NO CONGELA LA TASA** (heredada de la F3-31 ✅).
+- 🟡 **NO HAY REIMPRESION DE UNA COTIZACION** (`PrintJobReprinter` cubre el comprobante y el Z ✅, no esto ✅).
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

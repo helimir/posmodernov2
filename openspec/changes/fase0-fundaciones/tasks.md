@@ -1,3 +1,13 @@
+- [x] **F3-37** **El BACKOFFICE DE LAS COTIZACIONES: la cotizacion se ve, se consulta y sale de la tienda.**
+  Dep: F3-31
+    - **F3-37 (PR #240, fusionada)**: **lista** con filtros ✅ y **ficha** ✅ (lineas, totales, impuestos,
+      caducidad y si se vendio ✅) · el **PDF sale** por la misma cola del comprobante ✅ (no un segundo
+      sistema ✅) · la **emitida no se cambia** (`PUT`/`PATCH` -> 405 ✅; solo la cancelacion ✅) · **cada
+      usuario solo ve su tienda** ✅ (404 ✅) · y el **E2E lo cubre** ✅. Ademas: **el arnés arrastro un
+      defecto real** (la caducidad memorizaba el dia de la tienda y el enrutador guarda el controlador: un
+      verde que no es verde ✅) y **el E2E arrastro un bug de interfaz** (el `Link` de Inertia intercepta el
+      clic del papel ✅).
+
 # Tasks: Fase 0 — Fundaciones
 
 > Contrato: `openspec/config.yaml → rules.tasks` (agrupar por fase · numeración jerárquica · cada tarea en una sesión · el test va junto a la implementación).
