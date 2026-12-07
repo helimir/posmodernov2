@@ -42,6 +42,15 @@ class TranslationCatalog
      */
     private const CLAVE_IDIOMAS = 'idiomas';
 
+    /**
+     * El nombre de la base cuando la conexion NO lo dice.
+     *
+     * Y POR QUE ES UN DATO Y NO UN LITERAL suelto: una clave de cache sin
+     * nombre de base es una clave de otra base, y el nombre del respiro es el
+     * del sitio donde se corre.
+     */
+    private const BASE_SIN_NOMBRE = 'sin_base';
+
     public function __construct(
         private readonly Connection $connection,
         private readonly CacheRepository $cache,
@@ -473,10 +482,33 @@ class TranslationCatalog
 
     /**
      * La clave de cache de un idioma.
+     *
+     * REGLA que fija este metodo: *la clave de cache del catalogo lleva el
+     * NOMBRE de la base*. Una clave que no dice de que base es, en un almacen
+     * compartido (el Redis del desarrollo y el del E2E son el mismo), es una
+     * clave de la OTRA base: las dos se pisan y el E2E da claves faltantes
+     * FALSAS (dice que falta una clave que en su base si esta).
+     *
+     * Y EL NOMBRE VIENE DE LA CONEXION, no de un literal: la base es un dato
+     * del sitio donde se corre, y el codigo no la escribe.
      */
     private function claveDe(string $sufijo): string
     {
-        return (string) config('i18n.cache_prefix').$sufijo;
+        return (string) config('i18n.cache_prefix').$this->nombreDeLaBase().'.'.$sufijo;
+    }
+
+    /**
+     * El NOMBRE de la base de datos: el de la conexion que usa el catalogo.
+     *
+     * Y POR QUE HAY UN RESPIRO: una conexion sin base (una que no la tiene
+     * todavia) no puede inventar el nombre, y una clave sin nombre es una
+     * clave de otra base. El nombre del respiro es el del sitio donde se corre.
+     */
+    private function nombreDeLaBase(): string
+    {
+        $base = trim((string) $this->connection->getDatabaseName());
+
+        return $base === '' ? self::BASE_SIN_NOMBRE : $base;
     }
 
     /**

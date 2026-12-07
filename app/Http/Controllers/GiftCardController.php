@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Exceptions\DomainException;
+use App\Domain\GiftCard\GiftCardCampaignSellInput;
+use App\Domain\GiftCard\GiftCardCampaignService;
 use App\Domain\GiftCard\GiftCardCancelInput;
 use App\Domain\GiftCard\GiftCardSellInput;
 use App\Domain\GiftCard\GiftCardService;
@@ -47,6 +49,7 @@ class GiftCardController extends Controller
     public function __construct(
         private readonly Connection $connection,
         private readonly GiftCardService $giftCards,
+        private readonly GiftCardCampaignService $campaigns,
     ) {}
 
     /**
@@ -160,7 +163,51 @@ class GiftCardController extends Controller
     }
 
     /**
-     * CANCELA una tarjeta: no la borra, y el destino de su saldo queda
+     * VENDE una tarjeta que YA ESTA EMITIDA: la de una campana.
+     *
+     * REGLA que fija este metodo: *vender una tarjeta de campana es la venta
+     * de la tarjeta*. El dinero entra en la caja, la promocion es un gasto y
+     * el pasivo nace. Y LO QUE CONCEDE lo dice la campana, y la categoria donde
+     * se carga la promocion tambien: el que cobra solo dice lo que paga el
+     * cliente.
+     *
+     * Y EL PERMISO es el de vender (`gift_card.sell`): esto es un acto del
+     * mostrador, no de la campana.
+     */
+    public function vender(Request $request, string $card): JsonResponse
+    {
+        $datos = $request->all();
+
+        $error = $this->valida($datos, 'vender');
+
+        if ($error !== null) {
+            return response()->json(['errorMsg' => $error], 422);
+        }
+
+        try {
+            $contexto = $this->contexto($request);
+            $store = $contexto->store();
+
+            $tarjeta = $this->campaigns->sell(new GiftCardCampaignSellInput(
+                storeId: (int) $store->id,
+                cardNo: $card,
+                paidAmount: PosAmount::declare($datos['paid_amount'], 'importe pagado'),
+                businessDate: $contexto->businessDate(),
+                issuedAt: $contexto->issuedAt(),
+                accounts: $contexto->accounts(),
+                actorId: $request->user()?->id,
+            ));
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
+        } catch (RuntimeException $fallo) {
+            return response()->json(['errorMsg' => $fallo->getMessage()], 422);
+        }
+
+        return response()->json($tarjeta);
+    }
+
+    /**
+     * CANCELA una tarjeta: no se borra, y el destino de su saldo queda
      * escrito.
      *
      * REGLA que fija este metodo: *cancelar una tarjeta escribe el destino de
@@ -220,10 +267,12 @@ class GiftCardController extends Controller
      * concedido, no es una tarjeta*. Se responde 422 y el dominio no se toca.
      *
      * Y CADA OPERACION PIDE LO SUYO: la cancelacion no pide un precio (no
-     * vende nada: extingue una deuda), y la emision y la recarga si.
+     * vende nada: extingue una deuda), la emision y la recarga si, y la VENTA
+     * DE UNA TARJETA DE CAMPANA pide solo lo que paga el cliente (lo que la
+     * tarjeta concede lo dice la campana).
      *
      * @param  array<string, mixed>  $datos
-     * @param  string  $operacion  `sell`, `topup` o `cancel`.
+     * @param  string  $operacion  `sell`, `topup`, `cancel` o `vender`.
      * @return string|null El mensaje del error, o `null` si todo esta bien.
      */
     private function valida(array $datos, string $operacion): ?string
@@ -237,6 +286,10 @@ class GiftCardController extends Controller
         if ($operacion === 'sell' || $operacion === 'topup') {
             $reglas['paid_amount'] = ['required'];
             $reglas['granted_amount'] = ['nullable'];
+        }
+
+        if ($operacion === 'vender') {
+            $reglas['paid_amount'] = ['required'];
         }
 
         $validador = Validator::make($datos, $reglas);

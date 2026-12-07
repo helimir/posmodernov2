@@ -305,6 +305,12 @@ class PermissionSeeder extends Seeder
                 Permission::GiftCardRead,
                 Permission::GiftCardSell,
                 Permission::GiftCardUse,
+                // Y LAS CAMPANAS: el mostrador es quien DECLARA el lote (las
+                // tarjetas se emiten en la tienda, para el mostrador) y quien
+                // lo sigue (cuantas se vendieron y cuanto costo la
+                // promocion). NO es el contador: el contador mira el coste en
+                // la contabilidad, no lo en el mostrador.
+                Permission::GiftCardCampaign,
                 // Y LA CONTINGENCIA EN PAPEL: el mostrador es quien esta
                 // delante cuando el sistema electronico se cae, asi que es
                 // quien abre el talonario, quien declara los documentos

@@ -15,9 +15,14 @@ use Tests\Support\DomainErrorBoundaryScanner;
  * funciona.
  *
  * Y EL NUMERO: los sitios que reenvian el fallo del dominio al `errorMsg` del
- * 422 son los 52 de la deuda, y tienen que SEGUIR SIENDO 52. El numero es la
+ * 422 son los 54 de la deuda, y tienen que SEGUIR SIENDO 54. El numero es la
  * medida del alcance de la unidad: si crece, hay un sitio nuevo que nadie ha
  * mirado; si mengua, hay un sitio que ha dejado de reenviar el fallo.
+ *
+ * Y LA F3-38 (las campanas de tarjetas) SUMO DOS: la declaracion de la
+ * campana (en el controlador de las campanas) y la venta de una tarjeta de
+ * campana (en el de las tarjetas). Los dos reenvian el fallo del dominio con
+ * su codigo, como los demas.
  */
 test('test_el_borde_captura_el_fallo_del_dominio_antes_que_el_generico', function () {
     // 1. El ESCANER se lee y no escanea NADA: no hay un `catch` generico
@@ -26,10 +31,10 @@ test('test_el_borde_captura_el_fallo_del_dominio_antes_que_el_generico', functio
 
     expect($hallazgos)->toBeEmpty(DomainErrorBoundaryScanner::mensajeDeFallo($hallazgos));
 
-    // 2. Y los SITIOS que reenvian el fallo al `errorMsg` son los 52: el
+    // 2. Y los SITIOS que reenvian el fallo al `errorMsg` son los 54: el
     //    numero del alcance, ni mas ni menos.
     $sitios = DomainErrorBoundaryScanner::sitiosDelErrorMsg();
 
-    expect(count($sitios))->toBe(52)
+    expect(count($sitios))->toBe(54)
         ->and($sitios)->not->toBeEmpty('El escaner no encuentra los sitios del errorMsg: no escanea.');
 });

@@ -73,23 +73,166 @@ final readonly class GiftCardService
      */
     public const CATEGORIA_DE_PROMOCION = 'GASTO-PROMOCION-TARJETAS';
 
-    /**
-     * El ALFABETO del numero de tarjeta: sin las letras que se confunden con
-     * numeros (la `O` con el cero, la `I` con el uno) y sin vocaleas.
-     */
-    private const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-    /**
-     * Los DIGITOS del numero de tarjeta, despues del prefijo.
-     */
-    private const DIGITOS_DEL_NUMERO = 10;
-
-    /**
-     * Los INTENTOS de generar un numero libre antes de rendirse.
-     */
-    private const INTENTOS_DEL_NUMERO = 10;
-
     public function __construct(private Connection $connection) {}
+
+    /**
+     * EMITE una tarjeta: la nace, y todavia NO concede valor.
+     *
+     * REGLA que fija este metodo: *emitir una tarjeta NO es venderla*. La
+     * tarjeta existe, tiene su numero y su libro (con su movimiento `issued`),
+     * pero NO entra dinero, NO nace ningun pasivo y su saldo es CERO: la
+     * promesa de la tienda empieza cuando la tarjeta se VENDE.
+     *
+     * Y POR QUE LA TARJETA TIENE UN ESTADO PROPIO (`issued`): su estado dice
+     * que todavia no se vendio, y asi no se puede usar como forma de pago.
+     * Una tarjeta sin vender es un papel con un numero, no un pasivo.
+     *
+     * @return array<string, mixed> El resumen de la tarjeta emitida.
+     */
+    public function issue(GiftCardIssueInput $input): array
+    {
+        $cero = BigDecimal::zero()->toScale(4, RoundingMode::HALF_UP);
+
+        return $this->connection->transaction(function () use ($input, $cero): array {
+            $cardNo = $this->generaElNumero();
+
+            $cardId = (int) $this->connection->table('gift_cards')->insertGetId([
+                'store_id' => $input->storeId,
+                'card_no' => $cardNo,
+                'customer_id' => null,
+                'campaign_id' => $input->campaignId,
+                // El CACHE: lo escribe el libro, no la mano. Se escribe en
+                // cero porque la tarjeta todavia no concede nada.
+                'value' => '0.0000',
+                'balance' => '0.0000',
+                'created_by' => $input->actorId,
+                'expires_at' => $input->expiresAt,
+                'status' => 'issued',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            // Y SU LIBRO: el movimiento `issued`, con todo a cero. El valor
+            // concedido lo concede la VENTA, no la emision.
+            $this->escribeElMovimiento(
+                giftCardId: $cardId,
+                storeId: $input->storeId,
+                movement: GiftCardMovement::Issued,
+                amount: $cero,
+                paidAmount: $cero,
+                promotionAmount: $cero,
+                balanceAfter: $cero,
+                entryDate: $input->businessDate,
+                referenceNo: null,
+                saleId: null,
+                reason: null,
+                actorId: $input->actorId,
+            );
+
+            return [
+                'id' => $cardId,
+                'card_no' => $cardNo,
+                'store_id' => $input->storeId,
+                'campaign_id' => $input->campaignId,
+                'value' => '0.0000',
+                'balance' => '0.0000',
+                'expires_at' => $input->expiresAt,
+                'status' => 'issued',
+            ];
+        });
+    }
+
+    /**
+     * VENDE una tarjeta que YA ESTA EMITIDA: la de una campana.
+     *
+     * REGLA que fija este metodo: *vender una tarjeta ya emitida es la misma
+     * venta que la de la F3-34*. El dinero entra en la caja, lo que la tarjeta
+     * concede es un PASIVO y la PROMOCION (lo concedido menos lo pagado) es
+     * un GASTO de marketing.
+     *
+     * Y LA PROMOCION se carga en la categoria que DECLARA la llamada
+     * (`promotionCategoryCode`), no en la constante global: dos campanas
+     * cargan su promocion en cuentas distintas.
+     *
+     * Y LA TARJETA SE BLOQUEA: dos cajas que venden la misma tarjeta a la vez
+     * se serializan, y la segunda ve que ya esta vendida.
+     *
+     * @return array<string, mixed> El resumen de la tarjeta vendida.
+     *
+     * @throws DomainException Cuando los importes no valen, la tarjeta no
+     *                         existe, ya se vendio, esta cancelada o ha
+     *                         caducado, la caja del dia no esta abierta o al
+     *                         plan le falta la cuenta del pasivo.
+     */
+    public function sellIssued(GiftCardSellIssuedInput $input): array
+    {
+        $paid = $this->importePositivo($input->paidAmount, 'paid');
+        $granted = $this->importePositivo($input->grantedAmount, 'granted');
+
+        // LA PROMOCION no puede ser negativa: conceder menos de lo que se
+        // cobra no es una promocion, es una tarjeta con descuento, y el
+        // descuento es del carrito.
+        if ($granted->isLessThan($paid)) {
+            throw new DomainException(DomainErrorCode::GIFT_CARD_PROMOCION_NEGATIVA, [
+                'paid' => (string) $paid,
+                'granted' => (string) $granted,
+            ]);
+        }
+
+        // EL DINERO ENTRA EN LA CAJA: la caja del dia tiene que estar ABIERTA,
+        // como en un gasto en efectivo.
+        (new CashRegisterService($this->connection))
+            ->registerFor($input->storeId, $input->businessDate);
+
+        return $this->connection->transaction(function () use ($input, $paid, $granted): array {
+            $tarjeta = $this->tarjetaParaEscribir($input->storeId, $input->cardNo);
+
+            $this->exigeLaTarjetaViva($tarjeta, $input->businessDate);
+
+            // EL LIBRO LO DICE: una tarjeta con su movimiento de venta ya
+            // salio de la tienda, y no se vende dos veces.
+            if ($this->yaSeVdio((int) $tarjeta->id)) {
+                throw new DomainException(DomainErrorCode::GIFT_CARD_YA_VENDIDA, [
+                    'card' => (string) $tarjeta->card_no,
+                ]);
+            }
+
+            $antes = $this->balanceDe((int) $tarjeta->id);
+
+            $balance = $this->escribeElMovimiento(
+                giftCardId: (int) $tarjeta->id,
+                storeId: $input->storeId,
+                movement: GiftCardMovement::Sold,
+                amount: $granted,
+                paidAmount: $paid,
+                promotionAmount: $granted->minus($paid),
+                balanceAfter: $antes->plus($granted),
+                entryDate: $input->businessDate,
+                referenceNo: null,
+                saleId: null,
+                reason: null,
+                actorId: $input->actorId,
+            );
+
+            $this->escribeElAsiento(
+                input: $input,
+                giftCardId: (int) $tarjeta->id,
+                paid: $paid,
+                promotion: $granted->minus($paid),
+                granted: $granted,
+                description: 'Venta de la tarjeta de regalo '.$input->cardNo,
+                promotionCategoryCode: $input->promotionCategoryCode,
+            );
+
+            // La tarjeta deja de decir que no se vendio.
+            $this->connection->table('gift_cards')->where('id', (int) $tarjeta->id)->update([
+                'status' => 'active',
+                'updated_at' => now(),
+            ]);
+
+            return $this->resumen($this->tarjeta((int) $tarjeta->id, $input->storeId), $balance);
+        });
+    }
 
     /**
      * VENDE una tarjeta: la emision, con su numero y su valor concedido.
@@ -204,7 +347,7 @@ final readonly class GiftCardService
         return $this->connection->transaction(function () use ($input, $paid, $granted): array {
             $tarjeta = $this->tarjetaParaEscribir($input->storeId, $input->cardNo);
 
-            $this->exigeLaTarjetaViva($tarjeta, $input->businessDate);
+            $this->exigeLaTarjetaUsable($tarjeta, $input->businessDate);
 
             $antes = $this->balanceDe((int) $tarjeta->id);
 
@@ -361,7 +504,7 @@ final readonly class GiftCardService
             // a la vez se serializan, y la segunda ve el saldo ya reducido.
             $tarjeta = $this->tarjetaParaEscribir($input->storeId, $input->cardNo);
 
-            $this->exigeLaTarjetaViva($tarjeta, $input->businessDate);
+            $this->exigeLaTarjetaUsable($tarjeta, $input->businessDate);
 
             $antes = $this->balanceDe((int) $tarjeta->id);
 
@@ -471,14 +614,19 @@ final readonly class GiftCardService
      * PROMOCION es la diferencia entre lo pagado y lo concedido, y por eso
      * el asiento CUADRA: lo que entra en la caja mas lo que se gasta en
      * marketing es exactamente lo que la tienda debe.
+     *
+     * Y LA CATEGORIA DE LA PROMOCION: la que DECLARA la llamada, o la global
+     * si la llamada no declara ninguna (una tarjeta que se vende en el
+     * mostrador no pertenece a ninguna campana).
      */
     private function escribeElAsiento(
-        GiftCardSellInput|GiftCardTopUpInput $input,
+        GiftCardSellInput|GiftCardTopUpInput|GiftCardSellIssuedInput $input,
         int $giftCardId,
         BigDecimal $paid,
         BigDecimal $promotion,
         BigDecimal $granted,
         string $description,
+        ?string $promotionCategoryCode = null,
     ): void {
         $lines = [
             [
@@ -490,7 +638,7 @@ final readonly class GiftCardService
 
         if ($promotion->isPositive()) {
             $lines[] = [
-                'account' => $this->cuentaDeLaPromocion(),
+                'account' => $this->cuentaDeLaPromocion($promotionCategoryCode),
                 'debit' => (string) $promotion,
                 'credit' => '0',
             ];
@@ -596,20 +744,6 @@ final readonly class GiftCardService
     }
 
     /**
-     * EL NUMERO de la tarjeta, NORMALIZADO.
-     *
-     * Y POR QUE EN MAYUSCULAS: el numero de la tarjeta se teclea, y el
-     * cajero lo teclea en mayusculas aunque el papel lo traiga en minusculas
-     * (un teclado sin shift, un movil que lo pone solo). El numero es la
-     * CREDENCIAL de la tarjeta, y una credencial que hay que teclear bien no
-     * es una credencial.
-     */
-    private function normalizaElNumero(string $cardNo): string
-    {
-        return mb_strtoupper(trim($cardNo));
-    }
-
-    /**
      * La TARJETA, sin bloquear: la que se lee para ensenarla.
      */
     private function tarjeta(int $giftCardId, int $storeId): ?object
@@ -648,6 +782,45 @@ final readonly class GiftCardService
     }
 
     /**
+     * EXIGE que la tarjeta este USABLE: ni cancelada, ni caducada, ni sin
+     * vender.
+     *
+     * Y LA TERCERA RAZON ES LA DE UNA CAMPANA: una tarjeta emitida por una
+     * campana que todavia no se vendio es un PAPEL con un numero, no un
+     * pasivo. Sin este aviso se podria pagar con ella, y su saldo es cero:
+     * un pasivo que no existe no se puede extinguir.
+     *
+     * @throws DomainException Cuando la tarjeta esta cancelada, ha caducado o
+     *                         todavia no se ha vendido.
+     */
+    private function exigeLaTarjetaUsable(object $tarjeta, DateTimeImmutable $businessDate): void
+    {
+        $this->exigeLaTarjetaViva($tarjeta, $businessDate);
+
+        if ((string) $tarjeta->status === 'issued') {
+            throw new DomainException(DomainErrorCode::GIFT_CARD_NO_VENDIDA, [
+                'card' => (string) $tarjeta->card_no,
+            ]);
+        }
+    }
+
+    /**
+     * ¿La tarjeta YA SE VENDIO?
+     *
+     * Y POR QUE LO DICE EL LIBRO: la verdad de una tarjeta es su libro de
+     * movimientos, y el movimiento de venta es lo que prueba que la tarjeta
+     * salio de la tienda. Una tarjeta con su movimiento de venta no se vende
+     * otra vez, y el estado (`active`) es solo la sombra de ese movimiento.
+     */
+    private function yaSeVdio(int $giftCardId): bool
+    {
+        return $this->connection->table('gift_card_ledger_entries')
+            ->where('gift_card_id', $giftCardId)
+            ->where('type', GiftCardMovement::Sold->value)
+            ->exists();
+    }
+
+    /**
      * El SALDO DERIVADO de la tarjeta: la suma de sus movimientos.
      */
     private function balanceDe(int $giftCardId): BigDecimal
@@ -665,29 +838,28 @@ final readonly class GiftCardService
      * Y POR QUE ES ALEATORIO: el numero de la tarjeta ES su credencial (quien
      * lo tiene, lo gasta). Un numero consecutivo es un numero que se puede
      * adivinar, y adivinar el numero de otra tarjeta es robarle el saldo a
-     * alguien.
+     * alguien. Y EL FORMATO es el de `GiftCardNumber`: el numero es UNA
+     * credencial, y una credencial tiene un solo formato.
      *
      * @throws DomainException Cuando no se encuentra un numero libre.
      */
     private function generaElNumero(): string
     {
-        for ($intento = 0; $intento < self::INTENTOS_DEL_NUMERO; $intento++) {
-            $numero = 'GC-';
+        return (new GiftCardNumber($this->connection))->generate();
+    }
 
-            for ($digito = 0; $digito < self::DIGITOS_DEL_NUMERO; $digito++) {
-                $numero .= self::ALFABETO[random_int(0, strlen(self::ALFABETO) - 1)];
-            }
-
-            $existe = $this->connection->table('gift_cards')
-                ->where('card_no', $numero)
-                ->exists();
-
-            if (! $existe) {
-                return $numero;
-            }
-        }
-
-        throw new DomainException(DomainErrorCode::GIFT_CARD_SIN_NUMERO, []);
+    /**
+     * El NUMERO de la tarjeta, NORMALIZADO.
+     *
+     * Y POR QUE EN MAYUSCULAS: el numero de la tarjeta se teclea, y el
+     * cajero lo teclea en mayusculas aunque el papel lo traiga en minusculas
+     * (un teclado sin shift, un movil que lo pone solo). El numero es la
+     * CREDENCIAL de la tarjeta, y una credencial que hay que teclear bien no
+     * es una credencial.
+     */
+    private function normalizaElNumero(string $cardNo): string
+    {
+        return GiftCardNumber::normalize($cardNo);
     }
 
     /**
@@ -743,17 +915,26 @@ final readonly class GiftCardService
     /**
      * La CUENTA donde se carga la PROMOCION: la que declara la categoria.
      *
+     * Y LA CATEGORIA es la que DECLARA la llamada, o la global si la llamada
+     * no declara ninguna: una campana carga su promocion en su propia
+     * categoria, y una tarjeta que se vende en el mostrador (que no es de
+     * ninguna campana) carga la suya en la categoria global.
+     *
      * @throws DomainException Cuando la categoria no existe o no tiene cuenta.
      */
-    private function cuentaDeLaPromocion(): string
+    private function cuentaDeLaPromocion(?string $codigo = null): string
     {
+        $codigo = $codigo === null || trim($codigo) === ''
+            ? self::CATEGORIA_DE_PROMOCION
+            : trim($codigo);
+
         $categoria = $this->connection->table('expense_categories')
-            ->where('code', self::CATEGORIA_DE_PROMOCION)
+            ->where('code', $codigo)
             ->first();
 
         if ($categoria === null) {
             throw new DomainException(DomainErrorCode::GIFT_CARD_SIN_CUENTA_PROMOCION, [
-                'category' => self::CATEGORIA_DE_PROMOCION,
+                'category' => $codigo,
             ]);
         }
 
@@ -761,7 +942,7 @@ final readonly class GiftCardService
 
         if ($cuenta === '') {
             throw new DomainException(DomainErrorCode::GIFT_CARD_SIN_CUENTA_PROMOCION, [
-                'category' => self::CATEGORIA_DE_PROMOCION,
+                'category' => $codigo,
             ]);
         }
 
@@ -811,6 +992,7 @@ final readonly class GiftCardService
             'card_no' => (string) $tarjeta->card_no,
             'store_id' => (int) $tarjeta->store_id,
             'customer_id' => $tarjeta->customer_id === null ? null : (int) $tarjeta->customer_id,
+            'campaign_id' => $tarjeta->campaign_id === null ? null : (int) $tarjeta->campaign_id,
             'value' => $this->escala($tarjeta->value),
             'balance' => $balance,
             'expires_at' => $tarjeta->expires_at === null ? null : (string) $tarjeta->expires_at,

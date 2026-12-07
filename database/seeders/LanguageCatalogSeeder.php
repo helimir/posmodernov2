@@ -1569,6 +1569,50 @@ class LanguageCatalogSeeder extends Seeder
             'quotations.status.issued' => ['Issued', 'Emitida'],
 
             // ---------------------------------------------------------------
+            // `giftcards.*`: el copy de esta area (las CAMPANAS de tarjetas de
+            // regalo: el lote declarado, su seguimiento y la hoja de codigos).
+            // ---------------------------------------------------------------
+            'giftcards.index.category' => ['Promotion category', 'Categoría de la promoción'],
+            'giftcards.index.cards' => ['Cards', 'Tarjetas'],
+            'giftcards.index.count_many' => ['campaigns', 'campañas'],
+            'giftcards.index.count_one' => ['campaign', 'campaña'],
+            'giftcards.index.declare' => ['Declare a campaign', 'Declarar una campaña'],
+            'giftcards.index.declare_explained' => ['The store declares the lot and the campaign issues its cards: one code each, on the sheet that gets printed and cut.', 'La tienda declara el lote y la campaña emite sus tarjetas: un código cada una, en la hoja que se imprime y se corta.'],
+            'giftcards.index.declared' => ['The campaign {name} was declared: {cards} cards were issued.', 'La campaña {name} quedó declarada: se emitieron {cards} tarjetas.'],
+            'giftcards.index.empty' => ['There are no campaigns to show.', 'No hay campañas que mostrar.'],
+            'giftcards.index.expires_at' => ['Expires', 'Caduca'],
+            'giftcards.index.explained' => ['A campaign is a batch of gift cards the business declares: how many cards, the balance each one grants, the expiry and the category where its promotion is charged.', 'Una campaña es un lote de tarjetas de regalo que declara el negocio: cuantas tarjetas, el saldo que concede cada una, la caducidad y la categoría donde se carga su promoción.'],
+            'giftcards.index.form_card_count' => ['How many cards', 'Cuántas tarjetas'],
+            'giftcards.index.form_category' => ['Category of the promotion', 'Categoría de la promoción'],
+            'giftcards.index.form_expires' => ['Expiry', 'Caducidad'],
+            'giftcards.index.form_granted' => ['Balance each card grants', 'Saldo que concede cada tarjeta'],
+            'giftcards.index.form_name' => ['Name of the campaign', 'Nombre de la campaña'],
+            'giftcards.index.form_submit' => ['Declare and issue', 'Declarar y emitir'],
+            'giftcards.index.money_in' => ['Money in', 'Dinero'],
+            'giftcards.index.name' => ['Name', 'Nombre'],
+            'giftcards.index.no_expiry' => ['No expiry', 'Sin caducidad'],
+            'giftcards.index.pending' => ['Pending', 'Pendientes'],
+            'giftcards.index.promotion' => ['Promotion', 'Promoción'],
+            'giftcards.index.sold' => ['Sold', 'Vendidas'],
+            'giftcards.index.title' => ['Gift card campaigns', 'Campañas de tarjetas'],
+            'giftcards.show.card_balance' => ['Balance', 'Saldo'],
+            'giftcards.show.card_code' => ['Code', 'Código'],
+            'giftcards.show.card_paid' => ['Paid', 'Pagado'],
+            'giftcards.show.card_promotion' => ['Promotion', 'Promoción'],
+            'giftcards.show.card_status' => ['Status', 'Estado'],
+            'giftcards.show.cards_title' => ['Its cards', 'Sus tarjetas'],
+            'giftcards.show.granted' => ['Grants', 'Concede'],
+            'giftcards.show.sell' => ['Sell a card', 'Vender una tarjeta'],
+            'giftcards.show.sell_confirm' => ['Sell this card', 'Vender esta tarjeta'],
+            'giftcards.show.sell_explained' => ['The card grants what the campaign declared; the customer pays what the till charges.', 'La tarjeta concede lo que declaró la campaña; el cliente paga lo que cobra el mostrador.'],
+            'giftcards.show.sell_paid' => ['What the customer pays', 'Lo que paga el cliente'],
+            'giftcards.show.sheet' => ['Open the codes sheet', 'Ver la hoja de códigos'],
+            'giftcards.show.sold_notice' => ['The card {card} was sold: its balance is {balance}.', 'La tarjeta {card} quedó vendida: su saldo es {balance}.'],
+            'giftcards.show.status_active' => ['Sold', 'Vendida'],
+            'giftcards.show.status_cancelled' => ['Cancelled', 'Cancelada'],
+            'giftcards.show.status_issued' => ['Not sold yet', 'Sin vender'],
+
+            // ---------------------------------------------------------------
             // `purchasing.*`: el copy de esta area.
             // ---------------------------------------------------------------
             'purchasing.purchases.count_many' => ['purchases', 'compras'],
@@ -2485,6 +2529,42 @@ class LanguageCatalogSeeder extends Seeder
             'domain.gift_card.sin_numero' => [
                 'A free number for the gift card could not be found.',
                 'No se encontró un número libre para la tarjeta de regalo.',
+            ],
+            'domain.gift_card.campana_sin_nombre' => [
+                'The campaign needs a name: a batch without a name cannot be followed.',
+                'La campaña necesita un nombre: un lote sin nombre no se puede seguir.',
+            ],
+            'domain.gift_card.campana_sin_tarjetas' => [
+                'The campaign needs at least one card: a batch without cards is not a batch.',
+                'La campaña necesita al menos una tarjeta: un lote sin tarjetas no es un lote.',
+            ],
+            'domain.gift_card.campana_saldo_no_positivo' => [
+                'The amount the campaign grants ({amount}) is not positive: a gift card is not worth zero.',
+                'El importe que concede la campaña ({amount}) no es positivo: una tarjeta de regalo no vale cero.',
+            ],
+            'domain.gift_card.campana_caducidad_invalida' => [
+                'The expiry date {expires_at} of the campaign is not a valid date, or it is already past.',
+                'La fecha de caducidad {expires_at} de la campaña no es una fecha válida, o ya pasó.',
+            ],
+            'domain.gift_card.campana_categoria_invalida' => [
+                'The expense category {category} does not exist, or it does not say where the promotion is charged.',
+                'La categoría de gasto {category} no existe, o no dice dónde se carga la promoción.',
+            ],
+            'domain.gift_card.campana_inexistente' => [
+                'The campaign {campaign} does not exist in this store.',
+                'La campaña {campaign} no existe en esta tienda.',
+            ],
+            'domain.gift_card.sin_campana' => [
+                'The gift card {card} does not belong to any campaign: it was not issued by one.',
+                'La tarjeta de regalo {card} no pertenece a ninguna campaña: no la emitió ninguna.',
+            ],
+            'domain.gift_card.ya_vendida' => [
+                'The gift card {card} was already sold: it does not get sold twice.',
+                'La tarjeta de regalo {card} ya se vendió: no se vende dos veces.',
+            ],
+            'domain.gift_card.no_vendida' => [
+                'The gift card {card} has not been sold yet: it cannot be used to pay.',
+                'La tarjeta de regalo {card} todavía no se ha vendido: no se puede usar para pagar.',
             ],
             'domain.checkout.tarjeta_excede_total' => [
                 'The gift card payment of {amount} is more than the {remaining} that is left to charge: a gift card does not give change.',
