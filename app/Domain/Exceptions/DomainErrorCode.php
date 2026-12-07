@@ -166,6 +166,44 @@ final class DomainErrorCode
     /** No se encontro un NUMERO de tarjeta libre. */
     public const GIFT_CARD_SIN_NUMERO = 'domain.gift_card.sin_numero';
 
+    /**
+     * La CAMPANA no tiene NOMBRE: un lote sin nombre no se puede seguir.
+     */
+    public const GIFT_CARD_CAMPANA_SIN_NOMBRE = 'domain.gift_card.campana_sin_nombre';
+
+    /**
+     * La CAMPANA no tiene TARJETAS: un lote sin tarjetas no es un lote.
+     */
+    public const GIFT_CARD_CAMPANA_SIN_TARJETAS = 'domain.gift_card.campana_sin_tarjetas';
+
+    /**
+     * El SALDO que concede la campana no es POSITIVO: una tarjeta no vale cero.
+     */
+    public const GIFT_CARD_CAMPANA_SALDO_NO_POSITIVO = 'domain.gift_card.campana_saldo_no_positivo';
+
+    /**
+     * La CADUCIDAD de la campana no es una fecha, o ya paso.
+     */
+    public const GIFT_CARD_CAMPANA_CADUCIDAD_INVALIDA = 'domain.gift_card.campana_caducidad_invalida';
+
+    /**
+     * La CATEGORIA de la promocion de la campana no existe, o no dice donde se
+     * carga.
+     */
+    public const GIFT_CARD_CAMPANA_CATEGORIA_INVALIDA = 'domain.gift_card.campana_categoria_invalida';
+
+    /** La CAMPANA no existe (o es de otra tienda). */
+    public const GIFT_CARD_CAMPANA_INEXISTENTE = 'domain.gift_card.campana_inexistente';
+
+    /** La TARJETA no pertenece a ninguna campana. */
+    public const GIFT_CARD_SIN_CAMPANA = 'domain.gift_card.sin_campana';
+
+    /** La TARJETA YA SE VENDIO: no se vende dos veces. */
+    public const GIFT_CARD_YA_VENDIDA = 'domain.gift_card.ya_vendida';
+
+    /** La TARJETA todavia NO se vendio: no se puede usar como forma de pago. */
+    public const GIFT_CARD_NO_VENDIDA = 'domain.gift_card.no_vendida';
+
     // -----------------------------------------------------------------------
     // `domain.cash_day.*`: la caja del dia.
     // -----------------------------------------------------------------------
@@ -941,6 +979,15 @@ final class DomainErrorCode
             self::GIFT_CARD_SIN_CUENTA_ROL => true,
             self::GIFT_CARD_SIN_CUENTA_PROMOCION => true,
             self::GIFT_CARD_SIN_NUMERO => true,
+            self::GIFT_CARD_CAMPANA_SIN_NOMBRE => true,
+            self::GIFT_CARD_CAMPANA_SIN_TARJETAS => true,
+            self::GIFT_CARD_CAMPANA_SALDO_NO_POSITIVO => true,
+            self::GIFT_CARD_CAMPANA_CADUCIDAD_INVALIDA => true,
+            self::GIFT_CARD_CAMPANA_CATEGORIA_INVALIDA => true,
+            self::GIFT_CARD_CAMPANA_INEXISTENTE => true,
+            self::GIFT_CARD_SIN_CAMPANA => true,
+            self::GIFT_CARD_YA_VENDIDA => true,
+            self::GIFT_CARD_NO_VENDIDA => true,
 
             self::CASH_DAY_YA_ABIERTA => true,
             self::CASH_DAY_SIN_CUENTA_CAPITAL => true,

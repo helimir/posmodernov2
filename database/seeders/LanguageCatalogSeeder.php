@@ -2486,6 +2486,42 @@ class LanguageCatalogSeeder extends Seeder
                 'A free number for the gift card could not be found.',
                 'No se encontró un número libre para la tarjeta de regalo.',
             ],
+            'domain.gift_card.campana_sin_nombre' => [
+                'The campaign needs a name: a batch without a name cannot be followed.',
+                'La campaña necesita un nombre: un lote sin nombre no se puede seguir.',
+            ],
+            'domain.gift_card.campana_sin_tarjetas' => [
+                'The campaign needs at least one card: a batch without cards is not a batch.',
+                'La campaña necesita al menos una tarjeta: un lote sin tarjetas no es un lote.',
+            ],
+            'domain.gift_card.campana_saldo_no_positivo' => [
+                'The amount the campaign grants ({amount}) is not positive: a gift card is not worth zero.',
+                'El importe que concede la campaña ({amount}) no es positivo: una tarjeta de regalo no vale cero.',
+            ],
+            'domain.gift_card.campana_caducidad_invalida' => [
+                'The expiry date {expires_at} of the campaign is not a valid date, or it is already past.',
+                'La fecha de caducidad {expires_at} de la campaña no es una fecha válida, o ya pasó.',
+            ],
+            'domain.gift_card.campana_categoria_invalida' => [
+                'The expense category {category} does not exist, or it does not say where the promotion is charged.',
+                'La categoría de gasto {category} no existe, o no dice dónde se carga la promoción.',
+            ],
+            'domain.gift_card.campana_inexistente' => [
+                'The campaign {campaign} does not exist in this store.',
+                'La campaña {campaign} no existe en esta tienda.',
+            ],
+            'domain.gift_card.sin_campana' => [
+                'The gift card {card} does not belong to any campaign: it was not issued by one.',
+                'La tarjeta de regalo {card} no pertenece a ninguna campaña: no la emitió ninguna.',
+            ],
+            'domain.gift_card.ya_vendida' => [
+                'The gift card {card} was already sold: it does not get sold twice.',
+                'La tarjeta de regalo {card} ya se vendió: no se vende dos veces.',
+            ],
+            'domain.gift_card.no_vendida' => [
+                'The gift card {card} has not been sold yet: it cannot be used to pay.',
+                'La tarjeta de regalo {card} todavía no se ha vendido: no se puede usar para pagar.',
+            ],
             'domain.checkout.tarjeta_excede_total' => [
                 'The gift card payment of {amount} is more than the {remaining} that is left to charge: a gift card does not give change.',
                 'El pago con tarjeta de regalo de {amount} es más que lo que queda por cobrar ({remaining}): una tarjeta de regalo no da cambio.',
