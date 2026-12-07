@@ -440,6 +440,26 @@ enum Permission: string
     case GiftCardCampaign = 'gift_card.campaign';
 
     /**
+     * VER las transferencias entre almacenes: la lista y la ficha.
+     *
+     * Y ES UN PERMISO PROPIO, y no el de las compras: una transferencia NO es
+     * una compra (no genera deuda ni compra mercaderia: mueve el mismo
+     * inventario de un almacen a otro), asi que el permiso de las compras no
+     * puede abrir su puerta.
+     */
+    case TransferRead = 'transfer.read';
+
+    /**
+     * MOVER el stock entre almacenes: declarar la transferencia, confirmar
+     * el despacho y recibir la mercaderia.
+     *
+     * Y SON LAS TRES COSAS porque son UN MOVIMIENTO en tres momentos: lo que
+     * se declara, lo que sale y lo que llega. Declarar sin confirmar no
+     * mueve nada, y confirmar sin recibir deja el stock en el camino.
+     */
+    case TransferCreate = 'transfer.create';
+
+    /**
      * El MODULO del permiso: la parte del slug antes del punto.
      *
      * Es la columna `permissions.module`, y sale del propio slug: el modulo
@@ -554,6 +574,8 @@ enum Permission: string
             self::GiftCardSell => 'Sell and top up gift cards',
             self::GiftCardUse => 'Charge a sale with a gift card',
             self::GiftCardCampaign => 'Declare and follow the gift card campaigns',
+            self::TransferRead => 'View the transfers between stores',
+            self::TransferCreate => 'Move stock between stores',
         };
     }
 

@@ -108,6 +108,14 @@
         "common",
         "giftcards"
     ],
+    "inventory/transfer": [
+        "common",
+        "transfers"
+    ],
+    "inventory/transfers": [
+        "common",
+        "transfers"
+    ],
     "pos/index": [
         "common",
         "pos"
