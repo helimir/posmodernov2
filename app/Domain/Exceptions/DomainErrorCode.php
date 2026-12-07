@@ -112,6 +112,15 @@ final class DomainErrorCode
     /** La cotizacion ya se ACEPTO: no se puede volver a convertir. */
     public const QUOTATION_YA_ACEPTADA = 'domain.quotation.ya_aceptada';
 
+    /** La cotizacion esta CANCELADA: una oferta cerrada no se cobra. */
+    public const QUOTATION_CANCELADA = 'domain.quotation.cancelada';
+
+    /** La CANCELACION no tiene MOTIVO: nadie sabria por que se cerro la oferta. */
+    public const QUOTATION_CANCELACION_SIN_MOTIVO = 'domain.quotation.cancelacion_sin_motivo';
+
+    /** La cotizacion NO SE PUEDE CANCELAR: ya es una venta, o ya esta cancelada. */
+    public const QUOTATION_NO_CANCELABLE = 'domain.quotation.no_cancelable';
+
     // -----------------------------------------------------------------------
     // `domain.gift_card.*`: las TARJETAS DE REGALO.
     //
@@ -916,6 +925,9 @@ final class DomainErrorCode
             self::QUOTATION_SIN_SERIE => true,
             self::QUOTATION_VALIDEZ_INVALIDA => true,
             self::QUOTATION_YA_ACEPTADA => true,
+            self::QUOTATION_CANCELADA => true,
+            self::QUOTATION_CANCELACION_SIN_MOTIVO => true,
+            self::QUOTATION_NO_CANCELABLE => true,
 
             self::GIFT_CARD_INEXISTENTE => true,
             self::GIFT_CARD_CANCELADA => true,

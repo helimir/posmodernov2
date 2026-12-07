@@ -8,6 +8,7 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\TaxRateResolver;
 use App\Domain\Tax\TaxCalculator;
 use App\Domain\Tax\TaxDocumentInput;
+use App\Domain\Tax\TaxDocumentResult;
 use App\Domain\Tax\TaxLineInput;
 use App\Models\FiscalProfile;
 use Brick\Math\BigDecimal;
@@ -92,6 +93,87 @@ final readonly class PosBudget
         DateTimeImmutable $issuedAt,
         array $lines
     ): array {
+        $calculo = $this->calculo($storeId, $documentSeriesId, $issuedAt, $lines);
+
+        $result = $calculo['result'];
+
+        return [
+            // La base imponible neta: el precio cobrado por la cantidad, menos
+            // el descuento de la linea. Es la misma cifra que escribira
+            // `sale_totals.sub_total` cuando se cobre.
+            'subtotal' => $result->subtotal,
+            'tax_total' => $result->taxTotal,
+            // El descuento que el cajero aplico: la suma de los descuentos de
+            // las lineas. El motor lo resta de la base antes de calcular el
+            // impuesto, y aqui se enseña CUANTO se desconto.
+            'discount' => $calculo['discount'],
+            'rounding_adjustment' => $result->roundingAdjustment,
+            'grand_total' => $result->grandTotal,
+        ];
+    }
+
+    /**
+     * El PRESUPUESTO DETALLADO: los totales Y el desglose por linea.
+     *
+     * Y ES EL MISMO CALCULO, CON EL MISMO MOTOR: esta llamada no reimplementa
+     * nada de `quote()`, la comparte. Lo que ajoute es el desglose: el
+     * impuesto y el total de cada linea, que es lo que la ficha de una
+     * cotizacion muestra (su linea, su impuesto y su total).
+     *
+     * @param  int  $storeId  La tienda donde se cobra.
+     * @param  int  $documentSeriesId  La serie del documento: de ella sale el
+     *                                 perfil fiscal, su moneda y su contexto.
+     * @param  DateTimeImmutable  $issuedAt  El instante de emision: la tasa
+     *                                       vigente se resuelve para esta
+     *                                       fecha.
+     * @param  list<CheckoutLineInput>  $lines  Las MISMAS lineas que se
+     *                                          cobrarian.
+     * @return array{subtotal: string, tax_total: string, discount: string, rounding_adjustment: string, grand_total: string, lines: list<array<string, mixed>>}
+     *
+     * @throws RuntimeException Cuando falta el perfil, la moneda, la categoria
+     *                          o la tasa vigente: sin ellos no hay total, y
+     *                          un total sin impuesto es peor que ningun
+     *                          total.
+     */
+    public function quoteDetallada(
+        int $storeId,
+        int $documentSeriesId,
+        DateTimeImmutable $issuedAt,
+        array $lines
+    ): array {
+        $calculo = $this->calculo($storeId, $documentSeriesId, $issuedAt, $lines);
+
+        $result = $calculo['result'];
+
+        return [
+            'subtotal' => $result->subtotal,
+            'tax_total' => $result->taxTotal,
+            'discount' => $calculo['discount'],
+            'rounding_adjustment' => $result->roundingAdjustment,
+            'grand_total' => $result->grandTotal,
+            // EL DESGLOSE por linea: la base, el impuesto y el total de cada
+            // una, con la alicuota congelada.
+            'lines' => $result->lines,
+        ];
+    }
+
+    /**
+     * EL CALCULO: el motor, con sus lineas de impuesto.
+     *
+     * Y POR QUE ESTA SEPARADO: `quote()` y `quoteDetallada()` son la MISMA
+     * cuenta, y dos cuentas del motor son dos motores. La regla que ata las
+     * dos mitades es el test que compara el total del presupuesto con el
+     * `grand_total` de la venta que cobra el mismo carrito.
+     *
+     * @param  list<CheckoutLineInput>  $lines
+     * @return array{result: TaxDocumentResult, discount: string}
+     */
+    private function calculo(
+        int $storeId,
+        int $documentSeriesId,
+        DateTimeImmutable $issuedAt,
+        array $lines
+    ): array {
         $profile = $this->profile($documentSeriesId);
         $currency = $profile->defaultCurrency;
 
@@ -136,17 +218,8 @@ final readonly class PosBudget
         ));
 
         return [
-            // La base imponible neta: el precio cobrado por la cantidad, menos
-            // el descuento de la linea. Es la misma cifra que escribira
-            // `sale_totals.sub_total` cuando se cobre.
-            'subtotal' => $result->subtotal,
-            'tax_total' => $result->taxTotal,
-            // El descuento que el cajero aplico: la suma de los descuentos de
-            // las lineas. El motor lo resta de la base antes de calcular el
-            // impuesto, y aqui se enseña CUANTO se desconto.
+            'result' => $result,
             'discount' => (string) $discount,
-            'rounding_adjustment' => $result->roundingAdjustment,
-            'grand_total' => $result->grandTotal,
         ];
     }
 

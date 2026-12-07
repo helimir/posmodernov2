@@ -226,6 +226,94 @@ final readonly class QuotationService
     }
 
     /**
+     * LEE la cotizacion para COBRARLA: la que todavia se puede convertir.
+     *
+     * REGLA que fija este metodo: *una oferta cerrada no se cobra*. Y una
+     * caducidad NO cierra la oferta: la caducidad es una fecha, y el precio
+     * comprometido sigue siendo el comprometido (F3-31). Lo que cierra la
+     * oferta es la CANCELACION, y lo que ya la cobro es la CONVERSION.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DomainException Cuando la cotizacion no existe, ya se vendio o
+     *                         esta cancelada.
+     */
+    public function convertible(int $quotationId, int $storeId, DateTimeImmutable $businessDate): array
+    {
+        $quotation = $this->quotation($quotationId, $storeId);
+
+        if ($quotation === null) {
+            throw new DomainException(DomainErrorCode::QUOTATION_INEXISTENTE, ['quotation' => $quotationId]);
+        }
+
+        $estado = QuotationStatus::tryFrom((string) $quotation->status);
+
+        if ($estado === QuotationStatus::Cancelled) {
+            throw new DomainException(DomainErrorCode::QUOTATION_CANCELADA, ['quotation' => $quotationId]);
+        }
+
+        if ($estado === null || ! $estado->esConvertible()) {
+            throw new DomainException(DomainErrorCode::QUOTATION_YA_ACEPTADA, ['quotation' => $quotationId]);
+        }
+
+        return array_merge(
+            $this->resumen($quotation, $businessDate),
+            ['lines' => $this->lineas($quotationId)],
+        );
+    }
+
+    /**
+     * CANCELA la cotizacion: la oferta se CIERRA.
+     *
+     * REGLA que fija este metodo: *una cotizacion cancelada se MARCA, no se
+     * borra*. Y su numero NO vuelve: el numero emitido no vuelve (ADR-0001), y
+     * el de una cotizacion es el numero que el cliente vio.
+     *
+     * Y EL MOTIVO ES OBLIGATORIO: una oferta cerrada sin motivo es una oferta
+     * que nadie sabe por que se cerro.
+     *
+     * Y LA ESCRITURA ES CONDICIONAL: la UPDATE solo afecta a una cotizacion
+     * que sigue `issued`. Dos personas que cancelan la misma cotizacion a la
+     * vez NO pueden escribir dos cancelaciones: la segunda espera al bloqueo
+     * de la primera, ve que ya esta cancelada y falla.
+     *
+     * @throws DomainException Cuando la cotizacion no existe, no tiene
+     *                         motivo o ya no se puede cancelar.
+     */
+    public function cancel(int $quotationId, int $storeId, string $reason): void
+    {
+        $motivo = trim($reason);
+
+        if ($motivo === '') {
+            throw new DomainException(DomainErrorCode::QUOTATION_CANCELACION_SIN_MOTIVO, ['quotation' => $quotationId]);
+        }
+
+        $quotation = $this->quotation($quotationId, $storeId);
+
+        if ($quotation === null) {
+            throw new DomainException(DomainErrorCode::QUOTATION_INEXISTENTE, ['quotation' => $quotationId]);
+        }
+
+        $afectadas = $this->connection->table('quotations')
+            ->where('id', $quotationId)
+            ->where('store_id', $storeId)
+            ->where('status', QuotationStatus::Issued->value)
+            ->update([
+                'status' => QuotationStatus::Cancelled->value,
+                'cancelled_at' => now(),
+                'cancel_reason' => mb_substr($motivo, 0, 2000),
+                'updated_at' => now(),
+            ]);
+
+        if ($afectadas === 0) {
+            throw new DomainException(DomainErrorCode::QUOTATION_NO_CANCELABLE, [
+                'quotation' => $quotationId,
+                'status' => (string) $quotation->status,
+            ]);
+        }
+    }
+
+    /**
      * ACEPTA la cotizacion: la venta la ha CONSUMIDO.
      *
      * REGLA que fija este metodo: *una cotizacion se cierra cuando se
@@ -291,6 +379,9 @@ final readonly class QuotationService
                 'quotations.issued_at as issued_at',
                 'quotations.valid_until as valid_until',
                 'quotations.notes as notes',
+                'quotations.sale_id as sale_id',
+                'quotations.cancelled_at as cancelled_at',
+                'quotations.cancel_reason as cancel_reason',
                 'quotations.created_at as created_at',
             ]);
     }
@@ -468,6 +559,16 @@ final readonly class QuotationService
             'issued_at' => (string) $fila->issued_at,
             'valid_until' => $validUntil,
             'notes' => isset($fila->notes) && $fila->notes !== null ? (string) $fila->notes : null,
+            // La VENTA que salio de ella: sin ese enlace, "esta cotizacion" y
+            // "esta venta" serian dos hechos que nadie puede juntar.
+            'sale_id' => isset($fila->sale_id) && $fila->sale_id !== null ? (int) $fila->sale_id : null,
+            // La CANCELACION: cuando se cerro y por que.
+            'cancelled_at' => isset($fila->cancelled_at) && $fila->cancelled_at !== null
+                ? (string) $fila->cancelled_at
+                : null,
+            'cancel_reason' => isset($fila->cancel_reason) && $fila->cancel_reason !== null
+                ? (string) $fila->cancel_reason
+                : null,
             'created_at' => (string) $fila->created_at,
             'items' => isset($fila->items) ? (int) $fila->items : $this->cuentaDeLineas((int) $fila->id),
             // LA CADUCIDAD: la fecha de validez ya paso.

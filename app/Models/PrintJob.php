@@ -40,6 +40,17 @@ class PrintJob extends Model
      */
     public const KIND_CASH_CLOSE_Z = 'cash_close_z';
 
+    /**
+     * El trabajo imprime una COTIZACION: el documento que se le ofrece al
+     * cliente.
+     *
+     * REGLA que fija esta constante: *una cotizacion no es un comprobante*.
+     * La cotizacion es un documento COMERCIAL (no fiscal): no lleva QR ni
+     * control, y el trabajo que la imprime apunta a la cotizacion
+     * (`quotation_id`).
+     */
+    public const KIND_QUOTATION = 'quotation';
+
     protected $fillable = [
         'store_id',
         'print_target_id',
@@ -52,6 +63,7 @@ class PrintJob extends Model
         'reason',
         'reprint_of_job_id',
         'cash_close_id',
+        'quotation_id',
         'lease_expires_at',
         'attempts',
         'last_error',
@@ -66,6 +78,7 @@ class PrintJob extends Model
             'agent_id' => 'integer',
             'reprint_of_job_id' => 'integer',
             'cash_close_id' => 'integer',
+            'quotation_id' => 'integer',
             'created_by' => 'integer',
             'status' => 'string',
             'document_kind' => 'string',
@@ -102,10 +115,26 @@ class PrintJob extends Model
     }
 
     /**
+     * La COTIZACION que imprime el trabajo, si imprime una.
+     */
+    public function quotation(): BelongsTo
+    {
+        return $this->belongsTo(Quotation::class, 'quotation_id');
+    }
+
+    /**
      * ¿El trabajo imprime el Z de un cierre de caja?
      */
     public function esCierreDeCaja(): bool
     {
         return (string) $this->document_kind === self::KIND_CASH_CLOSE_Z;
+    }
+
+    /**
+     * ¿El trabajo imprime una COTIZACION?
+     */
+    public function esCotizacion(): bool
+    {
+        return (string) $this->document_kind === self::KIND_QUOTATION;
     }
 }

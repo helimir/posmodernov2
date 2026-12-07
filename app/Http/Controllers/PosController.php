@@ -371,7 +371,10 @@ class PosController extends Controller
             $cotizacion = null;
 
             if ($quotationId !== null) {
-                $cotizacion = $this->quotations->read(
+                // LA COTIZACION QUE SE PUEDE COBRAR: una oferta cerrada (o ya
+                // cobrada) no se convierte en venta, y el cobro lo dice
+                // ANTES de escribir nada.
+                $cotizacion = $this->quotations->convertible(
                     $quotationId,
                     (int) $store->id,
                     $context->businessDate(),

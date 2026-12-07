@@ -78,6 +78,31 @@ enum Permission: string
      */
     case QuotationCreate = 'quotation.create';
 
+    /**
+     * CANCELAR una cotizacion: cerrar la oferta, con su motivo.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `quotation.create` A PROPOSITO: *cotizar
+     * no es cancelar*. Una cotizacion es un COMPROMISO con el cliente (su
+     * numero, su precio y su fecha de validez), y cerrarla es una
+     * CORRECCION de supervision: el mismo criterio con el que la F3-03 separo
+     * `sales.void_request` de `sales.void`, y con el que el modulo de
+     * contabilidad separa `expense.create` de `expense.cancel`.
+     *
+     * Y UNA COTIZACION EMITIDA NO SE CAMBIA: se cancela y se emite otra. Un
+     * hecho corregido es OTRO hecho.
+     */
+    case QuotationCancel = 'quotation.cancel';
+
+    /**
+     * IMPRIMIR una cotizacion: sacarla en papel, para el cliente.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `quotation.read` A PROPOSITO: *ver la
+     * cotizacion no es sacarla de la tienda*. Mirar una pantalla es mirar una
+     * pantalla; imprimir es un ACTO, y lo que sale de la tienda lo lleva
+     * alguien.
+     */
+    case QuotationPrint = 'quotation.print';
+
     /** Ver las ventas y el detalle de una venta. */
     case SalesRead = 'sales.read';
 
@@ -438,6 +463,8 @@ enum Permission: string
             self::PosHolding => 'Hold an order at the counter',
             self::QuotationRead => 'View the quotations',
             self::QuotationCreate => 'Quote a sale to the customer',
+            self::QuotationCancel => 'Cancel a quotation',
+            self::QuotationPrint => 'Print quotations',
             self::SalesRead => 'View sales',
             self::SalesCreate => 'Charge a sale',
             self::SalesFiscalRetry => 'Retry the fiscal issuance',

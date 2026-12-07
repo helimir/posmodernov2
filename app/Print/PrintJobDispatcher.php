@@ -35,8 +35,11 @@ final readonly class PrintJobDispatcher
      * @param  int|null  $reprintOfJobId  El trabajo ORIGINAL, cuando este
      *                                    trabajo es una reimpresion.
      * @param  string|null  $documentKind  QUE documento imprime: un
-     *                                     comprobante o el Z de un cierre.
+     *                                     comprobante, el Z de un cierre o una
+     *                                     cotizacion.
      * @param  int|null  $cashCloseId  El Z que imprime, cuando imprime un Z.
+     * @param  int|null  $quotationId  La cotizacion que imprime, cuando
+     *                                 imprime una cotizacion.
      *
      * @throws RuntimeException Si el ticket no es representable en el destino.
      */
@@ -49,6 +52,7 @@ final readonly class PrintJobDispatcher
         ?int $reprintOfJobId = null,
         ?string $documentKind = null,
         ?int $cashCloseId = null,
+        ?int $quotationId = null,
     ): int {
         $target = PrintTarget::find($printTargetId);
 
@@ -71,14 +75,15 @@ final readonly class PrintJobDispatcher
             <<<'SQL'
                 INSERT INTO print_jobs
                     (store_id, print_target_id, agent_id, status, document_kind, payload, payload_bytes, payload_sha256,
-                     reason, reprint_of_job_id, cash_close_id, attempts, created_by, created_at, updated_at)
-                VALUES (?, ?, NULL, 'queued', ?, CAST(? AS jsonb), decode(?, 'hex'), ?, ?, ?, ?, 0, ?, ?, ?)
+                     reason, reprint_of_job_id, cash_close_id, quotation_id, attempts, created_by, created_at, updated_at)
+                VALUES (?, ?, NULL, 'queued', ?, CAST(? AS jsonb), decode(?, 'hex'), ?, ?, ?, ?, ?, 0, ?, ?, ?)
                 RETURNING id
             SQL,
             [
                 $storeId,
                 $printTargetId,
-                // QUE documento imprime: el comprobante, o el Z del cierre.
+                // QUE documento imprime el trabajo: el comprobante, el Z del
+                // cierre o la cotizacion.
                 $documentKind ?? PrintJob::KIND_RECEIPT,
                 $this->modelo($payload),
                 bin2hex($renderizado->bytes),
@@ -86,6 +91,7 @@ final readonly class PrintJobDispatcher
                 $reason,
                 $reprintOfJobId,
                 $cashCloseId,
+                $quotationId,
                 $actorId,
                 now(),
                 now(),
