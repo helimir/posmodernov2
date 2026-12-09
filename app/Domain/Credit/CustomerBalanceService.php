@@ -438,6 +438,62 @@ final readonly class CustomerBalanceService
     }
 
     /**
+     * Registra el AJUSTE DE APERTURA del cliente y devuelve el id del
+     * movimiento.
+     *
+     * REGLA que fija este metodo: *el ajuste es un HECHO CON SU SIGNO*.
+     *
+     *  1. El importe CON SU SIGNO: es el DELTA entre lo que dice la
+     *     certificacion y lo que el mini-libro tiene de esa certificacion. Un
+     *     delta NEGATIVO (la carga se corrigio a la baja) RESTA: el saldo del
+     *     cliente es la SUMA CON SIGNO de sus movimientos, y un movimiento que
+     *     guardara su magnitud (el `abs()`) dejaria al cliente debiendo mas
+     *     de lo que dice el acta.
+     *  2. El TIPO es `opening_adjustment`, el PROPIO: un ajuste de apertura no
+     *     es una venta, ni un cobro, ni un reintegro, ni un `adjustment` (que
+     *     suma el valor ABSOLUTO y por eso no puede representar una correccion
+     *     a la baja), ni una `opening` (la apertura es UNA por par (tienda,
+     *     entidad), y el ajuste es OTRO hecho).
+     *  3. La CERTIFICACION que lo origina: el hecho dice de que certificacion
+     *     viene, y sin esa referencia el corrector no sabe que ya ajusto (y la
+     *     correccion no seria idempotente).
+     *  4. La FECHA del movimiento es la de la CERTIFICACION (`as_of`): el
+     *     ajuste corrige la cifra de ESE instante, y por eso el saldo del
+     *     cliente en esa fecha es el que dice el acta.
+     *  5. El `balance_after` es el saldo DERIVADO tras el movimiento, y el
+     *     cache se refresca en la MISMA transaccion del movimiento.
+     *
+     * @param  string  $amount  El delta del ajuste, como texto decimal, CON su signo.
+     * @param  string  $referenceNo  La traza del movimiento (la certificacion que lo origina).
+     * @param  DateTimeImmutable  $entryDate  La fecha de la certificacion que se ajusta.
+     * @param  int  $openingBalanceId  La CERTIFICACION que origina el ajuste.
+     *
+     * @throws DomainException Cuando el cliente no tiene ficha en la tienda.
+     */
+    public function registerOpeningAdjustment(
+        int $customerId,
+        int $storeId,
+        string $amount,
+        string $referenceNo,
+        DateTimeImmutable $entryDate,
+        int $openingBalanceId,
+    ): int {
+        $importe = BigDecimal::of($this->decimal($amount))
+            ->toScale(self::SCALE, RoundingMode::HALF_UP);
+
+        return $this->registraMovimiento(
+            customerId: $customerId,
+            storeId: $storeId,
+            type: 'opening_adjustment',
+            amount: (string) $importe,
+            referenceNo: $referenceNo,
+            entryDate: $entryDate,
+            saleId: null,
+            openingBalanceId: $openingBalanceId,
+        );
+    }
+
+    /**
      * La invariante del cache: coincide con el saldo DERIVADO.
      *
      * El cache puede desfasarse (un movimiento escrito fuera del servicio no

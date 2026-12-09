@@ -26,6 +26,14 @@ use Illuminate\Database\Connection;
  * produce SU propio lote, con su propia cantidad y su propio valor. Y el
  * asiento de correccion es un ASIENTO NUEVO, con el DELTA y con su MOTIVO.
  *
+ * Y EL AJUSTE DE LA CARGA (F3-41): una certificacion que se vuelve a firmar
+ * con OTRAS cifras (la carga se corrige) no es una certificacion nueva: es la
+ * MISMA certificacion con otra cifra. El libro se corrige con un asiento
+ * nuevo, y el ESTADO OPERATIVO se corrige con un HECHO NUEVO: el DELTA, con
+ * su signo. Sin ese ajuste, el libro diria 150 y el mini-libro del cliente
+ * diria 100: DOS VERDADES, y el que mide tiene que mirar los movimientos del
+ * cliente, no solo los asientos.
+ *
  * REGLAS que fija esta clase:
  *
  *  1. LA CORRECCION ES ATOMICA ENTRE EL ESTADO OPERATIVO Y EL LIBRO: el lote
@@ -57,6 +65,12 @@ use Illuminate\Database\Connection;
  *  9. Y UNA FAMILIA SIN ASIENTO DE APERTURA no se corrige aqui: la tienda no
  *     esta aplicada para esa familia, y eso lo hace el aplicador (que escribe
  *     el hecho y el asiento en su propia transaccion).
+ * 10. Y EL AJUSTE SOLO EXISTE DONDE EL ESTADO OPERATIVO ES UN LIBRO: el
+ *     mini-libro del cliente admite un delta como un movimiento mas. El del
+ *     stock es un LOTE, y un lote solo puede sumar (su disponibilidad no
+ *     puede ser negativa): rebajar el lote de apertura es un CONSUMO de
+ *     correccion, y el consumo es del FIFO. Por eso la familia del stock se
+ *     corrige en el LIBRO y su lote se queda como esta, y eso se DICE.
  *
  * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: la correccion del saldo de
  * apertura se hace desde la consola, y su fallo no lo ve ninguna pantalla.
@@ -81,6 +95,9 @@ final readonly class OpeningBalanceCorrector
     /** La accion de la auditoria de negocio del HECHO del estado operativo. */
     public const ACCION_APLICADO = 'opening_balance.applied';
 
+    /** La accion de la auditoria de negocio del AJUSTE del estado operativo. */
+    public const ACCION_AJUSTADO = 'opening_balance.adjusted';
+
     public function __construct(
         private Connection $connection,
         private OpeningBalanceFamilies $families,
@@ -104,6 +121,8 @@ final readonly class OpeningBalanceCorrector
             correcciones: $plan['correcciones'],
             motivo: trim($motivo),
             hechos: $plan['hechos'],
+            ajustes: $plan['ajustes'],
+            desfasadas: $plan['desfasadas'],
             familiasSinAplicar: $plan['familiasSinAplicar'],
         );
     }
@@ -133,13 +152,13 @@ final readonly class OpeningBalanceCorrector
 
         $plan = $this->plan($storeId);
 
-        if ($plan['hechos'] === [] && $plan['correcciones'] === []) {
-            return new OpeningBalanceCorrection([], $razon, [], $plan['familiasSinAplicar']);
+        if ($plan['hechos'] === [] && $plan['ajustes'] === [] && $plan['correcciones'] === []) {
+            return new OpeningBalanceCorrection([], $razon, [], [], $plan['desfasadas'], $plan['familiasSinAplicar']);
         }
 
-        // LOS HECHOS Y LOS ASIENTOS se escriben en UNA SOLA TRANSACCION: o
-        // se corrigen todos, o no se corrige ninguno. Un desplazamiento a
-        // medias es un desplazamiento a medias.
+        // LOS HECHOS, LOS AJUSTES Y LOS ASIENTOS se escriben en UNA SOLA
+        // TRANSACCION: o se corrigen todos, o no se corrige ninguno. Un
+        // desplazamiento a medias es un desplazamiento a medias.
         $escritas = $this->connection->transaction(function () use ($storeId, $plan, $razon, $actorId): array {
             $escritas = [];
 
@@ -150,7 +169,13 @@ final readonly class OpeningBalanceCorrector
                 $this->facts->escribeElHecho($storeId, $hecho);
             }
 
-            // 2. EL LIBRO: los asientos de correccion, con el delta.
+            // 2. EL AJUSTE: el HECHO NUEVO que deja al estado operativo
+            //    diciendo lo que dice el acta (el DELTA, con su signo).
+            foreach ($plan['ajustes'] as $ajuste) {
+                $this->facts->escribeElAjuste($storeId, $ajuste, (string) $ajuste['delta']);
+            }
+
+            // 3. EL LIBRO: los asientos de correccion, con el delta.
             foreach ($plan['correcciones'] as $correccion) {
                 $escritas[] = $this->escribe($storeId, $correccion, $razon, $actorId);
             }
@@ -197,23 +222,48 @@ final readonly class OpeningBalanceCorrector
             );
         }
 
-        return new OpeningBalanceCorrection($escritas, $razon, $plan['hechos'], $plan['familiasSinAplicar']);
+        // Y EL AJUSTE del estado operativo queda auditado como lo que es: un
+        // HECHO NUEVO que deja al estado operativo diciendo lo que dice el
+        // acta.
+        foreach ($plan['ajustes'] as $ajuste) {
+            $auditor->record(
+                self::ACCION_AJUSTADO,
+                'opening_balance',
+                (int) $ajuste['id'],
+                [
+                    'family' => (string) $ajuste['kind'],
+                    'entity_id' => (int) $ajuste['entity_id'],
+                    'delta' => (string) $ajuste['delta'],
+                    'reason' => $razon,
+                ],
+                $actorId,
+                $storeId,
+            );
+        }
+
+        return new OpeningBalanceCorrection($escritas, $razon, $plan['hechos'], $plan['ajustes'], $plan['desfasadas'], $plan['familiasSinAplicar']);
     }
 
     /**
-     * EL PLAN de la correccion: los HECHOS que hay que escribir y las
-     * CORRECCIONES del libro.
+     * EL PLAN de la correccion: los HECHOS que hay que escribir, los AJUSTES
+     * del estado operativo y las CORRECCIONES del libro.
      *
      * REGLA que fija este metodo: *el delta es la linea neta de ahora menos
      * la linea neta del libro*. Y la linea neta del libro es la SUMA de los
      * asientos de la familia (el de apertura y sus correcciones): el ultimo
      * asiento, no.
      *
+     * Y EL AJUSTE del estado operativo es el DELTA de la certificacion: lo
+     * que le falta a sus hechos para decir lo que dice el acta. Un delta de
+     * CERO no es un ajuste (ya estan cuadrados), y una familia cuyo estado
+     * operativo no es un LIBRO (el stock, que es un LOTE) no tiene ajuste: su
+     * correccion es la del libro, y su lote se queda como esta.
+     *
      * Y EL PLAN SE CALCULA ANTES de escribir: es la mitad de SOLO LECTURA del
      * comando, y lo que no se puede corregir (una familia sin asiento de
      * apertura) se DICE en vez de escribirse a medias.
      *
-     * @return array{hechos: list<array<string, mixed>>, correcciones: list<array{familia: string, entry_id: int, total: string, neto: string, delta: string, ancla: string, contraparte: string}>, familiasSinAplicar: list<string>}
+     * @return array{hechos: list<array<string, mixed>>, ajustes: list<array<string, mixed>>, correcciones: list<array{familia: string, entry_id: int, total: string, neto: string, delta: string, ancla: string, contraparte: string}>, desfasadas: list<array<string, mixed>>, familiasSinAplicar: list<string>}
      */
     private function plan(int $storeId): array
     {
@@ -240,23 +290,39 @@ final readonly class OpeningBalanceCorrector
 
         $estado = $this->facts->estado($storeId, $certificados, array_keys($aplicadas));
 
-        // LOS HECHOS que hay que escribir, y las familias que todavia no se
-        // pueden corregir.
+        // LOS HECHOS que hay que escribir, los AJUSTES del estado operativo y
+        // las familias que todavia no se pueden corregir.
         $hechos = [];
+        $ajustes = [];
         $familiasSinAplicar = [];
 
         foreach ($estado->certificaciones as $certificacion) {
-            if ($certificacion['estado'] !== 'sin_aplicar') {
+            $aplicada = in_array((string) $certificacion['kind'], array_keys($aplicadas), true);
+
+            if (! $aplicada) {
+                $familiasSinAplicar[(string) $certificacion['kind']] = true;
+
                 continue;
             }
 
-            if (in_array((string) $certificacion['kind'], array_keys($aplicadas), true)) {
+            if ($certificacion['estado'] === 'sin_aplicar') {
                 $hechos[] = $certificacion;
 
                 continue;
             }
 
-            $familiasSinAplicar[(string) $certificacion['kind']] = true;
+            // LA CERTIFICACION DESFASADA: la carga se corrigio y el estado
+            // operativo quedo con la cifra vieja. El ajuste es el DELTA, con
+            // su signo, y es un hecho NUEVO.
+            if ($certificacion['estado'] !== 'desfasado') {
+                continue;
+            }
+
+            $ajuste = $this->facts->ajusteDe($storeId, $certificacion);
+
+            if ($ajuste !== null) {
+                $ajustes[] = $ajuste + $certificacion;
+            }
         }
 
         $correcciones = [];
@@ -301,7 +367,9 @@ final readonly class OpeningBalanceCorrector
 
         return [
             'hechos' => $hechos,
+            'ajustes' => $ajustes,
             'correcciones' => $correcciones,
+            'desfasadas' => $estado->desfasadas(),
             'familiasSinAplicar' => array_keys($familiasSinAplicar),
         ];
     }

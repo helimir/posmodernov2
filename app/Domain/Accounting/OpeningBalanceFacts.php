@@ -74,6 +74,11 @@ final readonly class OpeningBalanceFacts
      * DESFASADA (y eso no lo arregla un comando: una certificacion no se
      * re-certifica, y la carga no sobrescribe).
      *
+     * Y EL HECHO DE UNA CERTIFICACION es la SUMA de sus hechos: el de apertura
+     * y sus ajustes. Un ajuste es un hecho mas, y los hechos se suman: por eso
+     * una certificacion corregida (con un ajuste escrito) esta APLICADA, y no
+     * desfasada.
+     *
      * Y EL DESFASE DEL ESTADO OPERATIVO solo cuenta las certificaciones SIN
      * hecho de las familias YA APLICADAS: antes de la primera aplicacion, una
      * certificacion sin hecho no es un desplazamiento, es PENDIENTE (y el
@@ -100,8 +105,9 @@ final readonly class OpeningBalanceFacts
                     continue;
                 }
 
-                $hecho = $this->hechoDe($storeId, $saldo);
-                $estado = $this->estadoDe($saldo, $hecho);
+                $hechos = $this->hechosDe($storeId, $saldo);
+                $medida = $this->medidaDe($hechos, $saldo);
+                $estado = $this->estadoDe($saldo, $medida);
 
                 // EL DESFASE DEL ESTADO OPERATIVO: lo que las certificaciones
                 // SIN hecho valen, y solo de las familias YA APLICADAS.
@@ -120,9 +126,9 @@ final readonly class OpeningBalanceFacts
                     'amount' => (string) $saldo['amount'],
                     'as_of' => (string) $saldo['as_of'],
                     'estado' => $estado,
-                    'hecho_id' => $hecho === null ? null : (int) $hecho->id,
-                    'hecho_cantidad' => $hecho === null ? null : $this->cantidadDelHecho($hecho),
-                    'hecho_valor' => $hecho === null ? null : $this->valorDelHecho($hecho),
+                    'hecho_id' => $hechos === [] ? null : (int) $hechos[0]->id,
+                    'hecho_cantidad' => $medida === null ? null : $medida['cantidad'],
+                    'hecho_valor' => $medida === null ? null : $medida['valor'],
                 ];
 
                 if ($estado === 'sin_aplicar' && in_array((string) $saldo['kind'], $aplicadas, true)) {
@@ -153,20 +159,120 @@ final readonly class OpeningBalanceFacts
      */
     public function hechoDe(int $storeId, array $saldo): ?object
     {
+        $hechos = $this->hechosDe($storeId, $saldo);
+
+        return $hechos[0] ?? null;
+    }
+
+    /**
+     * LOS HECHOS de una certificacion: el de apertura y SUS ajustes.
+     *
+     * REGLA que fija este metodo: *los hechos de una certificacion se buscan
+     * por su CERTIFICACION*, y son todos: el de apertura y los ajustes que la
+     * corrigieron. Un ajuste es un hecho mas de esa certificacion, y sin el
+     * la certificacion pareceria desfasada cuando ya esta aplicada.
+     *
+     * Y SI NO HAY NINGUNO CON REFERENCIA, se buscan los SIN referencia (los
+     * que habia antes de esa regla): sin ese fallback, el aplicador los
+     * aplicaria dos veces.
+     *
+     * @param  array<string, mixed>  $saldo
+     * @return list<object>
+     */
+    public function hechosDe(int $storeId, array $saldo): array
+    {
         if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_STOCK) {
-            return $this->loteDe($storeId, $saldo);
+            return $this->lotesDe($storeId, $saldo);
         }
 
         if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_CLIENTE) {
-            return $this->movimientoDelCliente($storeId, $saldo);
+            return $this->movimientosDelCliente($storeId, $saldo);
         }
 
         if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_PROVEEDOR) {
-            return $this->movimientoDelProveedor($storeId, $saldo);
+            return $this->movimientosDelProveedor($storeId, $saldo);
         }
 
         // LA FAMILIA DE LA CAJA no tiene hecho: su camino es el asiento.
-        return null;
+        return [];
+    }
+
+    /**
+     * LA MEDIDA de los hechos de una certificacion: su cantidad y su valor.
+     *
+     * REGLA que fija este metodo: *el hecho de una certificacion es la SUMA de
+     * sus hechos*. El de apertura y sus ajustes: los hechos se suman, y por
+     * eso la certificacion corregida esta APLICADA.
+     *
+     * Y LA SUMA ES CON SIGNO: el saldo del cliente es la suma con signo de sus
+     * movimientos, y un credito a favor (la tienda le debe) es NEGATIVO.
+     *
+     * @param  list<object>  $hechos
+     * @param  array<string, mixed>  $saldo
+     * @return array{cantidad: string, valor: string}|null
+     */
+    public function medidaDe(array $hechos, array $saldo): ?array
+    {
+        if ($hechos === []) {
+            return null;
+        }
+
+        if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_STOCK) {
+            $cantidad = BigDecimal::zero()->toScale(self::SCALE, RoundingMode::HALF_UP);
+            $valor = BigDecimal::zero()->toScale(self::SCALE, RoundingMode::HALF_UP);
+
+            foreach ($hechos as $lote) {
+                $cantidad = $cantidad
+                    ->plus(BigDecimal::of((string) $lote->quantity_received))
+                    ->toScale(self::SCALE, RoundingMode::HALF_UP);
+
+                $valor = $valor
+                    ->plus(
+                        BigDecimal::of((string) $lote->quantity_received)
+                            ->multipliedBy((string) $lote->unit_cost)
+                            ->toScale(self::SCALE, RoundingMode::HALF_UP)
+                    )
+                    ->toScale(self::SCALE, RoundingMode::HALF_UP);
+            }
+
+            return ['cantidad' => (string) $cantidad, 'valor' => (string) $valor];
+        }
+
+        // EL CLIENTE (y el proveedor): su importe es la SUMA CON SIGNO de los
+        // movimientos.
+        $valor = BigDecimal::zero()->toScale(self::SCALE, RoundingMode::HALF_UP);
+
+        foreach ($hechos as $movimiento) {
+            $valor = $valor
+                ->plus(BigDecimal::of((string) $movimiento->amount))
+                ->toScale(self::SCALE, RoundingMode::HALF_UP);
+        }
+
+        return ['cantidad' => (string) $valor, 'valor' => (string) $valor];
+    }
+
+    /**
+     * EL DELTA de una certificacion: lo que le falta al estado operativo para
+     * decir lo que dice el acta.
+     *
+     * REGLA que fija este metodo: *el delta es la certificacion menos lo que
+     * sus hechos dicen*. Y LLEVA SU SIGNO: si la carga se corrigio a la baja,
+     * el delta es negativo, y el ajuste RESTA.
+     *
+     * @param  array<string, mixed>  $saldo
+     */
+    public function deltaDe(int $storeId, array $saldo): string
+    {
+        $medida = $this->medidaDe($this->hechosDe($storeId, $saldo), $saldo);
+
+        if ($medida === null) {
+            return (string) BigDecimal::of((string) $saldo['amount'])
+                ->toScale(self::SCALE, RoundingMode::HALF_UP);
+        }
+
+        return (string) BigDecimal::of((string) $saldo['amount'])
+            ->minus(BigDecimal::of($medida['valor']))
+            ->toScale(self::SCALE, RoundingMode::HALF_UP);
     }
 
     /**
@@ -221,12 +327,87 @@ final readonly class OpeningBalanceFacts
     }
 
     /**
+     * EL AJUSTE de una certificacion, si su familia lo tiene.
+     *
+     * REGLA que fija este metodo: *el ajuste solo existe donde el estado
+     * operativo es un LIBRO*. El mini-libro del cliente admite un delta como
+     * un movimiento mas; el del stock es un LOTE, y un lote solo puede sumar
+     * (su disponibilidad no puede ser negativa): rebajar el lote de apertura
+     * es un consumo de correccion, y el consumo es del FIFO.
+     *
+     * Y UN DELTA DE CERO NO ES UN AJUSTE: si los hechos ya dicen lo que dice
+     * el acta, no hay nada que ajustar (y la correccion es idempotente).
+     *
+     * @param  array<string, mixed>  $saldo
+     * @return array{delta: string}|null
+     */
+    public function ajusteDe(int $storeId, array $saldo): ?array
+    {
+        if ($saldo['kind'] !== OpeningBalanceFamilies::FAMILIA_CLIENTE) {
+            return null;
+        }
+
+        $delta = $this->deltaDe($storeId, $saldo);
+
+        if (BigDecimal::of($delta)->isZero()) {
+            return null;
+        }
+
+        return ['delta' => $delta];
+    }
+
+    /**
+     * ESCRIBE el AJUSTE de una certificacion y devuelve su id.
+     *
+     * EL AJUSTE es el hecho que le falta al estado operativo para decir lo que
+     * dice el acta: el DELTA, con su signo.
+     *
+     * REGLA que fija este metodo: *el ajuste es un HECHO NUEVO*. El hecho que
+     * ya existe no se reescribe (un lote es lo que el FIFO consume, y el valor
+     * de un lote consumido no se toca), y el delta es lo que falta.
+     *
+     * Y SOLO LA FAMILIA DEL CLIENTE tiene ajuste: su estado operativo es un
+     * LIBRO (el mini-libro), y un libro admite un delta como un movimiento
+     * mas. El del stock es un LOTE, y un lote solo puede SUMAR (su
+     * disponibilidad no puede ser negativa): rebajar el lote de apertura es
+     * un consumo de correccion, y el consumo es del FIFO.
+     *
+     * @param  array<string, mixed>  $saldo
+     * @param  string  $delta  La diferencia entre el acta y lo que dicen los
+     *                         hechos, CON su signo.
+     *
+     * @throws DomainException Cuando la familia no tiene ajuste.
+     */
+    public function escribeElAjuste(int $storeId, array $saldo, string $delta): int
+    {
+        $certificacion = (int) $saldo['id'];
+
+        if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_CLIENTE) {
+            return (new CustomerBalanceService($this->connection))->registerOpeningAdjustment(
+                customerId: (int) $saldo['entity_id'],
+                storeId: $storeId,
+                amount: $delta,
+                referenceNo: 'AJUSTE-APERTURA-'.$certificacion,
+                entryDate: $this->fecha((string) $saldo['as_of']),
+                openingBalanceId: $certificacion,
+            );
+        }
+
+        throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_AJUSTE, [
+            'detail' => "La familia '{$saldo['kind']}' no tiene ajuste en el estado operativo: "
+            .'su estado operativo es un LOTE, y un lote solo puede sumar.',
+        ]);
+    }
+
+    /**
      * EL ESTADO de una certificacion: `aplicado`, `sin_aplicar` o
      * `desfasado`.
      *
      * @param  array<string, mixed>  $saldo
+     * @param  array{cantidad: string, valor: string}|null  $medida  Lo que
+     *                                                               dicen sus hechos.
      */
-    private function estadoDe(array $saldo, ?object $hecho): string
+    private function estadoDe(array $saldo, ?array $medida): string
     {
         // UN SALDO DE STOCK SIN UNIDADES no tiene lote: el estado operativo ya
         // es el certificado (cero unidades), asi que no hay nada que aplicar.
@@ -235,29 +416,31 @@ final readonly class OpeningBalanceFacts
             return 'aplicado';
         }
 
-        if ($hecho === null) {
+        if ($medida === null) {
             return 'sin_aplicar';
         }
 
-        return $this->coincide($saldo, $hecho) ? 'aplicado' : 'desfasado';
+        return $this->coincide($saldo, $medida) ? 'aplicado' : 'desfasado';
     }
 
     /**
-     * EL HECHO dice lo mismo que la CERTIFICACION.
+     * LOS HECHOS DICEN LO MISMO QUE LA CERTIFICACION.
      *
      * REGLA que fija este metodo: *una certificacion no se re-certifica, y la
-     * carga no sobrescribe una cifra ya cargada*. Si el hecho dice otra cosa
-     * que la certificacion, la certificacion ha cambiado DESPUES de aplicarse:
-     * eso no es una certificacion nueva, y el codigo no lo aplica en
-     * silencio: lo dice.
+     * carga no sobrescribe una cifra ya cargada*. Si los hechos dicen otra
+     * cosa que la certificacion, la certificacion ha cambiado DESPUES de
+     * aplicarse: eso no es una certificacion nueva, y el codigo no lo aplica
+     * en silencio: lo dice. Y el AJUSTE (un hecho mas de esa certificacion)
+     * es lo que lo deja decir lo que dice el acta.
      *
      * @param  array<string, mixed>  $saldo
+     * @param  array{cantidad: string, valor: string}  $medida
      */
-    private function coincide(array $saldo, object $hecho): bool
+    private function coincide(array $saldo, array $medida): bool
     {
         if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_STOCK) {
             $cantidad = BigDecimal::of((string) $saldo['quantity']);
-            $delHecho = BigDecimal::of($this->cantidadDelHecho($hecho));
+            $delHecho = BigDecimal::of($medida['cantidad']);
 
             if (! $cantidad->isEqualTo($delHecho)) {
                 return false;
@@ -265,7 +448,7 @@ final readonly class OpeningBalanceFacts
 
             // Y EL VALOR, con la tolerancia del redondeo del coste unitario.
             $diferencia = BigDecimal::of((string) $saldo['amount'])
-                ->minus(BigDecimal::of($this->valorDelHecho($hecho)))
+                ->minus(BigDecimal::of($medida['valor']))
                 ->abs();
 
             $tolerancia = $cantidad->multipliedBy(self::TOLERANCIA_DEL_COSTE);
@@ -274,42 +457,16 @@ final readonly class OpeningBalanceFacts
         }
 
         return BigDecimal::of((string) $saldo['amount'])
-            ->isEqualTo(BigDecimal::of($this->valorDelHecho($hecho)));
+            ->isEqualTo(BigDecimal::of($medida['valor']));
     }
 
     /**
-     * LA CANTIDAD del hecho: la del lote (la del movimiento es su importe).
-     */
-    private function cantidadDelHecho(object $hecho): string
-    {
-        if (property_exists($hecho, 'quantity_received')) {
-            return (string) $hecho->quantity_received;
-        }
-
-        return (string) $hecho->amount;
-    }
-
-    /**
-     * EL VALOR del hecho: el del lote es su cantidad por su coste unitario, y
-     * el del movimiento es su importe.
-     */
-    private function valorDelHecho(object $hecho): string
-    {
-        if (property_exists($hecho, 'unit_cost')) {
-            return (string) BigDecimal::of((string) $hecho->quantity_received)
-                ->multipliedBy((string) $hecho->unit_cost)
-                ->toScale(self::SCALE, RoundingMode::HALF_UP);
-        }
-
-        return (string) $hecho->amount;
-    }
-
-    /**
-     * El LOTE de una certificacion de stock.
+     * Los LOTES de una certificacion de stock.
      *
      * @param  array<string, mixed>  $saldo
+     * @return list<object>
      */
-    private function loteDe(int $storeId, array $saldo): ?object
+    private function lotesDe(int $storeId, array $saldo): array
     {
         $conReferencia = $this->connection->table('inventory_lots')
             ->where('store_id', $storeId)
@@ -317,9 +474,10 @@ final readonly class OpeningBalanceFacts
             ->where('origin', OpeningLotService::ORIGEN)
             ->where('opening_balance_id', (int) $saldo['id'])
             ->orderBy('id')
-            ->first();
+            ->get()
+            ->all();
 
-        if ($conReferencia !== null) {
+        if ($conReferencia !== []) {
             return $conReferencia;
         }
 
@@ -329,25 +487,29 @@ final readonly class OpeningBalanceFacts
             ->where('origin', OpeningLotService::ORIGEN)
             ->whereNull('opening_balance_id')
             ->orderBy('id')
-            ->first();
+            ->get()
+            ->all();
     }
 
     /**
-     * El MOVIMIENTO de una certificacion de cliente.
+     * Los MOVIMIENTOS de una certificacion de cliente: la apertura y sus
+     * ajustes.
      *
      * @param  array<string, mixed>  $saldo
+     * @return list<object>
      */
-    private function movimientoDelCliente(int $storeId, array $saldo): ?object
+    private function movimientosDelCliente(int $storeId, array $saldo): array
     {
         $conReferencia = $this->connection->table('customer_ledger_entries')
             ->where('store_id', $storeId)
             ->where('customer_id', (int) $saldo['entity_id'])
-            ->where('type', 'opening')
+            ->whereIn('type', ['opening', 'opening_adjustment'])
             ->where('opening_balance_id', (int) $saldo['id'])
             ->orderBy('id')
-            ->first();
+            ->get()
+            ->all();
 
-        if ($conReferencia !== null) {
+        if ($conReferencia !== []) {
             return $conReferencia;
         }
 
@@ -357,15 +519,17 @@ final readonly class OpeningBalanceFacts
             ->where('type', 'opening')
             ->whereNull('opening_balance_id')
             ->orderBy('id')
-            ->first();
+            ->get()
+            ->all();
     }
 
     /**
-     * El MOVIMIENTO de una certificacion de proveedor.
+     * Los MOVIMIENTOS de una certificacion de proveedor.
      *
      * @param  array<string, mixed>  $saldo
+     * @return list<object>
      */
-    private function movimientoDelProveedor(int $storeId, array $saldo): ?object
+    private function movimientosDelProveedor(int $storeId, array $saldo): array
     {
         $conReferencia = $this->connection->table('supplier_ledger_entries')
             ->where('store_id', $storeId)
@@ -373,9 +537,10 @@ final readonly class OpeningBalanceFacts
             ->where('type', 'opening')
             ->where('opening_balance_id', (int) $saldo['id'])
             ->orderBy('id')
-            ->first();
+            ->get()
+            ->all();
 
-        if ($conReferencia !== null) {
+        if ($conReferencia !== []) {
             return $conReferencia;
         }
 
@@ -385,7 +550,8 @@ final readonly class OpeningBalanceFacts
             ->where('type', 'opening')
             ->whereNull('opening_balance_id')
             ->orderBy('id')
-            ->first();
+            ->get()
+            ->all();
     }
 
     /**

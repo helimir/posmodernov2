@@ -242,14 +242,17 @@ class ApplyOpeningBalancesCommand extends Command
 
         foreach ($desfasadas as $certificacion) {
             $this->line(sprintf(
-                '  [CERTIFICACION] La certificacion #%d (%s, %s) dice %s y su hecho dice %s: eso NO es una certificacion nueva.',
+                '  [ESTADO OPERATIVO] La certificacion #%d (%s, %s) dice %s y su hecho dice %s: el ESTADO OPERATIVO quedo DESFASADO.',
                 $certificacion['id'],
                 $certificacion['kind'],
                 $certificacion['entity_name'],
                 $this->cifrasDeLaCertificacion($certificacion),
                 $this->cifrasDelHecho($certificacion),
             ));
-            $this->line('                 Una certificacion no se re-certifica: es una correccion de la carga, y la carga no sobrescribe. El hecho no se toca.');
+
+            foreach ($this->porQueEstaDesfasado($certificacion) as $linea) {
+                $this->line('                 '.$linea);
+            }
         }
 
         foreach ($desfasados as $asiento) {
@@ -278,6 +281,38 @@ class ApplyOpeningBalancesCommand extends Command
         $this->line('    php artisan ops:correct-opening-balances --store='.$this->tiendaDelAviso().' --reason="<motivo>" --confirm');
 
         return true;
+    }
+
+    /**
+     * POR QUE ESTA DESFASADA una certificacion, y como se corrige.
+     *
+     * Y EL POR QUE ES EL DE LA FAMILIA: una cifra que esta en el acta y no en
+     * los lotes es un stock que no se puede vender, y una que esta en el acta y
+     * no en el mini-libro del cliente es una deuda que no se puede cobrar. Y el
+     * camino es el de la familia: el mini-libro admite un delta (un hecho
+     * nuevo), y el lote no (un lote solo puede sumar).
+     *
+     * @param  array<string, mixed>  $certificacion
+     * @return list<string>
+     */
+    private function porQueEstaDesfasado(array $certificacion): array
+    {
+        return match ($certificacion['kind']) {
+            'customer_balance' => [
+                'Una cifra que esta en el acta y no en el mini-libro del cliente es una deuda que no se puede cobrar.',
+                'Se corrige con un HECHO NUEVO (el delta del mini-libro, con su signo) y un ASIENTO NUEVO (con el delta),',
+                'en la MISMA transaccion. El hecho que ya existe NO se reescribe: un hecho es un hecho.',
+            ],
+            'stock' => [
+                'Una cifra que esta en el acta y no en los lotes es un stock que no se puede vender.',
+                'Un lote de apertura NO se puede rebajar (un lote es lo que entro en el almacen, y rebajarlo es un consumo',
+                'de correccion, y el consumo es del FIFO): el ASIENTO se corrige, pero el LOTE se queda como esta.',
+            ],
+            default => [
+                'Una cifra que esta en el acta y no en el estado operativo es una cifra que no se puede cobrar.',
+                'Se corrige con un HECHO NUEVO (el delta) y un ASIENTO NUEVO (con el delta), en la MISMA transaccion.',
+            ],
+        };
     }
 
     /**

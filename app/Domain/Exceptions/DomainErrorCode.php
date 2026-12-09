@@ -655,6 +655,8 @@ final class DomainErrorCode
 
     public const ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_HECHO = 'domain.accounting.diagnostico.familia_sin_hecho';
 
+    public const ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_AJUSTE = 'domain.accounting.diagnostico.familia_sin_ajuste';
+
     public const ACCOUNTING_DIAGNOSTICO_FECHA_SALDO_INVALIDA = 'domain.accounting.diagnostico.fecha_saldo_invalida';
 
     public const ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_CUENTA = 'domain.accounting.diagnostico.asiento_abierta_sin_cuenta';
@@ -932,6 +934,7 @@ final class DomainErrorCode
             self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_CONTRAPARTIDAS => true,
             self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_FAMILIA => true,
             self::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_HECHO => true,
+            self::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_AJUSTE => true,
             self::ACCOUNTING_DIAGNOSTICO_FECHA_SALDO_INVALIDA => true,
             self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_CUENTA => true,
             self::ACCOUNTING_DIAGNOSTICO_TIENDA_SIN_CUENTA_DEL_ROL => true,
@@ -1221,6 +1224,7 @@ final class DomainErrorCode
             self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_CONTRAPARTIDAS => true,
             self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_FAMILIA => true,
             self::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_HECHO => true,
+            self::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_AJUSTE => true,
             self::ACCOUNTING_DIAGNOSTICO_FECHA_SALDO_INVALIDA => true,
             self::ACCOUNTING_DIAGNOSTICO_ASIENTO_ABIERTA_SIN_CUENTA => true,
             self::ACCOUNTING_DIAGNOSTICO_TIENDA_SIN_CUENTA_DEL_ROL => true,

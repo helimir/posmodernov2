@@ -3312,6 +3312,10 @@ class LanguageCatalogSeeder extends Seeder
                 'The family has no fact in the operational state: its path is the entry.',
                 'La familia no tiene hecho en el estado operativo: su camino es el asiento.',
             ],
+            'domain.accounting.diagnostico.familia_sin_ajuste' => [
+                'The family has no adjustment in the operational state: its operational state is a lot, and a lot can only add.',
+                'La familia no tiene ajuste en el estado operativo: su estado operativo es un lote, y un lote solo puede sumar.',
+            ],
             'domain.accounting.diagnostico.fecha_saldo_invalida' => [
                 'The date of the balance is not a valid date.',
                 'La fecha del saldo no es una fecha válida.',
