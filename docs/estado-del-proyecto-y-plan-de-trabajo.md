@@ -189,7 +189,40 @@ las que son **tuyas**.
 | 2 | ~~**`DeploymentReadiness` mirando el catálogo**~~ | **Hecho (F3-32)**: el `ops:check-deployment` compara el catálogo de la base con el del código y **nombra la clave que falta y su área**. Una instalación con el catálogo atrasado **ahora se entera** | — |
 | 3 | ~~**El SSR que no pide los paquetes**~~ | **Hecho (F3-32)**: `resources/js/ssr.jsx` está **borrado**. No había `bootstrap/ssr.js`, la CI no construía esa entrada, y con el catálogo por áreas renderizaría sin el copy | — |
 | 4 | **Los tests de aislamiento preexistentes** | `CatalogHttpJourneyTest` usa `token_csrf_de()`, que solo existe en `PosHttpJourneyTest`; y el orden I18n/Accounting choca con `accounts_code_unique`. La CI no lo sufre por el orden alfabético, pero es una bomba de relojería | pequeño |
-| 5 | **La pantalla de transferencias entre almacenes** | Sus 5 frases son diagnóstico y serán **copy** el día que exista (hoy es dominio huérfano) | ~300 l |
+| 5 | ~~**La pantalla de transferencias entre almacenes**~~ | **Hecho (F3-39)**: el dominio y la pantalla existen (una cabecera y N líneas, el stock en **dos tiempos** —en tránsito sale y no ha llegado—, el lote de destino nace con el mismo coste, y el **libro no se toca**: ni ingreso, ni gasto, ni compra) | — |
+
+### 4.1 bis — Las fases que quedan (plan estimado)
+
+**Fase 4 · El corte, cerrable** — lo que bloquea el día ✅
+
+| Unidad ✅ | Qué es ✅ | Tamaño ✅ | Depende de ✅ |
+|---|---|---|---|
+| 4.1 · **El estado operativo de los saldos** ✅ | el **stock** ✅ y el **crédito a favor del cliente** ✅ no tienen camino al estado operativo ✅ → el v2 arranca con los saldos certificados y el estado operativo **en cero** ✅ → **es el hueco más grande que queda** ✅ y el día del corte lo necesita ✅ | ~600 l ✅ | **dos decisiones del mantenedor** ✅ (a qué valor entra el lote inicial ✅; si el saldo con signo del cliente es un `adjustment` nuevo ✅) |
+| 4.2 · **El valor del stock y el anticipo del proveedor** ✅ | el `amount` del stock queda en **cero** tras la migración ✅ (hay que **recertificar** ✅) y el `max(0, balance)` ✅ **no traslada el anticipo** ✅ → hay que decirlo en voz alta el día ✅ | ~300 l ✅ | 4.1 ✅ |
+| 4.3 · **El ensayo en verde** ✅ | el checklist del corte **no verde en el demo** ✅ → falta el **acto** de la certificación ✅ (cargar y firmar ✅): el código está ✅, falta la ceremonia ✅ | ~200 l ✅ | 4.1 ✅, 4.2 ✅ |
+| 4.4 · **El stock en tránsito** ✅ | ni lote ni cuenta ✅ → su valor **falta** del inventario en el camino ✅ → un rol ✅ + una cuenta ✅ + **dos** asientos ✅ | ~400 l ✅ | decisión de contabilidad ✅ |
+
+**Fase 5 · La interfaz que falta** ✅
+
+| Unidad ✅ | Qué es ✅ | Tamaño ✅ |
+|---|---|---|
+| 5.1 · **Los enlaces del menú lateral** ✅ | la caja ✅, las transferencias ✅, las campanas ✅ y las cotizaciones ✅ **no están en el menú** ✅ (se llegan por URL ✅) → pantallas huérfanas ✅ | ~150 l ✅ |
+| 5.2 · **La caja del día: «no abierta» ≠ «cerrada»** ✅ | el aviso **no distingue** una cosa de la otra ✅ y el enlace lleva a una pantalla donde **no se puede abrir** ✅ (reabrir es `cash_day.reopen` ✅, otro permiso ✅) → el prop fino es `register_state` ✅ | ~200 l ✅ |
+| 5.3 · **El diálogo de la caja para las campañas** ✅ | hoy la tarjeta de campaña se vende **desde la ficha** ✅, no desde el mostrador ✅ | ~250 l ✅ |
+| 5.4 · **El correo de la cotización y la reimpresión** ✅ | el papel sale ✅ pero no se envía ✅, y no hay reimpresión ✅ | ~300 l ✅ |
+
+**Fase 6 · El copy** — la deuda más grande del repo ✅
+
+| Unidad ✅ | Qué es ✅ | Tamaño ✅ |
+|---|---|---|
+| 6.1 · **Las excepciones tipadas con clave** ✅ | los **47** `errorMsg` ✅ que reenvían el mensaje ✅ siguen en castellano ✅ (el dominio lanza `RuntimeException` pelada en **101** sitios ✅) | ~800 l ✅ |
+| 6.2 · **El copy que no llega al `errorMsg`** ✅ | las **35** `throw` con literal ✅, el motivo del fallo fiscal ✅ (**lo ve el cajero** ✅) y los avisos de la administración ✅ | ~600 l ✅ |
+| 6.3 · **El service locator** ✅ | `app(TranslationCatalog::class)` en **61** sitios ✅ → inyección por constructor ✅, como el resto del repo ✅ | ~400 l ✅ |
+| 6.4 · **La administración del catálogo** ✅ | hoy el catálogo solo se cambia **sembrando** ✅ | ~400 l ✅ |
+
+**Fase 7 · El detalle** ✅ (una unidad cada una ✅)
+
+el idioma de los papeles ✅ (**una sola decisión** para los cuatro ✅) · la traza del papel del saldo ✅ · el campo `value` de la tarjeta ✅ · la paginación de las listas ✅ · el tope de 200 productos ✅ · el coste en el selector de lote ✅ · el E2E por áreas ✅ · los tests de aislamiento ✅ · `prettier --check` (rojo en 53 ficheros ✅ **preexistentes** ✅)
 
 ### Y lo que es tuyo (nada de esto es código)
 
