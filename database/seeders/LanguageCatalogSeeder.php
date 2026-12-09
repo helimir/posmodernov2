@@ -519,6 +519,7 @@ class LanguageCatalogSeeder extends Seeder
             'pos.gift_card.status_cancelled' => ['Cancelled', 'Cancelada'],
             'pos.gift_card.topup' => ['Top up', 'Recargar'],
             'pos.gift_card.cancel' => ['Cancel', 'Cancelar'],
+            'pos.gift_card.print' => ['Print balance', 'Imprimir saldo'],
             'pos.gift_card.sell' => ['Sell a gift card', 'Vender una tarjeta'],
             'pos.gift_card.sell_title' => ['Sell a gift card', 'Vender una tarjeta de regalo'],
             'pos.gift_card.sell_description' => [
