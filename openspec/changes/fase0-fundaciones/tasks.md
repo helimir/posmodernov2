@@ -1,3 +1,13 @@
+- [x] **F3-41** **El ESTADO OPERATIVO DE LOS SALDOS: la firma es el acta, no la carga.** Dep: F3-15,
+  F3-17, F3-20, F3-22
+    - **F3-41 (PR #248, fusionada)**: la firma deja el **acta** ✅ y el estado **operativo** se deriva de
+      **hechos** ✅ → al **recertificar** ✅, el libro se corregia ✅ y el estado operativo se quedaba con la
+      cifra vieja ✅ (**dos verdades** ✅) · el **hecho de una certificacion es la suma de sus hechos** ✅ ·
+      el **ajuste llega al mini-libro con su signo** ✅ y **en la misma transaccion** que el asiento ✅ (o
+      entra el estado operativo y el libro, o ninguno ✅) · el **delta es la idempotencia** ✅ · y el comando
+      **dice el por que** ✅ (una cifra del acta que no esta en el mini-libro **es una deuda que no se puede
+      cobrar** ✅).
+
 - [x] **F3-39** **LAS TRANSFERENCIAS ENTRE ALMACENES: el stock se mueve, y se ve.** Dep: F3-34
     - **F3-39 (PR #244, fusionada)**: las tablas estaban ✅ pero **no habia dominio ni pantalla** ✅ · una
       transferencia **mueve stock, no dinero** ✅ (ni ingreso ✅, ni gasto ✅, ni compra ✅: una sola

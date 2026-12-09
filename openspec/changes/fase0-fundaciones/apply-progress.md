@@ -2836,6 +2836,29 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🔸 **EL CAMPO `value` DE LA TARJETA ES LO PAGADO**, no lo concedido ✅: nombre heredado de la F3-34 ✅ → el papel lo desambigua ✅, la API y la tabla no ✅.
 - ⚠️ **ENTORNO**: `storage/build_corrupto/assets_viejo` esta **corrupto a nivel NTFS** en el disco D: ✅ y **no se puede borrar ni mover** ✅ (`rd` ✅, `Move-Item` ✅ y `robocopy /MIR` ✅ fallan ✅) → hacia que `eslint .` **se cayese antes de ejecutar** ✅ → se arreglo **ignorando `storage/`** en `eslint.config.js` ✅ (una linea ✅, en su propio commit ✅; `storage/` esta git-ignored ✅ y no tiene JS ✅). **El disco D: necesita un `chkdsk`** ✅.
 
+### F3-41 — El ESTADO OPERATIVO DE LOS SALDOS: la firma es el acta, no la carga (PR #248)
+
+**LA FIRMA DEJA EL ACTA, Y EL ACTA NO ES LA CARGA**: las cifras quedan en `opening_balances` ✅ → pero el estado **operativo** del v2 (el stock ✅ = los lotes ✅, la deuda del cliente ✅ = su mini-libro ✅) **se deriva de hechos** ✅ → y cuando la certificacion **se corrige** ✅ y **se vuelve a firmar** ✅ con otras cifras ✅ → el **libro** se corregia ✅ (asiento nuevo ✅, la F3-20 ✅) y el **estado operativo se quedaba con la cifra vieja** ✅ → **DOS VERDADES** ✅.
+
+**Y EL HECHO DE UNA CERTIFICACION ES LA SUMA DE SUS HECHOS** ✅ (la apertura ✅ y sus ajustes ✅) → sin eso, la certificacion corregida pareceria desfasada cuando ya esta aplicada ✅.
+
+**Y EL AJUSTE LLEGA AL MINI-LIBRO CON SU SIGNO, EN LA MISMA TRANSACCION** que el asiento de correccion ✅ → **o entra el estado operativo y el libro, o no entra ninguno** ✅ → y el **delta es la idempotencia** ✅ (si es cero ✅, no se escribe nada ✅ → la correccion se puede correr dos veces ✅) → y se **audita** ✅ (`opening_balance.adjusted` ✅).
+
+**Y EL COMANDO QUE APLICA DICE EL POR QUE, POR FAMILIA**: *"la certificacion dice importe 150.0000 y su hecho dice 100.0000: el ESTADO OPERATIVO quedo DESFIASADO"* ✅ → porque una cifra que esta en el acta y no en el mini-libro **es una deuda que no se puede cobrar** ✅, y una que no esta en los lotes **es un stock que no se puede vender** ✅.
+
+**Y EL CHECK DE COHERENCIA ES DE LA BASE**: un hecho de apertura **lleva** su certificacion ✅ y un hecho que no es de apertura **no la lleva** ✅ → y los CHECKs se levantan **`NOT VALID`** a proposito ✅ (las filas que ya habia se traspasan ✅ y una fila huerfana **no puede impedir el despliegue** ✅ ✅).
+
+**Y EL ENUNCIADO DE LA UNIDAD ERA INEXACTO (y el subagente lo dijo sin rodeos)**: el **credito a favor con su signo ya andaba** ✅ (desde la F3-15 ✅ la apertura tiene tipo propio ✅ → un acreedor queda en **-40** ✅) y el **saldo tardio ya lo cerraba** la F3-22 ✅ → el hueco real era la **re-certificacion** ✅. Y el `abs()` que señalaba el enunciado ✅ es hoy el de `registerSale` ✅ (el enunciado estaba escrito contra otro estado del repo ✅).
+
+**Y NO HAY NADA QUE MIGRAR**: lo miro en la base ✅ → `customer_ledger_entries` **no tiene ni un** movimiento `adjustment` ✅ ni una apertura escrita con `abs()` ✅ → **la migracion no hacia falta** ✅. Y el `abs()` de `registerAdjustment` ✅ es el guard de una regla deliberada ✅ (*cada tipo de movimiento tiene UN sentido* ✅): su unico escritor es el plan de cuotas ✅ (el interes ✅, siempre positivo ✅).
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **EL LOTE DE APERTURA NO SE PUEDE REBAJAR** → el ajuste del estado operativo del **stock** no existe ✅: un lote es lo que **entro** ✅ (el `origin` es un dato inmutable de nacimiento ✅, ADR-0004 ✅) y `available >= 0` prohibe lo negativo ✅ → rebajarlo es un **consumo de correccion** ✅, y el consumo es del FIFO ✅ → **la siguiente unidad** ✅. Los comandos lo **dicen** ✅ (la certificacion del stock sigue DESFIASADA ✅).
+- ⚠️ **EL AJUSTE DEL LIBRO DEL PROVEEDOR** no existe ✅ (su libro ya esta desde la F3-17 ✅) → la siguiente unidad ✅, junto con el del banco ✅.
+- ⚠️ **UN CREDITO A FAVOR NO SE PUEDE COBRAR**: el cobro resta ✅ y el credito tambien resta ✅ → compensar un acreedor necesita **otro tipo de movimiento** ✅, que no existe ✅ → lo dejo nombrado y con su prueba ✅ (el modelo vigente ✅), **no** lo arreglo de contrabando ✅.
+- ⚠️ **LA RE-CERTIFICACION ES UN `UPDATE` DE LA CARGA** ✅ (el acta es uno por par ✅): el procedimiento de quien puede corregir la carga y con que firma es **del mantenedor** ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
