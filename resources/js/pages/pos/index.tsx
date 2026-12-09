@@ -2281,36 +2281,57 @@ export default function PosIndex({
                                     </span>
                                 </div>
 
-                                {canSellGiftCards && card.status !== 'cancelled' && (
-                                    <div className="flex items-center gap-1">
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            onClick={() => {
-                                                setGiftCardTopUpNo(card.card_no);
-                                                setGiftCardTopUpAmount('');
-                                            }}
-                                            disabled={giftCardBusy}
-                                            data-testid={`pos-gift-card-topup-${card.card_no}`}
+                                <div className="flex items-center gap-1">
+                                    {/*
+                                        EL PAPEL DEL SALDO: el documento que el
+                                        cliente se lleva. Se abre en otra
+                                        pestana (el papel se imprime desde el
+                                        navegador, como el comprobante fiscal),
+                                        y por eso NO es un `Link` de Inertia.
+                                    */}
+                                    {canReadGiftCards && (
+                                        <a
+                                            href={`/caja/tarjetas/${encodeURIComponent(card.card_no)}/papel`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="border-border inline-flex items-center rounded-md border px-2 py-1 text-xs"
+                                            data-testid={`pos-gift-card-print-${card.card_no}`}
                                         >
-                                            {t('pos.gift_card.topup')}
-                                        </Button>
+                                            {t('pos.gift_card.print')}
+                                        </a>
+                                    )}
 
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            variant="ghost"
-                                            onClick={() => {
-                                                setGiftCardCancelNo(card.card_no);
-                                                setGiftCardCancelReason('');
-                                            }}
-                                            disabled={giftCardBusy}
-                                            data-testid={`pos-gift-card-cancel-${card.card_no}`}
-                                        >
-                                            {t('pos.gift_card.cancel')}
-                                        </Button>
-                                    </div>
-                                )}
+                                    {canSellGiftCards && card.status !== 'cancelled' && (
+                                        <>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                onClick={() => {
+                                                    setGiftCardTopUpNo(card.card_no);
+                                                    setGiftCardTopUpAmount('');
+                                                }}
+                                                disabled={giftCardBusy}
+                                                data-testid={`pos-gift-card-topup-${card.card_no}`}
+                                            >
+                                                {t('pos.gift_card.topup')}
+                                            </Button>
+
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() => {
+                                                    setGiftCardCancelNo(card.card_no);
+                                                    setGiftCardCancelReason('');
+                                                }}
+                                                disabled={giftCardBusy}
+                                                data-testid={`pos-gift-card-cancel-${card.card_no}`}
+                                            >
+                                                {t('pos.gift_card.cancel')}
+                                            </Button>
+                                        </>
+                                    )}
+                                </div>
                             </div>
                         ))}
                     </div>

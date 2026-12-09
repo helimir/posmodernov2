@@ -104,6 +104,35 @@ export async function openRegisterOfTheDay(page: Page): Promise<void> {
 }
 
 /**
+ * LA CAJA DEL DIA, ABIERTA O ABRIENDOLA.
+ *
+ * REGLA que fija esta funcion: *el E2E NO depende del ORDEN de los ficheros*.
+ * Otra prueba del E2E puede haber abierto ya la caja del dia (el flujo del
+ * cajero la abre), y esta tiene que valer en los dos casos: si el aviso esta,
+ * se abre; si no esta, ya esta abierta.
+ *
+ * Y POR QUE NO SE ABRE SIEMPRE: la caja del dia es UNA por tienda y fecha de
+ * negocio, y quien la abre la abre una vez. Abrirla dos veces es un fallo.
+ */
+export async function ensureRegisterOfTheDay(page: Page): Promise<void> {
+    // EL MOSTRADOR: la pantalla donde se cobra.
+    await page.goto('/caja');
+
+    // Y LA PANTALLA CARGADA: sin esto, el aviso se miraria antes de que el
+    // navegador lo pintara, y un E2E que mira antes de tiempo no mira nada.
+    await expect(page.getByTestId('pos-search')).toBeVisible();
+
+    // EL AVISO: si esta, la caja del dia NO esta abierta.
+    const aviso = page.getByTestId('pos-register-notice');
+
+    if ((await aviso.count()) === 0) {
+        return;
+    }
+
+    await openRegisterOfTheDay(page);
+}
+
+/**
  * Los MEDIOS DE PAGO de la caja, con su tipo.
  */
 export async function paymentMethods(page: Page): Promise<TillPaymentMethod[]> {

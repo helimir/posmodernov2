@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PermissionFixture;
 use Tests\Fixtures\PosFixture;
+use Tests\Support\Code39Decoder;
 
 /**
  * La costura en el NAVEGADOR: las CAMPANAS de tarjetas se ven, se declaran
@@ -172,6 +173,53 @@ test('test_la_hoja_de_codigos_de_una_campana_sale_con_los_codigos', function () 
     // 2. Y LA CAMPANA: su nombre y lo que concede cada tarjeta.
     expect($html)->toContain('Navidad 2026')
         ->and($html)->toContain('100.0000');
+});
+
+/**
+ * CADA TARJETA QUE SE CORTA DE LA HOJA ES ESCANEABLE: la hoja lleva el codigo
+ * de barras de cada tarjeta, y lo que sale del codigo de barras es el numero
+ * de esa tarjeta.
+ */
+test('test_la_hoja_de_codigos_de_una_campana_lleva_el_codigo_de_barras_de_cada_tarjeta', function () {
+    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaign->value]);
+
+    $campana = campana_pagina_declarada($this->escenario);
+
+    $papel = $this->actingAs($usuario)->get('/campanas/'.$campana['id'].'/codigos');
+
+    $papel->assertOk();
+
+    $dom = new DOMDocument;
+
+    $anteriores = libxml_use_internal_errors(true);
+
+    $dom->loadHTML($papel->getContent());
+
+    libxml_clear_errors();
+    libxml_use_internal_errors($anteriores);
+
+    $xpath = new DOMXPath($dom);
+
+    $barcodes = $xpath->query('//svg[@class="barcode"]');
+
+    // 1. UN CODIGO DE BARRAS POR TARJETA de la campana.
+    expect($barcodes)->toHaveCount(count($campana['codes']));
+
+    // 2. Y CADA UNO DECODIFICA a su numero de tarjeta: lo que se corta de la
+    //    hoja se escanea.
+    $escaneados = [];
+
+    foreach ($barcodes as $barcode) {
+        $escaneados[] = Code39Decoder::decode((string) $dom->saveXML($barcode));
+    }
+
+    sort($escaneados);
+
+    $codigos = $campana['codes'];
+
+    sort($codigos);
+
+    expect($escaneados)->toBe($codigos);
 });
 
 /**

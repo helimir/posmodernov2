@@ -98,6 +98,19 @@
                 font-size: 10pt;
             }
 
+            /*
+             * EL CODIGO DE BARRAS de cada tarjeta: lo que se corta de la hoja
+             * es escaneable, y el cajero no teclea.
+             */
+            .card__barcode {
+                margin-top: 0.25rem;
+            }
+
+            .card__barcode svg {
+                width: 100%;
+                height: auto;
+            }
+
             .card__expiry {
                 color: #52525b;
                 font-size: 8pt;
@@ -155,6 +168,9 @@
                 @foreach ($codes as $codigo)
                     <div class="card">
                         <div class="card__code">{{ $codigo }}</div>
+
+                        <div class="card__barcode">{!! $barcodes[$codigo] !!}</div>
+
                         <div class="card__value">{{ $campaign['granted_amount'] }}</div>
                         <div class="card__expiry">
                             @if ($campaign['expires_at'])
