@@ -2812,6 +2812,30 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LA CANCELACION SOLO DESDE BORRADOR** ✅: con el stock en camino, devolver la mercaderia al origen es **otra operacion** ✅ (y otra unidad ✅).
 - ⚠️ **ENTORNO**: Docker Desktop **no estaba corriendo** ✅ (sin el no hay Postgres ✅) y **`public/build/assets` estaba corrupto a nivel NTFS** ✅ ("el archivo o directorio esta danado" ✅): **mover** funciona ✅, **borrar** no ✅ → se aparto a `storage/build_corrupto` ✅ (ignorado por git ✅) y vite reconstruyo limpio ✅ → **es una averia del disco D:** ✅, no del codigo ✅.
 
+### F3-40 — El PAPEL DEL SALDO DE LA TARJETA: el documento que el cliente se lleva (PR #246)
+
+**NO HABIA NINGUN PAPEL QUE LE MOSTRARA EL SALDO A QUIEN LLEVA LA TARJETA** → el cajero **no podia dar un comprobante de saldo** ✅ (y el legacy **si** lo hacia ✅: imprimia la tarjeta con el saldo ✅, la caducidad ✅ y el **codigo de barras** ✅ que el cajero **escaneba** ✅).
+
+**Y EL PAPEL ES UNA FOTOGRAFIA, NO UN PAPEL QUE PAGA**: su verdad es el **libro** ✅ (la suma de los movimientos ✅, no el cache ✅) → el papel **no mueve** el saldo ✅ (movimientos 5 → 5 ✅, el cache igual ✅) → y dice **la fecha del dia de la TIENDA** ✅ a la que esa fotografia esta hecha ✅ (un papel viejo que parece vigente es un engaño ✅).
+
+**Y NO PARECE UN COMPROBANTE FISCAL**: ni serie ✅, ni numero fiscal ✅, ni QR fiscal ✅ → y la prueba es de las que importan: **con la emision fiscal ENCENDIDA** ✅, la venta de mercaderia dejo comprobante ✅ (serie `serie-0011` ✅, control `00-00000001` ✅) y **la de tarjeta no** ✅ (0 → 0 ✅) ✅.
+
+**Y EL CODIGO DE BARRAS ES PROPIO, SIN DEPENDENCIA**: el generador del legacy es una libreria de terceros **vendorizada** ✅ → **su licencia no es nuestra** ✅ → aqui el **code 39** (ANSI MH10.8M ✅) esta implementado ✅ con su tabla de la especificacion ✅, la zona quieta de diez elementos ✅, la proporcion 2:1 ✅ y un SVG ✅ → **cero paquetes nuevos** ✅. Y lo que se imprime **se decodifica** ✅: el oraculo de la prueba (`Code39Decoder` ✅) tiene **su propia copia** de la tabla ✅ → el test es **independiente** ✅, no un espejo ✅.
+
+**Y EL CAJERO PUEDE ESCANEARLA**: el papel lleva el codigo en grande ✅ y con codigo de barras ✅ → el escaner va como teclado ✅ → **pagar con el numero escaneado** ✅ deja el saldo en 82.7200 ✅.
+
+**Y LA TARJETA ANONIMA NO NOMBRA A NADIE** ✅ (la tienda no lo sabe ✅) → y una **caducada** ✅ lo dice ✅ **y conserva su saldo** ✅ (hasta que se cancela ✅ — la F3-34 ✅).
+
+**Y EL PAPEL NO ES UN ARRAY**: es una clase **de solo lectura** ✅ → porque un array se puede cambiar en cualquier sitio ✅ y el papel dejaria de decir lo que dice hoy ✅ (una foto es una foto ✅).
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **EL PAPEL NO ENTRA EN LA BANDEJA DE IMPRESION**: se imprime desde el navegador ✅ (otra pestana ✅) → no hay destino de impresion ✅ ni `print_jobs` ✅ y **no queda rastro** de que se dio un papel ✅.
+- 🔸 **NO HAY REIMPRESION** desde la cola ✅ (`PrintJobReprinter` cubre el comprobante y el Z ✅, no esto ✅): se reimprime desde el navegador ✅.
+- 🔸 **EL PAPEL DICE EL ESTADO CRUDO** (`active` ✅, `cancelled` ✅) y **las CIFRAS DEL LIBRO NO LLEVAN MONEDA** ✅ (solo el saldo la dice al lado ✅).
+- 🔸 **EL CAMPO `value` DE LA TARJETA ES LO PAGADO**, no lo concedido ✅: nombre heredado de la F3-34 ✅ → el papel lo desambigua ✅, la API y la tabla no ✅.
+- ⚠️ **ENTORNO**: `storage/build_corrupto/assets_viejo` esta **corrupto a nivel NTFS** en el disco D: ✅ y **no se puede borrar ni mover** ✅ (`rd` ✅, `Move-Item` ✅ y `robocopy /MIR` ✅ fallan ✅) → hacia que `eslint .` **se cayese antes de ejecutar** ✅ → se arreglo **ignorando `storage/`** en `eslint.config.js` ✅ (una linea ✅, en su propio commit ✅; `storage/` esta git-ignored ✅ y no tiene JS ✅). **El disco D: necesita un `chkdsk`** ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

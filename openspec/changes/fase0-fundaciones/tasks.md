@@ -856,6 +856,16 @@ Fase 0 es **proyecto verde**: no hay datos de producción que migrar ⇒ el roll
       **sigue** (vendidas, dinero, promocion, pendientes ✅) y sale la **hoja de codigos** ✅ · y de paso, la
       **clave de cache del catalogo** lleva el nombre de la base ✅ (fin de las claves faltantes falsas ✅).
 
+- [x] **F3-40** **El PAPEL DEL SALDO DE LA TARJETA: el documento que el cliente se lleva.** Dep: F3-34
+    - **F3-40 (PR #246, fusionada)**: el papel es una **fotografia** del saldo ✅ (su verdad es el libro ✅:
+      la suma de los movimientos ✅) → **no mueve** el saldo ✅ y dice **la fecha del dia de la tienda** ✅ ·
+      **no parece un comprobante fiscal** ✅ (con la emision **encendida** ✅, la mercaderia dejo comprobante
+      ✅ y la tarjeta **no** ✅: 0 -> 0 ✅) · el **codigo de barras es propio** ✅ (code 39, ANSI MH10.8M ✅,
+      **sin dependencia** ✅) y **lo que se imprime se decodifica** ✅ (el oraculo tiene su propia tabla ✅) ·
+      el cajero puede **escanearlo** ✅ (pagar con el numero escaneado ✅) · una tarjeta **anonima** ✅ no
+      nombra a nadie ✅ y una **caducada** ✅ lo dice y conserva su saldo ✅ · y el papel es una clase **de solo
+      lectura** ✅, no un array ✅.
+
 | Fuera | Por que |
 |---|---|
 | El **adaptador del Portal del SENIAT** (~2 000 l) | **BLOQUEADO** por el **Manual Tecnico del art. 41 (O1)** y la **API del SENIAT (O4)**. El Manual puede cambiar el payload de raiz, asi que **no se escribe ni una linea** del adaptador antes de tenerlo en la mano |
