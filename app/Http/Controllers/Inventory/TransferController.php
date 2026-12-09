@@ -428,6 +428,8 @@ class TransferController extends StoreContextController
                 'destino.name as destino_name',
             ]);
 
+        $resumen = $this->resumenDeLasLineas($filas->map(static fn (object $fila): int => (int) $fila->id)->all());
+
         $transferencias = [];
 
         foreach ($filas as $fila) {
@@ -439,10 +441,8 @@ class TransferController extends StoreContextController
                 // El VALOR de la mercaderia trasladada: el coste de las
                 // existencias que cambian de sitio (no es un importe que se
                 // mueva).
-                'value' => $this->valorDeLaTransferencia((int) $fila->id),
-                'lines_count' => (int) $this->connection->table('transfer_items')
-                    ->where('transfer_id', (int) $fila->id)
-                    ->count(),
+                'value' => $resumen[(int) $fila->id]['value'] ?? '0.0000',
+                'lines_count' => $resumen[(int) $fila->id]['lines'] ?? 0,
                 'source' => [
                     'id' => (int) $fila->store_id,
                     'name' => (string) ($fila->origen_name ?? ''),
@@ -455,6 +455,53 @@ class TransferController extends StoreContextController
         }
 
         return $transferencias;
+    }
+
+    /**
+     * El RESUMEN de las LINEAS de las transferencias listadas: cuantas tiene
+     * cada una y cuanto vale su mercaderia.
+     *
+     * Y ES UNA SOLA CONSULTA, NO UNA POR TRANSFERENCIA: la lista es de hasta
+     * cincuenta traslados, y pedir las lineas de uno en uno son cincuenta
+     * viajes por la base para pintar una tabla.
+     *
+     * Y EL VALOR se suma con `BigDecimal` y HALF_UP, como el dominio: el
+     * coste y la cantidad son de cuatro decimales, su producto tiene ocho, y
+     * un truncamiento y un redondeo no dan lo mismo.
+     *
+     * @param  list<int>  $transferIds
+     * @return array<int, array{lines: int, value: string}>
+     */
+    private function resumenDeLasLineas(array $transferIds): array
+    {
+        if ($transferIds === []) {
+            return [];
+        }
+
+        $filas = $this->connection->table('transfer_items')
+            ->whereIn('transfer_id', $transferIds)
+            ->orderBy('id')
+            ->get(['transfer_id', 'quantity', 'unit_cost']);
+
+        $resumen = [];
+
+        foreach ($filas as $fila) {
+            $id = (int) $fila->transfer_id;
+
+            $valor = BigDecimal::of($resumen[$id]['value'] ?? '0')
+                ->plus(
+                    BigDecimal::of(PosAmount::text($fila->quantity))
+                        ->multipliedBy(BigDecimal::of(PosAmount::text($fila->unit_cost)))
+                )
+                ->toScale(PosAmount::SCALE, RoundingMode::HALF_UP);
+
+            $resumen[$id] = [
+                'lines' => ($resumen[$id]['lines'] ?? 0) + 1,
+                'value' => (string) $valor,
+            ];
+        }
+
+        return $resumen;
     }
 
     /**
