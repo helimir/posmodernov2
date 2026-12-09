@@ -541,6 +541,115 @@ final readonly class GiftCardService
     }
 
     /**
+     * El PAPEL de la tarjeta: lo que dice, con el saldo de SU LIBRO.
+     *
+     * REGLA que fija este metodo: *el saldo del papel es la SUMA de los
+     * movimientos del libro*. El cache (`gift_cards.balance`) NO sale: puede
+     * desfasarse, y un papel que dice un saldo desfasado es un papel que
+     * miente.
+     *
+     * Y EL DIA ES EL DE LA TIENDA: el papel dice el saldo a la fecha de
+     * negocio de la tienda, y los movimientos de DESPUES no salen en el
+     * papel. Un papel que dice un saldo que todavia no es verdad es un
+     * papel que miente.
+     *
+     * Y NO MUEVE NADA: este metodo solo LEE. El saldo de una tarjeta lo
+     * mueve el codigo de la tarjeta (venderla, recargarla, cancelarla o
+     * pagar con ella), y el papel es una foto.
+     *
+     * @return GiftCardStatement|null El papel, o `null` si la tarjeta no
+     *                                existe.
+     */
+    public function statement(int $giftCardId, DateTimeImmutable $businessDate): ?GiftCardStatement
+    {
+        $tarjeta = $this->connection->table('gift_cards')
+            ->join('stores', 'stores.id', '=', 'gift_cards.store_id')
+            ->leftJoin('customers', 'customers.id', '=', 'gift_cards.customer_id')
+            ->where('gift_cards.id', $giftCardId)
+            ->first([
+                'gift_cards.id',
+                'gift_cards.card_no',
+                'gift_cards.expires_at',
+                'gift_cards.status',
+                'stores.name as store_name',
+                'customers.name as customer_name',
+            ]);
+
+        if ($tarjeta === null) {
+            return null;
+        }
+
+        $fecha = $businessDate->format('Y-m-d');
+
+        // EL LIBRO: los movimientos HASTA el dia de la tienda. Los de
+        // despues todavia no son parte de la foto.
+        $movimientos = $this->connection->table('gift_card_ledger_entries')
+            ->where('gift_card_id', $giftCardId)
+            ->where('entry_date', '<=', $fecha)
+            ->orderBy('id')
+            ->get();
+
+        $saldo = BigDecimal::zero()->toScale(4, RoundingMode::HALF_UP);
+        $concedido = BigDecimal::zero()->toScale(4, RoundingMode::HALF_UP);
+        $pagado = BigDecimal::zero()->toScale(4, RoundingMode::HALF_UP);
+        $promocion = BigDecimal::zero()->toScale(4, RoundingMode::HALF_UP);
+
+        $lineas = [];
+
+        foreach ($movimientos as $movimiento) {
+            $importe = BigDecimal::of($this->escala($movimiento->amount));
+
+            $saldo = $saldo->plus($importe);
+
+            // LO CONCEDIDO: la suma de los movimientos que CONCEDEN valor (la
+            // emision, la recarga y la venta). El gasto y la cancelacion lo
+            // EXIGEN, y no conceden nada.
+            $tipo = GiftCardMovement::tryFrom((string) $movimiento->type);
+
+            if ($tipo !== null && $tipo->concede()) {
+                $concedido = $concedido->plus($importe);
+            }
+
+            $pagado = $pagado->plus(BigDecimal::of($this->escala($movimiento->paid_amount)));
+            $promocion = $promocion->plus(BigDecimal::of($this->escala($movimiento->promotion_amount)));
+
+            $lineas[] = [
+                'type' => (string) $movimiento->type,
+                'date' => (string) $movimiento->entry_date,
+                'amount' => $this->escala($movimiento->amount),
+                'balance_after' => $movimiento->balance_after === null
+                    ? '0.0000'
+                    : $this->escala($movimiento->balance_after),
+                'paid_amount' => $this->escala($movimiento->paid_amount),
+                'promotion_amount' => $this->escala($movimiento->promotion_amount),
+            ];
+        }
+
+        $caducidad = $tarjeta->expires_at === null ? null : (string) $tarjeta->expires_at;
+
+        return new GiftCardStatement(
+            cardNo: (string) $tarjeta->card_no,
+            balance: (string) $saldo,
+            granted: (string) $concedido,
+            paid: (string) $pagado,
+            promotion: (string) $promocion,
+            expiresAt: $caducidad,
+            // LA CADUCIDAD es una FECHA, y se mide con el dia de la TIENDA:
+            // la misma regla con la que el dominio rechaza una tarjeta
+            // caducada. Y NO es un estado: una tarjeta caducada conserva su
+            // saldo hasta que alguien la cancela.
+            expired: $caducidad !== null && $caducidad < $fecha,
+            status: (string) $tarjeta->status,
+            businessDate: $fecha,
+            storeName: (string) $tarjeta->store_name,
+            // Y EL CLIENTE: una tarjeta ANONIMA no nombra a nadie, porque la
+            // tienda no lo sabe.
+            customerName: $tarjeta->customer_name === null ? null : (string) $tarjeta->customer_name,
+            movements: $lineas,
+        );
+    }
+
+    /**
      * El SALDO de la tarjeta: la SUMA de sus movimientos.
      *
      * REGLA que fija este metodo: *el saldo se DERIVA del libro*. El cache

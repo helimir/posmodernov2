@@ -9,11 +9,13 @@ use App\Domain\GiftCard\GiftCardCancelInput;
 use App\Domain\GiftCard\GiftCardSellInput;
 use App\Domain\GiftCard\GiftCardService;
 use App\Domain\GiftCard\GiftCardTopUpInput;
+use App\Support\Format\Code39;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 use RuntimeException;
 
@@ -245,6 +247,57 @@ class GiftCardController extends Controller
         }
 
         return response()->json($tarjeta);
+    }
+
+    /**
+     * EL PAPEL DEL SALDO: el documento que el cliente se lleva.
+     *
+     * REGLA que fija este metodo: *el papel es una FOTOGRAFIA del saldo*.
+     * Dice el saldo a la fecha del dia de la TIENDA (no el del servidor), con
+     * lo concedido, lo pagado, la promocion, la caducidad y el libro de la
+     * tarjeta; y NO MUЕVE el saldo: solo lo mueve el codigo de la tarjeta.
+     *
+     * Y NO ES UN COMPROBANTE FISCAL: la venta de una tarjeta no emite
+     * comprobante (es una decision del mantenedor), y el papel no lleva
+     * serie, ni numero de control, ni QR fiscal, ni entra en la bandeja de
+     * impresion.
+     *
+     * Y LA TARJETA ES DE SU TIENDA: la de otra tienda es un 404, no se le
+     * dice que existe.
+     */
+    public function papel(Request $request, string $card): Response|JsonResponse
+    {
+        try {
+            $contexto = $this->contexto($request);
+
+            $storeId = (int) $contexto->store()->id;
+
+            $tarjeta = $this->giftCards->find($storeId, $card);
+
+            $moneda = $contexto->currency();
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
+        } catch (RuntimeException $fallo) {
+            return response()->json(['errorMsg' => $fallo->getMessage()], 422);
+        }
+
+        // Y LOS 404, FUERA del `catch`: el `abort()` es una excepcion de
+        // runtime, y dentro del `catch` se convertiria en un 422 (que
+        // DIRIA que la tarjeta no existe, cuando lo que no existe es el
+        // papel).
+        abort_if($tarjeta === null, 404);
+
+        $statement = $this->giftCards->statement((int) $tarjeta->id, $contexto->businessDate());
+
+        abort_if($statement === null, 404);
+
+        return response()->view('gift-cards.statement', [
+            'statement' => $statement,
+            // EL CODIGO DE BARRAS: el que el escaner del mostrador lee, y lo
+            // que va como teclado al campo del numero.
+            'barcode' => Code39::svg($statement->cardNo),
+            'currency' => $moneda,
+        ]);
     }
 
     /**

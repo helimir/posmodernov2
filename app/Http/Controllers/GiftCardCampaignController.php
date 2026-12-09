@@ -6,6 +6,7 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\GiftCard\GiftCardCampaignInput;
 use App\Domain\GiftCard\GiftCardCampaignService;
 use App\Models\ExpenseCategory;
+use App\Support\Format\Code39;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
@@ -161,6 +162,10 @@ class GiftCardCampaignController extends Controller
      * Y EL PAPEL es del MISMO sistema que el de la cotizacion (el navegador
      * lo imprime, o lo guarda como PDF): no hay un segundo sistema de
      * impresion para las campanas.
+     *
+     * Y CADA TARJETA LLEVA SU CODIGO DE BARRAS: lo que se corta de la hoja
+     * es la tarjeta, y una tarjeta que el cajero no puede escanear es una
+     * tarjeta que hay que teclear.
      */
     public function codigos(Request $request, int $campaign): HttpResponse
     {
@@ -168,9 +173,18 @@ class GiftCardCampaignController extends Controller
 
         abort_if($modelo === null, 404);
 
+        $codigos = $this->campaigns->codesOf($campaign);
+
+        $barcodes = [];
+
+        foreach ($codigos as $codigo) {
+            $barcodes[$codigo] = Code39::svg($codigo);
+        }
+
         return response()->view('gift-cards/campaign-codes', [
             'campaign' => $modelo,
-            'codes' => $this->campaigns->codesOf($campaign),
+            'codes' => $codigos,
+            'barcodes' => $barcodes,
         ]);
     }
 

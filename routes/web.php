@@ -363,6 +363,21 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:gift_card.sell')
         ->name('caja.tarjetas.cancelar');
 
+    // EL PAPEL DEL SALDO: el documento que el cliente se lleva, con el saldo
+    // de la tarjeta en la fecha del dia de la TIENDA.
+    //
+    // Y EL PERMISO es el de VER (`gift_card.read`): el papel es una foto de la
+    // tarjeta, y quien puede ver la tarjeta puede ver cuanto vale. No hace
+    // falta un permiso nuevo.
+    //
+    // Y NO ES UN COMPROBANTE FISCAL: la venta de una tarjeta no emite
+    // comprobante, y el papel no lleva serie, ni numero de control, ni QR
+    // fiscal, ni entra en la bandeja de impresion.
+    Route::get('caja/tarjetas/{card}/papel', [GiftCardController::class, 'papel'])
+        ->where('card', '[A-Za-z0-9-]+')
+        ->middleware('permission:gift_card.read')
+        ->name('caja.tarjetas.papel');
+
     // LAS CAMPANAS DE TARJETAS: el lote declarado, el que se sigue y la hoja
     // de codigos que se imprime.
     //
