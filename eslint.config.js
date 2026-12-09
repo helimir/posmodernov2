@@ -43,6 +43,12 @@ export default [
             'node_modules',
             'public',
             'tailwind.config.js',
+            // El ESTADO DE EJECUCION: el almacenamiento de Laravel (la cache
+            // de vistas, los logs y las compilaciones) no es codigo del
+            // repositorio y lo ignora git. Ademas, en una maquina cuyo disco
+            // tenga entradas corruptas, el recorrido del linter se tropieza
+            // con un directorio ilegible y el gate no llega a ejecutarse.
+            'storage',
             // Los ARTEFACTOS del E2E: el informe de Playwright y sus capturas
             // no son codigo del repositorio.
             'playwright-report',
