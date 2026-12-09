@@ -1,3 +1,13 @@
+- [x] **F3-39** **LAS TRANSFERENCIAS ENTRE ALMACENES: el stock se mueve, y se ve.** Dep: F3-34
+    - **F3-39 (PR #244, fusionada)**: las tablas estaban ✅ pero **no habia dominio ni pantalla** ✅ · una
+      transferencia **mueve stock, no dinero** ✅ (ni ingreso ✅, ni gasto ✅, ni compra ✅: una sola
+      cabecera ✅) y **el libro no se toca** ✅ (decidido con cuatro hechos ✅ y sostenido por una prueba ✅;
+      si las dos tiendas tienen cuentas distintas, **se avisa** ✅ sin bloquear el hecho ✅) · el stock se
+      mueve **en dos tiempos** (en transito ✅: sale y no ha llegado ✅) y el **lote de destino nace con el
+      mismo coste** ✅ · el stock sale de un **lote concreto** ✅ (no del mas antiguo ✅) · el **numero es
+      del v2** ✅ (`nextval` ✅, atomico ✅) · y la **ficha del producto en el destino nace copiando la del
+      origen** ✅ (sin ella el stock que llega seria invisible ✅).
+
 - [x] **F3-37** **El BACKOFFICE DE LAS COTIZACIONES: la cotizacion se ve, se consulta y sale de la tienda.**
   Dep: F3-31
     - **F3-37 (PR #240, fusionada)**: **lista** con filtros ✅ y **ficha** ✅ (lineas, totales, impuestos,

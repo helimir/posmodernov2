@@ -2785,6 +2785,33 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - ⚠️ **EL CONTRATO DE LA UNIDAD DECIA `GC-` + 9 Y EL CODIGO GENERA `GC-` + 10**: se reutilizo el generador de la F3-34 ✅ (un solo formato ✅, una sola credencial ✅) en vez de crear un formato paralelo ✅.
 - ⚠️ **CODEGRAPH ESTA ROTO EN ESTA MAQUINA** (`disk I/O error` en `codegraph_explore` ✅): se leyo con las herramientas de fichero ✅, sin fallbacks silenciosos ✅.
 
+### F3-39 — Las TRANSFERENCIAS ENTRE ALMACENES: el stock se mueve, y se ve (PR #244)
+
+**LAS TABLAS ESTABAN, EL DOMINIO NO**: las transferencias tienen su esquema ✅ (la M29 ✅ y la de los consumos de lote ✅) pero **no habia dominio ni pantalla** ✅ → el stock **no se podia mover** entre el almacen y el mostrador ✅.
+
+**Y UNA TRANSFERENCIA MUEVE STOCK, NO DINERO**: el stock **sale** del origen ✅ y **llega** al destino ✅, y **el libro no se toca** ✅ → **no es un ingreso** ✅ ni **un gasto** ✅ ni **una compra** ✅ (el legacy **multiplicaba una compra por cada articulo** ✅ → el listado de compras se reventaba ✅, el P0 #17 ✅ → aqui hay **una sola cabecera** y N lineas ✅). Y la decision del libro **no es de memoria**: la sostiene una prueba ✅ que dice lo que la transferencia **no** hace **y** lo que si ✅.
+
+**Y LA CONTABILIDAD, CON CUATRO HECHOS**: (1) el libro es de **una tienda por asiento** ✅ (`ledger_entries.store_id` ✅) → un movimiento entre dos cuentas de dos tiendas **no cabe** en un asiento de una sola tienda ✅; (2) **no hay cuenta de mercaderia en transito** ✅ ni rol que la sea ✅ → asentar exigiria una cuenta nueva y **DOS** asientos ✅ = **decision de contabilidad** ✅; (3) la verdad del stock son los **lotes** ✅ (y el inventario valorado los lee ✅, nunca el cache ✅); y (4) cuando las dos tiendas **comparten la cuenta de inventario** ✅ el saldo **no cambia** ✅ → un asiento seria **movimiento de papel** ✅. Y cuando las dos tiendas tienen **cuentas distintas** ✅, el traslado **no queda en el libro y eso se avisa** ✅ (`transfers.contabilidad_cuentas_distintas` ✅) **sin bloquear el hecho** ✅ (el criterio de la F3-07 ✅).
+
+**Y EL STOCK SE MUEVE EN DOS TIEMPOS, QUE ES LA VERDAD DE UNA TRANSFERENCIA**: `draft` ✅ → `in_transit` ✅ → `received` ✅ → al confirmar, el stock **sale del origen** ✅ y **todavia no ha llegado** ✅; al recibir, **llega** ✅ y **nace el lote de destino** ✅ con **el mismo coste** ✅ (la riqueza de la tienda no cambia con el traslado ✅). Y el stock sale de un **lote concreto** ✅ (no "del mas antiguo" ✅ como hacia el legacy ✅) → y el **coste de la linea es el del lote de salida** ✅ (no el precio de venta ✅).
+
+**Y EL NUMERO ES DEL v2**: `TR-000148` ✅, con la **secuencia de PostgreSQL** ✅ (`nextval` ✅, atomica ✅) → no viene del legacy ✅ y **no se repite** ✅ (los huecos no son problema ✅: no es un correlativo fiscal ✅).
+
+**Y LA FICHA DEL PRODUCTO EN EL DESTINO NACE COPIANDO LA DEL ORIGEN** (la regla del legacy ✅): sin ella, el stock que llega seria **invisible** ✅.
+
+**Y LOS CINCO FALLOS**: confirmar dos veces ✅, recibir dos veces ✅, recibir lo que no esta en transito ✅, mover mas de lo que hay ✅ e irse a si misma ✅ → todos con su codigo ✅.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL STOCK EN TRANSITO NO TIENE LOTE NI CUENTA**: mientras viaja **no esta en ninguna capa ni en ningun asiento** ✅, y su valor **falta** del inventario durante el camino ✅ → una cadena que quiera valorarlo necesita un rol `inventory_in_transit` ✅ (enum de Postgres ✅) + una cuenta ✅ + **DOS** asientos ✅ (el libro guarda una tienda por asiento ✅): **es decision de la contabilidad y del mantenedor** ✅.
+- 🟡 **LA PANTALLA DE LAS TRANSFERENCIAS NO ESTA EN EL MENU LATERAL** (se llega por URL ✅, como las campanas ✅ y las cotizaciones ✅).
+- 🟡 **LA FICHA NO TIENE BOTON DE ANULAR** (solo la lista ✅) y **la lista no pagina** ✅ (los 50 traslados mas recientes ✅).
+- 🟡 **EL ALTA CARGA 200 PRODUCTOS Y 200 LOTES COMO TOPE** ✅: un producto cuyo lote caiga fuera del tope no se puede elegir desde la pantalla ✅.
+- 🟡 **EL COSTE DE LA LINEA NO SE VE EN EL SELECTOR DE LOTE** ✅.
+- 🟡 **EL ROLLOUT DE LOS PERMISOS**: `transfer.read` + `transfer.create` al mostrador ✅ y `transfer.read` al contador ✅.
+- 🟡 **LA CANCELACION SOLO DESDE BORRADOR** ✅: con el stock en camino, devolver la mercaderia al origen es **otra operacion** ✅ (y otra unidad ✅).
+- ⚠️ **ENTORNO**: Docker Desktop **no estaba corriendo** ✅ (sin el no hay Postgres ✅) y **`public/build/assets` estaba corrupto a nivel NTFS** ✅ ("el archivo o directorio esta danado" ✅): **mover** funciona ✅, **borrar** no ✅ → se aparto a `storage/build_corrupto` ✅ (ignorado por git ✅) y vite reconstruyo limpio ✅ → **es una averia del disco D:** ✅, no del codigo ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
