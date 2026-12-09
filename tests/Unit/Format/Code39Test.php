@@ -105,7 +105,7 @@ test('test_el_numero_de_una_tarjeta_se_puede_codificar_en_code_39', function () 
 test('test_el_codigo_de_barras_deja_la_zona_quieta_que_pide_la_especificacion', function () {
     $svg = Code39::svg('GC-7KQX4M2W9B');
 
-    $dom = new DOMDocument();
+    $dom = new DOMDocument;
 
     expect($dom->loadXML($svg))->toBeTrue();
 
