@@ -305,7 +305,9 @@ export default function Transfers({
                                 {transfers.length === 1
                                     ? t('transfers.index.count_one')
                                     : t('transfers.index.count_many')}
-                                <span className="text-muted-foreground ml-2 text-sm font-normal">in {store.name}</span>
+                                <span className="text-muted-foreground ml-2 text-sm font-normal">
+                                    {t('transfers.index.in_store', { store: store.name })}
+                                </span>
                             </CardTitle>
                             <CardDescription className="mt-1.5">{t('transfers.index.body')}</CardDescription>
                         </div>

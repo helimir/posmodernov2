@@ -2293,6 +2293,7 @@ class LanguageCatalogSeeder extends Seeder
             'transfers.index.create_error' => ['The transfer could not be declared.', 'No se pudo declarar la transferencia.'],
             'transfers.index.destination_hint' => ['Destination store', 'Almacén destino'],
             'transfers.index.empty' => ['There is no transfer yet.', 'Todavía no hay transferencias.'],
+            'transfers.index.in_store' => ['in {store}', 'en {store}'],
             'transfers.index.lines' => ['Lines', 'Líneas'],
             'transfers.index.lot' => ['Exit lot', 'Lote de salida'],
             'transfers.index.lot_hint' => ['The lot the stock leaves from', 'El lote del que sale el stock'],
