@@ -5,6 +5,8 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Inventory\TransferNumber;
 use App\Domain\Inventory\TransferService;
+use App\Domain\Reports\ReportScope;
+use App\Domain\Reports\ValuedInventoryReport;
 use App\Models\Product;
 use App\Models\ProductStore;
 use App\Models\Store;
@@ -536,4 +538,77 @@ test('test_con_cuentas_de_inventario_distintas_la_transferencia_no_se_asienta_y_
     );
 
     expect($otro->accountingNotice)->toBeNull();
+});
+
+/**
+ * LA EVIDENCIA DE LA CONTABILIDAD: el INVENTARIO VALORADO dice que el stock
+ * cambio de sitio, y el LIBRO no dice nada.
+ *
+ * Y ESTA PRUEBA es la que sostiene la regla (una transferencia no escribe en
+ * el libro), y no una opinion:
+ *
+ *  - LA VERDAD DEL STOCK SON LOS LOTES, y el reporte que lo valora los lee
+ *    (nunca el cache): el traslado ya se ve, POR TIENDA, sin escribir un
+ *    solo asiento;
+ *  - EL LIBRO es de UNA TIENDA por asiento (`ledger_entries.store_id`), y los
+ *    reportes lo acotan por esa misma columna: un movimiento entre dos
+ *    cuentas de dos tiendas NO CABE en un asiento de una sola tienda, y el
+ *    que se escribiera dejaria mal el libro de una de las dos;
+ *  - y EL CATALOGO DE CUENTAS no tiene cuenta de mercaderia en transito, ni
+ *    el catalogo de roles la tiene: asentar el traslado en las dos tiendas
+ *    exigiria una cuenta nueva y una decision de contabilidad que no es de
+ *    esta unidad.
+ *
+ * Y LO QUE NO PUEDE SER: un ingreso (crearia riqueza) ni una compra (crearia
+ * deuda). El valor total de la cadena no cambia: el stock cambio de sitio, no
+ * de valor.
+ */
+test('test_el_inventario_valorado_dice_que_el_stock_cambio_de_sitio_y_el_libro_no_dice_nada', function () {
+    $e = escenarioTransferencia();
+    $servicio = servicioTransferencia();
+
+    $valorAntes = valorDelInventario();
+
+    $alta = $servicio->create(
+        sourceStoreId: $e['origen'],
+        destinationStoreId: $e['destino'],
+        lines: [
+            ['product_id' => $e['producto_a'], 'source_lot_id' => $e['lote_a_viejo'], 'quantity' => '4'],
+        ],
+        transferDate: new DateTimeImmutable('2026-11-05'),
+    );
+
+    $servicio->confirm($alta->transferId);
+    $servicio->receive($alta->transferId);
+
+    $reporte = new ValuedInventoryReport(DB::connection());
+
+    // 1. EL ORIGEN: el stock que se fue ya no esta. Quedan 6 del lote viejo
+    //    (7,5000) y 6 del reciente (3,2500): 12 unidades y 64,5000.
+    $origen = $reporte->build(ReportScope::of([$e['origen']]));
+
+    expect($origen['rows'])->toHaveCount(1)
+        ->and($origen['rows'][0]['quantity'])->toBe('12.0000')
+        ->and($origen['rows'][0]['value'])->toBe('64.5000')
+        ->and($origen['totals']['value'])->toBe('64.5000');
+
+    // 2. EL DESTINO: el stock que llego esta aqui, y vale lo mismo que valia
+    //    en el origen: 4 unidades a 7,5000.
+    $destino = $reporte->build(ReportScope::of([$e['destino']]));
+
+    expect($destino['rows'])->toHaveCount(1)
+        ->and($destino['rows'][0]['quantity'])->toBe('4.0000')
+        ->and($destino['rows'][0]['value'])->toBe('30.0000')
+        ->and($destino['totals']['value'])->toBe('30.0000');
+
+    // 3. Y EL LIBRO NO DICE NADA: ni un asiento, ni una linea, ni un ingreso,
+    //    ni una compra, ni un gasto.
+    expect(DB::table('ledger_entries')->count())->toBe(0)
+        ->and(DB::table('ledger_lines')->count())->toBe(0)
+        ->and(DB::table('incomes')->count())->toBe(0)
+        ->and(DB::table('expenses')->count())->toBe(0);
+
+    // 4. Y LA CADENA NO GANA NADA: el mismo valor, en otro sitio.
+    expect(valorDelInventario())->toBe($valorAntes)
+        ->and($origen['totals']['value'] === $destino['totals']['value'])->toBeFalse();
 });
