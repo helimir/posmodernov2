@@ -311,6 +311,14 @@ class PermissionSeeder extends Seeder
                 // promocion). NO es el contador: el contador mira el coste en
                 // la contabilidad, no lo en el mostrador.
                 Permission::GiftCardCampaign,
+                // Y LAS TRANSFERENCIAS ENTRE ALMACENES: el mostrador es quien
+                // lleva la mercaderia de un almacen a otro, asi que declara el
+                // traslado, lo despacha y lo recibe. Es una operacion FISICA
+                // de la tienda (no un gasto, no una compra: es el mismo
+                // inventario en otro sitio), asi que es del mostrador y no
+                // del contador.
+                Permission::TransferRead,
+                Permission::TransferCreate,
                 // Y LA CONTINGENCIA EN PAPEL: el mostrador es quien esta
                 // delante cuando el sistema electronico se cae, asi que es
                 // quien abre el talonario, quien declara los documentos
@@ -415,6 +423,12 @@ class PermissionSeeder extends Seeder
                 Permission::ContingencyRead,
                 Permission::ContingencyRemit,
                 Permission::ContingencyPrint,
+                // Y LAS TRANSFERENCIAS ENTRE ALMACENES, EN LECTURA: el contador
+                // ve el stock que se mueve de un almacen a otro (es el mismo
+                // inventario en otro sitio: no es una compra y no es un
+                // gasto) porque es lo que tiene que supervisar. NO las mueve:
+                // eso es una operacion fisica del mostrador.
+                Permission::TransferRead,
             ],
         ];
     }

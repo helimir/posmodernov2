@@ -2273,6 +2273,58 @@ class LanguageCatalogSeeder extends Seeder
             'purchasing.suppliers.tax_id_example' => ['J-40123456-7', 'J-40123456-7'],
 
             // ---------------------------------------------------------------
+            // `transfers.*`: el copy de esta area (F3-39).
+            //
+            // Y SON TRES COSAS EN UN AREA: la pantalla (la lista y el alta),
+            // la ficha, y los ESTADOS del traslado (borrador, en transito,
+            // recibida, cancelada). El estado es lo que dice donde esta el
+            // stock: en el origen, en el camino o en el destino.
+            // ---------------------------------------------------------------
+            'transfers.index.body' => ['A transfer moves the stock from one store to another: it is the same inventory in another place, so it is NOT a purchase, NOT an expense and NOT an income. The stock leaves from a CONCRETE lot, and it moves in two times: when it is dispatched the stock is on the road (it is neither in the origin nor in the destination), and when it is received it arrives with its new lot.', 'Una transferencia mueve el stock de un almacén a otro: es el mismo inventario en otro sitio, así que NO es una compra, NO es un gasto y NO es un ingreso. El stock sale de un lote CONCRETO y se mueve en dos tiempos: al despacharlo el stock está en el camino (no está ni en el origen ni en el destino), y al recibirlo llega con su lote nuevo.'],
+            'transfers.index.cancel_action' => ['Cancel the transfer', 'Cancelar la transferencia'],
+            'transfers.index.cancel_body' => ['The transfer will be MARKED, never deleted. Only a draft can be cancelled: with the stock on the road it has to be received.', 'La transferencia quedará MARCADA, nunca eliminada. Solo se puede cancelar un borrador: con el stock en camino hay que recibirlo.'],
+            'transfers.index.cancel_error' => ['The transfer could not be cancelled.', 'No se pudo cancelar la transferencia.'],
+            'transfers.index.cancel_title' => ['Cancel the transfer?', '¿Cancelar la transferencia?'],
+            'transfers.index.confirm_action' => ['Dispatch', 'Despachar'],
+            'transfers.index.confirm_error' => ['The transfer could not be dispatched.', 'No se pudo despachar la transferencia.'],
+            'transfers.index.count_many' => ['transfers', 'transferencias'],
+            'transfers.index.count_one' => ['transfer', 'transferencia'],
+            'transfers.index.create' => ['Declare the transfer', 'Declarar la transferencia'],
+            'transfers.index.create_error' => ['The transfer could not be declared.', 'No se pudo declarar la transferencia.'],
+            'transfers.index.destination_hint' => ['Destination store', 'Almacén destino'],
+            'transfers.index.empty' => ['There is no transfer yet.', 'Todavía no hay transferencias.'],
+            'transfers.index.in_store' => ['in {store}', 'en {store}'],
+            'transfers.index.lines' => ['Lines', 'Líneas'],
+            'transfers.index.lot' => ['Exit lot', 'Lote de salida'],
+            'transfers.index.lot_hint' => ['The lot the stock leaves from', 'El lote del que sale el stock'],
+            'transfers.index.new' => ['New transfer', 'Nueva transferencia'],
+            'transfers.index.number' => ['Number', 'Número'],
+            'transfers.index.product_hint' => ['Product of the line', 'Producto de la línea'],
+            'transfers.index.quantity_example' => ['10', '10'],
+            'transfers.index.receive_action' => ['Receive', 'Recibir'],
+            'transfers.index.receive_error' => ['The transfer could not be received.', 'No se pudo recibir la transferencia.'],
+            'transfers.index.remove_line' => ['Remove the line', 'Quitar la línea'],
+            'transfers.index.source_hint' => ['Origin store', 'Almacén origen'],
+            'transfers.index.value' => ['Value of the goods', 'Valor de la mercadería'],
+            'transfers.show.body' => ['The stock of this transfer left the origin store and arrived at the destination store. The cost travels with the lot: the wealth of the store does not change with the move.', 'El stock de esta transferencia salió del almacén origen y llegó al almacén destino. El coste viaja con el lote: la riqueza de la tienda no cambia con el traslado.'],
+            'transfers.show.cost' => ['Cost', 'Coste'],
+            'transfers.show.lines' => ['Lines of the transfer', 'Líneas de la transferencia'],
+            'transfers.show.lot' => ['Exit lot', 'Lote de salida'],
+            'transfers.show.notes' => ['Notes', 'Notas'],
+            'transfers.show.title' => ['The transfer', 'La transferencia'],
+            'transfers.show.total' => ['Value of the goods', 'Valor de la mercadería'],
+            'transfers.show.value' => ['Value', 'Valor'],
+            'transfers.status.cancelled' => ['Cancelled', 'Cancelada'],
+            'transfers.status.draft' => ['Draft', 'Borrador'],
+            'transfers.status.in_transit' => ['In transit', 'En tránsito'],
+            'transfers.status.received' => ['Received', 'Recibida'],
+            'transfers.title' => ['Transfers between stores', 'Transferencias entre almacenes'],
+            'transfers.cancelacion_motivo_requerido' => ['The cancellation of a transfer needs a reason.', 'La cancelación de una transferencia necesita un motivo.'],
+            'transfers.contabilidad_cuentas_distintas' => ['The two stores have different inventory accounts: the transfer is not entered in the ledger, because the book holds one store per entry. The stock did move.', 'Las dos tiendas tienen cuentas de inventario distintas: la transferencia no se asienta, porque el libro guarda una tienda por asiento. El stock sí se movió.'],
+            'transfers.tienda_fuera_de_ambito' => ['The store {store} is not in your scope: you cannot move stock to a store you do not reach.', 'La tienda {store} no está en tu ámbito: no puedes mover stock a una tienda a la que no llegas.'],
+            'transfers.transferencia_no_existe' => ['The transfer does not exist.', 'La transferencia no existe.'],
+
+            // ---------------------------------------------------------------
             // `reports.*`: el copy de esta area.
             // ---------------------------------------------------------------
             'reports.cash_book.closing' => ['Closing', 'Cierre'],
@@ -3359,25 +3411,57 @@ class LanguageCatalogSeeder extends Seeder
                 'The certified value of the opening lot is negative: the inventory is not worth what it is not worth.',
                 'El valor certificado del lote de apertura es negativo: el inventario no vale lo que no vale.',
             ],
-            'domain.inventory.diagnostico.transferencia_misma_tienda' => [
-                'A transfer to the same store is not a transfer.',
-                'Una transferencia a la misma tienda no es una transferencia.',
+            'domain.inventory.transferencia_inexistente' => [
+                'The transfer {transfer} does not exist.',
+                'La transferencia {transfer} no existe.',
             ],
-            'domain.inventory.diagnostico.transferencia_linea_cantidad_no_positiva' => [
-                'A line of the transfer asks for a quantity that is not positive: there is no stock to move.',
-                'Una línea de la transferencia pide una cantidad no positiva: no hay stock que mover.',
+            'domain.inventory.transferencia_misma_tienda' => [
+                'A transfer cannot go to the same store ({store}).',
+                'Una transferencia no puede ir a la misma tienda ({store}).',
             ],
-            'domain.inventory.diagnostico.transferencia_inexistente' => [
-                'The transfer does not exist.',
-                'La transferencia no existe.',
+            'domain.inventory.transferencia_sin_lineas' => [
+                'A transfer without lines is not a transfer.',
+                'Una transferencia sin líneas no es una transferencia.',
             ],
-            'domain.inventory.diagnostico.transferencia_no_en_transito' => [
-                'The transfer is not in transit: it cannot be received.',
-                'La transferencia no está en tránsito: no se puede recibir.',
+            'domain.inventory.transferencia_estado_no_valido' => [
+                'The transfer {transfer} is in the state {status}: this operation does not apply to it.',
+                'La transferencia {transfer} está en el estado {status}: esta operación no le aplica.',
             ],
-            'domain.inventory.diagnostico.transferencia_producto_fuera_de_origen' => [
-                'The product has no record in the source store: the transfer cannot be received.',
-                'El producto no tiene ficha en la tienda origen: no se puede recibir la transferencia.',
+            'domain.inventory.transferencia_lote_inexistente' => [
+                'The exit lot {lot} does not exist.',
+                'El lote de salida {lot} no existe.',
+            ],
+            'domain.inventory.transferencia_lote_de_otro_producto' => [
+                'The exit lot {lot} is not of the product {product}.',
+                'El lote de salida {lot} no es del producto {product}.',
+            ],
+            'domain.inventory.transferencia_lote_de_otra_tienda' => [
+                'The exit lot {lot} is not in the origin store {store}.',
+                'El lote de salida {lot} no está en el almacén origen {store}.',
+            ],
+            'domain.inventory.transferencia_lote_sin_stock' => [
+                'The exit lot {lot} only has {available} available.',
+                'El lote de salida {lot} solo tiene {available} disponibles.',
+            ],
+            'domain.inventory.transferencia_producto_fuera_de_origen' => [
+                'The product {product} has no record in the origin store {store}: there is no stock to move.',
+                'El producto {product} no tiene ficha en el almacén origen {store}: no hay stock que mover.',
+            ],
+            'domain.inventory.transferencia_linea_cantidad_no_positiva' => [
+                'The line of the product {product} asks for a quantity that is not positive.',
+                'La línea del producto {product} pide una cantidad que no es positiva.',
+            ],
+            'domain.inventory.transferencia_linea_sin_producto' => [
+                'A line without a product is not a line.',
+                'Una línea sin producto no es una línea.',
+            ],
+            'domain.inventory.transferencia_linea_sin_lote' => [
+                'A line without an exit lot is not a line.',
+                'Una línea sin lote de salida no es una línea.',
+            ],
+            'domain.inventory.transferencia_cancelacion_sin_motivo' => [
+                'The cancellation of a transfer needs a reason.',
+                'La cancelación de una transferencia necesita un motivo.',
             ],
             'domain.cutover.diagnostico.catalogo_codigo_faltante' => [
                 'A line of the legacy catalogue has no code: the v2 identifies by code, and a code is not invented.',
