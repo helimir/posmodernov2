@@ -25,6 +25,11 @@ use RuntimeException;
  * sin explicacion, y el motivo queda escrito en el asiento y en la auditoria
  * de negocio.
  *
+ * Y EL COMANDO CORRIGE LOS DOS DESPLAZAMIENTOS: el del LIBRO (un asiento
+ * nuevo con el delta) y el del ESTADO OPERATIVO (un hecho nuevo con el delta:
+ * el movimiento del mini-libro del cliente). Los dos entran en la MISMA
+ * transaccion: o entra el estado operativo y el libro, o no entra ninguno.
+ *
  * Y `--confirm` es OBLIGATORIO para escribir: sin el, el comando dice QUE va
  * a corregir y no escribe nada. La correccion es IDEMPOTENTE (si los
  * asientos ya cuadran con la linea neta, dice que no hay nada que corregir), y
@@ -32,7 +37,7 @@ use RuntimeException;
  *
  * Y ESTE COMANDO NO APLICA NADA: el aplicar es otro comando
  * (`ops:apply-opening-balances`), y lo aplicado, aplicado. Este solo corrige
- * el libro.
+ * lo que ya esta aplicado.
  */
 class CorrectOpeningBalancesCommand extends Command
 {
@@ -87,7 +92,17 @@ class CorrectOpeningBalancesCommand extends Command
         // NADA QUE CORREGIR: los asientos de cada familia cuadran con su linea
         // neta, y todas las certificaciones tienen su hecho. La correccion es
         // idempotente, y esto es su idempotencia.
-        if ($previo->correcciones === [] && $previo->hechos === []) {
+        if ($previo->correcciones === [] && $previo->hechos === [] && $previo->ajustes === []) {
+            if ($previo->desfasadas !== []) {
+                $this->line('');
+                $this->error('El LIBRO cuadra, pero el ESTADO OPERATIVO no:');
+                $this->diceLasDesfasadas($previo->desfasadas);
+
+                $this->diceLasFamiliasSinAplicar($previo->familiasSinAplicar);
+
+                return self::FAILURE;
+            }
+
             $this->info('No hay nada que corregir: los asientos de cada familia cuadran con su linea neta, y cada certificacion tiene su hecho.');
 
             $this->diceLasFamiliasSinAplicar($previo->familiasSinAplicar);
@@ -150,6 +165,21 @@ class CorrectOpeningBalancesCommand extends Command
             }
         }
 
+        if ($resultado->ajustes !== []) {
+            $this->line('');
+            $this->line('Ajustes del estado operativo escritos:');
+
+            foreach ($resultado->ajustes as $ajuste) {
+                $this->line(sprintf(
+                    '  [%s] Certificacion #%s | %s | Delta: %s',
+                    $ajuste['kind'],
+                    (string) $ajuste['id'],
+                    $ajuste['entity_name'],
+                    $this->conSigno((string) $ajuste['delta']),
+                ));
+            }
+        }
+
         // Y SE COMPRUEBA, no se supone: despues de corregir, los asientos de
         // cada familia tienen que cuadrar con su linea neta, y cada
         // certificacion tiene que tener su hecho.
@@ -157,7 +187,16 @@ class CorrectOpeningBalancesCommand extends Command
 
         $this->line('');
 
-        if ($restante->correcciones === [] && $restante->hechos === []) {
+        if ($restante->correcciones === [] && $restante->hechos === [] && $restante->ajustes === []) {
+            if ($restante->desfasadas !== []) {
+                $this->error('El LIBRO cuadra, pero el ESTADO OPERATIVO no:');
+                $this->diceLasDesfasadas($restante->desfasadas);
+
+                $this->diceLasFamiliasSinAplicar($restante->familiasSinAplicar);
+
+                return self::FAILURE;
+            }
+
             $this->info('Los asientos de cada familia cuadran con su linea neta y cada certificacion tiene su hecho: el desfase es CERO.');
 
             return self::SUCCESS;
@@ -194,6 +233,22 @@ class CorrectOpeningBalancesCommand extends Command
             $this->line('');
         }
 
+        if ($previo->ajustes !== []) {
+            $this->line('AJUSTES DEL ESTADO OPERATIVO que se van a escribir (el DELTA, con su signo):');
+
+            foreach ($previo->ajustes as $ajuste) {
+                $this->line(sprintf(
+                    '  [%s] Certificacion #%s | %s | Delta: %s',
+                    $ajuste['kind'],
+                    (string) $ajuste['id'],
+                    $ajuste['entity_name'],
+                    $this->conSigno((string) $ajuste['delta']),
+                ));
+            }
+
+            $this->line('');
+        }
+
         if ($previo->correcciones === []) {
             return;
         }
@@ -214,6 +269,41 @@ class CorrectOpeningBalancesCommand extends Command
         $this->line('');
         $this->line('Los hechos y las correcciones se escriben en la MISMA transaccion: o entra el estado');
         $this->line('operativo y el libro, o no entra ninguno.');
+    }
+
+    /**
+     * LAS CERTIFICACIONES QUE SIGUEN DESFASADAS: el libro cuadra, pero el
+     * estado operativo no.
+     *
+     * REGLA que fija este metodo: *el estado operativo que no se puede
+     * corregir se DICE*. Un lote de apertura no se puede rebajar (un lote es
+     * lo que entro en el almacen, y rebajarlo es un consumo de correccion, y
+     * el consumo es del FIFO), asi que la certificacion del stock se queda
+     * desfasada, y el operador tiene que saberlo.
+     *
+     * @param  list<array<string, mixed>>  $desfasadas
+     */
+    private function diceLasDesfasadas(array $desfasadas): void
+    {
+        foreach ($desfasadas as $certificacion) {
+            $this->line(sprintf(
+                '  [%s] Certificacion #%s | %s | El ACTA dice %s y el estado operativo dice %s',
+                $certificacion['kind'],
+                (string) $certificacion['id'],
+                $certificacion['entity_name'],
+                $certificacion['quantity'] === null
+                    ? 'importe '.$certificacion['amount']
+                    : 'cantidad '.$certificacion['quantity'].' y valor '.$certificacion['amount'],
+                $certificacion['hecho_cantidad'] === null
+                    ? 'nada'
+                    : 'cantidad '.$certificacion['hecho_cantidad'].' y valor '.$certificacion['hecho_valor'],
+            ));
+        }
+
+        $this->line('');
+        $this->line('  Un lote de apertura NO se puede rebajar (un lote es lo que entro en el almacen, y rebajarlo es');
+        $this->line('  un consumo de correccion, y el consumo es del FIFO): el ASIENTO se corrige, pero el LOTE se queda');
+        $this->line('  como esta, y la certificacion sigue DESFASADA.');
     }
 
     /**

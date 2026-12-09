@@ -21,6 +21,17 @@ namespace App\Domain\Accounting;
  * asientos, porque un estado operativo corregido con un libro sin corregir es
  * LA MITAD DE LA VERDAD.
  *
+ * Y `ajustes` son los AJUSTES del estado operativo: los HECHOS NUEVOS (el
+ * delta, con su signo) que dejan al mini-libro diciendo lo que dice el acta,
+ * cuando la carga se corrigio y el estado operativo se quedaba con la cifra
+ * vieja. Van en la MISMA transaccion que los asientos, por la misma razon.
+ *
+ * Y `desfasadas` son las certificaciones cuyo hecho NO dice lo que dice el
+ * acta: la carga se corrigio y el estado operativo se quedo con la cifra
+ * vieja. Las que tienen ajuste quedan corregidas con el hecho nuevo; las que
+ * no (el stock, que es un LOTE y no un LIBRO) siguen desfasadas, y eso se
+ * DICE.
+ *
  * Y `familiasSinAplicar` son las familias que tienen saldos certificados pero
  * NO tienen asiento de apertura: la tienda no esta aplicada para ellas, y eso
  * lo hace el aplicador (que escribe el hecho y el asiento en su propia
@@ -34,6 +45,10 @@ final readonly class OpeningBalanceCorrection
      *                          es un cambio de hecho sin explicacion.
      * @param  list<array<string, mixed>>  $hechos  Los hechos del estado
      *                                              operativo escritos.
+     * @param  list<array<string, mixed>>  $ajustes  Los ajustes del estado
+     *                                               operativo escritos.
+     * @param  list<array<string, mixed>>  $desfasadas  Las certificaciones
+     *                                                  que siguen desfasadas.
      * @param  list<string>  $familiasSinAplicar  Las familias sin asiento de
      *                                            apertura.
      */
@@ -41,6 +56,8 @@ final readonly class OpeningBalanceCorrection
         public array $correcciones,
         public string $motivo,
         public array $hechos = [],
+        public array $ajustes = [],
+        public array $desfasadas = [],
         public array $familiasSinAplicar = [],
     ) {}
 }
