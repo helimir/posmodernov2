@@ -8,6 +8,8 @@ use App\Domain\Inventory\TransferService;
 use App\Http\Controllers\StoreContextController;
 use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -525,8 +527,12 @@ class TransferController extends StoreContextController
                 'quantity' => $cantidad,
                 'unit_cost' => $coste,
                 // El VALOR de la linea: el coste de las existencias que
-                // cambian de sitio.
-                'value' => (string) bcmul($cantidad, $coste, 4),
+                // cambian de sitio. Se redondea HALF_UP, como el dominio: el
+                // producto de dos decimales de cuatro tiene ocho, y un
+                // truncamiento y un redondeo no dan lo mismo.
+                'value' => (string) BigDecimal::of($cantidad)
+                    ->multipliedBy(BigDecimal::of($coste))
+                    ->toScale(PosAmount::SCALE, RoundingMode::HALF_UP),
                 'source_lot' => $lote === null ? null : [
                     'id' => (int) $lote->id,
                     'received_at' => (string) $lote->received_at,
@@ -654,16 +660,25 @@ class TransferController extends StoreContextController
     /**
      * El VALOR de la mercaderia de una transferencia: el coste de las
      * existencias que cambian de sitio (NO es un importe que se mueva).
+     *
+     * Y SE REDONDEA HALF_UP, como el dominio: el truncamiento de `bcmul` y el
+     * redondeo del dominio no dan el mismo numero, y la pantalla no puede
+     * ensenar un valor que el dominio no ha escrito.
      */
     private function valorDeLaTransferencia(int $transferId): string
     {
-        $total = '0';
+        $total = BigDecimal::zero()->toScale(PosAmount::SCALE, RoundingMode::HALF_UP);
 
         foreach ($this->connection->table('transfer_items')->where('transfer_id', $transferId)->get(['quantity', 'unit_cost']) as $linea) {
-            $total = bcadd($total, bcmul(PosAmount::text($linea->quantity), PosAmount::text($linea->unit_cost), 4), 4);
+            $total = $total
+                ->plus(
+                    BigDecimal::of(PosAmount::text($linea->quantity))
+                        ->multipliedBy(BigDecimal::of(PosAmount::text($linea->unit_cost)))
+                )
+                ->toScale(PosAmount::SCALE, RoundingMode::HALF_UP);
         }
 
-        return PosAmount::text($total);
+        return (string) $total;
     }
 
     /**
