@@ -1,3 +1,16 @@
+- [x] **F3-43** **Los ENLACES DEL MENU LATERAL: ninguna pantalla es huerfana.** Dep: F3-34, F3-37, F3-38,
+  F3-39
+    - **F3-43 (PR #252, fusionada)**: las cuatro pantallas que existian ✅ (cotizaciones ✅, campanas ✅,
+      transferencias ✅ y tarjetas ✅) **no estaban en el menu** ✅ → ahora si ✅ · el menu **dice lo que puedes
+      hacer** ✅ y el **permiso de las campanas se parte** ✅ (leer ✅ / declarar ✅ → el contador las ve ✅ ✅) ·
+      los enlaces apuntan **por el nombre de su ruta** ✅ (Ziggy ✅, nunca una URL a mano ✅) · el copy sale
+      del **catalogo** ✅ (area `common` ✅) · y el **mostrador no es un enlace** ✅ (tiene su propio layout ✅ ✅).
+- [x] **F3-44** **El BACKOFFICE DE LAS TARJETAS SUELTAS: la pantalla que faltaba.** Dep: F3-34, F3-43
+    - **F3-44 (PR #254, fusionada)**: una entrada de menu que abre un JSON ✅ **es un defecto** ✅ y se
+      arreglo ✅ → ahora hay **pantalla** ✅ (el codigo ✅, el saldo ✅ **sumado de los movimientos** ✅ ✅, la
+      caducidad ✅, el estado ✅ y si es anonima ✅) → y la prueba **afirma lo que el usuario ve** ✅ (el
+      componente de Inertia ✅, no un 200 ✅ ✅) → y el escaner **prohibe** que una entrada abra un JSON ✅ ✅.
+
 - [x] **F3-42** **El VALOR DEL STOCK Y LOS AJUSTES QUE FALTAN (proveedor y banco).** Dep: F3-15, F3-20,
   F3-41
     - **F3-42 (PR #250, fusionada)**: el enunciado estaba **desfasado** ✅ (el lote ya llevaba el valor ✅, el

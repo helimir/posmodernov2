@@ -2680,7 +2680,7 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LA CANCELACION COMPARTE EL PERMISO DE VENDER**: con tres permisos, cancelar no es "poner valor" ni "gastarlo"; si el mantenedor la quiere como supervision, hace falta un cuarto ✅.
 - 🟡 **LA PROMOCION NO ES UN GASTO REGISTRADO**: el contador la ve en el libro y en la cuenta de marketing ✅, no en la pantalla de gastos ✅.
 - 🟡 **LA CAJA NO COBRA CON DOS MEDIOS DE PAGO A LA VEZ** (el dominio si lo admite ✅; la pantalla tiene un selector ✅).
-- 🟡 **NO HAY BACKOFFICE DE TARJETAS NI PDF CON EL SALDO** (vive en un dialogo de la caja ✅), y **el E2E del cajero no pasa por las tarjetas** ✅.
+- 🟡 **NO HAY BACKOFFICE DE TARJETAS** ✅ (cerrado por la F3-44 ✅✅) ni **E2E del cajero por las tarjetas** ✅ (el PDF del saldo ✅ ya existe ✅ desde la F3-40 ✅✅).
 
 ### F3-35 — El CORTE, ENSAYABLE: las cifras del legacy se sacan con un script y el dia se ejecuta (PR #236)
 
@@ -2879,6 +2879,40 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - ⚠️ **LA CERTIFICACION QUE CAMBIA DE VALOR SIN CAMBIAR DE UNIDADES**: el coste unitario de un lote ✅ es un dato de su **nacimiento** ✅ y no se reescribe ✅ → tambien se queda desfasada ✅, y se dice ✅.
 - ⚠️ **LA CORRECCION DEL STOCK FALLA SI EL ALMACEN NO DA** ✅: si ya se vendo mas de lo que el acta corrige ✅, el consumo no cabe ✅ y **no entra ni el consumo ni el asiento** ✅ (misma transaccion ✅) → se dice "stock insuficiente" ✅.
 - ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** ✅: un enum de PostgreSQL no pierde valores ✅ (`DROP VALUE` no existe ✅) → la vuelta atras es **manual** ✅ y solo vale con la base sin ajustes ✅.
+
+### F3-43 — Los ENLACES DEL MENU LATERAL: ninguna pantalla es huerfana (PR #252)
+
+**HAY CUATRO PANTALLAS QUE EXISTEN, SE USAN Y NO ESTABAN EN EL MENU** ✅ (las cotizaciones ✅ de la F3-37 ✅, las campanas ✅ de la F3-38 ✅, las transferencias ✅ de la F3-39 ✅ y las tarjetas ✅ de la F3-34 ✅) → todas se llegaban **por URL** ✅ → quien no supiera la URL, **no llegaba** ✅.
+
+**Y EL MENU DICE LO QUE PUEDES HACER**: una entrada ✅ solo aparece si el usuario tiene su permiso ✅ → y el permiso de las campanas ✅ **se parte** ✅ (la F3-38 ✅ lo dejo escrito ✅): `gift_card.campaign.read` ✅ (ver) y `gift_card.campaign.declare` ✅ (declarar ✅ ✅) → el **contador** ve las campanas ✅ → y la entrada de **campañas** la cierra la de **declarar** ✅ (por eso el contador no la ve ✅, sin negarle la lectura ✅ ✅) → **la deuda de la F3-38 queda cerrada** ✅.
+
+**Y LOS ENLACES APUNTAN A SU RUTA POR SU NOMBRE** (Ziggy ✅), **nunca** a una URL escrita a mano ✅ → y el **activo se marca por la ruta** ✅ (sin la consulta ✅ → asi una lista con filtros ✅ ya marca su seccion ✅).
+
+**Y EL COPY DE LAS ENTRADAS VIENE DEL CATALOGO** → las 4 claves nuevas ✅ son del area **`common`** ✅ (porque el menu ✅ es un componente de **todas** las pantallas ✅ y una clave de otra area no llegaria a las que no la declaran ✅ ✅).
+
+**Y LA CAJA (el mostrador) NO ES UN ENLACE DEL MENU, Y NUNCA LO FUE**: el mostrador ✅ tiene **su propio layout** ✅ (`pos-layout.tsx` ✅: *"la pantalla COMPLETA, sin navegación lateral"* ✅) → es **un terminal** ✅ → y **no se quito nada** ✅ (no estaba ✅ ✅).
+
+**Y UNA REGLA EJECUTABLE NUEVA**: el `MenuScanner` ✅ vigila ✅ (la URL a mano ✅, la ruta que no existe ✅, el permiso que **no protege** su ruta ✅, el copy fuera del `common` ✅ y **que la entrada no abra un JSON** ✅) → con su fixture ✅ para **probar que el escaner ve** ✅.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA ENTRADA DE "TARJETAS DE REGALO" ABRE UN RECURSO JSON**: el v2 **no tiene backoffice** de las tarjetas sueltas ✅ (la deuda de la F3-34 ✅) → la entrada apunta a la **ruta que existe** ✅ (`caja/tarjetas` ✅) y **responde JSON** ✅ → quien pincha ve un JSON crudo ✅ → **la pantalla de las tarjetas sueltas es la unidad siguiente** ✅ (PR #254 ✅).
+- 🟡 **NO HAY E2E DEL MENU**: la marca del enlace activo ✅ se afirma como **relacion de rutas** ✅ (la ficha cuelga de la entrada de su seccion ✅), no en el DOM ✅.
+
+### F3-44 — El BACKOFFICE DE LAS TARJETAS SUELTAS: la pantalla que faltaba (PR #254)
+
+**UNA ENTRADA DEL MENU QUE ABRE UN JSON ES UN DEFECTO, Y SE ARREGLA**: la F3-43 ✅ metio la entrada de "Tarjetas de regalo" ✅ → y la ruta ✅ (`caja/tarjetas` ✅) respondia **JSON** ✅ → quien pincha ve un JSON crudo ✅ → y el test ✅ lo daba por bueno ✅ (comprobaba **HTTP 200** ✅ → **un verde que no es verde** ✅ ✅).
+
+**Y LA PRUEBA AFIRMA LO QUE EL USUARIO VE**: no que la ruta responde 200 ✅ → que hay una **pantalla** ✅ (se afirma el **componente de Inertia** ✅: `quotations/index` ✅, `giftcards/index` ✅, `inventory/transfers` ✅, `giftcards/cards` ✅ → *un recurso JSON tambien responde 200* ✅ ✅) → y el escaner ✅ mira el **tipo de retorno** del metodo de la ruta ✅ (`Inertia\Response` ✅) → y la regla **prohibe** que una entrada abra un JSON ✅.
+
+**Y LA PANTALLA DE LAS TARJETAS**: la lista ✅ (el codigo ✅, el **saldo** ✅, la caducidad ✅, el estado ✅ y si es **anonima** ✅ o de quien es ✅) → y el saldo que muestra ✅ es **la SUMA de los movimientos** ✅ (no el cache ✅ → la prueba **falsea el cache a proposito** ✅ ✅) → y una tarjeta **anonima** ✅ **no nombra a nadie** ✅ → y **las tarjetas de otra tienda no se ven** ✅ → y el permiso ✅ abre y cierra su puerta ✅.
+
+**Y EL BACKOFFICE ES DE SOLO LECTURA**: vender ✅, recargar ✅ y cancelar ✅ siguen siendo **del mostrador** ✅.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **LA DEUDA DE LA F3-34 HAY QUE CORREGIRLA**: decia *"no hay backoffice de tarjetas **ni PDF con el saldo**"* ✅ → y el **PDF ya existe** ✅ desde la F3-40 ✅ → ahora la deuda es solo *"no hay backoffice"* ✅ → y esta unidad la **cierra** ✅.
+- 🟡 **NO HAY E2E DEL MENU** (heredado ✅ de la F3-43 ✅).
 
 ### Deuda que queda
 
