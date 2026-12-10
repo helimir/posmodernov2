@@ -942,6 +942,74 @@ final readonly class GiftCardService
     }
 
     /**
+     * LAS TARJETAS de una tienda, con su saldo DERIVADO y el NOMBRE de su
+     * titular.
+     *
+     * REGLA que fija este metodo: *el backoffice ve las tarjetas sueltas de
+     * la tienda, y una tarjeta ANONIMA no nombra a nadie*.
+     *
+     * Y EL SALDO es el DERIVADO (la suma de los movimientos del libro, que es
+     * lo que dice `cardsOf`): el cache de la fila es una copia, y una copia
+     * que dice la verdad no distingue una cosa de la otra.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function cardsWithOwnerOf(int $storeId): array
+    {
+        $tarjetas = $this->cardsOf($storeId);
+
+        if ($tarjetas === []) {
+            return [];
+        }
+
+        $nombres = $this->nombresDeLosTitulares($tarjetas);
+
+        $conTitular = [];
+
+        foreach ($tarjetas as $tarjeta) {
+            $titular = $tarjeta['customer_id'];
+
+            // Y UNA TARJETA ANONIMA NO NOMBRA A NADIE: sin titular no hay
+            // nombre, y el nombre de un tercero en el papel de otra persona
+            // seria un dato que la tienda no tiene.
+            $tarjeta['owner_name'] = $titular === null ? null : ($nombres[(int) $titular] ?? null);
+
+            $conTitular[] = $tarjeta;
+        }
+
+        return $conTitular;
+    }
+
+    /**
+     * Los NOMBRES de los titulares de unas tarjetas, en UNA consulta.
+     *
+     * @param  list<array<string, mixed>>  $tarjetas
+     * @return array<int, string>
+     */
+    private function nombresDeLosTitulares(array $tarjetas): array
+    {
+        $ids = [];
+
+        foreach ($tarjetas as $tarjeta) {
+            if ($tarjeta['customer_id'] !== null) {
+                $ids[(int) $tarjeta['customer_id']] = true;
+            }
+        }
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $nombres = [];
+
+        foreach ($this->connection->table('customers')->whereIn('id', array_keys($ids))->get(['id', 'name']) as $fila) {
+            $nombres[(int) $fila->id] = (string) $fila->name;
+        }
+
+        return $nombres;
+    }
+
+    /**
      * El NUMERO de la tarjeta.
      *
      * Y POR QUE ES ALEATORIO: el numero de la tarjeta ES su credencial (quien

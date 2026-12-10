@@ -79,9 +79,9 @@ function menu_lateral_entrada(string $ruta): array
 /**
  * LAS PANTALLAS que estaban huerfanas: las que el menu gana.
  *
- * Y SON TRES, y no cuatro: las tarjetas de regalo sueltas NO tienen pantalla
- * (viven en el dialogo de la caja: la deuda de la F3-34), y una entrada que
- * abriera el recurso que las lista no llevaria a ninguna parte.
+ * Y SON CUATRO, y las cuatro son PANTALLAS: las tarjetas de regalo sueltas
+ * tienen su backoffice (el que la F3-34 dejo sin hacer), y su entrada abre
+ * esa pantalla (y no el recurso JSON que consume la caja).
  *
  * @return list<string>
  */
@@ -91,6 +91,7 @@ function menu_lateral_pantallasHuerfanas(): array
         'cotizaciones.index',
         'campanas.index',
         'transferencias.index',
+        'tarjetas.index',
     ];
 }
 
@@ -109,6 +110,7 @@ function menu_lateral_componentes(): array
         'cotizaciones.index' => 'quotations/index',
         'campanas.index' => 'giftcards/index',
         'transferencias.index' => 'inventory/transfers',
+        'tarjetas.index' => 'giftcards/cards',
     ];
 }
 
@@ -144,17 +146,25 @@ test('test_ninguna_entrada_del_menu_abre_un_json_en vez_de_una_pantalla', functi
 });
 
 /**
- * Y LAS TARJETAS DE REGALO SUELTAS NO ESTAN EN EL MENU: mientras no tengan
- * backoffice, su entrada abriria un JSON y no una pantalla.
+ * Y LA ENTRADA DE LAS TARJETAS DE REGALO ABRE SU BACKOFFICE: una pantalla, no
+ * el recurso JSON que consume la caja.
  *
- * Y LA DEUDA ESTA ESCRITA CON SU NOMBRE: la F3-34 ("no hay backoffice de
- * tarjetas") y el papel del saldo (la F3-40) ya estan.
+ * Y LA DEUDA DE LA F3-34 ("no hay backoffice de tarjetas") queda CERRADA con
+ * esta entrada: quien pincha ve la lista de las tarjetas de la tienda.
  */
-test('test_las_tarjetas_de_regalo_sueltas_no_estan_en_el_menu_hasta_que_tengan_backoffice', function () {
-    $rutasDelMenu = array_column(MenuScanner::entradasConRuta(), 'ruta');
+test('test_la_entrada_de_las_tarjetas_de_regalo_abre_su_backoffice', function () {
+    $entrada = menu_lateral_entrada('tarjetas.index');
 
-    expect($rutasDelMenu)->not->toContain('caja.tarjetas')
-        ->and(array_column(MenuScanner::entradasConRuta(), 'titulo'))->not->toContain('common.gift_cards');
+    expect($entrada['permiso'])->toBe('gift_card.read')
+        ->and($entrada['url'])->toBe("route('tarjetas.index')");
+
+    $usuario = menu_lateral_persona(PermissionSeeder::SLUG_ACCOUNTANT, $this->storeId);
+
+    test()->actingAs($usuario)
+        ->get(route('tarjetas.index'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->component('giftcards/cards'));
 });
 
 /**
@@ -247,7 +257,7 @@ test('test_pinchar_en_cada_entrada_nueva_del_menu_llega_a_su_pantalla', function
     }
 
     // 2. Y EL CONTADOR: llega a las que ve (y las campanas no las ve).
-    foreach (['cotizaciones.index', 'transferencias.index'] as $ruta) {
+    foreach (['cotizaciones.index', 'transferencias.index', 'tarjetas.index'] as $ruta) {
         $url = route($ruta);
 
         test()->actingAs($contador)

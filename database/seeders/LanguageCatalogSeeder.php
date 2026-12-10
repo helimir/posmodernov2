@@ -1596,6 +1596,16 @@ class LanguageCatalogSeeder extends Seeder
             'giftcards.index.promotion' => ['Promotion', 'Promoción'],
             'giftcards.index.sold' => ['Sold', 'Vendidas'],
             'giftcards.index.title' => ['Gift card campaigns', 'Campañas de tarjetas'],
+            // `giftcards.cards.*`: el copy del BACKOFFICE de las tarjetas sueltas
+            // (la lista con su saldo y su titular).
+            'giftcards.cards.anonymous' => ['Anonymous', 'Anónima'],
+            'giftcards.cards.empty' => ['There are no gift cards to show.', 'No hay tarjetas de regalo que mostrar.'],
+            'giftcards.cards.explained' => [
+                'The gift cards of the store: what each one grants and who it belongs to.',
+                'Las tarjetas de regalo de la tienda: lo que concede cada una y de quién es.',
+            ],
+            'giftcards.cards.owner' => ['Holder', 'Titular'],
+            'giftcards.cards.title' => ['Gift cards', 'Tarjetas de regalo'],
             'giftcards.show.card_balance' => ['Balance', 'Saldo'],
             'giftcards.show.card_code' => ['Code', 'Código'],
             'giftcards.show.card_paid' => ['Paid', 'Pagado'],
@@ -1954,6 +1964,7 @@ class LanguageCatalogSeeder extends Seeder
             'common.fiscal_series' => ['Fiscal series', 'Series fiscales'],
             'common.from' => ['From', 'Desde'],
             'common.gift_card_campaigns' => ['Gift card campaigns', 'Campañas de tarjetas'],
+            'common.gift_cards' => ['Gift cards', 'Tarjetas de regalo'],
             'common.inactive' => ['Inactive', 'Inactivo'],
             'common.incomes' => ['Incomes', 'Ingresos'],
             'common.installation' => ['Installation', 'Instalación'],

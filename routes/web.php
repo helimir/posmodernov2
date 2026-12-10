@@ -378,6 +378,19 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:gift_card.read')
         ->name('caja.tarjetas.papel');
 
+    // EL BACKOFFICE DE LAS TARJETAS SUELTAS: la lista de las tarjetas de la
+    // tienda, con su saldo y su titular.
+    //
+    // Y ES UNA PANTALLA (Inertia), y no el RECURSO JSON que consume la caja
+    // (`caja/tarjetas`): una entrada del menu tiene que abrir una pantalla, y
+    // un recurso JSON no lo es (quien pincha veria un volcado crudo).
+    //
+    // Y EL PERMISO es el de VER (`gift_card.read`), el mismo que el del
+    // mostrador: mirar una tarjeta no es venderla ni recargarla.
+    Route::get('tarjetas', [GiftCardController::class, 'listado'])
+        ->middleware('permission:gift_card.read')
+        ->name('tarjetas.index');
+
     // LAS CAMPANAS DE TARJETAS: el lote declarado, el que se sigue y la hoja
     // de codigos que se imprime.
     //

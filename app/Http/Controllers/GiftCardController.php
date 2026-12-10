@@ -17,6 +17,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use RuntimeException;
 
 /**
@@ -74,6 +76,35 @@ class GiftCardController extends Controller
         }
 
         return response()->json(['gift_cards' => $tarjetas]);
+    }
+
+    /**
+     * EL BACKOFFICE DE LAS TARJETAS SUELTAS: la lista de las tarjetas de la
+     * tienda, con su saldo y su titular.
+     *
+     * REGLA que fija este metodo: *la pantalla es de SOLO LECTURA*. El
+     * backoffice mira las tarjetas (que son el pasivo de la tienda), y la
+     * venta, la recarga y la cancelacion son del mostrador.
+     *
+     * Y ES UNA PANTALLA (Inertia), y no el recurso JSON que consume la caja:
+     * el menu tiene que abrir una pantalla, y un recurso JSON no lo es.
+     */
+    public function listado(Request $request): InertiaResponse
+    {
+        try {
+            $contexto = $this->contexto($request);
+
+            $tarjetas = $this->giftCards->cardsWithOwnerOf((int) $contexto->store()->id);
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
+        } catch (RuntimeException $fallo) {
+            return response()->json(['errorMsg' => $fallo->getMessage()], 422);
+        }
+
+        return Inertia::render('giftcards/cards', [
+            'gift_cards' => $tarjetas,
+            'currency' => $contexto->currency(),
+        ]);
     }
 
     /**

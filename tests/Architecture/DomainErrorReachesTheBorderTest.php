@@ -28,6 +28,10 @@ use Tests\Support\DomainErrorBoundaryScanner;
  * tarjeta (en el controlador de las tarjetas). Un papel que sale con el
  * `errorMsg` del dominio en vez de con su codigo, es un papel que ensena un
  * texto en crudo.
+ *
+ * Y LA F3-44 (el backoffice de las tarjetas sueltas) SUMO UNO: la lista de las
+ * tarjetas (en el controlador de las tarjetas). El backoffice tambien
+ * reenvia el fallo del dominio con su codigo, como los demas.
  */
 test('test_el_borde_captura_el_fallo_del_dominio_antes_que_el_generico', function () {
     // 1. El ESCANER se lee y no escanea NADA: no hay un `catch` generico
@@ -36,10 +40,10 @@ test('test_el_borde_captura_el_fallo_del_dominio_antes_que_el_generico', functio
 
     expect($hallazgos)->toBeEmpty(DomainErrorBoundaryScanner::mensajeDeFallo($hallazgos));
 
-    // 2. Y los SITIOS que reenvian el fallo al `errorMsg` son los 55: el
+    // 2. Y los SITIOS que reenvian el fallo al `errorMsg` son los 56: el
     //    numero del alcance, ni mas ni menos.
     $sitios = DomainErrorBoundaryScanner::sitiosDelErrorMsg();
 
-    expect(count($sitios))->toBe(55)
+    expect(count($sitios))->toBe(56)
         ->and($sitios)->not->toBeEmpty('El escaner no encuentra los sitios del errorMsg: no escanea.');
 });
