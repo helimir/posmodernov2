@@ -22,6 +22,14 @@ use Illuminate\Support\Carbon;
  * de un lote es su cola, y cada cola vale a su propio coste: esa es la
  * valoracion que sigue el consumo, sin inventar un coste medio.
  *
+ * Y EL REDONDEO DEL COSTE UNITARIO: el coste unitario de un lote sale de
+ * dividir el VALOR certificado entre la CANTIDAD, y al redondearlo a escala 4
+ * puede aparecer una FRACCION por producto (0.0001). Esa fraccion NO es un
+ * desfase: el valor certificado es la verdad, y el desfase se mide por la
+ * CANTIDAD (que es exacta). Por eso este informe puede decir 9.9999 donde el
+ * acta dice 10.0000, y las dos cifras son la misma verdad contada de dos
+ * maneras.
+ *
  * Y LAS CAPAS se enseñan en el ORDEN del FIFO (`received_at ASC, id ASC`): el
  * mismo orden que consume el stock, para que el lector vea las capas de la
  * misma manera que las ve el sistema.

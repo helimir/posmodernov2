@@ -65,12 +65,13 @@ use Illuminate\Database\Connection;
  *  9. Y UNA FAMILIA SIN ASIENTO DE APERTURA no se corrige aqui: la tienda no
  *     esta aplicada para esa familia, y eso lo hace el aplicador (que escribe
  *     el hecho y el asiento en su propia transaccion).
- * 10. Y EL AJUSTE SOLO EXISTE DONDE EL ESTADO OPERATIVO ES UN LIBRO: el
- *     mini-libro del cliente admite un delta como un movimiento mas. El del
- *     stock es un LOTE, y un lote solo puede sumar (su disponibilidad no
- *     puede ser negativa): rebajar el lote de apertura es un CONSUMO de
- *     correccion, y el consumo es del FIFO. Por eso la familia del stock se
- *     corrige en el LIBRO y su lote se queda como esta, y eso se DICE.
+ * 10. Y EL AJUSTE SOLO EXISTE DONDE EL ESTADO OPERATIVO ADMITE UN DELTA: el
+ *     mini-libro del cliente y el del proveedor admiten un delta como un
+ *     movimiento mas (con su signo), y el del stock es un LOTE: lo que BAJA
+ *     se CONSUME (del FIFO, con su traza), porque un lote no se puede reBAJAR
+ *     (su `origin` es un dato inmutable de nacimiento, y `available >= 0`
+ *     prohibe lo negativo). Lo que el stock SUBE, o lo que cambia de VALOR sin
+ *     cambiar de unidades, NO tiene camino todavia, y eso se DICE.
  *
  * Y SUS FRASES SON DIAGNOSTICOS DE OPERADOR: la correccion del saldo de
  * apertura se hace desde la consola, y su fallo no lo ve ninguna pantalla.
@@ -234,6 +235,10 @@ final readonly class OpeningBalanceCorrector
                     'family' => (string) $ajuste['kind'],
                     'entity_id' => (int) $ajuste['entity_id'],
                     'delta' => (string) $ajuste['delta'],
+                    // Y LA UNIDAD del delta: el del stock son UNIDADES (lo que
+                    // se consumio del almacen), y el de las otras familias es
+                    // un importe.
+                    'unidad' => (string) ($ajuste['unidad'] ?? 'importe'),
                     'reason' => $razon,
                 ],
                 $actorId,
@@ -256,8 +261,9 @@ final readonly class OpeningBalanceCorrector
      * Y EL AJUSTE del estado operativo es el DELTA de la certificacion: lo
      * que le falta a sus hechos para decir lo que dice el acta. Un delta de
      * CERO no es un ajuste (ya estan cuadrados), y una familia cuyo estado
-     * operativo no es un LIBRO (el stock, que es un LOTE) no tiene ajuste: su
-     * correccion es la del libro, y su lote se queda como esta.
+     * operativo no admite un delta (el stock que SUBE, o el que cambia de
+     * valor sin cambiar de unidades) no tiene ajuste: su correccion es la del
+     * libro, y eso se DICE.
      *
      * Y EL PLAN SE CALCULA ANTES de escribir: es la mitad de SOLO LECTURA del
      * comando, y lo que no se puede corregir (una familia sin asiento de

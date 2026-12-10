@@ -306,7 +306,12 @@ class ApplyOpeningBalancesCommand extends Command
             'stock' => [
                 'Una cifra que esta en el acta y no en los lotes es un stock que no se puede vender.',
                 'Un lote de apertura NO se puede rebajar (un lote es lo que entro en el almacen, y rebajarlo es un consumo',
-                'de correccion, y el consumo es del FIFO): el ASIENTO se corrige, pero el LOTE se queda como esta.',
+                'de correccion, y el consumo es del FIFO): lo que BAJA se CONSUME, y su delta va con el ASIENTO NUEVO.',
+            ],
+            'supplier_balance' => [
+                'Una cifra que esta en el acta y no en el libro del proveedor es una deuda que no se puede pagar.',
+                'Se corrige con un HECHO NUEVO (el delta del libro del proveedor, con su signo) y un ASIENTO NUEVO (con el delta),',
+                'en la MISMA transaccion. El hecho que ya existe NO se reescribe: un hecho es un hecho.',
             ],
             default => [
                 'Una cifra que esta en el acta y no en el estado operativo es una cifra que no se puede cobrar.',

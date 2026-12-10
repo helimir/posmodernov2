@@ -29,7 +29,9 @@ use Illuminate\Database\Connection;
  * que la tienda DEBE al proveedor, y NEGATIVO es el ANTICIPO: lo que el
  * proveedor le debe a la tienda). El libro lleva los movimientos que NO se
  * derivan de las compras, las devoluciones y los pagos, y el primero es el
- * MOVIMIENTO DE APERTURA: el saldo certificado del corte con el legacy.
+ * MOVIMIENTO DE APERTURA: el saldo certificado del corte con el legacy. Y el
+ * segundo es su AJUSTE: una certificacion corregida deja el DELTA en el libro
+ * (con su signo), en la misma transaccion que el asiento de correccion.
  *
  * POR QUE EL LIBRO ESTA EN LA DERIVACION: sin el, un saldo CERTIFICADO se
  * pierde en la siguiente compra, porque la compra se sumaba a una derivacion
@@ -205,11 +207,91 @@ final readonly class SupplierService
         DateTimeImmutable $entryDate,
         int $openingBalanceId,
     ): int {
+        return $this->registraMovimiento(
+            supplierId: $supplierId,
+            storeId: $storeId,
+            type: 'opening',
+            amount: $amount,
+            referenceNo: $referenceNo,
+            entryDate: $entryDate,
+            openingBalanceId: $openingBalanceId,
+        );
+    }
+
+    /**
+     * REGISTRA el AJUSTE DE APERTURA del libro del proveedor y devuelve su
+     * id.
+     *
+     * REGLAS que fija este metodo:
+     *
+     *  1. El importe CON SU SIGNO: es el DELTA entre lo que dice la
+     *     certificacion y lo que el libro tiene de esa certificacion. Un delta
+     *     NEGATIVO (la carga se corrigio a la baja) RESTA: el saldo del
+     *     proveedor es la SUMA CON SIGNO de sus movimientos, y un movimiento que
+     *     guardara su magnitud (el `abs()`) dejaria al proveedor debiendo mas
+     *     de lo que dice el acta.
+     *  2. El TIPO es `opening_adjustment`, el PROPIO: un ajuste de apertura no
+     *     es una compra, ni una devolucion, ni un pago (los tres se derivan de
+     *     sus tablas), ni una `opening` (la apertura es UNA por par (tienda,
+     *     proveedor), y el ajuste es OTRO hecho).
+     *  3. La CERTIFICACION que lo origina: el hecho dice de que certificacion
+     *     viene, y sin esa referencia el corrector no sabe que ya ajusto (y la
+     *     correccion no seria idempotente).
+     *  4. El `balance_after` es el saldo DERIVADO tras el movimiento, y el
+     *     cache se refresca en la MISMA transaccion del movimiento.
+     *
+     * @param  string  $amount  El delta del ajuste, como texto decimal, CON su signo.
+     * @param  string  $referenceNo  La traza del movimiento (la certificacion que lo origina).
+     * @param  DateTimeImmutable  $entryDate  La fecha de la certificacion que se ajusta.
+     * @param  int  $openingBalanceId  La CERTIFICACION que origina el ajuste.
+     *
+     * @throws DomainException Cuando el proveedor no tiene ficha en la tienda.
+     */
+    public function registerOpeningAdjustment(
+        int $supplierId,
+        int $storeId,
+        string $amount,
+        string $referenceNo,
+        DateTimeImmutable $entryDate,
+        int $openingBalanceId,
+    ): int {
+        return $this->registraMovimiento(
+            supplierId: $supplierId,
+            storeId: $storeId,
+            type: 'opening_adjustment',
+            amount: $amount,
+            referenceNo: $referenceNo,
+            entryDate: $entryDate,
+            openingBalanceId: $openingBalanceId,
+        );
+    }
+
+    /**
+     * REGISTRA un MOVIMIENTO en el libro del proveedor.
+     *
+     * La parte COMUN de la apertura y de su ajuste: escribir el movimiento,
+     * recalcular su `balance_after` desde los movimientos y refrescar el
+     * cache, todo en la MISMA transaccion. Vive aqui y no duplicada en los dos
+     * metodos publicos porque el codigo que se duplica DIVERGE: dos copias
+     * del cache y del `balance_after` son dos verdades.
+     *
+     * @throws DomainException Cuando el proveedor no tiene ficha en la tienda.
+     */
+    private function registraMovimiento(
+        int $supplierId,
+        int $storeId,
+        string $type,
+        string $amount,
+        string $referenceNo,
+        DateTimeImmutable $entryDate,
+        int $openingBalanceId,
+    ): int {
         $importe = BigDecimal::of($this->decimal($amount))->toScale(self::SCALE, RoundingMode::HALF_UP);
 
         return $this->connection->transaction(function () use (
             $supplierId,
             $storeId,
+            $type,
             $importe,
             $referenceNo,
             $entryDate,
@@ -222,12 +304,13 @@ final readonly class SupplierService
             $entryId = (int) $this->connection->table('supplier_ledger_entries')->insertGetId([
                 'supplier_id' => $supplierId,
                 'store_id' => $storeId,
-                'type' => 'opening',
+                'type' => $type,
                 'reference_no' => $referenceNo,
                 'amount' => (string) $importe,
                 'entry_date' => $entryDate->format('Y-m-d'),
                 // LA CERTIFICACION que lo origino: solo el movimiento de
-                // apertura la tiene, y sin ella no se sabe que se aplico.
+                // apertura y su ajuste la tienen, y sin ella no se sabe que
+                // se aplico.
                 'opening_balance_id' => $openingBalanceId,
                 'created_at' => now(),
                 'updated_at' => now(),

@@ -171,11 +171,12 @@ class CorrectOpeningBalancesCommand extends Command
 
             foreach ($resultado->ajustes as $ajuste) {
                 $this->line(sprintf(
-                    '  [%s] Certificacion #%s | %s | Delta: %s',
+                    '  [%s] Certificacion #%s | %s | Delta: %s %s',
                     $ajuste['kind'],
                     (string) $ajuste['id'],
                     $ajuste['entity_name'],
                     $this->conSigno((string) $ajuste['delta']),
+                    $this->unidadDelAjuste($ajuste),
                 ));
             }
         }
@@ -238,11 +239,12 @@ class CorrectOpeningBalancesCommand extends Command
 
             foreach ($previo->ajustes as $ajuste) {
                 $this->line(sprintf(
-                    '  [%s] Certificacion #%s | %s | Delta: %s',
+                    '  [%s] Certificacion #%s | %s | Delta: %s %s',
                     $ajuste['kind'],
                     (string) $ajuste['id'],
                     $ajuste['entity_name'],
                     $this->conSigno((string) $ajuste['delta']),
+                    $this->unidadDelAjuste($ajuste),
                 ));
             }
 
@@ -276,10 +278,11 @@ class CorrectOpeningBalancesCommand extends Command
      * estado operativo no.
      *
      * REGLA que fija este metodo: *el estado operativo que no se puede
-     * corregir se DICE*. Un lote de apertura no se puede rebajar (un lote es
-     * lo que entro en el almacen, y rebajarlo es un consumo de correccion, y
-     * el consumo es del FIFO), asi que la certificacion del stock se queda
-     * desfasada, y el operador tiene que saberlo.
+     * corregir se DICE*. Y LO QUE NO SE PUEDE CORREGIR SE DICE CON SU MOTIVO:
+     * el lote de apertura no se puede rebajar (un lote es lo que entro en el
+     * almacen, y rebajarlo es un consumo de correccion, y el consumo es del
+     * FIFO: lo que BAJA se consume), y lo que SUBE, o lo que cambia de VALOR
+     * sin cambiar de unidades, todavia no tiene camino.
      *
      * @param  list<array<string, mixed>>  $desfasadas
      */
@@ -302,8 +305,8 @@ class CorrectOpeningBalancesCommand extends Command
 
         $this->line('');
         $this->line('  Un lote de apertura NO se puede rebajar (un lote es lo que entro en el almacen, y rebajarlo es');
-        $this->line('  un consumo de correccion, y el consumo es del FIFO): el ASIENTO se corrige, pero el LOTE se queda');
-        $this->line('  como esta, y la certificacion sigue DESFASADA.');
+        $this->line('  un consumo de correccion, y el consumo es del FIFO): lo que BAJA se CONSUME, con su traza,');
+        $this->line('  y lo que SUBE, o lo que cambia de VALOR sin cambiar de unidades, todavia NO se puede corregir.');
     }
 
     /**
@@ -330,6 +333,20 @@ class CorrectOpeningBalancesCommand extends Command
                 (string) $this->option('store'),
             ));
         }
+    }
+
+    /**
+     * La UNIDAD del delta de un ajuste: el del stock son UNIDADES (lo que se
+     * consume del almacen), y el de las otras familias es un IMPORTE (el delta
+     * del mini-libro).
+     *
+     * REGLA que fija este metodo: *un numero sin unidad no dice lo que es*.
+     *
+     * @param  array<string, mixed>  $ajuste
+     */
+    private function unidadDelAjuste(array $ajuste): string
+    {
+        return (string) ($ajuste['unidad'] ?? 'importe');
     }
 
     /**

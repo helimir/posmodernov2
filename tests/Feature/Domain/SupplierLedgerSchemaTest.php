@@ -99,6 +99,11 @@ test('test_el_tipo_del_libro_del_proveedor_es_un_enum_de_postgres_y_su_conjunto_
     expect($nombres)->not->toContain('supplier_ledger_entries_type_check');
 
     // El enum tiene SUS VALORES, y el conjunto es el que el dominio declara.
+    //
+    // Y EL CONJUNTO CRECIO (F3-42): la apertura y su AJUSTE. El ajuste es un
+    // MOVIMIENTO PROPIO (la certificacion corregida deja el delta en el libro,
+    // con su signo), y por eso tiene su tipo: un `opening` de mas seria
+    // cargar la deuda dos veces.
     $valores = DB::select(
         'SELECT e.enumlabel as label FROM pg_type t '
         .'JOIN pg_enum e ON e.enumtypid = t.oid '
@@ -106,7 +111,7 @@ test('test_el_tipo_del_libro_del_proveedor_es_un_enum_de_postgres_y_su_conjunto_
     );
 
     expect(array_map(static fn (object $fila): string => (string) $fila->label, $valores))
-        ->toBe(['opening']);
+        ->toBe(['opening', 'opening_adjustment']);
 
     // Y un tipo que NO existe no entra: el conjunto es cerrado.
     $escena = tienda_y_proveedor_del_libro();
