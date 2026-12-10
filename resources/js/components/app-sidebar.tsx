@@ -5,7 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { useTranslator } from '@/lib/i18n';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { ArrowLeftRight, Banknote, BookOpen, Calculator, CalendarClock, ChartColumn, Cpu, FileText, FileWarning, Folder, Gift, Hash, Landmark, LayoutGrid, Layers, ListChecks, NotebookTabs, Package, PackageSearch, Plug, Printer, Radio, Receipt, ReceiptText, Scale, ScanLine, ScrollText, ShieldCheck, Ticket, TrendingUp, TriangleAlert, Truck, Users, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Banknote, BookOpen, Calculator, CalendarClock, ChartColumn, Cpu, FileText, FileWarning, Folder, Hash, Landmark, LayoutGrid, Layers, ListChecks, NotebookTabs, Package, PackageSearch, Plug, Printer, Radio, Receipt, ReceiptText, Scale, ScanLine, ScrollText, ShieldCheck, Ticket, TrendingUp, TriangleAlert, Truck, Users, Wallet } from 'lucide-react';
 import { usePermissions } from '@/lib/permissions';
 import AppLogo from './app-logo';
 
@@ -30,6 +30,11 @@ import AppLogo from './app-logo';
  * Y LA CAJA (el mostrador) NO ESTA: es un TERMINAL, con su propio layout
  * (`pos-layout.tsx`), sin navegacion lateral. Se abre por URL, como un
  * terminal se abre.
+ *
+ * Y LAS TARJETAS DE REGALO SUELTAS TAMPOCO: no hay backoffice de ellas (la
+ * deuda de la F3-34: viven en el dialogo de la caja), y una entrada que
+ * abriera el recurso que las lista no llevaria a ninguna parte: quien
+ * pincha veria un volcado crudo, no una pantalla.
  */
 export function AppSidebar() {
     const t = useTranslator();
@@ -99,12 +104,6 @@ export function AppSidebar() {
             url: route('transferencias.index'),
             icon: ArrowLeftRight,
             permission: 'transfer.read',
-        },
-        {
-            title: t('common.gift_cards'),
-            url: route('caja.tarjetas'),
-            icon: Gift,
-            permission: 'gift_card.read',
         },
         {
             title: t('common.gift_card_campaigns'),

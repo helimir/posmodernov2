@@ -3,6 +3,10 @@
 namespace Tests\Support;
 
 use Illuminate\Routing\Route;
+use Illuminate\Support\Facades\Route as RouteFacade;
+use Inertia\Response as InertiaResponse;
+use ReflectionMethod;
+use ReflectionNamedType;
 
 /**
  * El ESCANER del MENU LATERAL (F3-43).
@@ -126,6 +130,9 @@ final class MenuScanner
      *  - `ruta-que-no-existe`: la entrada nombra una ruta que no hay.
      *  - `permiso-que-no-protege`: la entrada pide un permiso que su ruta no
      *    acepta: un enlace roto para quien lo ve.
+     *  - `la-entrada-no-es-una-pantalla`: la entrada abre una ruta que NO
+     *    devuelve una pantalla (devuelve JSON): quien pincha ve un JSON crudo,
+     *    no una pantalla. Un enlace del menu tiene que abrir una PANTALLA.
      *  - `sin-clave-de-catalogo`: el titulo no es una clave del catalogo.
      *  - `fuera-del-common`: el titulo no es del area `common`, y el menu es
      *    un componente de TODAS las pantallas: una clave de otra area no
@@ -171,6 +178,18 @@ final class MenuScanner
                     'tipo' => 'permiso-que-no-protege',
                     'entrada' => $nombre,
                     'detalle' => 'la ruta '.$entrada['ruta'].' no acepta el permiso '.$entrada['permiso'],
+                ];
+            }
+
+            // 3.bis Y LA ENTRADA QUE NO ABRE UNA PANTALLA: una entrada del
+            //      menu tiene que abrir una PANTALLA. Una ruta que devuelve un
+            //      recurso JSON no es una pantalla: quien pincha ve un volcado,
+            //      y un enlace que no lleva a ninguna parte no es un enlace.
+            if (! self::laRutaEsPantalla((string) $entrada['ruta'])) {
+                $hallazgos[] = [
+                    'tipo' => 'la-entrada-no-es-una-pantalla',
+                    'entrada' => $nombre,
+                    'detalle' => 'la ruta '.$entrada['ruta'].' no devuelve una pantalla (devuelve un recurso)',
                 ];
             }
 
@@ -302,7 +321,7 @@ final class MenuScanner
     {
         $rutas = [];
 
-        foreach (\Illuminate\Support\Facades\Route::getRoutes() as $ruta) {
+        foreach (RouteFacade::getRoutes() as $ruta) {
             $nombre = $ruta->getName();
 
             if ($nombre === null) {
@@ -313,6 +332,49 @@ final class MenuScanner
         }
 
         return $rutas;
+    }
+
+    /**
+     * ¿La ruta de la entrada devuelve una PANTALLA?
+     *
+     * REGLA que fija este metodo: *una entrada del menu abre una pantalla*.
+     * Y UNA PANTALLA es una pagina de Inertia (`Inertia\Response`): el
+     * repositorio escribe las PAGAS en Inertia y las escrituras en JSON, y un
+     * enlace del menu que abre un recurso JSON no lleva a ninguna parte (quien
+     * pincha ve un volcado crudo).
+     *
+     * Y LO QUE NO SE JUZGA: una ruta sin controlador (un `closure`) o un
+     * metodo sin tipo de retorno declarado. Distinguirlo alli seria adivinar,
+     * y adivinar en un escaner es peor que no mirar.
+     */
+    private static function laRutaEsPantalla(string $nombre): bool
+    {
+        $ruta = self::rutas()[$nombre] ?? null;
+
+        if ($ruta === null) {
+            return true;
+        }
+
+        $accion = $ruta->getActionName();
+
+        if (! is_string($accion) || ! str_contains($accion, '@')) {
+            // Una ruta con un closure: no hay metodo que mirar.
+            return true;
+        }
+
+        [$clase, $metodo] = explode('@', $accion, 2);
+
+        if (! class_exists($clase) || ! method_exists($clase, $metodo)) {
+            return true;
+        }
+
+        $tipo = (new ReflectionMethod($clase, $metodo))->getReturnType();
+
+        if (! $tipo instanceof ReflectionNamedType) {
+            return true;
+        }
+
+        return $tipo->getName() === InertiaResponse::class;
     }
 
     /**

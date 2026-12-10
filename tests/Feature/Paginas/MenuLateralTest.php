@@ -5,6 +5,7 @@ use App\Models\User;
 use Database\Seeders\LanguageCatalogSeeder;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Support\Facades\Route;
+use Inertia\Testing\AssertableInertia;
 use Tests\Fixtures\PermissionFixture;
 use Tests\Fixtures\PosFixture;
 use Tests\Support\InterfaceCopyScanner;
@@ -76,7 +77,11 @@ function menu_lateral_entrada(string $ruta): array
 }
 
 /**
- * LAS CUATRO PANTALLAS que estaban huerfanas: las que el menu gana.
+ * LAS PANTALLAS que estaban huerfanas: las que el menu gana.
+ *
+ * Y SON TRES, y no cuatro: las tarjetas de regalo sueltas NO tienen pantalla
+ * (viven en el dialogo de la caja: la deuda de la F3-34), y una entrada que
+ * abriera el recurso que las lista no llevaria a ninguna parte.
  *
  * @return list<string>
  */
@@ -86,7 +91,24 @@ function menu_lateral_pantallasHuerfanas(): array
         'cotizaciones.index',
         'campanas.index',
         'transferencias.index',
-        'caja.tarjetas',
+    ];
+}
+
+/**
+ * La PANTALLA que abre cada entrada: el componente de Inertia que se pinta.
+ *
+ * Y NO UN 200: un 200 tambien lo devuelve un recurso JSON, y quien pincha ve
+ * un volcado crudo, no una pantalla. Lo que se afirma es lo que el usuario
+ * VE.
+ *
+ * @return array<string, string>
+ */
+function menu_lateral_componentes(): array
+{
+    return [
+        'cotizaciones.index' => 'quotations/index',
+        'campanas.index' => 'giftcards/index',
+        'transferencias.index' => 'inventory/transfers',
     ];
 }
 
@@ -94,12 +116,45 @@ function menu_lateral_pantallasHuerfanas(): array
  * LAS CUATRO PANTALLAS QUE ESTABAN HUERFANAS TIENEN ENTRADA: y la entrada
  * apunta a su ruta por su NOMBRE.
  */
-test('test_las_cuatro_pantallas_que_estaban_huerfanas_tienen_entrada_en_el_menu', function () {
+test('test_las_pantallas_que_estaban_huerfanas_tienen_entrada_en_el_menu', function () {
     $rutasDelMenu = array_column(MenuScanner::entradasConRuta(), 'ruta');
 
     foreach (menu_lateral_pantallasHuerfanas() as $ruta) {
         expect($rutasDelMenu)->toContain($ruta);
     }
+});
+
+/**
+ * NINGUNA ENTRADA ABRE UN RECURSO: toda entrada del menu abre una PANTALLA.
+ *
+ * Y EL ESCANER LO MIRA: el metodo de la ruta tiene que devolver la pagina de
+ * Inertia. Una entrada que abriera un JSON (la de las tarjetas de regalo, que
+ * no tienen backoffice) mostraria un volcado crudo a quien pincha.
+ */
+test('test_ninguna_entrada_del_menu_abre_un_json_en vez_de_una_pantalla', function () {
+    $hallazgos = MenuScanner::hallazgos();
+
+    $tipos = array_values(array_unique(array_map(
+        static fn (array $hallazgo): string => $hallazgo['tipo'],
+        $hallazgos
+    )));
+
+    expect($tipos)->not->toContain('la-entrada-no-es-una-pantalla')
+        ->and($hallazgos)->toBeEmpty(MenuScanner::mensajeDeFallo($hallazgos));
+});
+
+/**
+ * Y LAS TARJETAS DE REGALO SUELTAS NO ESTAN EN EL MENU: mientras no tengan
+ * backoffice, su entrada abriria un JSON y no una pantalla.
+ *
+ * Y LA DEUDA ESTA ESCRITA CON SU NOMBRE: la F3-34 ("no hay backoffice de
+ * tarjetas") y el papel del saldo (la F3-40) ya estan.
+ */
+test('test_las_tarjetas_de_regalo_sueltas_no_estan_en_el_menu_hasta_que_tengan_backoffice', function () {
+    $rutasDelMenu = array_column(MenuScanner::entradasConRuta(), 'ruta');
+
+    expect($rutasDelMenu)->not->toContain('caja.tarjetas')
+        ->and(array_column(MenuScanner::entradasConRuta(), 'titulo'))->not->toContain('common.gift_cards');
 });
 
 /**
@@ -145,7 +200,6 @@ test('test_el_menu_dice_lo_que_puedes_hacer_y_el_contador_no_ve_las_campanas', f
     // 1. EL PERMISO DE CADA ENTRADA es el de su pantalla.
     expect(menu_lateral_entrada('cotizaciones.index')['permiso'])->toBe('quotation.read')
         ->and(menu_lateral_entrada('transferencias.index')['permiso'])->toBe('transfer.read')
-        ->and(menu_lateral_entrada('caja.tarjetas')['permiso'])->toBe('gift_card.read')
         ->and(menu_lateral_entrada('campanas.index')['permiso'])->toBe('gift_card.campaign.declare');
 
     // 2. LO QUE VE EL CONTADOR: las tres primeras, y NO las campanas.
@@ -167,6 +221,10 @@ test('test_el_menu_dice_lo_que_puedes_hacer_y_el_contador_no_ve_las_campanas', f
 /**
  * PINCHAR EN CADA ENTRADA LLEGA A SU PANTALLA: el enlace no esta roto.
  *
+ * Y SE AFIRMA LO QUE EL USUARIO VE (el componente de Inertia que se pinta),
+ * y NO un 200: un recurso JSON tambien responde 200, y quien pincha en el ve
+ * un volcado crudo, no una pantalla.
+ *
  * Y SE PRUEBA CON LAS PERSONAS DE VERDAD (el contador y el cajero), porque un
  * enlace que solo funciona con el superusuario no es un enlace.
  */
@@ -175,18 +233,28 @@ test('test_pinchar_en_cada_entrada_nueva_del_menu_llega_a_su_pantalla', function
 
     $cajero = menu_lateral_persona(PermissionSeeder::SLUG_CASHIER, $this->storeId);
 
-    // 1. EL CAJERO: ve las cuatro y llega a las cuatro.
+    $componentes = menu_lateral_componentes();
+
+    // 1. EL CAJERO: ve las tres y llega a las tres.
     foreach (menu_lateral_pantallasHuerfanas() as $ruta) {
         $url = route($ruta);
 
-        test()->actingAs($cajero)->get($url)->assertOk();
+        test()->actingAs($cajero)
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+                ->component($componentes[$ruta]));
     }
 
-    // 2. Y EL CONTADOR: llega a las tres que ve.
-    foreach (['cotizaciones.index', 'transferencias.index', 'caja.tarjetas'] as $ruta) {
+    // 2. Y EL CONTADOR: llega a las que ve (y las campanas no las ve).
+    foreach (['cotizaciones.index', 'transferencias.index'] as $ruta) {
         $url = route($ruta);
 
-        test()->actingAs($contador)->get($url)->assertOk();
+        test()->actingAs($contador)
+            ->get($url)
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+                ->component($componentes[$ruta]));
     }
 });
 
@@ -234,7 +302,6 @@ test('test_el_copy_de_las_entradas_nuevas_sale_del_catalogo_y_no_de_un_literal',
         'common.quotations',
         'common.gift_card_campaigns',
         'common.transfers',
-        'common.gift_cards',
     ];
 
     $sembrador = new LanguageCatalogSeeder;

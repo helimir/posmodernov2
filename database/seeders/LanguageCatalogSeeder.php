@@ -1954,7 +1954,6 @@ class LanguageCatalogSeeder extends Seeder
             'common.fiscal_series' => ['Fiscal series', 'Series fiscales'],
             'common.from' => ['From', 'Desde'],
             'common.gift_card_campaigns' => ['Gift card campaigns', 'Campañas de tarjetas'],
-            'common.gift_cards' => ['Gift cards', 'Tarjetas de regalo'],
             'common.inactive' => ['Inactive', 'Inactivo'],
             'common.incomes' => ['Incomes', 'Ingresos'],
             'common.installation' => ['Installation', 'Instalación'],
