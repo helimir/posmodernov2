@@ -2,6 +2,7 @@
 
 namespace App\Domain\Accounting;
 
+use App\Domain\Accounting\Enums\CashDayState;
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
@@ -526,6 +527,28 @@ final readonly class CashRegisterService
             ->value('status');
 
         return $estado === null ? null : (string) $estado;
+    }
+
+    /**
+     * EL ESTADO DEL DIA de una tienda, en una fecha de negocio.
+     *
+     * REGLA que fija este metodo: *el estado del dia son TRES, no dos*. La
+     * caja tiene `open` y `closed`, y el dia tiene ademas el dia que NUNCA se
+     * abrio: ese no es un estado de la caja, es la AUSENCIA de la caja.
+     *
+     * Y POR QUE ESTE ESTADO VIVE AQUI y no en la pantalla: el mostrador y la
+     * pagina del dia tienen que decir lo MISMO, y si cada una calculase el
+     * estado por su cuenta, las dos divergen. La resolucion es por la CLAVE
+     * NATURAL `(store_id, business_date)`: el estado es el de la caja de ESA
+     * tienda en ESA fecha de negocio, y el de otra tienda no dice nada de
+     * esta.
+     *
+     * @param  int  $storeId  Tienda de la caja.
+     * @param  DateTimeImmutable  $businessDate  Fecha de negocio: un dato del llamante.
+     */
+    public function stateFor(int $storeId, DateTimeImmutable $businessDate): CashDayState
+    {
+        return CashDayState::fromRegisterStatus($this->statusFor($storeId, $businessDate));
     }
 
     /**

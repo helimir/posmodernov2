@@ -6,6 +6,7 @@ use App\Domain\Accounting\CashClose;
 use App\Domain\Accounting\CashDay;
 use App\Domain\Accounting\CashDenominations;
 use App\Domain\Accounting\CashRegisterService;
+use App\Domain\Accounting\Enums\CashDayState;
 use App\Domain\Exceptions\DomainException;
 use App\Models\CashRegister;
 use App\Models\PrintTarget;
@@ -891,14 +892,16 @@ class CashDayController extends Controller
 
     /**
      * El ESTADO de la pagina: los tres estados de la misma pantalla.
+     *
+     * REGLA que fija este metodo: *los tres estados los dice el DOMINIO*
+     * (`CashDayState`), no esta clase. Esta clase los LEE y los pasa a la
+     * pantalla: el estado que el mostrador enseña y el estado que esta pagina
+     * enseña tienen que ser el MISMO, y si cada uno lo calculara por su cuenta,
+     * los dos divergen.
      */
     private function estado(?CashRegister $caja): string
     {
-        if ($caja === null) {
-            return 'not_opened';
-        }
-
-        return (string) $caja->status === 'closed' ? 'closed' : 'open';
+        return CashDayState::fromRegisterStatus($caja?->status)->value;
     }
 
     /**

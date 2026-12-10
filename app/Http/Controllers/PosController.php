@@ -120,13 +120,22 @@ class PosController extends Controller
      *    thousand_separator, decimal_separator }`. El codigo solo no alcanza:
      *    un importe sin simbolo ni separadores no se lee.
      *  - `catalog_page_size`: `int`.
-     *  - `register_open`: `bool`. Si la caja del dia de la TIENDA ACTIVA esta
-     *    abierta. No es un dato de adorno: es lo que permite que el mostrador
-     *    avise ANTES de cobrar, y la caja del dia es POR TIENDA.
+     *  - `register_state`: el ESTADO de la caja del dia de la TIENDA ACTIVA,
+     *    y es FINO: `not_opened` (el dia que NUNCA se abrio), `open` (esta
+     *    abierta) o `closed` (esta cerrada). Los tres los dice el DOMINIO
+     *    (`CashDayState`), no la pantalla, y la caja es POR TIENDA: es la de
+     *    la tienda activa en la fecha de negocio de esa tienda, y el estado de
+     *    otra tienda no dice nada de esta. No es un dato de adorno: es lo que
+     *    permite que el mostrador DISTINGA un dia que no esta abierto de un
+     *    dia que ya se cerro, que son dos cosas y no la misma.
      *  - `can_open_register`: `bool`. Si el usuario PUEDE abrir la caja del
      *    dia (el permiso `cash_day.open`). Lo decide el SERVIDOR: el boton
      *    del navegador es una cortesia, y un enlace que no lleva a ningun
      *    sitio es una trampa.
+     *  - `can_reopen_register`: `bool`. Si el usuario PUEDE reabrir un dia
+     *    cerrado (el permiso `cash_day.reopen`, que es OTRO permiso y es del
+     *    contador). Lo decide el SERVIDOR, por el mismo motivo: el aviso no
+     *    ofrece una accion que el usuario no puede hacer.
      */
     public function index(Request $request): Response
     {
@@ -167,15 +176,19 @@ class PosController extends Controller
             'currency_code' => $currencyCode,
             'currency' => $currency,
             'catalog_page_size' => (int) config('pos.catalog_page_size', 24),
-            // LA CAJA DEL DIA: si esta abierta, y si este usuario puede
-            // abrirla. Los DOS datos los dice el servidor: el estado es del
-            // DOMINIO (la caja es por tienda y por fecha de negocio) y el
-            // permiso es del CATALOGO de permisos.
-            'register_open' => $this->registers->statusFor(
+            // LA CAJA DEL DIA: su ESTADO y los permisos. Los TRES datos los
+            // dice el servidor: el estado es del DOMINIO (la caja es por
+            // tienda y por fecha de negocio, y el estado son TRES: el dia que
+            // nunca se abrio NO es el dia que ya se cerro) y los permisos son
+            // del CATALOGO de permisos.
+            'register_state' => $this->registers->stateFor(
                 (int) $store->id,
                 $context->businessDate()
-            ) === 'open',
+            )->value,
             'can_open_register' => $request->user()?->can(Permission::CashDayOpen->value) ?? false,
+            // Y REABRIR un dia cerrado es OTRO permiso (`cash_day.reopen`): el
+            // mostrador no ofrece la accion a quien no puede hacerla.
+            'can_reopen_register' => $request->user()?->can(Permission::CashDayReopen->value) ?? false,
             // EL PEDIDO EN ESPERA: si el usuario puede apartar un carrito. Lo
             // decide el SERVIDOR: el boton del navegador es una cortesia, y
             // un boton que no lleva a ningun sitio es una trampa.

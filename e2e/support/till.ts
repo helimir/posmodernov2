@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 
 import { translation } from './catalog';
-import { CASHIER } from './env';
+import { CASHIER, SUPERVISOR } from './env';
 import { inertiaProps } from './inertia';
 
 /**
@@ -36,13 +36,40 @@ export interface TillPaymentMethod {
  * produccion (el 419 del CSRF y las mayusculas de las rutas de Inertia).
  */
 export async function login(page: Page): Promise<void> {
+    await loginAs(page, CASHIER);
+}
+
+/**
+ * ENTRA como la persona que se le diga.
+ *
+ * REGLA que fija esta funcion: *el login es el de verdad y es el de la
+ * semilla*. Cada persona entra por el formulario, con su token CSRF y su
+ * sesion: un E2E que "cambia" de persona sin pasar por el login no prueba la
+ * sesion que la aplicacion de verdad da.
+ *
+ * Y PARA QUE HAYA DOS PERSONAS: el cajero abre y CIERRA la caja del dia, pero
+ * no la REABRE (eso es `cash_day.reopen`, y es de la supervision).
+ */
+export async function loginAs(page: Page, persona: { email: string; password: string }): Promise<void> {
+    // EL LOGIN es de GUESTS: con la sesion de otra persona puesta, el
+    // formulario no sale. Se borran las cookies (que es "otro navegador") y
+    // se entra por el formulario de verdad: el token CSRF, la sesion y el
+    // servidor son los de verdad.
+    await page.context().clearCookies();
     await page.goto('/login');
 
-    await page.locator('#email').fill(CASHIER.email);
-    await page.locator('#password').fill(CASHIER.password);
+    await page.locator('#email').fill(persona.email);
+    await page.locator('#password').fill(persona.password);
     await page.locator('form button[type="submit"]').click();
 
     await expect(page).not.toHaveURL(/\/login/);
+}
+
+/**
+ * ENTRA como el SUPERVISOR: el que puede reabrir un dia cerrado.
+ */
+export async function loginAsSupervisor(page: Page): Promise<void> {
+    await loginAs(page, SUPERVISOR);
 }
 
 /**
@@ -75,7 +102,7 @@ export async function openRegisterOfTheDay(page: Page): Promise<void> {
 
     await expect(aviso).toBeVisible();
 
-    const texto = await translation(page, 'pos.register.notice');
+    const texto = await translation(page, 'pos.register.not_opened_notice');
 
     await expect(aviso).toContainText(texto);
 
@@ -129,7 +156,102 @@ export async function ensureRegisterOfTheDay(page: Page): Promise<void> {
         return;
     }
 
+    // Y SI ESTA CERRADA, NO SE ABRE: reabrir un dia cerrado es
+    // `cash_day.reopen`, y el cajero no lo tiene. El mensaje lo dice, porque
+    // un fallo que no se puede arreglar es una obscuridad.
+    const estado = await aviso.getAttribute('data-register-state');
+
+    if (estado === 'closed') {
+        throw new Error(
+            [
+                'La caja del dia esta CERRADA y el cajero no puede reabrirla (cash_day.reopen).',
+                'El E2E que necesita cobrar tiene que reabrirla antes: entra como el supervisor.',
+            ].join(' '),
+        );
+    }
+
     await openRegisterOfTheDay(page);
+}
+
+/**
+ * CIERRA la caja del dia, desde la pantalla del dia.
+ *
+ * REGLA que fija esta funcion: *el cierre se cuenta por PIEZAS*. El cajero
+ * cuenta lo que hay en el cajon, y el desglose que espera el libro es lo que
+ * se cuenta: por eso el E2E cuenta el desglose que la propia pantalla le
+ * entrego (los props), y no escribe el catalogo de piezas de la tienda.
+ *
+ * Y EL MOTIVO se escribe solo si lo pide: un descuadre por encima del umbral
+ * no se cierra sin explicacion, y el E2E no tiene que inventar un descuadre
+ * para poder cerrar.
+ */
+export async function closeRegisterOfTheDay(page: Page): Promise<void> {
+    // LA CAJA DEL DIA: la pantalla donde se cierra.
+    await page.goto('/caja/dia');
+
+    // LAS PIEZAS contadas: el desglose que dice el libro.
+    const props = await inertiaProps(page);
+    const conteo = props.count as { expected?: { id: number; count: number }[] } | undefined;
+    const esperadas = conteo?.expected ?? [];
+
+    for (const pieza of esperadas) {
+        if (pieza.count > 0) {
+            await page.locator(`#pieza-${pieza.id}`).fill(String(pieza.count));
+        }
+    }
+
+    // EL MOTIVO: el cierre lo pide cuando hay descuadre, y el desglose puede
+    // no formar el importe entero (la moneda no tiene la pieza que falta). Se
+    // espera a que la pantalla lo pida: el motivo sale cuando lo pide.
+    const motivo = page.locator('#close_reason');
+
+    await expect
+        .poll(async () => (await motivo.count()) > 0, { timeout: 5_000 })
+        .toBe(true)
+        .catch(() => undefined);
+
+    if ((await motivo.count()) > 0) {
+        await motivo.fill('Conteo del E2E: el desglose que dice el libro');
+    }
+
+    // EL FORMULARIO de cierre: con la caja abierta hay UN solo formulario con
+    // boton (el de apertura solo sale sin caja, y el de reapertura solo con la
+    // caja cerrada).
+    await page.locator('form button[type="submit"]').click();
+
+    // Y la caja esta CERRADA: el estado lo dice la pagina. Y la pagina se
+    // vuelve a pedir ENTERA, porque la recarga de Inertia no reescribe el
+    // atributo `data-page` (los props que se leen de ahi son los de la
+    // visita, no los de la recarga).
+    await page.goto('/caja/dia');
+
+    await expect.poll(async () => (await inertiaProps(page)).state).toBe('closed');
+}
+
+/**
+ * REABRE la caja del dia, desde la pantalla del dia.
+ *
+ * REGLA que fija esta funcion: *reabrir un dia cerrado es una SUPERVISION*.
+ * El motivo es obligatorio (sin motivo no se deshace un cierre sellado) y el
+ * permiso es `cash_day.reopen`, que NO es del cajero: por eso esta funcion la
+ * usa quien puede, y el E2E entra antes como ese.
+ */
+export async function reopenRegisterOfTheDay(page: Page): Promise<void> {
+    // LA CAJA DEL DIA: la pantalla donde se reabre.
+    await page.goto('/caja/dia');
+
+    // EL MOTIVO: obligatorio.
+    await page.locator('#reopen_reason').fill('El E2E deja la caja abierta para las demas pruebas');
+
+    // Y EL BOTON de reapertura.
+    await page.locator('form:has(#reopen_reason) button[type="submit"]').click();
+
+    // Y la caja esta ABIERTA otra vez: el estado lo dice la pagina. Y la
+    // pagina se vuelve a pedir ENTERA, porque la recarga de Inertia no
+    // reescribe el atributo `data-page`.
+    await page.goto('/caja/dia');
+
+    await expect.poll(async () => (await inertiaProps(page)).state).toBe('open');
 }
 
 /**

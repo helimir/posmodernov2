@@ -3,10 +3,14 @@ import { expect, test } from './support/fixtures';
 import {
     addProductToCart,
     chooseCashPayment,
+    closeRegisterOfTheDay,
+    ensureRegisterOfTheDay,
     expectTotal,
     firstProductCode,
     login,
+    loginAsSupervisor,
     openRegisterOfTheDay,
+    reopenRegisterOfTheDay,
     searchProduct,
     typeReceivedAmount,
 } from './support/till';
@@ -44,7 +48,7 @@ test.describe('el flujo del cajero', () => {
 
         await expect(aviso).toBeVisible();
 
-        const textoAviso = await translation(page, 'pos.register.notice');
+        const textoAviso = await translation(page, 'pos.register.not_opened_notice');
 
         await expect(aviso).toContainText(textoAviso);
 
@@ -135,5 +139,77 @@ test.describe('el flujo del cajero', () => {
 
         await expect(page.locator('body')).toContainText(numero);
         await expect(page.locator('body')).toContainText(control);
+    });
+
+    test('con la caja del dia cerrada, el mostrador dice que esta cerrada y no ofrece lo que no se puede hacer', async ({ page }) => {
+        await login(page);
+
+        // LA CAJA DEL DIA, ABIERTA: el flujo del cajero la abre, y esta prueba
+        // la cierra (el cierre es de UNA unidad: una fecha de negocio, una
+        // caja).
+        await ensureRegisterOfTheDay(page);
+
+        // SE CIERRA, desde la pantalla del dia, contando las piezas que dice
+        // el libro.
+        await closeRegisterOfTheDay(page);
+
+        // EL MOSTRADOR: ahora el aviso dice OTRA cosa. El estado va en el
+        // atributo, que es DATO y no depende del idioma.
+        await page.goto('/caja');
+
+        const aviso = page.getByTestId('pos-register-notice');
+
+        await expect(aviso).toBeVisible();
+        await expect(aviso).toHaveAttribute('data-register-state', 'closed');
+
+        // LAS TRES FRASES del catalogo: que esta cerrada, que no se puede
+        // abrir, y que reabrirlo es `cash_day.reopen`. El copy se compara con
+        // el CATALOGO que la propia aplicacion entrego.
+        await expect(aviso).toContainText(await translation(page, 'pos.register.closed_notice'));
+        await expect(aviso).toContainText(await translation(page, 'pos.register.closed_cannot_open'));
+        await expect(aviso).toContainText(await translation(page, 'pos.register.closed_reopen_permission'));
+
+        // Y NO HAY NINGUNA ACCION: el cajero NO tiene `cash_day.reopen`, y el
+        // aviso no le ofrece una accion que no puede hacer. Ni reabrir (que
+        // es de otro permiso) ni abrir (que un dia cerrado no se abre).
+        await expect(page.getByTestId('pos-reopen-register')).toHaveCount(0);
+        await expect(page.getByTestId('pos-open-register')).toHaveCount(0);
+
+        // Y EL COBRO SIGUE RECHAZANDOSE, con su motivo: una caja cerrada no
+        // admite movimientos, y la regla del cobro no se toca.
+        const codigo = await firstProductCode(page);
+
+        await searchProduct(page, codigo);
+        await addProductToCart(page, codigo);
+        await expectTotal(page);
+        await typeReceivedAmount(page);
+        await chooseCashPayment(page);
+
+        await page.getByTestId('pos-charge').click();
+
+        const error = page.getByTestId('pos-charge-error');
+
+        await expect(error).toBeVisible();
+
+        const motivo = await translation(page, 'pos.cobro.caja_no_abierta');
+
+        await expect(error).toContainText(motivo.split('{detalle}')[0] ?? motivo);
+
+        // Y QUIEN TIENE EL PERMISO SI VE LA ACCION: el supervisor, que tiene
+        // `cash_day.reopen` (que el cajero NO tiene).
+        await loginAsSupervisor(page);
+        await page.goto('/caja');
+
+        await expect(page.getByTestId('pos-register-notice')).toHaveAttribute('data-register-state', 'closed');
+        await expect(page.getByTestId('pos-reopen-register')).toBeVisible();
+
+        // Y LA CAJA SE REABRE, para que el E2E que venga la encuentre abierta:
+        // una caja cerrada no admite movimientos, y el E2E que cobra la
+        // necesita.
+        await reopenRegisterOfTheDay(page);
+
+        await page.goto('/caja');
+
+        await expect(page.getByTestId('pos-register-notice')).toHaveCount(0);
     });
 });
