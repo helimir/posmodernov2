@@ -5,220 +5,266 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { useTranslator } from '@/lib/i18n';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { ArrowLeftRight, Banknote, BookOpen, Calculator, CalendarClock, ChartColumn, Cpu, FileText, FileWarning, Folder, Hash, Landmark, LayoutGrid, Layers, ListChecks, NotebookTabs, Package, PackageSearch, Plug, Printer, Radio, Receipt, ReceiptText, Scale, ScanLine, ScrollText, ShieldCheck, Ticket, TrendingUp, TriangleAlert, Truck, Users, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Banknote, BookOpen, Calculator, CalendarClock, ChartColumn, Cpu, FileText, FileWarning, Folder, Gift, Hash, Landmark, LayoutGrid, Layers, ListChecks, NotebookTabs, Package, PackageSearch, Plug, Printer, Radio, Receipt, ReceiptText, Scale, ScanLine, ScrollText, ShieldCheck, Ticket, TrendingUp, TriangleAlert, Truck, Users, Wallet } from 'lucide-react';
 import { usePermissions } from '@/lib/permissions';
 import AppLogo from './app-logo';
 
+/**
+ * EL MENU LATERAL: las secciones del panel.
+ *
+ * REGLA que fija este fichero: *cada entrada nombra su RUTA y pide el MISMO
+ * permiso que la protege*.
+ *
+ *  - LA RUTA POR SU NOMBRE (Ziggy), nunca una URL escrita a mano: la URL
+ *    escrita a mano es una segunda verdad, y una ruta renombrada deja el menu
+ *    apuntando a un 404 que nadie ve (el menu solo se probaba a ojo).
+ *  - EL PERMISO DE LA PANTALLA: la entrada se pinta SOLO para quien puede
+ *    abrirla, y con el MISMO slug que la protege en el servidor. Una entrada
+ *    con otro permiso es un enlace que devuelve un 403 a quien lo ve.
+ *
+ * Y EL TITULO sale del CATALOGO (`t('common....')`): el menu es un componente
+ * de TODAS las pantallas, y su copy vive en el area `common` (la que todas
+ * declaran). Una clave de otra area no llegaria a las pantallas que no la
+ * declaran, y la persona veria `quotations.index.title` en vez del texto.
+ *
+ * Y LA CAJA (el mostrador) NO ESTA: es un TERMINAL, con su propio layout
+ * (`pos-layout.tsx`), sin navegacion lateral. Se abre por URL, como un
+ * terminal se abre.
+ */
 export function AppSidebar() {
     const t = useTranslator();
     const mainNavItems: NavItem[] = [
         {
             title: t('common.dashboard'),
-            url: '/dashboard',
+            url: route('dashboard'),
             icon: LayoutGrid,
             permission: 'dashboard.read',
         },
         {
             title: t('common.sales'),
-            url: '/ventas',
+            url: route('ventas.index'),
             icon: Receipt,
             permission: 'sales.read',
         },
         {
             title: t('common.void_requests'),
-            url: '/ventas/solicitudes-anulacion',
+            url: route('ventas.solicitudes-anulacion'),
             icon: FileWarning,
             permission: 'sales.void',
         },
         {
+            title: t('common.quotations'),
+            url: route('cotizaciones.index'),
+            icon: FileText,
+            permission: 'quotation.read',
+        },
+        {
             title: t('common.catalog'),
-            url: '/catalogo',
+            url: route('catalogo.index'),
             icon: Package,
             permission: 'catalog.read',
         },
         {
             title: t('common.customers'),
-            url: '/clientes',
+            url: route('clientes.index'),
             icon: Users,
             permission: 'customer.read',
         },
         {
             title: t('common.installments'),
-            url: '/cuotas',
+            url: route('cuotas.index'),
             icon: CalendarClock,
             permission: 'installment.read',
         },
         {
             title: t('common.returns'),
-            url: '/ventas/devoluciones',
+            url: route('ventas.devoluciones.index'),
             icon: ArrowLeftRight,
             permission: 'sale_return.read',
         },
         {
             title: t('common.purchases'),
-            url: '/compras',
+            url: route('compras.index'),
             icon: NotebookTabs,
             permission: 'purchase.read',
         },
         {
             title: t('common.suppliers'),
-            url: '/proveedores',
+            url: route('proveedores.index'),
             icon: Truck,
             permission: 'supplier.read',
         },
         {
+            title: t('common.transfers'),
+            url: route('transferencias.index'),
+            icon: ArrowLeftRight,
+            permission: 'transfer.read',
+        },
+        {
+            title: t('common.gift_cards'),
+            url: route('caja.tarjetas'),
+            icon: Gift,
+            permission: 'gift_card.read',
+        },
+        {
+            title: t('common.gift_card_campaigns'),
+            url: route('campanas.index'),
+            icon: Layers,
+            permission: 'gift_card.campaign.declare',
+        },
+        {
             title: t('common.cash_day'),
-            url: '/caja/dia',
+            url: route('caja.dia'),
             icon: ScanLine,
             permission: 'cash_day.read',
         },
         {
             title: t('common.expenses'),
-            url: '/contabilidad/gastos',
+            url: route('contabilidad.gastos.index'),
             icon: Wallet,
             permission: 'expense.read',
         },
         {
             title: t('common.incomes'),
-            url: '/contabilidad/ingresos',
+            url: route('contabilidad.ingresos.index'),
             icon: Banknote,
             permission: 'income.read',
         },
         {
             title: t('common.bank_movements'),
-            url: '/contabilidad/banca',
+            url: route('contabilidad.banca.index'),
             icon: ArrowLeftRight,
             permission: 'banking.read',
         },
         {
             title: t('common.low_stock'),
-            url: '/reportes/stock',
+            url: route('reportes.stock'),
             icon: TriangleAlert,
             permission: 'report.read',
         },
         {
             title: t('common.sales_by_period'),
-            url: '/reportes/ventas',
+            url: route('reportes.ventas'),
             icon: ChartColumn,
             permission: 'report.read',
         },
         {
             title: t('common.sales_by_product'),
-            url: '/reportes/ventas/productos',
+            url: route('reportes.ventas.productos'),
             icon: Layers,
             permission: 'report.read',
         },
         {
             title: t('common.sales_by_cashier'),
-            url: '/reportes/ventas/cajeros',
+            url: route('reportes.ventas.cajeros'),
             icon: ReceiptText,
             permission: 'report.read',
         },
         {
             title: t('common.vat_by_rate'),
-            url: '/reportes/iva',
+            url: route('reportes.iva'),
             icon: FileText,
             permission: 'report.read',
         },
         {
             title: t('common.profit_and_loss'),
-            url: '/reportes/resultados',
+            url: route('reportes.resultados'),
             icon: TrendingUp,
             permission: 'report.read',
         },
         {
             title: t('common.cash_book'),
-            url: '/reportes/libro-caja',
+            url: route('reportes.libro-caja'),
             icon: Wallet,
             permission: 'report.read',
         },
         {
             title: t('common.customer_aging'),
-            url: '/reportes/clientes',
+            url: route('reportes.clientes'),
             icon: NotebookTabs,
             permission: 'report.read',
         },
         {
             title: t('common.valued_inventory'),
-            url: '/reportes/inventario',
+            url: route('reportes.inventario'),
             icon: PackageSearch,
             permission: 'report.read',
         },
         {
             title: t('common.cash_count'),
-            url: '/reportes/arqueo',
+            url: route('reportes.arqueo'),
             icon: Calculator,
             permission: 'report.read',
         },
         {
             title: t('common.z_by_period'),
-            url: '/reportes/z',
+            url: route('reportes.z'),
             icon: Scale,
             permission: 'report.read',
         },
         {
             title: t('common.users'),
-            url: '/usuarios',
+            url: route('usuarios.index'),
             icon: Users,
             permission: 'user.read',
         },
         {
             title: t('common.roles'),
-            url: '/roles',
+            url: route('roles.index'),
             icon: ShieldCheck,
             permission: 'role.read',
         },
         {
             title: t('common.print_destinations'),
-            url: '/impresion/destinos',
+            url: route('impresion.destinos.index'),
             icon: Plug,
             permission: 'printing.read',
         },
         {
             title: t('common.printers'),
-            url: '/impresion/impresoras',
+            url: route('impresion.impresoras.index'),
             icon: Printer,
             permission: 'printing.read',
         },
         {
             title: t('common.print_queue'),
-            url: '/impresion/trabajos',
+            url: route('impresion.trabajos.index'),
             icon: ListChecks,
             permission: 'printing.read',
         },
         {
             title: t('common.my_tickets'),
-            url: '/impresion/mis-trabajos',
+            url: route('impresion.mis-trabajos.index'),
             icon: Ticket,
             permission: 'printing.own',
         },
         {
             title: t('common.print_agents'),
-            url: '/impresion/agentes',
+            url: route('impresion.agentes.index'),
             icon: Cpu,
             permission: 'printing.read',
         },
         {
             title: t('common.fiscal_series'),
-            url: '/fiscal/series',
+            url: route('fiscal.series.index'),
             icon: Hash,
             permission: 'fiscal.read',
         },
         {
             title: t('common.fiscal_profiles'),
-            url: '/fiscal/perfiles',
+            url: route('fiscal.profiles.index'),
             icon: Landmark,
             permission: 'fiscal.read',
         },
         {
             title: t('common.fiscal_providers'),
-            url: '/fiscal/proveedores',
+            url: route('fiscal.providers.index'),
             icon: Radio,
             permission: 'fiscal.read',
         },
         {
             title: t('common.paper_contingency'),
-            url: '/fiscal/contingencia',
+            url: route('fiscal.contingencia.index'),
             icon: ScrollText,
             permission: 'contingency.read',
         },
@@ -250,7 +296,7 @@ export function AppSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href="/dashboard" prefetch>
+                            <Link href={route('dashboard')} prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>
