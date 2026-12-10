@@ -1,3 +1,12 @@
+- [x] **F3-42** **El VALOR DEL STOCK Y LOS AJUSTES QUE FALTAN (proveedor y banco).** Dep: F3-15, F3-20,
+  F3-41
+    - **F3-42 (PR #250, fusionada)**: el enunciado estaba **desfasado** ✅ (el lote ya llevaba el valor ✅, el
+      banco ya se corrigia ✅, el anticipo ya no se trasladaba ✅) → lo que faltaba era el **stock** ✅ y el
+      **proveedor** ✅ · **corregir el stock es un CONSUMO** ✅ (del FIFO ✅, con su **traza** ✅: sin ella la
+      correccion se confunde con una venta ✅) · el proveedor recibe **el mismo tratamiento** que el cliente
+      ✅ (delta con su signo ✅, misma transaccion ✅, auditado ✅, idempotente ✅) · y el delta **dice su
+      unidad** ✅.
+
 - [x] **F3-41** **El ESTADO OPERATIVO DE LOS SALDOS: la firma es el acta, no la carga.** Dep: F3-15,
   F3-17, F3-20, F3-22
     - **F3-41 (PR #248, fusionada)**: la firma deja el **acta** ✅ y el estado **operativo** se deriva de

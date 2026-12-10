@@ -2859,6 +2859,27 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - ⚠️ **UN CREDITO A FAVOR NO SE PUEDE COBRAR**: el cobro resta ✅ y el credito tambien resta ✅ → compensar un acreedor necesita **otro tipo de movimiento** ✅, que no existe ✅ → lo dejo nombrado y con su prueba ✅ (el modelo vigente ✅), **no** lo arreglo de contrabando ✅.
 - ⚠️ **LA RE-CERTIFICACION ES UN `UPDATE` DE LA CARGA** ✅ (el acta es uno por par ✅): el procedimiento de quien puede corregir la carga y con que firma es **del mantenedor** ✅.
 
+### F3-42 — El VALOR DEL STOCK Y LOS AJUSTES QUE FALTAN (proveedor y banco) (PR #250)
+
+**EL ENUNCIADO ESTABA PARCIALMENTE DESFASADO, Y SE VERIFICO ANTES DE ESCRIBIR**: el **lote ya llevaba el valor** ✅ (desde la F3-15 ✅: el `unit_cost` ✅ sale del valor certificado ÷ cantidad ✅ → 25.0000 ✅ → el inventario valorado decia 250.0000 ✅) · la **cuenta bancaria ya se corrigia** ✅ (desde la F3-20 ✅: **no tiene mini-libro** ✅ → su estado operativo **ES** el libro ✅) · el **anticipo ya no se trasladaba** ✅ y ya se decia ✅ (el `max(0, balance)` ✅) · y la **tolerancia del redondeo** ya andaba ✅ (`TOLERANCIA_DEL_COSTE` ✅) → lo que faltaba de verdad era: **el STOCK** ✅ (su correccion no llegaba al almacen ✅) y el **PROVEEDOR** ✅ (su libro no tenia ajuste ✅).
+
+**Y CORREGIR EL STOCK ES UN CONSUMO, NO UN REBAJO**: un lote **no se toca** ✅ (10 recibidas ✅ / 2 consumidas ✅ / 8 disponibles ✅) → lo que baja **se consume** del FIFO ✅ y **deja su traza** ✅ en `opening_balance_lot_consumptions` ✅ → y la traza **no es un adorno** ✅: sin ella, la correccion **se confunde con una VENTA** ✅ (que tambien consume el lote ✅) y la certificacion pareceria desfasada despues de vender ✅ → por eso la medida del estado operativo resta **el consumo de la correccion** ✅, no el de la venta ✅.
+
+**Y EL PROVEEDOR RECIBE EL MISMO TRATAMIENTO QUE EL CLIENTE**: `opening_adjustment` ✅ (tipo propio ✅), el delta **con su signo** ✅, con su certificacion ✅, en la **misma transaccion** que el asiento ✅, auditado ✅ (`opening_balance.adjusted` ✅, ahora **con su unidad** ✅) e idempotente por el delta ✅.
+
+**Y EL POSTGRES OBLIGA A DOS MIGRACIONES**: el enum no admite el valor nuevo en la misma transaccion que lo añade (`unsafe use of new value` ✅) → el `ALTER TYPE ... ADD VALUE` ✅ va en una ✅ y el `CHECK` ✅ que lo nombra ✅ en otra ✅ → y los CHECKs se levantan **`NOT VALID`** ✅ (una fila huerfana no puede impedir el despliegue ✅).
+
+**Y EL DELTA DICE SU UNIDAD**: `-2.0000 unidades` ✅ (el stock ✅) o `+50.0000 importe` ✅ (el proveedor ✅) → un numero sin unidad **no dice lo que es** ✅.
+
+**Y LA IDEMPOTENCIA**: se puede corregir dos veces ✅ → la segunda **no escribe nada** ✅ ("No hay nada que corregir" ✅).
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **LA CERTIFICACION CORREGIDA AL ALTA NO TIENE CAMINO**: el acta dice mas unidades de las que hay ✅ y **añadir stock es otro hecho** ✅ (un lote nuevo ✅, la regla de la F3-22 ✅) → la certificacion se queda desfasada ✅ y el comando **lo dice** ✅.
+- ⚠️ **LA CERTIFICACION QUE CAMBIA DE VALOR SIN CAMBIAR DE UNIDADES**: el coste unitario de un lote ✅ es un dato de su **nacimiento** ✅ y no se reescribe ✅ → tambien se queda desfasada ✅, y se dice ✅.
+- ⚠️ **LA CORRECCION DEL STOCK FALLA SI EL ALMACEN NO DA** ✅: si ya se vendo mas de lo que el acta corrige ✅, el consumo no cabe ✅ y **no entra ni el consumo ni el asiento** ✅ (misma transaccion ✅) → se dice "stock insuficiente" ✅.
+- ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** ✅: un enum de PostgreSQL no pierde valores ✅ (`DROP VALUE` no existe ✅) → la vuelta atras es **manual** ✅ y solo vale con la base sin ajustes ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
