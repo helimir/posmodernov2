@@ -49,8 +49,8 @@ final readonly class OpeningStockCorrection
      * @param  string  $quantity  Cuantas unidades se llevan del almacen, como
      *                            texto decimal.
      * @param  int  $openingBalanceId  La CERTIFICACION que origino el consumo.
-     * @return list<array{lot_id: int, quantity: string, unit_cost: string}> La
-     *                                                                       traza por lote.
+     * @return list<array{id: int, lot_id: int, quantity: string, unit_cost: string}>
+     *                                                                                La traza por lote.
      */
     public function consume(int $storeId, int $productId, string $quantity, int $openingBalanceId): array
     {
@@ -67,22 +67,29 @@ final readonly class OpeningStockCorrection
 
         // Y LA TRAZA: que certificacion, que lote, cuanto y a que coste. Sin
         // ella, este consumo seria indistinguible de una venta.
+        $traza = [];
+
         foreach ($taken as $lote) {
-            $this->connection->table('opening_balance_lot_consumptions')->insert([
-                'opening_balance_id' => $openingBalanceId,
+            $traza[] = [
+                'id' => (int) $this->connection->table('opening_balance_lot_consumptions')->insertGetId([
+                    'opening_balance_id' => $openingBalanceId,
+                    'lot_id' => $lote['lot_id'],
+                    'product_id' => $productId,
+                    'store_id' => $storeId,
+                    'quantity' => $lote['quantity'],
+                    'unit_cost' => $lote['unit_cost'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]),
                 'lot_id' => $lote['lot_id'],
-                'product_id' => $productId,
-                'store_id' => $storeId,
                 'quantity' => $lote['quantity'],
                 'unit_cost' => $lote['unit_cost'],
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            ];
         }
 
         // EL CACHE del stock, en la MISMA transaccion del consumo.
         (new StockInvariant($this->connection))->refresh($productId, $storeId);
 
-        return $taken;
+        return $traza;
     }
 }

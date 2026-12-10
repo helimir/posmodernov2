@@ -482,7 +482,7 @@ final readonly class OpeningBalanceFacts
                 openingBalanceId: $certificacion,
             );
 
-            return $consumidas === [] ? 0 : (int) $consumidas[0]['lot_id'];
+            return $consumidas === [] ? 0 : (int) $consumidas[0]['id'];
         }
 
         throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_AJUSTE, [
