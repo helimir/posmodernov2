@@ -6,6 +6,7 @@ use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
 use App\Domain\Inventory\OpeningLotService;
+use App\Domain\Inventory\OpeningStockCorrection;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Purchasing\SupplierService;
 use Brick\Math\BigDecimal;
@@ -106,7 +107,7 @@ final readonly class OpeningBalanceFacts
                 }
 
                 $hechos = $this->hechosDe($storeId, $saldo);
-                $medida = $this->medidaDe($hechos, $saldo);
+                $medida = $this->medidaDe($storeId, $hechos, $saldo);
                 $estado = $this->estadoDe($saldo, $medida);
 
                 // EL DESFASE DEL ESTADO OPERATIVO: lo que las certificaciones
@@ -211,7 +212,7 @@ final readonly class OpeningBalanceFacts
      * @param  array<string, mixed>  $saldo
      * @return array{cantidad: string, valor: string}|null
      */
-    public function medidaDe(array $hechos, array $saldo): ?array
+    public function medidaDe(int $storeId, array $hechos, array $saldo): ?array
     {
         if ($hechos === []) {
             return null;
@@ -230,6 +231,24 @@ final readonly class OpeningBalanceFacts
                     ->plus(
                         BigDecimal::of((string) $lote->quantity_received)
                             ->multipliedBy((string) $lote->unit_cost)
+                            ->toScale(self::SCALE, RoundingMode::HALF_UP)
+                    )
+                    ->toScale(self::SCALE, RoundingMode::HALF_UP);
+            }
+
+            // Y LA CONSUMPTION DE LA CORRECCION: lo que la correccion se llevo
+            // del almacen (una traza, no un reBAJO del lote). Sin restarla, la
+            // certificacion pareceria desfasada despues de haber VENDIDO (la
+            // venta tambien consume el lote, y no es una correccion).
+            foreach ($this->consumcionesDeCorreccion($storeId, $saldo) as $consumo) {
+                $cantidad = $cantidad
+                    ->minus(BigDecimal::of((string) $consumo->quantity))
+                    ->toScale(self::SCALE, RoundingMode::HALF_UP);
+
+                $valor = $valor
+                    ->minus(
+                        BigDecimal::of((string) $consumo->quantity)
+                            ->multipliedBy((string) $consumo->unit_cost)
                             ->toScale(self::SCALE, RoundingMode::HALF_UP)
                     )
                     ->toScale(self::SCALE, RoundingMode::HALF_UP);
@@ -263,7 +282,7 @@ final readonly class OpeningBalanceFacts
      */
     public function deltaDe(int $storeId, array $saldo): string
     {
-        $medida = $this->medidaDe($this->hechosDe($storeId, $saldo), $saldo);
+        $medida = $this->medidaDe($storeId, $this->hechosDe($storeId, $saldo), $saldo);
 
         if ($medida === null) {
             return (string) BigDecimal::of((string) $saldo['amount'])
@@ -330,30 +349,79 @@ final readonly class OpeningBalanceFacts
      * EL AJUSTE de una certificacion, si su familia lo tiene.
      *
      * REGLA que fija este metodo: *el ajuste solo existe donde el estado
-     * operativo es un LIBRO*. El mini-libro del cliente admite un delta como
-     * un movimiento mas; el del stock es un LOTE, y un lote solo puede sumar
-     * (su disponibilidad no puede ser negativa): rebajar el lote de apertura
-     * es un consumo de correccion, y el consumo es del FIFO.
+     * operativo admite un DELTA*.
+     *
+     *  - el CLIENTE y el PROVEEDOR: su estado operativo es un LIBRO (el
+     *    mini-libro), y un libro admite un delta como un movimiento mas, CON
+     *    SU SIGNO (el delta es dinero);
+     *  - el STOCK: su estado operativo es un LOTE, y un lote solo puede SUMAR
+     *    (su disponibilidad no puede ser negativa): rebajar el lote de
+     *    apertura es un CONSUMO de correccion, y el consumo es del FIFO. Su
+     *    delta es de UNIDADES, no de dinero.
      *
      * Y UN DELTA DE CERO NO ES UN AJUSTE: si los hechos ya dicen lo que dice
      * el acta, no hay nada que ajustar (y la correccion es idempotente).
      *
+     * Y UN DELTA QUE NO SE PUEDE AJUSTAR NO ES UN AJUSTE: el del stock que
+     * SUBE (el acta dice mas unidades de las que hay) necesita un HECHO que
+     * anade stock (un lote nuevo), y ese hecho no existe todavia: la
+     * certificacion se queda desfasada, y el comando lo dice.
+     *
      * @param  array<string, mixed>  $saldo
-     * @return array{delta: string}|null
+     * @return array{delta: string, unidad: string}|null
      */
     public function ajusteDe(int $storeId, array $saldo): ?array
     {
-        if ($saldo['kind'] !== OpeningBalanceFamilies::FAMILIA_CLIENTE) {
+        if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_CLIENTE
+            || $saldo['kind'] === OpeningBalanceFamilies::FAMILIA_PROVEEDOR) {
+            $delta = $this->deltaDe($storeId, $saldo);
+
+            if (BigDecimal::of($delta)->isZero()) {
+                return null;
+            }
+
+            return ['delta' => $delta, 'unidad' => 'importe'];
+        }
+
+        if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_STOCK) {
+            return $this->ajusteDelStock($storeId, $saldo);
+        }
+
+        return null;
+    }
+
+    /**
+     * EL AJUSTE del STOCK: el DELTA de UNIDADES, que se consume.
+     *
+     * REGLA que fija este metodo: *el delta del stock es de unidades, y lo que
+     * BAJA se consume*. La certificacion corregida a la baja deja el almacen
+     * con menos unidades, y esas unidades se CONSUMEN (no se rebajan del
+     * lote): el consumo es del FIFO, y deja su traza.
+     *
+     * Y EL DELTA AL ALTA NO SE AJUSTA: el acta dice mas unidades de las que
+     * hay, y anadir stock es otro hecho (un lote nuevo), no una correccion.
+     *
+     * @param  array<string, mixed>  $saldo
+     * @return array{delta: string, unidad: string}|null
+     */
+    private function ajusteDelStock(int $storeId, array $saldo): ?array
+    {
+        $medida = $this->medidaDe($storeId, $this->hechosDe($storeId, $saldo), $saldo);
+
+        // SIN HECHO no hay ajuste: esa certificacion la lleva el aplicador.
+        if ($medida === null) {
             return null;
         }
 
-        $delta = $this->deltaDe($storeId, $saldo);
+        $delta = BigDecimal::of((string) $saldo['quantity'])
+            ->minus(BigDecimal::of($medida['cantidad']))
+            ->toScale(self::SCALE, RoundingMode::HALF_UP);
 
-        if (BigDecimal::of($delta)->isZero()) {
+        if ($delta->isZero() || $delta->isPositive()) {
             return null;
         }
 
-        return ['delta' => $delta];
+        return ['delta' => (string) $delta, 'unidad' => 'unidades'];
     }
 
     /**
@@ -366,11 +434,10 @@ final readonly class OpeningBalanceFacts
      * ya existe no se reescribe (un lote es lo que el FIFO consume, y el valor
      * de un lote consumido no se toca), y el delta es lo que falta.
      *
-     * Y SOLO LA FAMILIA DEL CLIENTE tiene ajuste: su estado operativo es un
-     * LIBRO (el mini-libro), y un libro admite un delta como un movimiento
-     * mas. El del stock es un LOTE, y un lote solo puede SUMAR (su
-     * disponibilidad no puede ser negativa): rebajar el lote de apertura es
-     * un consumo de correccion, y el consumo es del FIFO.
+     * Y CADA FAMILIA TIENE SU FORMA DE AJUSTE: el cliente y el proveedor, un
+     * MOVIMIENTO en su mini-libro (con su signo, que es dinero); y el stock, un
+     * CONSUMO del FIFO (que son unidades): un lote no se reBAJA, y rebajarlo
+     * serian las unidades que nunca entraron en el almacen.
      *
      * @param  array<string, mixed>  $saldo
      * @param  string  $delta  La diferencia entre el acta y lo que dicen los
@@ -393,9 +460,34 @@ final readonly class OpeningBalanceFacts
             );
         }
 
+        if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_PROVEEDOR) {
+            return (new SupplierService($this->connection))->registerOpeningAdjustment(
+                supplierId: (int) $saldo['entity_id'],
+                storeId: $storeId,
+                amount: $delta,
+                referenceNo: 'AJUSTE-APERTURA-'.$certificacion,
+                entryDate: $this->fecha((string) $saldo['as_of']),
+                openingBalanceId: $certificacion,
+            );
+        }
+
+        if ($saldo['kind'] === OpeningBalanceFamilies::FAMILIA_STOCK) {
+            // EL AJUSTE DEL STOCK ES UN CONSUMO: el lote no se reBAJA (su
+            // `origin` es un dato inmutable de nacimiento y `available >= 0`
+            // prohibe lo negativo), y lo que baja se consume del FIFO.
+            $consumidas = (new OpeningStockCorrection($this->connection))->consume(
+                storeId: $storeId,
+                productId: (int) $saldo['entity_id'],
+                quantity: (string) BigDecimal::of($delta)->abs()->toScale(self::SCALE, RoundingMode::HALF_UP),
+                openingBalanceId: $certificacion,
+            );
+
+            return $consumidas === [] ? 0 : (int) $consumidas[0]['id'];
+        }
+
         throw new DomainException(DomainErrorCode::ACCOUNTING_DIAGNOSTICO_FAMILIA_SIN_AJUSTE, [
             'detail' => "La familia '{$saldo['kind']}' no tiene ajuste en el estado operativo: "
-            .'su estado operativo es un LOTE, y un lote solo puede sumar.',
+            .'su camino es el asiento.',
         ]);
     }
 
@@ -534,7 +626,7 @@ final readonly class OpeningBalanceFacts
         $conReferencia = $this->connection->table('supplier_ledger_entries')
             ->where('store_id', $storeId)
             ->where('supplier_id', (int) $saldo['entity_id'])
-            ->where('type', 'opening')
+            ->whereIn('type', ['opening', 'opening_adjustment'])
             ->where('opening_balance_id', (int) $saldo['id'])
             ->orderBy('id')
             ->get()
@@ -549,6 +641,30 @@ final readonly class OpeningBalanceFacts
             ->where('supplier_id', (int) $saldo['entity_id'])
             ->where('type', 'opening')
             ->whereNull('opening_balance_id')
+            ->orderBy('id')
+            ->get()
+            ->all();
+    }
+
+    /**
+     * Las CONSUMCIONES DE CORRECCION de una certificacion de stock: lo que la
+     * correccion se llevo del almacen.
+     *
+     * REGLA que fija este metodo: *la correccion se distingue de la venta por
+     * su traza*. La venta tambien consume el lote, pero su traza esta en
+     * `sale_item_lot_consumptions` (y la de la correccion, aqui): sin esta
+     * distincion, la certificacion pareceria desfasada despues de haber
+     * vendido, que no es un desfase.
+     *
+     * @param  array<string, mixed>  $saldo
+     * @return list<object>
+     */
+    private function consumcionesDeCorreccion(int $storeId, array $saldo): array
+    {
+        return $this->connection->table('opening_balance_lot_consumptions')
+            ->where('store_id', $storeId)
+            ->where('product_id', (int) $saldo['entity_id'])
+            ->where('opening_balance_id', (int) $saldo['id'])
             ->orderBy('id')
             ->get()
             ->all();
