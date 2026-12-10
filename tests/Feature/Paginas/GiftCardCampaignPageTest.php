@@ -20,8 +20,8 @@ use Tests\Support\Code39Decoder;
  *  - la pantalla es de GESTION: la lista de las campanas con su seguimiento
  *    y la ficha con sus tarjetas;
  *  - la DECLARACION es la unica escritura de la pantalla, y pide su propio
- *    permiso (`gift_card.campaign`): declarar un lote con un coste no es un
- *    acto del mostrador;
+ *    permiso (`gift_card.campaign.declare`): declarar un lote con un coste no
+ *    es un acto del mostrador; y VERLAS es otro (`gift_card.campaign.read`);
  *  - la VENTA de una tarjeta de campana es la venta de la tarjeta, y por eso
  *    lleva el permiso de vender (`gift_card.sell`);
  *  - la HOJA DE CODIGOS sale: una campana sin los codigos que imprimir no es
@@ -95,7 +95,7 @@ function campana_pagina_declarada(array $escenario): array
  * LA LISTA DE LAS CAMPANAS: se ven, con su seguimiento.
  */
 test('test_la_pagina_de_las_campanas_responde_200_y_devuelve_las_campanas_con_su_seguimiento', function () {
-    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaign->value]);
+    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaignRead->value]);
 
     $campana = campana_pagina_declarada($this->escenario);
 
@@ -126,7 +126,7 @@ test('test_la_pagina_de_las_campanas_responde_200_y_devuelve_las_campanas_con_su
  * LA FICHA DE UNA CAMPANA: se ve, con sus tarjetas.
  */
 test('test_la_ficha_de_una_campana_devuelve_la_campana_con_sus_tarjetas', function () {
-    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaign->value]);
+    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaignRead->value]);
 
     $campana = campana_pagina_declarada($this->escenario);
 
@@ -155,7 +155,7 @@ test('test_la_ficha_de_una_campana_devuelve_la_campana_con_sus_tarjetas', functi
  * cortan.
  */
 test('test_la_hoja_de_codigos_de_una_campana_sale_con_los_codigos', function () {
-    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaign->value]);
+    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaignRead->value]);
 
     $campana = campana_pagina_declarada($this->escenario);
 
@@ -181,7 +181,7 @@ test('test_la_hoja_de_codigos_de_una_campana_sale_con_los_codigos', function () 
  * de esa tarjeta.
  */
 test('test_la_hoja_de_codigos_de_una_campana_lleva_el_codigo_de_barras_de_cada_tarjeta', function () {
-    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaign->value]);
+    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaignRead->value]);
 
     $campana = campana_pagina_declarada($this->escenario);
 
@@ -225,6 +225,10 @@ test('test_la_hoja_de_codigos_de_una_campana_lleva_el_codigo_de_barras_de_cada_t
 /**
  * LOS PERMISOS ABREN Y CIERRAN SUS PUERTAS: las campanas tienen el suyo, y la
  * venta de una tarjeta de campana es la venta de la tarjeta.
+ *
+ * Y EL PERMISO DE LAS CAMPANAS ESTA PARTIDO (la F3-38 lo dejo escrito: *con
+ * uno solo, el contador no ve las campanas*): VERLAS es una cosa y DECLARAR
+ * el lote es otra, con dos firmas distintas.
  */
 test('test_los_permisos_de_las_campanas_abren_y_cierran_sus_puertas', function () {
     $campana = campana_pagina_declarada($this->escenario);
@@ -240,10 +244,21 @@ test('test_los_permisos_de_las_campanas_abren_y_cierran_sus_puertas', function (
         'promotion_category_id' => campana_pagina_categoria(),
     ])->assertForbidden();
 
-    // 2. CON EL DE LAS CAMPANAS: las ve y las declara.
-    $gestor = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaign->value]);
+    // 2. CON EL DE VERLAS: las ve, y NO las declara (declarar un lote con un
+    //    coste no es un acto del que solo mira).
+    $supervisor = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaignRead->value]);
 
-    test()->actingAs($gestor)->getJson('/campanas')->assertOk();
+    test()->actingAs($supervisor)->getJson('/campanas')->assertOk();
+
+    test()->actingAs($supervisor)->postJson('/campanas', [
+        'name' => 'Navidad 2026',
+        'card_count' => 3,
+        'granted_amount' => '100.0000',
+        'promotion_category_id' => campana_pagina_categoria(),
+    ])->assertForbidden();
+
+    // 3. Y CON EL DE DECLARARLAS: las declara.
+    $gestor = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaignDeclare->value]);
 
     $declarada = test()->actingAs($gestor)->postJson('/campanas', [
         'name' => 'Navidad 2026',
@@ -254,7 +269,7 @@ test('test_los_permisos_de_las_campanas_abren_y_cierran_sus_puertas', function (
 
     $declarada->assertCreated();
 
-    // 3. Y LA VENTA de una tarjeta de campana es la venta de la tarjeta: sin
+    // 4. Y LA VENTA de una tarjeta de campana es la venta de la tarjeta: sin
     //    el permiso de vender, no se vende.
     $codigo = $campana['codes'][0];
 
@@ -263,7 +278,7 @@ test('test_los_permisos_de_las_campanas_abren_y_cierran_sus_puertas', function (
     ])->assertForbidden();
 
     $vendedor = campana_pagina_usuario($this->escenario, [
-        Permission::GiftCardCampaign->value,
+        Permission::GiftCardCampaignRead->value,
         Permission::GiftCardSell->value,
     ]);
 
@@ -276,7 +291,7 @@ test('test_los_permisos_de_las_campanas_abren_y_cierran_sus_puertas', function (
  * UNA CAMPANA DE OTRA TIENDA NO EXISTE: es un 404, no se le dice que existe.
  */
 test('test_una_campana_de_otra_tienda_no_existe', function () {
-    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaign->value]);
+    $usuario = campana_pagina_usuario($this->escenario, [Permission::GiftCardCampaignRead->value]);
 
     $this->actingAs($usuario)->get('/campanas/999999')->assertNotFound();
 });

@@ -424,20 +424,32 @@ enum Permission: string
     case GiftCardUse = 'gift_card.use';
 
     /**
-     * LAS CAMPANAS de tarjetas: el lote declarado, su seguimiento y la hoja
-     * de codigos que se imprime.
+     * VER las CAMPANAS de tarjetas: el lote declarado, su seguimiento y la
+     * hoja de codigos que se imprime.
+     *
+     * Y ESTE PERMISO ESTA PARTIDO, y el motivo es el que la F3-38 dejo
+     * escrito: *con un permiso solo, el contador no ve las campanas*. Quien
+     * declara un lote es quien lo sigue, y quien lo supervisa solo necesita
+     * VERLO: son dos actos distintos, con dos firmas distintas, y el mismo
+     * criterio con el que la F3-37 partio el de las cotizaciones (`read`,
+     * `create`, `cancel`, `print`).
+     */
+    case GiftCardCampaignRead = 'gift_card.campaign.read';
+
+    /**
+     * DECLARAR una campana: decidir el lote (cuantas tarjetas, el saldo que
+     * concede, la caducidad y la categoria donde se carga su promocion).
      *
      * Y ESTE PERMISO ES DISTINTO DE `gift_card.sell` A PROPOSITO: *vender una
      * tarjeta es un ACTO del mostrador (poner valor en una tarjeta concreta);
-     * declarar una campana es DECIDIR un lote*. Una campana es una
-     * decision de negocio con un coste (la promocion que se carga en la
-     * contabilidad), y ese coste lo declara quien administra, no quien esta
-     * en el mostrador.
+     * declarar una campana es DECIDIR un lote*. Una campana es una decision de
+     * negocio con un coste (la promocion que se carga en la contabilidad), y
+     * ese coste lo declara quien administra, no quien esta en el mostrador.
      *
-     * Y LA VENTA DE UNA TARJETA DE CAMPANA NO ES ESTE PERMISO: es la venta
-     * de la tarjeta, y por eso sigue siendo `gift_card.sell`.
+     * Y LA VENTA DE UNA TARJETA DE CAMPANA NO ES ESTE PERMISO: es la venta de
+     * la tarjeta, y por eso sigue siendo `gift_card.sell`.
      */
-    case GiftCardCampaign = 'gift_card.campaign';
+    case GiftCardCampaignDeclare = 'gift_card.campaign.declare';
 
     /**
      * VER las transferencias entre almacenes: la lista y la ficha.
@@ -573,7 +585,8 @@ enum Permission: string
             self::GiftCardRead => 'View the gift cards',
             self::GiftCardSell => 'Sell and top up gift cards',
             self::GiftCardUse => 'Charge a sale with a gift card',
-            self::GiftCardCampaign => 'Declare and follow the gift card campaigns',
+            self::GiftCardCampaignRead => 'View the gift card campaigns',
+            self::GiftCardCampaignDeclare => 'Declare the gift card campaigns',
             self::TransferRead => 'View the transfers between stores',
             self::TransferCreate => 'Move stock between stores',
         };

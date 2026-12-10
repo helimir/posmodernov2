@@ -6,6 +6,12 @@ import { Link, usePage } from '@inertiajs/react';
 export function NavMain({ items = [] }: { items: NavItem[] }) {
     const page = usePage();
     const t = useTranslator();
+
+    // La RUTA de la pagina, SIN la consulta: la seccion es la ruta, y una
+    // lista con filtros (`/ventas?pagina=2`) sigue siendo la seccion de las
+    // ventas.
+    const ruta = page.url.split(/[?#]/)[0];
+
     return (
         <SidebarGroup className="px-2 py-0">
             <SidebarGroupLabel>{t('common.platform')}</SidebarGroupLabel>
@@ -15,7 +21,7 @@ export function NavMain({ items = [] }: { items: NavItem[] }) {
                         {/* La comparacion es por PREFIJO: el detalle de una venta
                             es `/ventas/{id}`, y sigue siendo la seccion de
                             ventas la que esta activa. */}
-                        <SidebarMenuButton asChild isActive={page.url === item.url || page.url.startsWith(`${item.url}/`)}>
+                        <SidebarMenuButton asChild isActive={ruta === item.url || ruta.startsWith(`${item.url}/`)}>
                             <Link href={item.url} prefetch>
                                 {item.icon && <item.icon />}
                                 <span>{item.title}</span>

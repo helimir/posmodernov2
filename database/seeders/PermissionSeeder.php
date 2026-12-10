@@ -310,7 +310,13 @@ class PermissionSeeder extends Seeder
                 // lo sigue (cuantas se vendieron y cuanto costo la
                 // promocion). NO es el contador: el contador mira el coste en
                 // la contabilidad, no lo en el mostrador.
-                Permission::GiftCardCampaign,
+                //
+                // Y EL PERMISO ESTA PARTIDO (la F3-38 lo dejo escrito: *con
+                // uno solo, el contador no ve las campanas*): el mostrador
+                // declara (`gift_card.campaign.declare`) y el contador
+                // supervisa (`gift_card.campaign.read`).
+                Permission::GiftCardCampaignRead,
+                Permission::GiftCardCampaignDeclare,
                 // Y LAS TRANSFERENCIAS ENTRE ALMACENES: el mostrador es quien
                 // lleva la mercaderia de un almacen a otro, asi que declara el
                 // traslado, lo despacha y lo recibe. Es una operacion FISICA
@@ -412,6 +418,14 @@ class PermissionSeeder extends Seeder
                 // que supervisar. NO las vende ni las recarga: eso es una
                 // operacion del mostrador.
                 Permission::GiftCardRead,
+                // Y LAS CAMPANAS, EN LECTURA: el contador ve el lote
+                // declarado, cuanto dinero entro y cuanto costo la promocion
+                // (es lo que tiene que supervisar), pero NO lo declara: el
+                // lote lo declara el mostrador. Y POR QUE ESTA PARTIDO: con
+                // un permiso solo (`gift_card.campaign`) el contador no veia
+                // NADA de las campanas, y una campana que no se ve no se
+                // sigue.
+                Permission::GiftCardCampaignRead,
                 // Y LA CONTINGENCIA EN PAPEL, EN LECTURA Y CON LA REMISION:
                 // el contador ve los talonarios de la tienda (que papel se
                 // uso y cuanto se gasto de el) porque es lo que tiene que
