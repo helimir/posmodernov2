@@ -194,6 +194,12 @@ export async function ensureRegisterOfTheDay(page: Page): Promise<void> {
  * Y EL MOTIVO se escribe solo si lo pide: un descuadre por encima del umbral
  * no se cierra sin explicacion, y el E2E no tiene que inventar un descuadre
  * para poder cerrar.
+ *
+ * Y EL CIERRE SE ESPERA, NO SE SUPONE: el cierre es una escritura y una
+ * escritura se comprueba con su RESPUESTA, no con lo que el navegador hace
+ * despues. El `201` es la prueba de que el cierre ha pasado (el servidor
+ * responde `201` DESPUES de cerrar, en la misma transaccion), y un `422` es un
+ * cierre que NO ha pasado: su motivo se enseña, no se traga.
  */
 export async function closeRegisterOfTheDay(page: Page): Promise<void> {
     // LA CAJA DEL DIA: la pantalla donde se cierra.
@@ -213,6 +219,11 @@ export async function closeRegisterOfTheDay(page: Page): Promise<void> {
     // EL MOTIVO: el cierre lo pide cuando hay descuadre, y el desglose puede
     // no formar el importe entero (la moneda no tiene la pieza que falta). Se
     // espera a que la pantalla lo pida: el motivo sale cuando lo pide.
+    //
+    // Y SI NO LO PIDE, NO HAY QUE ESCRIBIRLO: el campo no sale cuando el
+    // descuadre no pasa del umbral, y el servidor tampoco lo pide. Por eso la
+    // espera tiene un plazo y no se convierte en un fallo: lo que DECIDE es la
+    // respuesta del cierre, que se mira mas abajo.
     const motivo = page.locator('#close_reason');
 
     await expect
@@ -227,15 +238,43 @@ export async function closeRegisterOfTheDay(page: Page): Promise<void> {
     // EL FORMULARIO de cierre: con la caja abierta hay UN solo formulario con
     // boton (el de apertura solo sale sin caja, y el de reapertura solo con la
     // caja cerrada).
-    await page.locator('form button[type="submit"]').click();
+    //
+    // Y EL CIERRE SE ESPERA A SU RESPUESTA: el clic no es el cierre, la
+    // respuesta lo es. Sin esta espera, la pagina que se pide a continuacion
+    // puede ser una pagina de ANTES del cierre (el servidor de la CI tiene
+    // cuatro trabajadores y la lectura puede adelantarse a la escritura), y
+    // un estado viejo no se arregla esperando: hay que volver a pedir la
+    // pagina.
+    const [respuesta] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/caja/dia/cerrar') && r.request().method() === 'POST'),
+        page.locator('form button[type="submit"]').click(),
+    ]);
+
+    // Y EL CIERRE HA PASADO: lo dice el servidor. Un `422` es un cierre que no
+    // ha pasado (un descuadre que pide motivo y no lo tiene, por ejemplo), y
+    // su motivo se ENSEÑA: un fallo que se traga es un fallo que no se puede
+    // arreglar.
+    expect(respuesta.status(), await respuesta.text()).toBe(201);
 
     // Y la caja esta CERRADA: el estado lo dice la pagina. Y la pagina se
     // vuelve a pedir ENTERA, porque la recarga de Inertia no reescribe el
     // atributo `data-page` (los props que se leen de ahi son los de la
     // visita, no los de la recarga).
-    await page.goto('/caja/dia');
+    //
+    // Y LA ESPERA VUELVE A PEDIR LA PAGINA: la espera mira una CONDICION que
+    // cambia (el estado de la caja del dia), no un atributo que ya esta
+    // escrito. Un atributo que no cambia no se espera: se lee una vez y se
+    // acepta lo que haya.
+    await expect
+        .poll(
+            async () => {
+                await page.goto('/caja/dia');
 
-    await expect.poll(async () => (await inertiaProps(page)).state).toBe('closed');
+                return (await inertiaProps(page)).state;
+            },
+            { intervals: [500, 1_000, 2_000, 3_000, 5_000] },
+        )
+        .toBe('closed');
 }
 
 /**
@@ -253,15 +292,35 @@ export async function reopenRegisterOfTheDay(page: Page): Promise<void> {
     // EL MOTIVO: obligatorio.
     await page.locator('#reopen_reason').fill('El E2E deja la caja abierta para las demas pruebas');
 
-    // Y EL BOTON de reapertura.
-    await page.locator('form:has(#reopen_reason) button[type="submit"]').click();
+    // Y EL BOTON de reapertura. Y LA RESPUESTA: la reapertura es una escritura
+    // y una escritura se comprueba con su respuesta (el `200` del servidor),
+    // no con lo que el navegador hace despues.
+    const [respuesta] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith('/caja/dia/reabrir') && r.request().method() === 'POST'),
+        page.locator('form:has(#reopen_reason) button[type="submit"]').click(),
+    ]);
+
+    // Y LA REAPERTURA HA PASADO: un `422` es una reapertura que no ha pasado,
+    // y su motivo se enseña.
+    expect(respuesta.status(), await respuesta.text()).toBe(200);
 
     // Y la caja esta ABIERTA otra vez: el estado lo dice la pagina. Y la
     // pagina se vuelve a pedir ENTERA, porque la recarga de Inertia no
     // reescribe el atributo `data-page`.
-    await page.goto('/caja/dia');
+    //
+    // Y LA ESPERA VUELVE A PEDIR LA PAGINA: la espera mira una CONDICION que
+    // cambia (el estado de la caja del dia), no un atributo que ya esta
+    // escrito.
+    await expect
+        .poll(
+            async () => {
+                await page.goto('/caja/dia');
 
-    await expect.poll(async () => (await inertiaProps(page)).state).toBe('open');
+                return (await inertiaProps(page)).state;
+            },
+            { intervals: [500, 1_000, 2_000, 3_000, 5_000] },
+        )
+        .toBe('open');
 }
 
 /**
