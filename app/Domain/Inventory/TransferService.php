@@ -3,7 +3,7 @@
 namespace App\Domain\Inventory;
 
 use App\Domain\Accounting\ChartOfAccounts;
-use App\Domain\Accounting\Enums\AccountRole;
+use App\Domain\Accounting\LedgerWriter;
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosAmount;
@@ -52,31 +52,31 @@ use Illuminate\Support\Collection;
  * transferencias (la que no existe, la que no esta en transito, el lote sin
  * stock). Su frase sale del CATALOGO, con sus parametros.
  *
- * Y LA CONTABILIDAD (D6): *una transferencia NO escribe en el libro*. Y NO
- * ES UNA DECISION DE OPINION, es lo que el libro permite:
+ * Y LA CONTABILIDAD: *el traslado se asienta en DOS partes, UNA POR TIENDA*.
+ * Al CONFIRMAR (el stock sale del origen) se escribe un asiento en el ORIGEN:
+ * el DEBE es la cuenta de la MERCADERIA EN TRANSITO y el HABER es la cuenta
+ * del INVENTARIO del origen. Al RECIBIR (el stock llega al destino) se
+ * escribe un asiento en el DESTINO: el DEBE es la cuenta del INVENTARIO del
+ * destino y el HABER es la cuenta de la MERCADERIA EN TRANSITO del destino.
  *
- *  1. Una transferencia mueve stock, no dinero: no hay ingreso, ni gasto, ni
- *     compra, ni deuda. El mismo valor viaja con el lote y el total de la
- *     cadena no cambia.
- *  2. El LIBRO TIENE UNA TIENDA POR ASIENTO (`ledger_entries.store_id`), y los
- *     reportes lo acotan por esa misma columna. Un movimiento entre dos
- *     cuentas de dos tiendas distintas NO CABE en un asiento de una sola
- *     tienda: el que se escribiera dejaria mal el libro de una de las dos.
- *  3. Y CUANDO LAS DOS TIENDAS COMPARTEN LA MISMA CUENTA de inventario (el
- *     caso normal: el catalogo de cuentas es global y las dos tiendas
- *     apuntan a `1300000`), el saldo de esa cuenta NO CAMBIA: el stock cambio
- *     de sitio, no de valor. Un asiento ahi seria un movimiento de papel.
+ * Y SON DOS PORQUE EL LIBRO TIENE UNA TIENDA POR ASIENTO (`ledger_entries.
+ * store_id`), y los reportes lo acotan por esa misma columna: un movimiento
+ * entre dos cuentas de dos tiendas NO CABE en un asiento de una sola tienda.
+ * Cada asiento CUADRA POR DENTRO, y el DEBE y el HABER son del mismo importe:
+ * el del LOTE DE SALIDA (su coste por la cantidad), que es el mismo valor que
+ * dice el stock en camino. Y con el DEBE del destino, la cuenta de la
+ * mercaderia en transito SE VACIA en el libro de la cadena: lo que viajaba ya
+ * no vale nada.
  *
- * Y LO QUE SE AVISA: cuando las dos tiendas tienen cuentas de inventario
- * DISTINTAS, el traslado no queda en el libro, y eso se dice (el aviso). El
- * HECHO no se bloquea: el stock se mueve igual.
+ * Y LO QUE NO ES: una transferencia mueve stock, no dinero. No hay ingreso,
+ * ni gasto, ni compra, ni deuda: el mismo valor viaja con el lote y el total
+ * de la cadena no cambia. Su asiento es de un tipo PROPIO del catalogo
+ * (`inventory_transfer`).
  *
- * Y LA DEUDA, CON NOMBRE: *el stock EN TRANSITO no tiene lote ni cuenta*.
- * Mientras viaja, no esta en ninguna capa y no esta en ningun asiento: su
- * valor falta del inventario mientras dura el camino. Una cadena que quiera
- * valorarlo necesita un rol `inventory_in_transit` en el plan y DOS asientos
- * (uno por tienda, porque el libro guarda una tienda por asiento). Esa es una
- * decision de la CONTABILIDAD y del MANTENEDOR, no de esta unidad.
+ * Y LO QUE SE AVISA: cuando a una tienda le falta la cuenta del inventario o
+ * la de la mercaderia en transito, su parte del traslado NO se asienta, y eso
+ * se dice (el aviso). El HECHO no se bloquea: el stock se mueve igual (el
+ * criterio de la F3-07: el hecho no se bloquea, la contabilidad se avisa).
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
  *
@@ -204,12 +204,19 @@ final readonly class TransferService
      * Y SI NO HAY STOCK SUFICIENTE, NO SE ESCRIBE NADA: la transaccion se
      * revierte entera y la cabecera sigue en borrador.
      *
+     * Y EL ASIENTO DEL ORIGEN se escribe en la MISMA transaccion del consumo:
+     * el DEBE es la cuenta de la mercaderia en transito y el HABER es la del
+     * inventario del origen. Sin las cuentas, el stock se mueve igual y lo
+     * que se avisa es la contabilidad (el criterio de la F3-07).
+     *
+     * @param  int|null  $actorId  Quien despacha (quien lo registra).
+     *
      * @throws DomainException Cuando la transferencia no existe, no esta en
      *                         borrador o no hay stock suficiente.
      */
-    public function confirm(int $transferId): TransferOutcome
+    public function confirm(int $transferId, ?int $actorId = null): TransferOutcome
     {
-        return $this->connection->transaction(function () use ($transferId): TransferOutcome {
+        return $this->connection->transaction(function () use ($transferId, $actorId): TransferOutcome {
             $transfer = $this->transferencia($transferId);
 
             $this->exigeEstado($transfer, 'draft');
@@ -280,15 +287,27 @@ final readonly class TransferService
                     'updated_at' => now(),
                 ]);
 
+            $valor = $this->valorDeLaTransferencia($transferId);
+
+            // EL ASIENTO DEL ORIGEN: la mercaderia que viaja deja de estar en
+            // el inventario del origen y pasa a la cuenta de la mercaderia en
+            // transito. En la MISMA transaccion del consumo: o se mueven las
+            // dos cosas, o no se mueve ninguna.
+            $this->accounting()->asientaLaSalida(
+                storeId: $sourceStoreId,
+                transferId: $transferId,
+                value: $valor,
+                businessDate: $this->fechaDeNegocio($transfer),
+                description: 'Transferencia '.(string) $transfer->number.': la mercaderia sale del almacen origen',
+                actorId: $actorId,
+            );
+
             return new TransferOutcome(
                 transferId: $transferId,
                 number: (string) $transfer->number,
                 status: 'in_transit',
-                value: $this->valorDeLaTransferencia($transferId),
-                accountingNotice: $this->avisoContable(
-                    $sourceStoreId,
-                    (int) $transfer->destination_store_id
-                ),
+                value: $valor,
+                accountingNotice: $this->avisoContable($sourceStoreId),
             );
         });
     }
@@ -306,12 +325,19 @@ final readonly class TransferService
      * Nace con el MISMO coste que el lote de salida (la riqueza de la tienda
      * no cambia con el traslado) y SIN linea de compra que lo origine.
      *
+     * Y EL ASIENTO DEL DESTINO se escribe en la MISMA transaccion de la
+     * recepcion: el DEBE es la cuenta del inventario del destino y el HABER es
+     * la de la mercaderia en transito del destino. Con el, la cuenta de la
+     * mercaderia en transito se vacia en el libro de la cadena.
+     *
+     * @param  int|null  $actorId  Quien recibe (quien lo registra).
+     *
      * @throws DomainException Cuando la transferencia no existe o no esta en
      *                         transito.
      */
-    public function receive(int $transferId): TransferOutcome
+    public function receive(int $transferId, ?int $actorId = null): TransferOutcome
     {
-        return $this->connection->transaction(function () use ($transferId): TransferOutcome {
+        return $this->connection->transaction(function () use ($transferId, $actorId): TransferOutcome {
             $transfer = $this->transferencia($transferId);
 
             $this->exigeEstado($transfer, 'in_transit');
@@ -361,12 +387,26 @@ final readonly class TransferService
                     'updated_at' => now(),
                 ]);
 
+            $valor = $this->valorDeLaTransferencia($transferId);
+
+            // EL ASIENTO DEL DESTINO: la mercaderia que llega entra en el
+            // inventario del destino y sale de la cuenta de la mercaderia en
+            // transito. En la MISMA transaccion de la recepcion.
+            $this->accounting()->asientaLaEntrada(
+                storeId: $destinationStoreId,
+                transferId: $transferId,
+                value: $valor,
+                businessDate: $this->fechaDeNegocio($transfer),
+                description: 'Transferencia '.(string) $transfer->number.': la mercaderia llega al almacen destino',
+                actorId: $actorId,
+            );
+
             return new TransferOutcome(
                 transferId: $transferId,
                 number: (string) $transfer->number,
                 status: 'received',
-                value: $this->valorDeLaTransferencia($transferId),
-                accountingNotice: $this->avisoContable($sourceStoreId, $destinationStoreId),
+                value: $valor,
+                accountingNotice: $this->avisoContable($destinationStoreId),
             );
         });
     }
@@ -656,33 +696,46 @@ final readonly class TransferService
     }
 
     /**
-     * EL AVISO DE CONTABILIDAD: el traslado no se asienta, y eso se dice
-     * cuando las dos tiendas tienen cuentas de inventario DISTINTAS.
+     * EL AVISO DE CONTABILIDAD: a la tienda le falta la cuenta con la que
+     * asentar su parte del traslado.
      *
-     * Y CUANDO COMPARTEN LA MISMA CUENTA, no hay aviso: el saldo de esa
-     * cuenta no cambia con el traslado (el stock cambio de sitio, no de
-     * valor), y un aviso ahi seria ruido.
+     * Y CUANDO LE FALTA, EL AVISO es el de las CUENTAS QUE FALTAN: lo que no
+     * se puede asentar se dice, no se inventa.
      *
-     * Y LA REGLA DE SIEMPRE: una transferencia NO escribe en el libro. Ni
-     * ingreso, ni gasto, ni compra: el mismo inventario en otro sitio.
+     * Y EL HECHO NO SE BLOQUEA: el stock se mueve igual, y lo que se avisa es
+     * la contabilidad (el criterio de la F3-07).
      */
-    private function avisoContable(int $sourceStoreId, int $destinationStoreId): ?string
+    private function avisoContable(int ...$storeIds): ?string
     {
-        $origen = $this->accounts->roles($sourceStoreId);
-        $destino = $this->accounts->roles($destinationStoreId);
-
-        $cuentaOrigen = trim((string) ($origen[AccountRole::Inventory->value] ?? ''));
-        $cuentaDestino = trim((string) ($destino[AccountRole::Inventory->value] ?? ''));
-
-        if ($cuentaOrigen === '' || $cuentaDestino === '') {
-            return null;
+        foreach ($storeIds as $storeId) {
+            if ($this->accounting()->cuentas($storeId) === null) {
+                return TransferNotice::CUENTAS_FALTANTES;
+            }
         }
 
-        if ($cuentaOrigen === $cuentaDestino) {
-            return null;
-        }
+        return null;
+    }
 
-        return TransferNotice::CUENTAS_DE_INVENTARIO_DISTINTAS;
+    /**
+     * La CONTABILIDAD del traslado, con los mismos colaboradores y la misma
+     * conexion que el servicio: el asiento se escribe dentro de la
+     * transaccion del movimiento del stock.
+     */
+    private function accounting(): TransferAccounting
+    {
+        return new TransferAccounting($this->accounts, new LedgerWriter($this->connection));
+    }
+
+    /**
+     * La FECHA DE NEGOCIO del traslado: la de su cabecera.
+     *
+     * Y ES UN DATO DEL TRASLADO, no un calculo: los dos asientos del traslado
+     * (el del origen y el del destino) son dos mitades de UN hecho, y un
+     * hecho tiene una fecha.
+     */
+    private function fechaDeNegocio(object $transfer): DateTimeImmutable
+    {
+        return new DateTimeImmutable((string) $transfer->transfer_date);
     }
 
     /**

@@ -2372,7 +2372,7 @@ class LanguageCatalogSeeder extends Seeder
             'transfers.status.received' => ['Received', 'Recibida'],
             'transfers.title' => ['Transfers between stores', 'Transferencias entre almacenes'],
             'transfers.cancelacion_motivo_requerido' => ['The cancellation of a transfer needs a reason.', 'La cancelación de una transferencia necesita un motivo.'],
-            'transfers.contabilidad_cuentas_distintas' => ['The two stores have different inventory accounts: the transfer is not entered in the ledger, because the book holds one store per entry. The stock did move.', 'Las dos tiendas tienen cuentas de inventario distintas: la transferencia no se asienta, porque el libro guarda una tienda por asiento. El stock sí se movió.'],
+            'transfers.contabilidad_cuentas_faltantes' => ['The store has no account for the stock in transit (or for its inventory): the transfer moved the stock, but its entry was NOT written. Assign the role to an account of its type in the chart of accounts.', 'La tienda no tiene cuenta de la mercadería en tránsito (ni de su inventario): la transferencia movió el stock, pero su asiento NO se ha escrito. Asigna el rol a una cuenta de su tipo en el plan de cuentas.'],
             'transfers.tienda_fuera_de_ambito' => ['The store {store} is not in your scope: you cannot move stock to a store you do not reach.', 'La tienda {store} no está en tu ámbito: no puedes mover stock a una tienda a la que no llegas.'],
             'transfers.transferencia_no_existe' => ['The transfer does not exist.', 'La transferencia no existe.'],
 

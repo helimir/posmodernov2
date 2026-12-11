@@ -7,10 +7,10 @@ namespace App\Domain\Accounting\Enums;
  *
  * Los roles son los que el sistema necesita para operar: la caja, la cartera
  * de clientes, los ingresos, el impuesto por pagar, el pasivo, el capital, el
- * inventario y el pasivo de las tarjetas de regalo. Cada uno exige un TIPO de
- * cuenta, y esa exigencia es la INVARIANTE del plan: si a la cuenta de
- * ingresos se le asigna el rol de la caja, el balance no cuadra y nadie se
- * entera hasta que cuadra mal.
+ * inventario, el pasivo de las tarjetas de regalo y la mercaderia en transito.
+ * Cada uno exige un TIPO de cuenta, y esa exigencia es la INVARIANTE del
+ * plan: si a la cuenta de ingresos se le asigna el rol de la caja, el balance
+ * no cuadra y nadie se entera hasta que cuadra mal.
  *
  * EL ROL DEL CAPITAL ('equity') es la CONTRAPARTIDA del saldo de partida: al
  * abrir la caja, el dinero que se cuenta a mano se carga a la cuenta de
@@ -82,6 +82,33 @@ enum AccountRole: string
     case GiftCardLiability = 'gift_card_liability';
 
     /**
+     * La MERCADERIA EN TRANSITO: el stock que viaja.
+     *
+     * Y POR QUE ES UN ROL PROPIO, Y NO EL `inventory` DE SIEMPRE: el rol
+     * `inventory` es donde se asienta el stock QUE ESTA EN LA TIENDA (el DEBE
+     * de la compra y el HABER de la venta). Y el stock EN TRANSITO es OTRO
+     * hecho: la mercaderia que ha salido del almacen origen y todavia no ha
+     * llegado al destino. No esta en ninguna capa, y su valor FALTA del
+     * inventario valorado (que se deriva de los lotes).
+     *
+     * Y MEZCLARLOS SERIA PERDER LA TRAZA: con un solo rol, el valor de lo que
+     * viaja se pierde dentro del saldo del inventario, y nadie puede auditar
+     * cuanto tiene la cadena en la calle. Con dos roles, cada cuenta dice que
+     * es, y el stock en camino se audita SOLO.
+     *
+     * Y ES UN ACTIVO: el stock que viaja es lo que la tienda tiene, aunque
+     * este en la calle.
+     *
+     * Y NO ES OBLIGATORIO DEL PLAN COMPLETO NI DEL COBRO: una tienda sin el
+     * sigue cobrando (la decision de la F2-13b: NINGUNA TIENDA DEJA DE
+     * COBRAR). Lo que no puede es ASENTAR un traslado: sin cuenta donde
+     * asentar la mercaderia en camino, el traslado no se escribe en el libro,
+     * y eso se AVISA (el criterio de la F3-07: el hecho no se bloquea, la
+     * contabilidad se avisa).
+     */
+    case InventoryInTransit = 'inventory_in_transit';
+
+    /**
      * El TIPO de cuenta que el rol exige.
      *
      * REGLA que fija este metodo: *el rol exige su tipo*. La caja y la
@@ -93,7 +120,7 @@ enum AccountRole: string
     public function requiredType(): AccountType
     {
         return match ($this) {
-            self::Cash, self::Receivable, self::Inventory => AccountType::Asset,
+            self::Cash, self::Receivable, self::Inventory, self::InventoryInTransit => AccountType::Asset,
             self::TaxPayable, self::Liability, self::GiftCardLiability => AccountType::Liability,
             self::Revenue => AccountType::Income,
             self::Equity => AccountType::Equity,

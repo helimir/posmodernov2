@@ -94,6 +94,9 @@ test('test_la_resolucion_devuelve_el_mapa_de_rol_a_codigo_de_la_tienda', functio
         // El PASIVO DE LAS TARJETAS DE REGALO: el dinero de la tienda que no
         // es suyo hasta que la tarjeta se gaste.
         'gift_card_liability' => '2120000',
+        // La MERCADERIA EN TRANSITO: el stock que viaja, y que no esta en
+        // ninguna capa.
+        'inventory_in_transit' => '1310000',
     ]);
 });
 

@@ -12,7 +12,7 @@ use Tests\Fixtures\PosFixture;
  *
  * Reglas que fija:
  *
- *  - el plan sembrado tiene los OCHO roles que el sistema necesita, y la
+ *  - el plan sembrado tiene los NUEVE roles que el sistema necesita, y la
  *    tienda puede COBRAR con el: el plan sembrado no es un adorno, es el que
  *    resuelve el checkout;
  *  - sembrar dos veces NO DUPLICA ni una cuenta ni un vinculo: el sembrador
@@ -20,7 +20,7 @@ use Tests\Fixtures\PosFixture;
  */
 
 /**
- * El plan sembrado tiene los siete roles y la tienda puede cobrar.
+ * El plan sembrado tiene los nueve roles y la tienda puede cobrar.
  */
 test('test_el_plan_sembrado_tiene_los_ocho_roles_y_la_tienda_puede_cobrar', function () {
     // La emision fiscal APAGADA: este test prueba el PLAN, no el canal
@@ -30,7 +30,7 @@ test('test_el_plan_sembrado_tiene_los_ocho_roles_y_la_tienda_puede_cobrar', func
     $escenario = PosFixture::escenario();
     $plan = new ChartOfAccounts(DB::connection());
 
-    // 1. Los SIETE roles, con el codigo de su cuenta.
+    // 1. Los NUEVE roles, con el codigo de su cuenta.
     expect($plan->plan((int) $escenario['store_id']))->toBe([
         'cash' => '1100000',
         'receivable' => '1200000',
@@ -45,6 +45,9 @@ test('test_el_plan_sembrado_tiene_los_ocho_roles_y_la_tienda_puede_cobrar', func
         // El PASIVO DE LAS TARJETAS DE REGALO: el dinero de la tienda que
         // no es suyo hasta que la tarjeta se gaste.
         'gift_card_liability' => '2120000',
+        // La MERCADERIA EN TRANSITO: el stock que viaja, y que no esta en
+        // ninguna capa.
+        'inventory_in_transit' => '1310000',
     ]);
 
     expect($plan->missingRoles((int) $escenario['store_id']))->toBe([]);
@@ -104,7 +107,7 @@ test('test_sembrar_dos_veces_no_duplica_cuentas_ni_vinculos', function () {
         ->count();
 
     expect($cuentas)->toBeGreaterThan(0)
-        ->and($vinculos)->toBe(8);
+        ->and($vinculos)->toBe(9);
 
     // La segunda siembra.
     (new ChartOfAccountsSeeder)->run();
@@ -131,6 +134,9 @@ test('test_sembrar_dos_veces_no_duplica_cuentas_ni_vinculos', function () {
         // El PASIVO DE LAS TARJETAS DE REGALO: el dinero de la tienda que
         // no es suyo hasta que la tarjeta se gaste.
         'gift_card_liability' => '2120000',
+        // La MERCADERIA EN TRANSITO: el stock que viaja, y que no esta en
+        // ninguna capa.
+        'inventory_in_transit' => '1310000',
     ]);
 
     // Y cada rol lo cumple UNA cuenta.

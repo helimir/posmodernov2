@@ -223,7 +223,7 @@ class TransferController extends StoreContextController
         }
 
         try {
-            $resultado = $this->transfers->confirm((int) $fila->id);
+            $resultado = $this->transfers->confirm((int) $fila->id, $request->user()?->id);
         } catch (DomainException $fallo) {
             return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
@@ -266,7 +266,7 @@ class TransferController extends StoreContextController
         }
 
         try {
-            $resultado = $this->transfers->receive((int) $fila->id);
+            $resultado = $this->transfers->receive((int) $fila->id, $request->user()?->id);
         } catch (DomainException $fallo) {
             return $this->falloDelDominio($fallo);
         } catch (RuntimeException $fallo) {
@@ -814,8 +814,8 @@ class TransferController extends StoreContextController
             return null;
         }
 
-        if ($notice === TransferNotice::CUENTAS_DE_INVENTARIO_DISTINTAS) {
-            return app(TranslationCatalog::class)->trans('transfers.contabilidad_cuentas_distintas');
+        if ($notice === TransferNotice::CUENTAS_FALTANTES) {
+            return app(TranslationCatalog::class)->trans('transfers.contabilidad_cuentas_faltantes');
         }
 
         return null;
@@ -831,7 +831,7 @@ class TransferController extends StoreContextController
             return;
         }
 
-        Log::warning('transferencia sin asiento contable: el libro es de una tienda por asiento', [
+        Log::warning('transferencia sin asiento contable: a la tienda le faltan las cuentas del plan', [
             'store_id' => $storeId,
             'transfer_id' => $transferId,
             'user_id' => $request->user()?->id,
