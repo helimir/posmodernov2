@@ -1,3 +1,10 @@
+- [x] **F3-45** **La CAJA DEL DIA: "no abierta" NO es "cerrada".** Dep: F3-13, F3-18
+    - **F3-45 (PR #256, fusionada)**: el aviso **no distinguia** un dia que nunca se abrio ✅ de uno que ya
+      se cerro ✅ → ahora **si** ✅ → el estado viaja como un **prop fino** ✅ (`register_state` ✅, con los
+      tres valores ✅) → y las dos pantallas lo **leen** de un **contrato compartido** ✅ (la pantalla no lo
+      deduce ✅ ✅) → el aviso **cambia segun el caso** ✅ (invita a abrir ✅, o dice que no se puede ✅ y
+      quien puede ✅) → y un usuario **sin `cash_day.reopen`** ✅ no ve una accion que no tiene ✅ ✅.
+
 - [x] **F3-43** **Los ENLACES DEL MENU LATERAL: ninguna pantalla es huerfana.** Dep: F3-34, F3-37, F3-38,
   F3-39
     - **F3-43 (PR #252, fusionada)**: las cuatro pantallas que existian ✅ (cotizaciones ✅, campanas ✅,

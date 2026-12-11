@@ -2914,6 +2914,23 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LA DEUDA DE LA F3-34 HAY QUE CORREGIRLA**: decia *"no hay backoffice de tarjetas **ni PDF con el saldo**"* ✅ → y el **PDF ya existe** ✅ desde la F3-40 ✅ → ahora la deuda es solo *"no hay backoffice"* ✅ → y esta unidad la **cierra** ✅.
 - 🟡 **NO HAY E2E DEL MENU** (heredado ✅ de la F3-43 ✅).
 
+### F3-45 — La CAJA DEL DIA: "no abierta" NO es "cerrada" (PR #256)
+
+**EL AVISO NO DISTINGUIA UNA COSA DE OTRA**: un dia **que nunca se abrio** ✅ y un dia **que ya se cerro** ✅ **enseñaban lo mismo** ✅ → y el enlace llevaba a la pantalla del dia ✅, donde en el primero **se puede abrir** ✅ y en el segundo **no** ✅ (reabrir es `cash_day.reopen` ✅, **otro permiso** ✅) → **un aviso que promete una accion que el usuario no puede hacer es una trampa** ✅ ✅.
+
+**Y EL ESTADO VIAJA COMO UN PROP FINO** ✅ (`register_state` ✅) con los **tres** valores ✅ (`not_opened` ✅ / `open` ✅ / `closed` ✅ ✅) → y **las dos pantallas lo leen de un contrato compartido** ✅ (`resources/js/lib/cash-day.ts` ✅ ✅): la pantalla **no lo deduce, lo lee** ✅ ✅ → y el **dominio** ✅ (que **ya tenia** los tres ✅✅) lo dice ✅.
+
+**Y EL AVISO CAMBIA SEGUN EL CASO** ✅: el dia **no abierto** ✅ **invita a abrirlo** ✅ → el dia **cerrado** ✅ **dice que no se puede** ✅ y quien lo reabriera **necesita `cash_day.reopen`** ✅ ✅ → y un usuario **sin ese permiso** ✅✅ **no ve** una accion que no tiene ✅✅ ✅.
+
+**Y UN ESTADO QUE LA BASE NO ADMITE ES UN DIA QUE NO ESTA ABIERTO** ✅ (la lectura mas sola ✅ — la que no promete ✅ ✅).
+
+**Y EL COBRO SIGUE RECHAZANDOSE** ✅ cuando la caja no esta abierta ✅ (esa regla **no se toca** ✅ ✅) → y el E2E ✅✅ lo sigue afirmando ✅✅.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **EL E2E AFIRMA LOS TRES ESTADOS POR HTTP Y POR NAVEGADOR** ✅✅, pero la marca del enlace activo ✅ se afirma como relacion de rutas ✅ (heredado ✅ de la F3-43 ✅ ✅).
+- 🟡 **LA PANTALLA DEL DIA Y LA DEL MOSTRADOR** leen el mismo contrato ✅✅, pero la **pantalla del dia** ✅ no distingue todavia ✅✅ entre "cerrada" ✅ y "reabierta" ✅✅ (el aviso ✅ del mostrador ✅ si ✅ ✅).
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
