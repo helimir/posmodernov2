@@ -46,6 +46,24 @@ export const CASHIER = {
 };
 
 /**
+ * EL SUPERVISOR de la semilla: el que puede REABRIR un dia cerrado.
+ *
+ * REGLA que fija esta constante: *reabrir un dia cerrado es `cash_day.reopen`,
+ * y ese permiso NO es del cajero*. El cajero cierra la caja (puede), pero
+ * deshacer un cierre sellado es una supervision, y es de quien la puede hacer.
+ *
+ * Y POR QUE EL E2E LO NECESITA: el recorrido de los TRES ESTADOS cierra la caja
+ * del dia, y el cierre es de UNA unidad (una fecha de negocio, una caja): el
+ * dia se cierra una vez y no se vuelve a abrir solo. Sin alguien con el
+ * permiso de reabrir, el E2E que viene necesita una caja abierta y la
+ * encontraria cerrada.
+ */
+export const SUPERVISOR = {
+    email: 'test@example.com',
+    password: 'password',
+};
+
+/**
  * EL ENTORNO FORZADO del E2E: el del servidor y el de la preparacion.
  *
  * Son las MISMAS variables para los dos, porque el servidor y la base tienen

@@ -65,7 +65,7 @@ test('test_la_base_solo_da_el_catalogo_por_lista_si_tiene_el_catalogo_del_codigo
 test('test_la_verificacion_del_catalogo_nombra_la_clave_que_falta_y_su_area', function () {
     // 1. Se borra UNA clave del catalogo de la base: la del aviso del
     //    mostrador, que es la que el E2E lee.
-    DB::table('language_translations')->where('lang_key', 'pos.register.notice')->delete();
+    DB::table('language_translations')->where('lang_key', 'pos.register.not_opened_notice')->delete();
 
     Cache::flush();
 
@@ -75,7 +75,7 @@ test('test_la_verificacion_del_catalogo_nombra_la_clave_que_falta_y_su_area', fu
     $faltan = $integridad->missingKeys('es');
 
     expect($faltan)->toHaveCount(1)
-        ->and($faltan[0]['key'])->toBe('pos.register.notice')
+        ->and($faltan[0]['key'])->toBe('pos.register.not_opened_notice')
         ->and($faltan[0]['area'])->toBe('pos')
         ->and($integridad->isComplete('es'))->toBeFalse();
 });

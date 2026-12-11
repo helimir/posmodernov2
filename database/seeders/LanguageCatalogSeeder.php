@@ -347,14 +347,34 @@ class LanguageCatalogSeeder extends Seeder
             ],
             'pos.charge.no_method' => ['Choose a payment method.', 'Elige un medio de pago.'],
             // La CAJA DEL DIA, desde el mostrador: el aviso que aparece
-            // cuando la caja del dia no esta abierta, y el texto del enlace
+            // cuando la caja del dia NO esta abierta, y el texto del enlace
             // que la abre. Son DOS claves porque el aviso sale siempre y el
             // enlace solo cuando el usuario puede abrir la caja.
-            'pos.register.notice' => [
-                'The register of the day is not open: open it before charging.',
-                'La caja del día no está abierta: ábrela antes de cobrar.',
+            //
+            // Y EL AVISO TIENE TRES ESTADOS, y cada uno dice lo suyo: el dia
+            // que NUNCA se abrio no es el dia que YA se cerro. El primero se
+            // puede abrir (y el enlace lo abre); el segundo NO, y el aviso lo
+            // dice, y dice que reabrirlo es `cash_day.reopen` (un permiso
+            // distinto, del contador). Un aviso que promete una accion que no
+            // se puede hacer es una trampa.
+            'pos.register.not_opened_notice' => [
+                'The register of the day is not open.',
+                'La caja del día no está abierta.',
             ],
             'pos.register.open_link' => ['Open the register of the day', 'Abrir la caja del día'],
+            'pos.register.closed_notice' => [
+                'The register of the day is closed.',
+                'La caja del día está cerrada.',
+            ],
+            'pos.register.closed_cannot_open' => [
+                'It cannot be opened.',
+                'No se puede abrir.',
+            ],
+            'pos.register.closed_reopen_permission' => [
+                'Reopening it requires the permission cash_day.reopen.',
+                'Reabrirla requiere el permiso cash_day.reopen.',
+            ],
+            'pos.register.reopen_link' => ['Reopen the register of the day', 'Reabrir la caja del día'],
             // El PEDIDO EN ESPERA: el carrito que el cliente deja a medias y el
             // cajero aparta para recuperar despues.
             'pos.holding.button' => ['Held orders', 'Pedidos en espera'],

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
+import { type CashDayState } from '@/lib/cash-day';
 import { type Translate, useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
 import { type PosCurrency, addAmount, compareAmounts, formatAmount, formatPlainAmount, multiplyAmount, subtractAmount } from '@/lib/pos';
@@ -111,8 +112,11 @@ export interface CashDayCount {
 /**
  * The state of the screen: there is no register, it is open, or it is
  * closed. Three states, one screen.
+ *
+ * The three values are DECLARED in one place (`@/lib/cash-day`), because the
+ * till (the counter) has to say the same thing about the same day.
  */
-export type CashDayState = 'not_opened' | 'open' | 'closed';
+export type { CashDayState };
 
 /**
  * A PRINT JOB of the Z: the state of the paper of the closing.

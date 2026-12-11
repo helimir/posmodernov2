@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import PosLayout from '@/layouts/pos-layout';
 import { getJson, postJson } from '@/lib/api';
+import { type CashDayState } from '@/lib/cash-day';
 import { type FiscalStatus, fiscalLabel, fiscalVariant } from '@/lib/fiscal';
 import { useTranslator } from '@/lib/i18n';
 import { usePermissions } from '@/lib/permissions';
@@ -219,13 +220,19 @@ export interface PosIndexProps {
     currency: PosCurrency;
     catalog_page_size: number;
     /**
-     * Whether the register of the day of the ACTIVE store is open.
+     * The STATE of the register of the day of the ACTIVE store.
      *
-     * It is the state of the register of THAT store and THAT business date:
-     * the till operates where the store is active, and the register of another
-     * store says nothing about this one.
+     * It is FINE: `not_opened` (the day that was NEVER opened), `open` (it
+     * is open) or `closed` (it is closed). The server says it, because the
+     * register is of the store and of the business date, and the till
+     * operates where the store is active.
+     *
+     * AND THE THREE ARE NOT THE SAME THING: a day that was never opened can
+     * still be opened, and a day that is closed cannot: reopening it is
+     * another operation, with another permission. The notice has to say which
+     * one it is, or it promises an action that cannot be done.
      */
-    register_open: boolean;
+    register_state: CashDayState;
     /**
      * Whether the user may OPEN the register of the day.
      *
@@ -233,6 +240,14 @@ export interface PosIndexProps {
      * courtesy, and a link that leads nowhere is a trap.
      */
     can_open_register: boolean;
+    /**
+     * Whether the user may REOPEN a closed day.
+     *
+     * The server says it (`cash_day.reopen`): it is ANOTHER permission, and it
+     * is not the cashier's. The notice does not offer the action to who
+     * cannot do it.
+     */
+    can_reopen_register: boolean;
     /**
      * Whether the user may SET A CART ASIDE (hold it).
      *
@@ -383,8 +398,9 @@ export default function PosIndex({
     payment_methods,
     business_date,
     currency,
-    register_open,
+    register_state,
     can_open_register,
+    can_reopen_register,
     can_hold: canHold,
     can_quote: canQuote,
     can_read_quotations: canReadQuotations,
@@ -1742,28 +1758,52 @@ export default function PosIndex({
                         {/*
                           LA CAJA DEL DIA: el aviso va ANTES de cobrar.
 
-                          Y SOLO sale cuando la caja del dia NO esta abierta:
-                          con la caja abierta el aviso estorba. Y el ENLACE
-                          sale SOLO cuando el usuario puede abrir la caja: un
-                          enlace que no lleva a ningun sitio es una trampa.
+                          Y EL AVISO DICE LO QUE ES: el estado de la caja del
+                          dia son TRES, no dos. El dia que NUNCA se abrio NO es
+                          el dia que YA se cerro: el primero se puede abrir, y
+                          el segundo no (reabrirlo es `cash_day.reopen`, que
+                          es OTRO permiso). En los dos casos el aviso sale,
+                          pero cada uno dice lo suyo.
 
-                          Los DOS datos los dice el SERVIDOR (los props de la
+                          Y LA ACCION SOLO SE OFRECE A QUIEN PUEDE HACERLA: un
+                          enlace que no lleva a ningun sitio es una trampa, y
+                          un aviso que promete una accion que no se puede hacer
+                          tambien.
+
+                          Los TRES datos los dice el SERVIDOR (los props de la
                           pagina): el estado es del dominio (la caja es por
-                          tienda y por fecha de negocio) y el permiso es del
+                          tienda y por fecha de negocio) y los permisos son del
                           catalogo de permisos. El boton del navegador es una
                           cortesia; la ley esta en el servidor.
                         */}
-                        {!register_open && (
+                        {register_state !== 'open' && (
                             <div
                                 data-testid="pos-register-notice"
+                                data-register-state={register_state}
                                 className="border-destructive/40 bg-destructive/10 text-destructive mb-3 rounded-md border px-3 py-2 text-sm"
                             >
-                                <span>{t('pos.register.notice')}</span>
+                                {register_state === 'not_opened' ? (
+                                    <>
+                                        <span>{t('pos.register.not_opened_notice')}</span>
 
-                                {can_open_register && (
-                                    <Link href="/caja/dia" data-testid="pos-open-register" className="ml-1 font-medium underline">
-                                        {t('pos.register.open_link')}
-                                    </Link>
+                                        {can_open_register && (
+                                            <Link href="/caja/dia" data-testid="pos-open-register" className="ml-1 font-medium underline">
+                                                {t('pos.register.open_link')}
+                                            </Link>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        <span>{t('pos.register.closed_notice')}</span>{' '}
+                                        <span>{t('pos.register.closed_cannot_open')}</span>{' '}
+                                        <span>{t('pos.register.closed_reopen_permission')}</span>
+
+                                        {can_reopen_register && (
+                                            <Link href="/caja/dia" data-testid="pos-reopen-register" className="ml-1 font-medium underline">
+                                                {t('pos.register.reopen_link')}
+                                            </Link>
+                                        )}
+                                    </>
                                 )}
                             </div>
                         )}

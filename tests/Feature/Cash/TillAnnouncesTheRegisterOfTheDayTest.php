@@ -88,7 +88,7 @@ test('test_el_mostrador_dice_si_la_caja_del_dia_esta_abierta_y_si_se_puede_abrir
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('pos/index')
             // La caja del dia NO esta abierta.
-            ->where('register_open', false)
+            ->where('register_state', 'not_opened')
             // Y este usuario PUEDE abrirla: el superusuario lo puede todo.
             ->where('can_open_register', true)
             ->etc());
@@ -108,7 +108,7 @@ test('test_con_la_caja_del_dia_abierta_el_mostrador_no_avisa', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('pos/index')
-            ->where('register_open', true)
+            ->where('register_state', 'open')
             ->etc());
 });
 
@@ -141,7 +141,7 @@ test('test_sin_el_permiso_de_abrir_la_caja_del_dia_el_mostrador_no_ofrece_el_enl
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('pos/index')
             // La caja del dia NO esta abierta: el aviso sale igual.
-            ->where('register_open', false)
+            ->where('register_state', 'not_opened')
             // Pero este usuario NO puede abrirla: el aviso es solo texto.
             ->where('can_open_register', false)
             ->etc());
@@ -173,7 +173,7 @@ test('test_la_caja_del_dia_es_por_tienda', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('pos/index')
-            ->where('register_open', false)
+            ->where('register_state', 'not_opened')
             ->etc());
 });
 
@@ -191,19 +191,19 @@ test('test_el_copy_del_aviso_y_del_enlace_esta_en_el_catalogo_en_los_dos_idiomas
     foreach (['en', 'es'] as $idioma) {
         $texto = $catalogo->catalog($idioma);
 
-        expect($texto)->toHaveKey('pos.register.notice')
+        expect($texto)->toHaveKey('pos.register.not_opened_notice')
             ->and($texto)->toHaveKey('pos.register.open_link')
             // El texto es de verdad: una clave sin texto ensena la clave.
-            ->and($texto['pos.register.notice'])->not->toBe('pos.register.notice')
+            ->and($texto['pos.register.not_opened_notice'])->not->toBe('pos.register.not_opened_notice')
             ->and($texto['pos.register.open_link'])->not->toBe('pos.register.open_link')
-            ->and($texto['pos.register.notice'])->not->toBe('')
+            ->and($texto['pos.register.not_opened_notice'])->not->toBe('')
             ->and($texto['pos.register.open_link'])->not->toBe('');
     }
 
     // Y los dos idiomas DICEN cosas distintas: una traduccion que copia el
     // original no es una traduccion.
-    expect($catalogo->catalog('es')['pos.register.notice'])
-        ->not->toBe($catalogo->catalog('en')['pos.register.notice'])
+    expect($catalogo->catalog('es')['pos.register.not_opened_notice'])
+        ->not->toBe($catalogo->catalog('en')['pos.register.not_opened_notice'])
         ->and($catalogo->catalog('es')['pos.register.open_link'])
         ->not->toBe($catalogo->catalog('en')['pos.register.open_link']);
 });

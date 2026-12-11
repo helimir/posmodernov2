@@ -68,7 +68,7 @@ afterEach(function () {
 test('test_el_despliegue_avisa_si_el_catalogo_de_la_base_no_es_el_del_codigo', function () {
     // 1. La base con el catalogo ATRASADO: se borra UNA clave (la del aviso
     //    del mostrador, que es la que el E2E lee).
-    DB::table('language_translations')->where('lang_key', 'pos.register.notice')->delete();
+    DB::table('language_translations')->where('lang_key', 'pos.register.not_opened_notice')->delete();
 
     Cache::flush();
 
@@ -78,7 +78,7 @@ test('test_el_despliegue_avisa_si_el_catalogo_de_la_base_no_es_el_del_codigo', f
     $salida = Artisan::output();
 
     expect($codigo)->not->toBe(0)
-        ->and($salida)->toContain('pos.register.notice')
+        ->and($salida)->toContain('pos.register.not_opened_notice')
         ->and($salida)->toContain("area 'pos'");
 });
 
