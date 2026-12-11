@@ -1,3 +1,9 @@
+- [x] **F3-46** **El BACKOFFICE DE LAS TRANSFERENCIAS: el stock se mueve entre almacenes, y se ve.** Dep: F3-39
+    - **F3-46 (PR #258, fusionada)**: la lista **pagina** ✅ y cada fila dice su importe ✅ · la ficha **dice si
+      llego** ✅ (el stock **en camino** ✅ y su valor ✅ ✅ — que el inventario valorado **no cuenta** ✅ ✅) · el
+      valor del stock en camino es **dominio** ✅ (no una deduccion ✅ ✅) · el **coste** se ve en el selector de
+      lote ✅ · y la ficha tiene su **anular** ✅ (solo desde borrador ✅ ✅, con su motivo ✅ ✅, sin borrar ✅ ✅).
+
 - [x] **F3-45** **La CAJA DEL DIA: "no abierta" NO es "cerrada".** Dep: F3-13, F3-18
     - **F3-45 (PR #256, fusionada)**: el aviso **no distinguia** un dia que nunca se abrio ✅ de uno que ya
       se cerro ✅ → ahora **si** ✅ → el estado viaja como un **prop fino** ✅ (`register_state` ✅, con los

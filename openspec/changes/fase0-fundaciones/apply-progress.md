@@ -2931,6 +2931,25 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **EL E2E AFIRMA LOS TRES ESTADOS POR HTTP Y POR NAVEGADOR** ✅✅, pero la marca del enlace activo ✅ se afirma como relacion de rutas ✅ (heredado ✅ de la F3-43 ✅ ✅).
 - 🟡 **LA PANTALLA DEL DIA Y LA DEL MOSTRADOR** leen el mismo contrato ✅✅, pero la **pantalla del dia** ✅ no distingue todavia ✅✅ entre "cerrada" ✅ y "reabierta" ✅✅ (el aviso ✅ del mostrador ✅ si ✅ ✅).
 
+### F3-46 — El BACKOFFICE DE LAS TRANSFERENCIAS: el stock se mueve entre almacenes, y se ve (PR #258)
+
+**LA LISTA DECIA POCO Y NO PAGABA**: el limite de 50 traslados ✅ ✅ era una **pantalla** ✅ ✅, no la lista ✅ ✅ → y cada fila ahora dice ✅ su numero ✅ ✅, sus dos almacenes ✅ ✅, su fecha ✅ ✅, su estado ✅ ✅ y **su importe** ✅ ✅ (el valor de la mercaderia ✅ ✅ — el mismo que dice el inventario valorado ✅ ✅ ✅ ✅).
+
+**Y LA FICHA DICE SI LLEGO** ✅ ✅ → un traslado **en transito** ✅ ✅ es un stock que **no esta en ningun sitio** ✅ ✅ (ni en el origen ✅ ni en el destino ✅ ✅) y su valor **falta** del inventario ✅ ✅ ✅ ✅ → y la ficha lo dice ✅ ✅ → porque un traslado en transito **sin explicar** ✅ ✅ parece un stock perdido ✅ ✅ ✅ ✅.
+
+**Y EL VALOR DEL STOCK EN CAMINO ES DOMINIO** ✅ ✅ (`TransferTransit` ✅ ✅), no una deduccion de la pantalla ✅ ✅ → si no, la ficha ✅ ✅ y el inventario valorado ✅ ✅ dirian **dos cifras** ✅ ✅ ✅ ✅.
+
+**Y EL COSTE DE LA LINEA SE VE EN EL SELECTOR DE LOTE** ✅ ✅ (el del lote de salida ✅ ✅, no el precio de venta ✅ ✅) → y la ficha tiene su **anular** ✅ ✅ (solo desde borrador ✅ ✅ ✅ ✅, con su motivo ✅ ✅, y **no se borra** ✅ ✅ ✅ ✅) → con el stock ya en camino ✅ ✅ ✅ ✅, devolver la mercaderia al origen ✅ ✅ es **otra operacion** ✅ ✅ ✅ ✅.
+
+**Y LA CANCELACION ES UNA SOLA COSA** ✅ ✅ (la lista ✅ ✅ y la ficha ✅ ✅ cancelan **lo mismo** ✅ ✅: un texto repetido ✅ ✅ son dos verdades ✅ ✅ ✅ ✅) → y el borrador ✅ ✅ que decia *"el stock llego"* ✅ ✅ ✅ ✅ (una **mentira** ✅ ✅ ✅ ✅) ahora es **neutro** ✅ ✅.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL STOCK EN TRANSITO SIGUE SIN CUENTA NI ROL** ✅ ✅ (la 4.4 ✅ ✅ ✅ ✅ ✅): su valor **falta** del inventario ✅ ✅ ✅ ✅ → hacen falta un rol `inventory_in_transit` ✅ ✅ + una cuenta ✅ ✅ + **DOS** asientos ✅ ✅ ✅ ✅ → **decision de contabilidad y del mantenedor** ✅ ✅ ✅ ✅.
+- 🟡 **LA SUITE COMPLETA** ✅ ✅ es de la CI ✅ ✅ (no se corrio entera en local ✅ ✅ ✅ ✅).
+- 🟡 **EL E2E NECESITA EL BUILD AL DIA** ✅ ✅ (los `data-testid` ✅ ✅ viven en el bundle ✅ ✅ ✅ ✅).
+- 🔸 **D3 Y D4 NO TUVIERON EL ROJO PRIMERO** ✅ ✅ (su ruta ✅ ✅ y su prop ✅ ✅ ya existian ✅ ✅ de la F3-39 ✅ ✅ ✅ ✅) → se compenso con el E2E ✅ ✅ ✅ ✅ y **se demostro que no es vacio** ✅ ✅ ✅ ✅: quitando el coste del selector ✅ ✅ el E2E **cae en rojo** ✅ ✅ (`Expected substring: "Bs. 1.20"` ✅ ✅ vs `"1 · 17.0000 · 1.2000"` ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
