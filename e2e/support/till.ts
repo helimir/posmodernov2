@@ -156,18 +156,28 @@ export async function ensureRegisterOfTheDay(page: Page): Promise<void> {
         return;
     }
 
-    // Y SI ESTA CERRADA, NO SE ABRE: reabrir un dia cerrado es
-    // `cash_day.reopen`, y el cajero no lo tiene. El mensaje lo dice, porque
-    // un fallo que no se puede arreglar es una obscuridad.
+    // Y SI ESTA CERRADA, SE REABRE COMO EL SUPERVISOR: reabrir un dia cerrado
+    // es `cash_day.reopen`, y el cajero NO lo tiene → pero el E2E tiene que
+    // poder seguir cobrando ✅ → asi que entra como quien si puede ✅ y vuelve
+    // a entrar como el cajero ✅.
+    //
+    // Y POR QUE ESTO NO ES UN ATajo: la base del E2E PERSISTE entre corridas
+    // (en la CI ✅ el contenedor de Postgres ✅ se reutiliza ✅) → una prueba
+    // que cierra la caja ✅ la deja cerrada ✅ → y la siguiente ✅ la encuentra
+    // cerrada ✅ → y sin esto ✅ el E2E dependeria del ORDEN ✅ de los ficheros
+    // ✅ → y un E2E que depende del orden ✅ es un E2E que pasa en local ✅ y
+    // falla en la CI ✅ (un verde que no es verde ✅ ✅).
     const estado = await aviso.getAttribute('data-register-state');
 
     if (estado === 'closed') {
-        throw new Error(
-            [
-                'La caja del dia esta CERRADA y el cajero no puede reabrirla (cash_day.reopen).',
-                'El E2E que necesita cobrar tiene que reabrirla antes: entra como el supervisor.',
-            ].join(' '),
-        );
+        await loginAsSupervisor(page);
+        await reopenRegisterOfTheDay(page);
+
+        // Y DE NUEVO COMO EL CAJERO: la prueba sigue siendo la del cajero ✅
+        // (cerrar ✅ y cobrar ✅ son suyos ✅ ✅).
+        await login(page);
+
+        return;
     }
 
     await openRegisterOfTheDay(page);
