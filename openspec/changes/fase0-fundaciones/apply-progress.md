@@ -2950,6 +2950,25 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **EL E2E NECESITA EL BUILD AL DIA** ✅ ✅ (los `data-testid` ✅ ✅ viven en el bundle ✅ ✅ ✅ ✅).
 - 🔸 **D3 Y D4 NO TUVIERON EL ROJO PRIMERO** ✅ ✅ (su ruta ✅ ✅ y su prop ✅ ✅ ya existian ✅ ✅ de la F3-39 ✅ ✅ ✅ ✅) → se compenso con el E2E ✅ ✅ ✅ ✅ y **se demostro que no es vacio** ✅ ✅ ✅ ✅: quitando el coste del selector ✅ ✅ el E2E **cae en rojo** ✅ ✅ (`Expected substring: "Bs. 1.20"` ✅ ✅ vs `"1 · 17.0000 · 1.2000"` ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅.
 
+### F3-47 — El STOCK EN TRANSITO CON CUENTA Y ROL: lo que viaja ya vale, y vale en el libro (PR #260)
+
+**UN TRASLADO EN TRANSITO ERA UN STOCK QUE NO ESTABA EN NINGUNA CUENTA** ✅ ✅: no en el origen ✅ ✅, ni en el destino ✅ ✅, y **su valor faltaba** del inventario ✅ ✅ ✅ ✅ → ahora **la mercaderia que viaja tiene cuenta** ✅ ✅ ✅ ✅ (el rol nuevo `inventory_in_transit` ✅ ✅ ✅ ✅, un valor **nuevo** del enum de Postgres ✅ ✅ ✅ ✅ ✅ — como el `gift_card_liability` ✅ ✅ de la F3-34 ✅ ✅ ✅ ✅ ✅) ✅.
+
+**Y LA CONTABILIDAD SON DOS ASIENTOS, UNO POR TIENDA** ✅ ✅ ✅ ✅ (el libro ✅ ✅ guarda **una tienda por asiento** ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅ → un movimiento entre dos cuentas de dos tiendas ✅ ✅ **no cabe** ✅ ✅ ✅ ✅) ✅ → al **confirmar** ✅ ✅, el asiento del **ORIGEN** ✅ ✅ (DEBE: mercaderia en transito ✅ ✅ / HABER: inventario del origen ✅ ✅ ✅ ✅) ✅ → al **recibir** ✅ ✅, el del **DESTINO** ✅ ✅ (DEBE: inventario del destino ✅ ✅ ✅ ✅ / HABER: mercaderia en transito ✅ ✅ ✅ ✅) ✅ → y **cada uno cuadra por dentro** ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**Y LA CADENA NETA A CERO** ✅ ✅: la cuenta en transito queda **+30,0000** en el libro del origen ✅ ✅ y **−30,0000** en el del destino ✅ ✅ → la suma de los dos es **0,0000** ✅ ✅ → la partida doble esta repartida ✅ ✅ ✅ ✅ (cada tienda contabiliza su lado ✅ ✅ ✅ ✅) ✅ → y la cuenta **se vacia** ✅ ✅ cuando el traslado llega ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅.
+
+**Y EL NUMERO DE CUENTA SIGUE UN CRITERIO** ✅ ✅: **`1310000`** ✅ ✅ (mercaderia en transito ✅ ✅ ✅ ✅) ✅ ✅ → el **siguiente codigo libre del grupo 13** ✅ ✅ ✅ ✅ → el **mismo criterio** ✅ ✅ ✅ ✅ con el que la F3-34 ✅ ✅ tomo `2120000` ✅ ✅ ✅ ✅ (el siguiente libre del grupo 21 ✅ ✅) ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
+**Y EL AVISO VIEJO SE RETIRA** ✅ ✅ ✅ ✅: *"las dos tiendas tienen cuentas distintas"* ✅ ✅ ✅ ✅ **ya no es cierto** ✅ ✅ ✅ ✅ (con cuentas distintas ✅ ✅ cada tienda asienta **su lado** ✅ ✅ ✅ ✅) ✅ → el nuevo dice cuando a una tienda **le falta** la cuenta ✅ ✅ ✅ ✅ → y **el hecho no se bloquea** ✅ ✅ ✅ ✅ (el stock se mueve ✅ ✅ ✅ ✅ y se avisa ✅ ✅ ✅ ✅: el criterio de la F3-07 ✅ ✅ ✅ ✅ ✅) ✅.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **NINGUN INFORME MUESTRA EL VALOR EN CAMINO** ✅ ✅: el libro ✅ ✅ ya lo dice ✅ ✅ (la cuenta `1310000` ✅ ✅ ✅ ✅) ✅ → pero el **inventario valorado** ✅ ✅ ✅ ✅ **sigue sin** contar el stock en camino ✅ ✅ ✅ ✅ → y **no hay** informe que enseñe la cuenta en transito ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅ → el unico que lo ve ✅ ✅ es el backoffice ✅ ✅ (la ficha del traslado ✅ ✅ ✅ ✅) ✅ ✅ ✅ ✅.
+- ⚠️ **DOS TIENDAS CON CUENTAS DE TRANSITO DISTINTAS NO NETEAN LA CADENA A CERO** ✅ ✅ ✅ ✅: cada libro local ✅ ✅ esta bien ✅ ✅ ✅ ✅ → pero el "en camino" ✅ ✅ de la cadena ✅ ✅ queda **partido** ✅ ✅ ✅ ✅ → es configuracion ✅ ✅ ✅ ✅, no un defecto ✅ ✅ ✅ ✅ → y **nadie lo avisa** ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅ ✅ ✅.
+- ⚠️ **LA DEVOLUCION DE LA MERCADERIA EN CAMINO AL ORIGEN NO EXISTE** ✅ ✅ ✅ ✅: con el stock en camino ✅ ✅ ✅ ✅ no se puede anular ✅ ✅ ✅ ✅ (solo desde borrador ✅ ✅ ✅ ✅) → devolverla ✅ ✅ es **otra operacion** ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅.
+- ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** ✅ ✅ ✅ ✅ (un enum de Postgres ✅ ✅ ✅ ✅ no tiene `DROP VALUE` ✅ ✅ ✅ ✅) → la vuelta atras del rol ✅ ✅ ✅ ✅ es **manual** ✅ ✅ ✅ ✅ ✅ (y solo vale con la base sin asientos de traslado ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅ ✅) ✅ → misma deuda que la F3-42 ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅ ✅.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

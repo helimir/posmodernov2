@@ -1,3 +1,12 @@
+- [x] **F3-47** **El STOCK EN TRANSITO CON CUENTA Y ROL: lo que viaja ya vale, y vale en el libro.** Dep: F3-39,
+  F3-46
+    - **F3-47 (PR #260, fusionada)**: el stock en transito **tiene cuenta** ✅ (`1310000` ✅ ✅, el siguiente
+      libre del grupo 13 ✅ ✅) ✅ y rol propio ✅ (`inventory_in_transit` ✅ ✅, enum de Postgres ✅ ✅) ✅ → la
+      contabilidad son **dos asientos, uno por tienda** ✅ ✅ ✅ (al confirmar ✅ ✅ el del origen ✅ ✅, al
+      recibir ✅ ✅ el del destino ✅ ✅) ✅ → y **la cadena neta a cero** ✅ ✅ (la cuenta se vacia ✅ ✅ ✅ ✅) ✅ →
+      y el aviso viejo ("cuentas distintas") ✅ ✅ se **retira** ✅ ✅ ✅ ✅ (el nuevo ✅ ✅ no bloquea el hecho
+      ✅ ✅ ✅ ✅) ✅.
+
 - [x] **F3-46** **El BACKOFFICE DE LAS TRANSFERENCIAS: el stock se mueve entre almacenes, y se ve.** Dep: F3-39
     - **F3-46 (PR #258, fusionada)**: la lista **pagina** ✅ y cada fila dice su importe ✅ · la ficha **dice si
       llego** ✅ (el stock **en camino** ✅ y su valor ✅ ✅ — que el inventario valorado **no cuenta** ✅ ✅) · el
