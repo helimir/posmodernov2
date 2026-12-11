@@ -1,4 +1,4 @@
-import { type BreadcrumbItem } from '@/types';
+﻿import { type BreadcrumbItem } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 
 import { Badge } from '@/components/ui/badge';
@@ -54,6 +54,10 @@ export interface ProductOption {
 /**
  * A LIVE LAYER of the scope: the stock leaves from a CONCRETE lot, and this
  * is the lot the screen offers.
+ *
+ * `unit_cost` is the COST of the lot (the one of the exit lot, never the
+ * selling price): the line of a transfer is worth what the goods cost, and a
+ * transfer without its cost cannot be reviewed.
  */
 export interface LotOption {
     id: number;
@@ -64,8 +68,20 @@ export interface LotOption {
     received_at: string;
 }
 
+/**
+ * The PAGE of the list: the fifty most recent transfers are a SCREEN, not
+ * the list.
+ */
+export interface TransferPagination {
+    page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
+}
+
 export interface TransfersProps {
     transfers: TransferRow[];
+    pagination: TransferPagination;
     stores: StoreOption[];
     products: ProductOption[];
     lots: LotOption[];
@@ -94,6 +110,7 @@ interface TransferLineDraft {
  */
 export default function Transfers({
     transfers,
+    pagination,
     stores,
     products,
     lots,
@@ -254,7 +271,7 @@ export default function Transfers({
             setReason('');
             router.reload({ only: ['transfers'] });
         } catch (fallo) {
-            setError(fallo instanceof Error ? fallo.message : t('transfers.index.cancel_error'));
+            setError(fallo instanceof Error ? fallo.message : t('transfers.cancel.error'));
         } finally {
             setSaving(false);
         }
@@ -268,6 +285,17 @@ export default function Transfers({
         source_lot_id: '',
         quantity: '1',
     });
+
+    /**
+     * The PAGE: the server paginates, and the page keeps the scope.
+     *
+     * The fifty most recent transfers are a SCREEN, not the list: an alarm that
+     * moves goods every day has more than fifty transfers, and the ones that
+     * are not seen cannot be reviewed.
+     */
+    const goToPage = (page: number) => {
+        router.get('/transferencias', { page: page > 1 ? page : undefined }, { preserveState: true, preserveScroll: true });
+    };
 
     const breadcrumbs: BreadcrumbItem[] = [
         {
@@ -301,8 +329,8 @@ export default function Transfers({
                     <CardHeader className="flex-row items-start justify-between gap-3 space-y-0">
                         <div>
                             <CardTitle className="text-base">
-                                {transfers.length}{' '}
-                                {transfers.length === 1
+                                {pagination.total}{' '}
+                                {pagination.total === 1
                                     ? t('transfers.index.count_one')
                                     : t('transfers.index.count_many')}
                                 <span className="text-muted-foreground ml-2 text-sm font-normal">
@@ -315,6 +343,7 @@ export default function Transfers({
                         {can('transfer.create') && (
                             <Button
                                 size="sm"
+                                data-testid="transfer-new"
                                 onClick={() => {
                                     setError(null);
                                     setWarning(null);
@@ -388,13 +417,25 @@ export default function Transfers({
                                                 <td className="px-2 py-2">
                                                     <div className="flex justify-end gap-2">
                                                         {can('transfer.create') && row.status === 'draft' && (
-                                                            <Button variant="outline" size="sm" disabled={saving} onClick={() => dispatchTransfer(row)}>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                disabled={saving}
+                                                                data-testid={`transfer-dispatch-${row.id}`}
+                                                                onClick={() => dispatchTransfer(row)}
+                                                            >
                                                                 {t('transfers.index.confirm_action')}
                                                             </Button>
                                                         )}
 
                                                         {can('transfer.create') && row.status === 'in_transit' && (
-                                                            <Button variant="outline" size="sm" disabled={saving} onClick={() => receiveTransfer(row)}>
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                disabled={saving}
+                                                                data-testid={`transfer-receive-${row.id}`}
+                                                                onClick={() => receiveTransfer(row)}
+                                                            >
                                                                 {t('transfers.index.receive_action')}
                                                             </Button>
                                                         )}
@@ -403,6 +444,7 @@ export default function Transfers({
                                                             <Button
                                                                 variant="outline"
                                                                 size="sm"
+                                                                data-testid={`transfer-cancel-${row.id}`}
                                                                 onClick={() => {
                                                                     setError(null);
                                                                     setWarning(null);
@@ -410,7 +452,7 @@ export default function Transfers({
                                                                     setCancelling(row);
                                                                 }}
                                                             >
-                                                                {t('transfers.index.cancel_action')}
+                                                                {t('transfers.cancel.action')}
                                                             </Button>
                                                         )}
                                                     </div>
@@ -419,6 +461,35 @@ export default function Transfers({
                                         ))}
                                     </tbody>
                                 </table>
+                            </div>
+                        )}
+
+                        {pagination.last_page > 1 && (
+                            <div className="mt-4 flex items-center justify-between gap-3">
+                                <span className="text-muted-foreground text-sm">
+                                    {t('common.page')} {pagination.page} of {pagination.last_page}
+                                </span>
+
+                                <div className="flex gap-2">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={pagination.page <= 1}
+                                        data-testid="transfers-previous"
+                                        onClick={() => goToPage(pagination.page - 1)}
+                                    >
+                                        {t('common.previous')}
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={pagination.page >= pagination.last_page}
+                                        data-testid="transfers-next"
+                                        onClick={() => goToPage(pagination.page + 1)}
+                                    >
+                                        {t('common.next')}
+                                    </Button>
+                                </div>
                             </div>
                         )}
                     </CardContent>
@@ -508,7 +579,7 @@ export default function Transfers({
                                         <SelectContent>
                                             {products.map((producto) => (
                                                 <SelectItem key={producto.id} value={producto.id.toString()}>
-                                                    {producto.code} · {producto.name}
+                                                    {producto.code} Â· {producto.name}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -535,8 +606,15 @@ export default function Transfers({
                                         </SelectTrigger>
                                         <SelectContent>
                                             {lotesDeLaLinea(linea).map((lote) => (
-                                                <SelectItem key={lote.id} value={lote.id.toString()}>
-                                                    {lote.id} · {lote.available}
+                                                <SelectItem
+                                                    key={lote.id}
+                                                    value={lote.id.toString()}
+                                                    data-testid={`transfer-lot-option-${lote.id}`}
+                                                >
+                                                    {/* EL COSTE DEL LOTE DE SALIDA: el de la linea, nunca el
+                                                        precio de venta. Un traslado sin su coste no se
+                                                        puede revisar. */}
+                                                    {lote.id} Â· {lote.available} Â· {formatAmount(lote.unit_cost, currency)}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -581,7 +659,7 @@ export default function Transfers({
                         <Button variant="outline" onClick={() => setCreating(false)}>
                             {t('common.cancel')}
                         </Button>
-                        <Button disabled={saving} onClick={createTransfer}>
+                        <Button disabled={saving} data-testid="transfer-create" onClick={createTransfer}>
                             {t('transfers.index.create')}
                         </Button>
                     </DialogFooter>
@@ -599,8 +677,8 @@ export default function Transfers({
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{t('transfers.index.cancel_title')}</DialogTitle>
-                        <DialogDescription>{t('transfers.index.cancel_body')}</DialogDescription>
+                        <DialogTitle>{t('transfers.cancel.title')}</DialogTitle>
+                        <DialogDescription>{t('transfers.cancel.body')}</DialogDescription>
                     </DialogHeader>
 
                     <div className="grid gap-2">
@@ -618,7 +696,7 @@ export default function Transfers({
                             {t('common.cancel')}
                         </Button>
                         <Button disabled={saving} onClick={cancelTransfer}>
-                            {t('transfers.index.cancel_action')}
+                            {t('transfers.cancel.action')}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

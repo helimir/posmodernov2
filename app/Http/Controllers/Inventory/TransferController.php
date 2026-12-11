@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Inventory;
 use App\Domain\Exceptions\DomainException;
 use App\Domain\Inventory\TransferNotice;
 use App\Domain\Inventory\TransferService;
+use App\Domain\Inventory\TransferTransit;
 use App\Http\Controllers\StoreContextController;
 use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
@@ -39,11 +40,14 @@ use RuntimeException;
 class TransferController extends StoreContextController
 {
     /**
-     * Cuantas transferencias devuelve la lista.
+     * Cuantas transferencias trae cada pagina.
      *
-     * Es un tope, no una paginacion: la lista es el RECENTRO de la tienda.
+     * Y NO ES UN TOPE DE LA LISTA: es el tope de una PAGINA. Los cincuenta
+     * traslados mas recientes son una pantalla, no la lista: un almacen que
+     * mueve stock todos los dias tiene mas de cincuenta traslados, y los que
+     * no se ven no se pueden revisar.
      */
-    private const LIMITE = 50;
+    private const POR_PAGINA = 50;
 
     /**
      * Cuantos productos y lotes traen los selectores del alta.
@@ -73,7 +77,10 @@ class TransferController extends StoreContextController
      *    destino del traslado.
      *  - `products`: los productos con ficha en las tiendas del ambito.
      *  - `lots`: las capas vivas de esas tiendas: el stock sale de un lote
-     *    CONCRETO, y por eso la pantalla los ofrece.
+     *    CONCRETO, y por eso la pantalla los ofrece (con su COSTE, que es el
+     *    de la linea: un traslado sin su coste no se puede revisar).
+     *  - `pagination`: `{ page, per_page, total, last_page }`. Los cincuenta
+     *    traslados mas recientes son una pantalla, no la lista.
      *  - `business_date`: la fecha de NEGOCIO de la tienda.
      *  - `store`: `{ id, name, code_name }`, la tienda activa.
      */
@@ -89,9 +96,11 @@ class TransferController extends StoreContextController
 
         $contexto = $this->contexto($request);
         $ambito = $this->ambito($request);
+        $listado = $this->transferencias($ambito, $this->pagina($request));
 
         return Inertia::render('inventory/transfers', [
-            'transfers' => $this->transferencias($ambito),
+            'transfers' => $listado['transfers'],
+            'pagination' => $listado['pagination'],
             'stores' => $this->tiendas($ambito),
             'products' => $this->productos($ambito),
             'lots' => $this->lotes($ambito),
@@ -105,6 +114,11 @@ class TransferController extends StoreContextController
      * La FICHA de una transferencia: sus lineas, su producto, su cantidad, su
      * lote de salida y su coste.
      *
+     * Y LA FICHA DICE SI LLEGO: el traslado EN TRANSITO es un stock que no
+     * esta en ningun sitio (ni en el origen ni en el destino), y su valor
+     * falta del inventario valorado. La ficha lo dice, porque un traslado en
+     * transito sin explicar parece un stock perdido.
+     *
      * Y UNA TRANSFERENCIA QUE NO ES DE LAS TIENDAS DE QUIEN PREGUNTA es un
      * 404: no se le dice que existe.
      */
@@ -117,7 +131,7 @@ class TransferController extends StoreContextController
         }
 
         return Inertia::render('inventory/transfer', [
-            'transfer' => $this->propsDeLaTransferencia($fila),
+            'transfer' => $this->propsDeLaTransferencia($fila, $this->transfers->transit((int) $fila->id)),
             'lines' => $this->lineas($fila),
             'currency' => $this->contexto($request)->currency(),
             'store' => $this->propsDeTienda($this->tienda($request)),
@@ -332,6 +346,20 @@ class TransferController extends StoreContextController
     }
 
     /**
+     * La PAGINA de la peticion.
+     *
+     * REGLA que fija este metodo: *la pagina la pide el navegador y la
+     * cuenta el servidor*. Una pagina que no existe es la primera (no un
+     * error), y una pagina que no es un numero es la primera.
+     */
+    private function pagina(Request $request): int
+    {
+        $pagina = $request->query('page');
+
+        return is_numeric($pagina) ? max(1, (int) $pagina) : 1;
+    }
+
+    /**
      * EL AMBITO de tiendas de quien pregunta: las tiendas que puede leer y
      * en las que puede mover stock.
      *
@@ -392,15 +420,18 @@ class TransferController extends StoreContextController
     }
 
     /**
-     * Las TRANSFERENCIAS del ambito, las mas recientes primero.
+     * Las TRANSFERENCIAS del ambito, las mas recientes primero, PAGINADAS.
      *
      * Y UNA TRANSFERENCIA ES DE LAS TIENDAS DEL AMBITO si su ORIGEN o su
      * DESTINO lo son: un traslado que llega a mi tienda tambien es mio.
      *
+     * Y LA PAGINA es del SERVIDOR: los cincuenta traslados mas recientes son
+     * una pantalla, no la lista.
+     *
      * @param  list<int>|null  $ambito
-     * @return list<array<string, mixed>>
+     * @return array{transfers: list<array<string, mixed>>, pagination: array{page: int, per_page: int, total: int, last_page: int}}
      */
-    private function transferencias(?array $ambito): array
+    private function transferencias(?array $ambito, int $pagina): array
     {
         $consulta = $this->connection->table('transfers')
             ->leftJoin('stores as origen', 'origen.id', '=', 'transfers.store_id')
@@ -413,10 +444,12 @@ class TransferController extends StoreContextController
             });
         }
 
+        $total = (clone $consulta)->count('transfers.id');
+
         $filas = $consulta
             ->orderByDesc('transfers.transfer_date')
             ->orderByDesc('transfers.id')
-            ->limit(self::LIMITE)
+            ->forPage($pagina, self::POR_PAGINA)
             ->get([
                 'transfers.id as id',
                 'transfers.number as number',
@@ -454,7 +487,15 @@ class TransferController extends StoreContextController
             ];
         }
 
-        return $transferencias;
+        return [
+            'transfers' => $transferencias,
+            'pagination' => [
+                'page' => $pagina,
+                'per_page' => self::POR_PAGINA,
+                'total' => $total,
+                'last_page' => max(1, (int) ceil($total / self::POR_PAGINA)),
+            ],
+        ];
     }
 
     /**
@@ -505,11 +546,14 @@ class TransferController extends StoreContextController
     }
 
     /**
-     * La TRANSFERENCIA, con sus dos almacenes.
+     * La TRANSFERENCIA, con sus dos almacenes y con el stock EN CAMINO.
+     *
+     * Y EL STOCK EN CAMINO es un dato del DOMINIO (`TransferTransit`), no una
+     * deduccion de la pantalla: la ficha no lo deduce, lo lee.
      *
      * @return array<string, mixed>
      */
-    private function propsDeLaTransferencia(object $fila): array
+    private function propsDeLaTransferencia(object $fila, TransferTransit $transito): array
     {
         $origen = $this->connection->table('stores')->where('id', (int) $fila->store_id)->first();
         $destino = $this->connection->table('stores')->where('id', (int) $fila->destination_store_id)->first();
@@ -521,6 +565,11 @@ class TransferController extends StoreContextController
             'status' => (string) $fila->status,
             'notes' => $fila->notes === null ? null : (string) $fila->notes,
             'value' => $this->valorDeLaTransferencia((int) $fila->id),
+            // EL STOCK EN CAMINO: si esta de camino y cuanto vale. Un traslado
+            // en transito es un stock que no esta en ningun sitio, y su valor
+            // falta del inventario valorado: la ficha lo dice.
+            'in_transit' => $transito->inTransit,
+            'in_transit_value' => $transito->value,
             'source' => [
                 'id' => (int) $fila->store_id,
                 'name' => (string) ($origen->name ?? ''),

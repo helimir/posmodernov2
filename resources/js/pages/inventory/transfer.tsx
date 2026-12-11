@@ -4,6 +4,9 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import { postJson } from '@/lib/api';
 import { useTranslator } from '@/lib/i18n';
@@ -17,6 +20,12 @@ import { useState } from 'react';
  * `value` is a DECIMAL STRING: the columns are `numeric(25,4)` and a `float`
  * is not money. It is the value of the GOODS that change of place (their
  * cost), not an amount that moves.
+ *
+ * `in_transit` says WHERE THE STOCK IS: a transfer in transit is a stock that
+ * is in NOBODY's place (neither in the origin nor in the destination), and
+ * `in_transit_value` is what that stock is worth while it travels. The sheet
+ * says it, because a transfer in transit without saying so looks like a lost
+ * stock. And it is a DOMAIN fact, read and not deduced.
  */
 export interface TransferSheet {
     id: number;
@@ -25,6 +34,8 @@ export interface TransferSheet {
     status: 'draft' | 'in_transit' | 'received' | 'cancelled';
     notes: string | null;
     value: string;
+    in_transit: boolean;
+    in_transit_value: string;
     source: { id: number; name: string };
     destination: { id: number; name: string };
 }
@@ -63,6 +74,8 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
     const [error, setError] = useState<string | null>(null);
     const [warning, setWarning] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
+    const [reason, setReason] = useState('');
 
     /**
      * The STATE of the transfer, as the screen says it.
@@ -93,6 +106,31 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
         }
 
         return 'secondary';
+    };
+
+    /**
+     * WHERE THE STOCK IS: the sheet says it.
+     *
+     * A transfer IN TRANSIT is a stock that is in NOBODY's place: it left the
+     * origin and it has not arrived at the destination, and its value is not
+     * in the valued inventory (which is derived from the LOTS, and the stock
+     * on the road is in no lot). Without saying that, a transfer in transit
+     * looks like a lost stock.
+     */
+    const dondeEstaElStock = (): string => {
+        if (transfer.status === 'in_transit') {
+            return t('transfers.show.stock_in_transit');
+        }
+
+        if (transfer.status === 'received') {
+            return t('transfers.show.stock_received');
+        }
+
+        if (transfer.status === 'cancelled') {
+            return t('transfers.show.stock_cancelled');
+        }
+
+        return t('transfers.show.stock_draft');
     };
 
     /**
@@ -141,6 +179,32 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
         }
     };
 
+    /**
+     * The CANCEL: the transfer is MARKED, never deleted, and it needs a
+     * reason.
+     *
+     * And it is ONLY possible from a DRAFT: with the stock already on the
+     * road, cancelling would mean returning the goods to the origin, and that
+     * is ANOTHER operation (one of its own), not something to do on the way.
+     */
+    const cancelTransfer = async () => {
+        setError(null);
+        setWarning(null);
+        setSaving(true);
+
+        try {
+            await postJson<{ status: string }>(`/api/transferencias/${transfer.id}/anular`, { reason });
+
+            setCancelling(false);
+            setReason('');
+            router.reload({ only: ['transfer', 'lines'] });
+        } catch (fallo) {
+            setError(fallo instanceof Error ? fallo.message : t('transfers.cancel.error'));
+        } finally {
+            setSaving(false);
+        }
+    };
+
     const breadcrumbs: BreadcrumbItem[] = [
         {
             title: t('transfers.title'),
@@ -184,14 +248,30 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
                             <Badge variant={variante()}>{etiqueta()}</Badge>
 
                             {can('transfer.create') && transfer.status === 'draft' && (
-                                <Button size="sm" disabled={saving} onClick={dispatchTransfer}>
+                                <Button size="sm" disabled={saving} data-testid="transfer-dispatch" onClick={dispatchTransfer}>
                                     {t('transfers.index.confirm_action')}
                                 </Button>
                             )}
 
                             {can('transfer.create') && transfer.status === 'in_transit' && (
-                                <Button size="sm" disabled={saving} onClick={receiveTransfer}>
+                                <Button size="sm" disabled={saving} data-testid="transfer-receive" onClick={receiveTransfer}>
                                     {t('transfers.index.receive_action')}
+                                </Button>
+                            )}
+
+                            {can('transfer.create') && transfer.status === 'draft' && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    data-testid="transfer-cancel"
+                                    onClick={() => {
+                                        setError(null);
+                                        setWarning(null);
+                                        setReason('');
+                                        setCancelling(true);
+                                    }}
+                                >
+                                    {t('transfers.cancel.action')}
                                 </Button>
                             )}
                         </div>
@@ -222,6 +302,33 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
                                 </div>
                             )}
                         </div>
+                    </CardContent>
+                </Card>
+
+                {/* DONDE ESTA EL STOCK: la ficha lo dice, porque un traslado en
+                    transito sin explicar parece un stock perdido. */}
+                <Card data-testid="transfer-stock">
+                    <CardHeader>
+                        <CardTitle className="text-base">{t('transfers.show.stock_title')}</CardTitle>
+                    </CardHeader>
+
+                    <CardContent>
+                        <p className="text-sm" data-testid="transfer-stock-where">
+                            {dondeEstaElStock()}
+                        </p>
+
+                        {transfer.in_transit && (
+                            <div className="mt-2 grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
+                                <div>
+                                    <span className="text-muted-foreground">
+                                        {t('transfers.show.in_transit_value')}
+                                    </span>
+                                    <div className="tabular-nums" data-testid="transfer-stock-value">
+                                        {formatAmount(transfer.in_transit_value, currency)}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
 
@@ -274,6 +381,49 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
                     <span className="text-muted-foreground ml-3 text-sm">{store.name}</span>
                 </div>
             </div>
+
+            {/* La ANULACION: el motivo es obligatorio, y solo se puede desde
+                un borrador. */}
+            <Dialog
+                open={cancelling}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setCancelling(false);
+                    }
+                }}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{t('transfers.cancel.title')}</DialogTitle>
+                        <DialogDescription>{t('transfers.cancel.body')}</DialogDescription>
+                    </DialogHeader>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="transfer-reason">{t('common.reason')}</Label>
+                        <Input
+                            id="transfer-reason"
+                            value={reason}
+                            data-testid="transfer-reason"
+                            onChange={(event) => setReason(event.target.value)}
+                            placeholder={t('common.reason')}
+                        />
+                    </div>
+
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setCancelling(false)}>
+                            {t('common.cancel')}
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            disabled={saving || reason.trim() === ''}
+                            data-testid="transfer-cancel-confirm"
+                            onClick={cancelTransfer}
+                        >
+                            {t('transfers.cancel.action')}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AppLayout>
     );
 }
