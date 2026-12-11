@@ -37,13 +37,19 @@ use Illuminate\Support\Facades\DB;
  * cancelacion) es un HECHO con su fecha y su traza, y no es ninguno de los
  * otros nueve: no es una venta de mercaderia, ni un gasto, ni un ajuste.
  *
+ * Y EL TIPO DE LA TRANSFERENCIA (`inventory_transfer`) es el DECIMO PRIMERO, y
+ * es de la misma clase otra vez: el traslado de mercaderia entre almacenes es
+ * un HECHO con su fecha y su traza (la cabecera de la transferencia), y no es
+ * ninguno de los otros diez: no es una venta (el cliente no se lleva nada),
+ * ni una compra (no hay deuda con el proveedor), ni un gasto, ni un ingreso.
+ *
  * M18 tambien deja los siete base en la migracion, la M45 deja el de la
- * compra, la M52 el de la correccion y la M55 el de la tarjeta, y el motivo es
- * que hay pruebas que se apoyan en el catalogo SIN sembrar (`RefreshDatabase`
- * migra pero no siembra): el 0.7.1-T comprueba que el catalogo esta sembrado
- * despues de migrar. El seeder es la lista AUTORITATIVA y hace `upsert` de los
- * mismos diez: siembra y migracion no pueden discrepar, y volver a sembrar no
- * duplica nada.
+ * compra, la M52 el de la correccion, la M55 el de la tarjeta y la M59 el de la
+ * transferencia, y el motivo es que hay pruebas que se apoyan en el catalogo
+ * SIN sembrar (`RefreshDatabase` migra pero no siembra): el 0.7.1-T comprueba
+ * que el catalogo esta sembrado despues de migrar. El seeder es la lista
+ * AUTORITATIVA y hace `upsert` de los mismos once: siembra y migracion no
+ * pueden discrepar, y volver a sembrar no duplica nada.
  */
 class LedgerEntryTypeSeeder extends Seeder
 {
@@ -77,7 +83,7 @@ class LedgerEntryTypeSeeder extends Seeder
     }
 
     /**
-     * Los NUEVE tipos base: `code` y `name`.
+     * Los ONCE tipos base: `code` y `name`.
      *
      * @return list<array{0: string, 1: string}>
      */
@@ -94,6 +100,7 @@ class LedgerEntryTypeSeeder extends Seeder
             ['purchase', 'Compra'],
             ['opening_balance_correction', 'Correccion de saldo de apertura'],
             ['gift_card', 'Tarjeta de regalo'],
+            ['inventory_transfer', 'Transferencia de inventario'],
         ];
     }
 }

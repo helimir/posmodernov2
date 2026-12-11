@@ -51,8 +51,8 @@ test('test_el_listado_del_plan_de_cuentas_responde_con_su_contrato_de_props', fu
             ->where('accounts', fn ($cuentas): bool => collect($cuentas)->firstWhere('code', '1110000')['role'] === null)
             // El TIPO de cada cuenta, que es lo que el rol exige.
             ->where('accounts', fn ($cuentas): bool => collect($cuentas)->firstWhere('code', '4010000')['type'] === 'income')
-            // Los OCHO roles, con el tipo que cada uno exige.
-            ->has('roles', 8)
+            // Los NUEVE roles, con el tipo que cada uno exige.
+            ->has('roles', 9)
             ->where('roles', fn ($roles): bool => collect($roles)->firstWhere('value', 'cash')['required_type'] === 'asset'
                 && collect($roles)->firstWhere('value', 'tax_payable')['required_type'] === 'liability'
                 // Y el PASIVO: lo que la tienda debe, y tambien una cuenta

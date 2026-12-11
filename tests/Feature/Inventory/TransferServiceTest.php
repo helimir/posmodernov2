@@ -39,10 +39,11 @@ use Tests\Concerns\WithoutWrappingTransaction;
  *
  *  - EL CACHE del stock se REFRESCA desde los lotes: nunca se escribe a mano;
  *
- *  - Y LA CONTABILIDAD: una transferencia NO escribe en el libro. Mueve
- *    stock, no dinero: no es un ingreso, no es un gasto y no es una compra.
- *    El valor de la mercaderia viaja con el lote, y el total de la cadena no
- *    cambia.
+ *  - Y LA CONTABILIDAD: una transferencia NO es un ingreso, no es un gasto y
+ *    no es una compra. Mueve stock, no dinero: el valor de la mercaderia viaja
+ *    con el lote, y el total de la cadena no cambia. Su asiento es de un tipo
+ *    PROPIO (`inventory_transfer`), y son DOS: uno por tienda, porque el libro
+ *    guarda una tienda por asiento (la F3-47).
  */
 uses(WithoutWrappingTransaction::class);
 
@@ -127,10 +128,21 @@ function escenarioTransferencia(): array
     // El cache del origen, coherente con sus lotes.
     (new StockInvariant(DB::connection()))->refresh((int) $producto->id, (int) $origen->id);
 
-    // EL PLAN DE CUENTAS: las dos tiendas con la MISMA cuenta de inventario.
+    // EL PLAN DE CUENTAS: las dos tiendas con la MISMA cuenta de inventario y
+    // con la cuenta de la MERCADERIA EN TRANSITO (la F3-47: el stock que
+    // viaja se asienta en dos asientos, uno por tienda).
     $cuentaId = (int) DB::table('accounts')->insertGetId([
         'code' => '1300000',
         'name' => 'Inventario de mercaderia',
+        'type' => 'asset',
+        'is_active' => true,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $cuentaTransitoId = (int) DB::table('accounts')->insertGetId([
+        'code' => '1310000',
+        'name' => 'Inventario de mercaderia en transito',
         'type' => 'asset',
         'is_active' => true,
         'created_at' => now(),
@@ -147,9 +159,20 @@ function escenarioTransferencia(): array
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        DB::table('store_accounts')->insert([
+            'account_id' => $cuentaTransitoId,
+            'store_id' => $tiendaId,
+            'role' => 'inventory_in_transit',
+            'status' => 'active',
+            'sort_order' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     $escenario['cuenta_inventario'] = $cuentaId;
+    $escenario['cuenta_transito'] = $cuentaTransitoId;
 
     return $escenario;
 }
@@ -434,9 +457,9 @@ test('test_el_numero_de_la_transferencia_es_del_v2_y_no_se_repite', function () 
 
 /**
  * UNA TRANSFERENCIA NO ES UNA COMPRA, NI UN INGRESO, NI UN GASTO: es el
- * mismo inventario en otro sitio. Y NO ESCRIBE EN EL LIBRO.
+ * mismo inventario en otro sitio. Y SU ASIENTO ES DE UN TIPO PROPIO.
  */
-test('test_la_transferencia_no_es_una_compra_ni_un_ingreso_y_no_escribe_en_el_libro', function () {
+test('test_la_transferencia_no_es_una_compra_ni_un_ingreso_ni_un_gasto_y_su_asiento_es_de_un_tipo_propio', function () {
     $e = escenarioTransferencia();
     $servicio = servicioTransferencia();
 
@@ -472,26 +495,33 @@ test('test_la_transferencia_no_es_una_compra_ni_un_ingreso_y_no_escribe_en_el_li
     expect(DB::table('incomes')->count())->toBe(0)
         ->and(DB::table('expenses')->count())->toBe(0);
 
-    // 3. Y NO ESCRIBE EN EL LIBRO: el plan de cuentas de las dos tiendas tiene
-    //    la cuenta de inventario (`1300000`), asi que una compra SI se
-    //    asientaria. Una transferencia no: mueve stock, no dinero.
-    expect(DB::table('ledger_entries')->count())->toBe(0)
-        ->and(DB::table('ledger_lines')->count())->toBe(0);
+    // 3. Y SU ASIENTO ES DE UN TIPO PROPIO, en el catalogo, y son DOS: uno por
+    //    tienda (el libro guarda una tienda por asiento).
+    $tipos = DB::table('ledger_entries')
+        ->join('ledger_entry_types', 'ledger_entry_types.id', '=', 'ledger_entries.entry_type_id')
+        ->distinct()
+        ->pluck('ledger_entry_types.code')
+        ->all();
+
+    expect($tipos)->toBe(['inventory_transfer'])
+        ->and(DB::table('ledger_entries')->count())->toBe(2)
+        ->and(DB::table('ledger_entries')->where('store_id', $e['origen'])->count())->toBe(1)
+        ->and(DB::table('ledger_entries')->where('store_id', $e['destino'])->count())->toBe(1);
 
     // 4. Y EL VALOR DE LA CADENA NO CAMBIA: el coste viaja con el lote.
     expect(valorDelInventario())->toBe($valorAntes);
 });
 
 /**
- * EL AVISO DE CONTABILIDAD: cuando las dos tiendas tienen cuentas de
- * inventario DISTINTAS, el traslado no se puede asentar (el libro guarda UNA
- * tienda por asiento) y eso se avisa. El hecho no se bloquea.
+ * CADA TIENDA ASIENTA SU PARTE DEL TRASLADO, con SUS PROPIAS CUENTAS: el
+ * libro guarda una tienda por asiento, y lo que no falta no se avisa.
  */
-test('test_con_cuentas_de_inventario_distintas_la_transferencia_no_se_asienta_y_se_avisa', function () {
+test('test_cada_tienda_asienta_su_parte_del_traslado_con_sus_propias_cuentas_y_el_aviso_es_por_cuentas_que_faltan', function () {
     $e = escenarioTransferencia();
 
     // La tienda DESTINO tiene OTRA cuenta de inventario: el plan puede
-    // declarar una cuenta distinta en cada tienda.
+    // declarar una cuenta distinta en cada tienda, y cada una asienta su
+    // parte con la suya.
     $otraCuenta = (int) DB::table('accounts')->insertGetId([
         'code' => '1300001',
         'name' => 'Inventario de la otra tienda',
@@ -501,7 +531,7 @@ test('test_con_cuentas_de_inventario_distintas_la_transferencia_no_se_asienta_y_
         'updated_at' => now(),
     ]);
 
-    DB::table('store_accounts')->where('store_id', $e['destino'])->update([
+    DB::table('store_accounts')->where('store_id', $e['destino'])->where('role', 'inventory')->update([
         'account_id' => $otraCuenta,
         'updated_at' => now(),
     ]);
@@ -517,18 +547,31 @@ test('test_con_cuentas_de_inventario_distintas_la_transferencia_no_se_asienta_y_
         transferDate: new DateTimeImmutable('2026-11-05'),
     );
 
-    // EL AVISO esta (las dos cuentas son distintas) y el libro no se toca.
-    expect($resultado->accountingNotice)->not->toBeNull()
-        ->and(DB::table('ledger_entries')->count())->toBe(0);
+    // Y NO HAY AVISO: las dos tiendas tienen lo que necesitan para asentar su
+    // parte (el aviso es por CUENTAS QUE FALTAN, no por cuentas distintas).
+    expect($resultado->accountingNotice)->toBeNull();
 
-    // Y CON LA MISMA cuenta en las dos tiendas, no hay aviso: el saldo de la
-    // cuenta no cambia (el stock cambio de sitio, no de valor).
-    DB::table('store_accounts')->where('store_id', $e['destino'])->update([
-        'account_id' => $e['cuenta_inventario'],
-        'updated_at' => now(),
-    ]);
+    $servicio->confirm($resultado->transferId);
+    $servicio->receive($resultado->transferId);
 
-    $otro = $servicio->create(
+    // El ORIGEN asienta con SU inventario, y el DESTINO con el suyo.
+    $cuentasDelDestino = DB::table('ledger_lines')
+        ->join('ledger_entries', 'ledger_entries.id', '=', 'ledger_lines.ledger_entry_id')
+        ->where('ledger_entries.store_id', $e['destino'])
+        ->pluck('ledger_lines.account_code')
+        ->all();
+
+    expect($cuentasDelDestino)->toContain('1300001')
+        ->and($cuentasDelDestino)->toContain('1310000');
+
+    // Y CUANDO A UNA TIENDA LE FALTA LA CUENTA, EL AVISO ESTA: el traslado se
+    // mueve igual, pero su parte no se asienta (el criterio de la F3-07).
+    DB::table('store_accounts')
+        ->where('store_id', $e['origen'])
+        ->where('role', 'inventory_in_transit')
+        ->delete();
+
+    $otra = $servicio->create(
         sourceStoreId: $e['origen'],
         destinationStoreId: $e['destino'],
         lines: [
@@ -537,33 +580,31 @@ test('test_con_cuentas_de_inventario_distintas_la_transferencia_no_se_asienta_y_
         transferDate: new DateTimeImmutable('2026-11-05'),
     );
 
-    expect($otro->accountingNotice)->toBeNull();
+    expect($otra->accountingNotice)->not->toBeNull();
 });
 
 /**
  * LA EVIDENCIA DE LA CONTABILIDAD: el INVENTARIO VALORADO dice que el stock
- * cambio de sitio, y el LIBRO no dice nada.
+ * cambio de sitio, y el LIBRO dice las DOS PARTES del traslado.
  *
- * Y ESTA PRUEBA es la que sostiene la regla (una transferencia no escribe en
- * el libro), y no una opinion:
+ * Y ESTA PRUEBA es la que sostiene la regla (un traslado se asienta en dos
+ * asientos, uno por tienda, y no es una compra), y no una opinion:
  *
  *  - LA VERDAD DEL STOCK SON LOS LOTES, y el reporte que lo valora los lee
  *    (nunca el cache): el traslado ya se ve, POR TIENDA, sin escribir un
  *    solo asiento;
  *  - EL LIBRO es de UNA TIENDA por asiento (`ledger_entries.store_id`), y los
  *    reportes lo acotan por esa misma columna: un movimiento entre dos
- *    cuentas de dos tiendas NO CABE en un asiento de una sola tienda, y el
- *    que se escribiera dejaria mal el libro de una de las dos;
- *  - y EL CATALOGO DE CUENTAS no tiene cuenta de mercaderia en transito, ni
- *    el catalogo de roles la tiene: asentar el traslado en las dos tiendas
- *    exigiria una cuenta nueva y una decision de contabilidad que no es de
- *    esta unidad.
+ *    cuentas de dos tiendas NO CABE en un asiento de una sola tienda, y por
+ *    eso son DOS;
+ *  - y LA CUENTA DE LA MERCADERIA EN TRANSITO es la que dice el valor de lo
+ *    que viaja: sin ella, el stock en camino no estaria en ninguna cuenta.
  *
  * Y LO QUE NO PUEDE SER: un ingreso (crearia riqueza) ni una compra (crearia
  * deuda). El valor total de la cadena no cambia: el stock cambio de sitio, no
  * de valor.
  */
-test('test_el_inventario_valorado_dice_que_el_stock_cambio_de_sitio_y_el_libro_no_dice_nada', function () {
+test('test_el_inventario_valorado_dice_que_el_stock_cambio_de_sitio_y_el_libro_dice_las_dos_partes_del_traslado', function () {
     $e = escenarioTransferencia();
     $servicio = servicioTransferencia();
 
@@ -601,14 +642,31 @@ test('test_el_inventario_valorado_dice_que_el_stock_cambio_de_sitio_y_el_libro_n
         ->and($destino['rows'][0]['value'])->toBe('30.0000')
         ->and($destino['totals']['value'])->toBe('30.0000');
 
-    // 3. Y EL LIBRO NO DICE NADA: ni un asiento, ni una linea, ni un ingreso,
-    //    ni una compra, ni un gasto.
-    expect(DB::table('ledger_entries')->count())->toBe(0)
-        ->and(DB::table('ledger_lines')->count())->toBe(0)
-        ->and(DB::table('incomes')->count())->toBe(0)
+    // 3. Y EL LIBRO DICE LAS DOS PARTES DEL TRASLADO: el DEBE de la mercaderia
+    //    en transito en el ORIGEN, y el HABER de la mercaderia en transito en
+    //    el DESTINO (con lo que la cuenta se vacia).
+    $asientos = DB::table('ledger_entries')->orderBy('id')->get();
+
+    expect($asientos)->toHaveCount(2)
+        ->and((int) $asientos[0]->store_id)->toBe($e['origen'])
+        ->and((int) $asientos[1]->store_id)->toBe($e['destino']);
+
+    $lineas = DB::table('ledger_lines')
+        ->join('ledger_entries', 'ledger_entries.id', '=', 'ledger_lines.ledger_entry_id')
+        ->where('ledger_entries.store_id', $e['origen'])
+        ->orderBy('ledger_lines.id')
+        ->get(['ledger_lines.account_code', 'ledger_lines.debit', 'ledger_lines.credit']);
+
+    expect((string) $lineas[0]->account_code)->toBe('1310000')
+        ->and((string) $lineas[0]->debit)->toBe('30.0000')
+        ->and((string) $lineas[1]->account_code)->toBe('1300000')
+        ->and((string) $lineas[1]->credit)->toBe('30.0000');
+
+    // 4. Y NI UN INGRESO, NI UNA COMPRA, NI UN GASTO.
+    expect(DB::table('incomes')->count())->toBe(0)
         ->and(DB::table('expenses')->count())->toBe(0);
 
-    // 4. Y LA CADENA NO GANA NADA: el mismo valor, en otro sitio.
+    // 5. Y LA CADENA NO GANA NADA: el mismo valor, en otro sitio.
     expect(valorDelInventario())->toBe($valorAntes)
         ->and($origen['totals']['value'] === $destino['totals']['value'])->toBeFalse();
 });

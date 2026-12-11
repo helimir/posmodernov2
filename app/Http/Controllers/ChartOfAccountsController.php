@@ -501,6 +501,9 @@ class ChartOfAccountsController extends Controller
             // El PASIVO DE LAS TARJETAS DE REGALO: el dinero de la tienda que
             // no es suyo hasta que la tarjeta se gaste.
             AccountRole::GiftCardLiability->value => 'Gift card liability',
+            // La MERCADERIA EN TRANSITO: el stock que viaja, y que no esta en
+            // ninguna capa.
+            AccountRole::InventoryInTransit->value => 'Inventory in transit',
         ];
 
         $roles = [];

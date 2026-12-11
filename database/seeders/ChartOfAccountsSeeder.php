@@ -35,7 +35,8 @@ use RuntimeException;
  * Y NO HAY PLAN POR DEFECTO: si a una tienda le falta un rol DEL COBRO, el
  * cobro falla con un mensaje util. Esta tienda es la unica que tiene plan, y lo
  * tiene COMPLETO: los cinco roles del plan, con el pasivo incluido, y ademas
- * los dos roles OPCIONALES (el capital y el inventario).
+ * los tres roles OPCIONALES (el capital, el inventario y la mercaderia en
+ * transito).
  */
 class ChartOfAccountsSeeder extends Seeder
 {
@@ -54,6 +55,7 @@ class ChartOfAccountsSeeder extends Seeder
         ['code' => '1110000', 'name' => 'Banco', 'type' => 'asset'],
         ['code' => '1200000', 'name' => 'Cuentas por cobrar a clientes', 'type' => 'asset'],
         ['code' => '1300000', 'name' => 'Inventario de mercaderia', 'type' => 'asset'],
+        ['code' => '1310000', 'name' => 'Inventario de mercaderia en transito', 'type' => 'asset'],
         ['code' => '1400000', 'name' => 'Cuentas por cobrar a proveedores', 'type' => 'asset'],
         ['code' => '2100000', 'name' => 'Cuentas por pagar y creditos a favor de clientes', 'type' => 'liability'],
         ['code' => '2110000', 'name' => 'Impuesto por pagar', 'type' => 'liability'],
@@ -96,6 +98,11 @@ class ChartOfAccountsSeeder extends Seeder
         // tarjetas se pueda auditar SOLO. Y es OPCIONAL: una tienda sin el
         // sigue cobrando, y lo que no puede es asentar una tarjeta de regalo.
         'gift_card_liability' => '2120000',
+        // La MERCADERIA EN TRANSITO: el stock que ha salido del almacen origen
+        // y todavia no ha llegado al destino. No esta en ninguna capa, asi que
+        // su valor no lo dice ninguna otra cuenta. Y es OPCIONAL: una tienda
+        // sin el sigue cobrando, y lo que no puede es asentar un traslado.
+        'inventory_in_transit' => '1310000',
     ];
 
     /**

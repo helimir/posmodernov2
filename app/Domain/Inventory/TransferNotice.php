@@ -18,18 +18,19 @@ namespace App\Domain\Inventory;
 final class TransferNotice
 {
     /**
-     * LAS DOS TIENDAS TIENEN CUENTAS DE INVENTARIO DISTINTAS.
+     * A LA TIENDA LE FALTAN LAS CUENTAS PARA ASENTAR EL TRASLADO.
      *
-     * Y POR QUE ES UN AVISO Y NO UN ASIENTO: el libro guarda UNA tienda por
-     * asiento (`ledger_entries.store_id`) y los reportes lo acotan por esa
-     * misma columna. Un movimiento entre dos cuentas de dos tiendas distintas
-     * no cabe en un asiento de una sola tienda: el que se escribiera dejaria
-     * mal el libro de una de las dos.
+     * Y POR QUE ES UN AVISO Y NO UN ASIENTO: el plan de cuentas es un DATO
+     * del negocio, y cada tienda declara en que cuenta asienta su stock. Si
+     * a una tienda le falta la cuenta del inventario o la de la mercaderia en
+     * transito, su parte del traslado NO SE ESCRIBE: inventar una cuenta
+     * seria escribir en el libro de una tienda lo que la tienda no ha
+     * declarado.
      *
      * Y EL HECHO NO SE BLOQUEA: el stock se mueve igual, y lo que se avisa es
-     * que el traslado no queda en el libro.
+     * la contabilidad (el criterio de la F3-07).
      */
-    public const CUENTAS_DE_INVENTARIO_DISTINTAS = 'transfers.contabilidad_cuentas_distintas';
+    public const CUENTAS_FALTANTES = 'transfers.contabilidad_cuentas_faltantes';
 
     /**
      * Los codigos de los avisos, para que el BORDE los pueda resolver sin
@@ -40,7 +41,7 @@ final class TransferNotice
     public static function codigos(): array
     {
         return [
-            self::CUENTAS_DE_INVENTARIO_DISTINTAS,
+            self::CUENTAS_FALTANTES,
         ];
     }
 }
