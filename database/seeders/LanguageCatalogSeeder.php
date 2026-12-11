@@ -2308,18 +2308,29 @@ class LanguageCatalogSeeder extends Seeder
             'purchasing.suppliers.tax_id_example' => ['J-40123456-7', 'J-40123456-7'],
 
             // ---------------------------------------------------------------
-            // `transfers.*`: el copy de esta area (F3-39).
+            // `transfers.*`: el copy de esta area (F3-39, F3-46).
             //
-            // Y SON TRES COSAS EN UN AREA: la pantalla (la lista y el alta),
-            // la ficha, y los ESTADOS del traslado (borrador, en transito,
-            // recibida, cancelada). El estado es lo que dice donde esta el
-            // stock: en el origen, en el camino o en el destino.
+            // Y SON CUATRO COSAS EN UN AREA: la LISTA (con el alta), la FICHA,
+            // la ANULACION (que tienen las dos pantallas) y los ESTADOS del
+            // traslado (borrador, en transito, recibida, cancelada). El estado
+            // es lo que dice donde esta el stock: en el origen, en el camino
+            // o en el destino.
+            //
+            // Y LA FICHA DICE DONDE ESTA EL STOCK (F3-46): un traslado en
+            // transito es un stock que no esta en ningun sitio, y su valor
+            // falta del inventario valorado. La ficha lo dice, porque un
+            // traslado en transito sin explicar parece un stock perdido.
             // ---------------------------------------------------------------
+            // `transfers.cancel.*`: la ANULACION (F3-46).
+            //
+            // Y NO ESTA EN `index` NI EN `show`: la anulacion la tienen las
+            // DOS pantallas (la lista y la ficha), y es la MISMA anulacion: un
+            // texto de copy repetido en dos sitios son dos verdades.
+            'transfers.cancel.action' => ['Cancel the transfer', 'Cancelar la transferencia'],
+            'transfers.cancel.body' => ['The transfer will be MARKED, never deleted. Only a draft can be cancelled: with the stock on the road it has to be received.', 'La transferencia quedará MARCADA, nunca eliminada. Solo se puede cancelar un borrador: con el stock en camino hay que recibirlo.'],
+            'transfers.cancel.error' => ['The transfer could not be cancelled.', 'No se pudo cancelar la transferencia.'],
+            'transfers.cancel.title' => ['Cancel the transfer?', '¿Cancelar la transferencia?'],
             'transfers.index.body' => ['A transfer moves the stock from one store to another: it is the same inventory in another place, so it is NOT a purchase, NOT an expense and NOT an income. The stock leaves from a CONCRETE lot, and it moves in two times: when it is dispatched the stock is on the road (it is neither in the origin nor in the destination), and when it is received it arrives with its new lot.', 'Una transferencia mueve el stock de un almacén a otro: es el mismo inventario en otro sitio, así que NO es una compra, NO es un gasto y NO es un ingreso. El stock sale de un lote CONCRETO y se mueve en dos tiempos: al despacharlo el stock está en el camino (no está ni en el origen ni en el destino), y al recibirlo llega con su lote nuevo.'],
-            'transfers.index.cancel_action' => ['Cancel the transfer', 'Cancelar la transferencia'],
-            'transfers.index.cancel_body' => ['The transfer will be MARKED, never deleted. Only a draft can be cancelled: with the stock on the road it has to be received.', 'La transferencia quedará MARCADA, nunca eliminada. Solo se puede cancelar un borrador: con el stock en camino hay que recibirlo.'],
-            'transfers.index.cancel_error' => ['The transfer could not be cancelled.', 'No se pudo cancelar la transferencia.'],
-            'transfers.index.cancel_title' => ['Cancel the transfer?', '¿Cancelar la transferencia?'],
             'transfers.index.confirm_action' => ['Dispatch', 'Despachar'],
             'transfers.index.confirm_error' => ['The transfer could not be dispatched.', 'No se pudo despachar la transferencia.'],
             'transfers.index.count_many' => ['transfers', 'transferencias'],
@@ -2341,11 +2352,17 @@ class LanguageCatalogSeeder extends Seeder
             'transfers.index.remove_line' => ['Remove the line', 'Quitar la línea'],
             'transfers.index.source_hint' => ['Origin store', 'Almacén origen'],
             'transfers.index.value' => ['Value of the goods', 'Valor de la mercadería'],
-            'transfers.show.body' => ['The stock of this transfer left the origin store and arrived at the destination store. The cost travels with the lot: the wealth of the store does not change with the move.', 'El stock de esta transferencia salió del almacén origen y llegó al almacén destino. El coste viaja con el lote: la riqueza de la tienda no cambia con el traslado.'],
+            'transfers.show.body' => ['A transfer moves the stock from one store to another: it is the same inventory in another place, so it is NOT a purchase and it is not an expense. The cost travels with the lot, and the sheet says where the stock is right now.', 'Una transferencia mueve el stock de un almacén a otro: es el mismo inventario en otro sitio, así que NO es una compra y no es un gasto. El coste viaja con el lote, y la ficha dice dónde está el stock ahora mismo.'],
             'transfers.show.cost' => ['Cost', 'Coste'],
+            'transfers.show.in_transit_value' => ['Value on the road', 'Valor en camino'],
             'transfers.show.lines' => ['Lines of the transfer', 'Líneas de la transferencia'],
             'transfers.show.lot' => ['Exit lot', 'Lote de salida'],
             'transfers.show.notes' => ['Notes', 'Notas'],
+            'transfers.show.stock_cancelled' => ['The transfer was CANCELLED and no stock moved: the goods never left the origin store.', 'La transferencia fue ANULADA y no se movió stock: la mercadería nunca salió del almacén origen.'],
+            'transfers.show.stock_draft' => ['The stock has NOT left the origin store yet: the transfer is declared, not dispatched.', 'El stock todavía NO ha salido del almacén origen: la transferencia está declarada, no despachada.'],
+            'transfers.show.stock_in_transit' => ['The stock is ON THE ROAD: it is neither in the origin nor in the destination, and its value is not in the valued inventory until the transfer is received.', 'El stock VA DE CAMINO: no está ni en el origen ni en el destino, y su valor no está en el inventario valorado hasta que se recibe la transferencia.'],
+            'transfers.show.stock_received' => ['The stock ARRIVED at the destination store, with its new lot and the same cost.', 'El stock LLEGÓ al almacén destino, con su lote nuevo y el mismo coste.'],
+            'transfers.show.stock_title' => ['Where the stock is', 'Dónde está el stock'],
             'transfers.show.title' => ['The transfer', 'La transferencia'],
             'transfers.show.total' => ['Value of the goods', 'Valor de la mercadería'],
             'transfers.show.value' => ['Value', 'Valor'],

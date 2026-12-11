@@ -419,6 +419,39 @@ final readonly class TransferService
     }
 
     /**
+     * EL STOCK EN CAMINO: lo que esta de camino, y lo que vale.
+     *
+     * REGLA que fija este metodo: *el stock en camino se LEE, no se deduce*.
+     * El dominio dice si hay mercaderia en el camino y cuanto vale, porque el
+     * valor de las existencias que van de camino es una verdad de las
+     * EXISTENCIAS (el coste de los lotes de salida), y la pantalla no puede
+     * inventarlo: si lo hiciera, la ficha y el inventario valorado
+     * dirian dos cifras distintas.
+     *
+     * Y CUANDO NO HAY NADA EN CAMINO, el valor es CERO: un borrador no ha
+     * movido nada, un traslado recibido ya llego y un traslado anulado nunca
+     * salio.
+     *
+     * @throws DomainException Cuando la transferencia no existe.
+     */
+    public function transit(int $transferId): TransferTransit
+    {
+        $transfer = $this->transferencia($transferId);
+
+        if ((string) $transfer->status !== 'in_transit') {
+            return new TransferTransit(
+                inTransit: false,
+                value: (string) BigDecimal::zero()->toScale(self::SCALE, RoundingMode::HALF_UP),
+            );
+        }
+
+        return new TransferTransit(
+            inTransit: true,
+            value: $this->valorDeLaTransferencia($transferId),
+        );
+    }
+
+    /**
      * La TRANSFERENCIA, o un fallo si no existe.
      *
      * @throws DomainException Cuando la transferencia no existe.
