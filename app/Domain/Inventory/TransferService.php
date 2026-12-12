@@ -492,6 +492,48 @@ final readonly class TransferService
     }
 
     /**
+     * EL STOCK EN CAMINO DE UN AMBITO DE TIENDAS: lo que ha SALIDO de esas
+     * tiendas y todavia no ha llegado.
+     *
+     * REGLA que fija este metodo: *el valor en camino de un informe sale de
+     * `transit()`*. El informe no lo recalcula ni lo deduce: SUMA lo que el
+     * dominio dice de cada traslado en transito, y por eso la ficha del
+     * traslado y el informe dicen SIEMPRE la misma cifra.
+     *
+     * Y LO QUE CUENTA es la mercaderia que ha SALIDO del ambito: la que salio
+     * de una tienda suya y todavia no ha llegado a ninguna parte. La que llega
+     * de fuera no falta de su inventario: llegara.
+     *
+     * @param  list<int>|null  $storeIds  Las tiendas del ambito, o `null`
+     *                                    cuando el alcance son todas.
+     */
+    public function transitOf(?array $storeIds = null): TransferTransit
+    {
+        $consulta = $this->connection->table('transfers')
+            ->where('status', 'in_transit')
+            ->orderBy('id');
+
+        if ($storeIds !== null) {
+            $consulta->whereIn('store_id', $storeIds);
+        }
+
+        $valor = BigDecimal::zero()->toScale(self::SCALE, RoundingMode::HALF_UP);
+        $enCamino = false;
+
+        foreach ($consulta->pluck('id') as $id) {
+            $transito = $this->transit((int) $id);
+
+            $enCamino = $enCamino || $transito->inTransit;
+
+            $valor = $valor
+                ->plus(BigDecimal::of($transito->value))
+                ->toScale(self::SCALE, RoundingMode::HALF_UP);
+        }
+
+        return new TransferTransit(inTransit: $enCamino, value: (string) $valor);
+    }
+
+    /**
      * La TRANSFERENCIA, o un fallo si no existe.
      *
      * @throws DomainException Cuando la transferencia no existe.

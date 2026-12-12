@@ -176,6 +176,10 @@
         "common",
         "reports"
     ],
+    "reports/in-transit": [
+        "common",
+        "reports"
+    ],
     "reports/period-z": [
         "common",
         "reports"

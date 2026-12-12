@@ -9,6 +9,7 @@ use App\Domain\Reports\ProfitAndLossReport;
 use App\Domain\Reports\ReportPeriod;
 use App\Domain\Reports\ReportScope;
 use App\Domain\Reports\SalesReport;
+use App\Domain\Reports\TransitAccountReport;
 use App\Domain\Reports\ValuedInventoryReport;
 use App\Domain\Reports\VatByRateReport;
 use App\Support\I18n\TranslationCatalog;
@@ -66,6 +67,7 @@ class ReportExportController extends ReportController
             'libro-caja' => 'libro-de-caja',
             'clientes' => 'aging-de-clientes',
             'inventario' => 'inventario-valorado',
+            'transito' => 'mercaderia-en-transito',
             'arqueo' => 'arqueo',
             'z' => 'z-por-periodo',
         ];
@@ -108,6 +110,7 @@ class ReportExportController extends ReportController
             'libro-caja' => $this->libroDeCaja($ambito, $periodo),
             'clientes' => $this->aging($ambito, $periodo),
             'inventario' => $this->inventario($ambito),
+            'transito' => $this->transito($ambito),
             'arqueo' => $this->arqueo($ambito, $periodo),
             'z' => $this->z($ambito, $periodo),
             default => throw new RuntimeException(app(TranslationCatalog::class)->trans('reports.reporte_no_existe', [
@@ -336,6 +339,34 @@ class ReportExportController extends ReportController
 
         return [
             ['Code', 'Name', 'Store', 'Quantity', 'Value'],
+            $filas,
+        ];
+    }
+
+    /**
+     * La cuenta en transito: el saldo por tienda.
+     *
+     * @return array{0: list<string>, 1: list<list<string>>}
+     */
+    private function transito(ReportScope $ambito): array
+    {
+        $reporte = (new TransitAccountReport($this->connection))->build($ambito);
+
+        $filas = [];
+
+        foreach ($reporte['rows'] as $row) {
+            $filas[] = [
+                CsvWriter::cell($row['store_name']),
+                CsvWriter::cell($row['account_code']),
+                CsvWriter::cell($row['account_name']),
+                CsvWriter::amount($row['debit']),
+                CsvWriter::amount($row['credit']),
+                CsvWriter::amount($row['balance']),
+            ];
+        }
+
+        return [
+            ['Store', 'Account', 'Account name', 'Debit', 'Credit', 'Balance'],
             $filas,
         ];
     }

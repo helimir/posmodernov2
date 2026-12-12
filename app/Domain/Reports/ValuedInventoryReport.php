@@ -2,6 +2,10 @@
 
 namespace App\Domain\Reports;
 
+use App\Domain\Accounting\ChartOfAccounts;
+use App\Domain\Inventory\StockInvariant;
+use App\Domain\Inventory\TransferNumber;
+use App\Domain\Inventory\TransferService;
 use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
@@ -37,6 +41,13 @@ use Illuminate\Support\Carbon;
  * Y ES UNA FOTO: el inventario valorado es el de AHORA. No hay un historial
  * de valoraciones, y un reporte que fingiera uno inventaria datos.
  *
+ * Y EL STOCK EN CAMINO ES UNA LINEA PROPIA: la mercaderia que ha salido del
+ * ambito y todavia no ha llegado no esta en ninguna capa, y por eso su valor
+ * NO se suma en silencio dentro del valor de los lotes. El informe lo enseña
+ * aparte, y el total DICE que lo incluye. Y la cifra no se deduce: la dice el
+ * DOMINIO (`TransferService::transitOf()`), la misma que lee la ficha del
+ * traslado: dos cifras distintas serian dos verdades.
+ *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
  */
 final readonly class ValuedInventoryReport
@@ -44,11 +55,12 @@ final readonly class ValuedInventoryReport
     public function __construct(private Connection $connection) {}
 
     /**
-     * El INVENTARIO del ambito, valorado.
+     * El INVENTARIO del ambito, valorado, con el valor EN CAMINO aparte.
      *
      * @return array{
      *     rows: list<array{product_id: int, code: string, name: string, store_id: int, store_name: string, quantity: string, value: string, layers: list<array{lot_id: int, received_at: string, available: string, unit_cost: string, value: string}>}>,
-     *     totals: array{quantity: string, value: string}
+     *     transit: array{in_transit: bool, value: string},
+     *     totals: array{quantity: string, value: string, transit_value: string, value_with_transit: string}
      * }
      */
     public function build(ReportScope $scope): array
@@ -137,7 +149,38 @@ final readonly class ValuedInventoryReport
         // El ORDEN es por valor: lo que mas vale, lo primero.
         usort($rows, static fn (array $a, array $b): int => $b['value'] <=> $a['value']);
 
-        return ['rows' => $rows, 'totals' => $totales];
+        // EL VALOR EN CAMINO: una linea propia, y la cifra es la del DOMINIO.
+        $transito = $this->transfers()->transitOf($scope->storeIds());
+
+        return [
+            'rows' => $rows,
+            'transit' => [
+                'in_transit' => $transito->inTransit,
+                'value' => $transito->value,
+            ],
+            'totals' => [
+                'quantity' => $totales['quantity'],
+                // El valor de los LOTES no cambia: lo que viaja no se mezcla.
+                'value' => $totales['value'],
+                'transit_value' => $transito->value,
+                // Y el total que lo incluye DICE que lo incluye.
+                'value_with_transit' => $this->suma($totales['value'], $transito->value),
+            ],
+        ];
+    }
+
+    /**
+     * El SERVICIO de las transferencias, con los mismos colaboradores que usa
+     * el backoffice: el informe lee el valor en camino, no lo deduce.
+     */
+    private function transfers(): TransferService
+    {
+        return new TransferService(
+            $this->connection,
+            new StockInvariant($this->connection),
+            new TransferNumber($this->connection),
+            new ChartOfAccounts($this->connection),
+        );
     }
 
     /**

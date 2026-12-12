@@ -196,6 +196,12 @@ export function AppSidebar() {
             permission: 'report.read',
         },
         {
+            title: t('common.stock_in_transit'),
+            url: route('reportes.transito'),
+            icon: PackageSearch,
+            permission: 'report.read',
+        },
+        {
             title: t('common.cash_count'),
             url: route('reportes.arqueo'),
             icon: Calculator,

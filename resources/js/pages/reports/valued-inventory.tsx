@@ -33,10 +33,21 @@ interface InventoryRow {
 interface InventoryTotals {
     quantity: string;
     value: string;
+    transit_value: string;
+    value_with_transit: string;
+}
+
+/**
+ * The stock ON ITS WAY: it is in no layer, so it is a line of its own.
+ */
+interface InventoryTransit {
+    in_transit: boolean;
+    value: string;
 }
 
 interface ValuedInventoryProps extends ReportSharedProps {
     rows: InventoryRow[];
+    transit: InventoryTransit;
     totals: InventoryTotals;
 }
 
@@ -45,8 +56,12 @@ interface ValuedInventoryProps extends ReportSharedProps {
  *
  * It is a PHOTOGRAPH: the lots are the current ones, and there is no history
  * of valuations to look at.
+ *
+ * And the stock ON ITS WAY is a line of its own: it is in no layer, so its
+ * value is never added silently to the value of the lots. The total that
+ * includes it SAYS that it includes it.
  */
-export default function ValuedInventoryReport({ rows, totals, ...shared }: ValuedInventoryProps) {
+export default function ValuedInventoryReport({ rows, transit, totals, ...shared }: ValuedInventoryProps) {
     const t = useTranslator();
     const columns: ReportColumn[] = [
         { key: 'code', label: t('common.code') },
@@ -61,6 +76,20 @@ export default function ValuedInventoryReport({ rows, totals, ...shared }: Value
 
     return (
         <ReportShell title={t('common.valued_inventory')} path="/reportes/inventario" exportKey="inventario" breadcrumbs={breadcrumbs} {...shared}>
+            <div className="mb-4 flex flex-col gap-1" data-testid="inventory-transit">
+                <p className="text-sm" data-testid="inventory-stock-value">
+                    {t('reports.valued_inventory.stock_value')}: {formatAmount(totals.value, shared.currency)}
+                </p>
+
+                <p className="text-sm" data-testid="inventory-transit-value">
+                    {t('reports.valued_inventory.transit_value')}: {formatAmount(transit.value, shared.currency)}
+                </p>
+
+                <p className="text-sm font-medium" data-testid="inventory-total-with-transit">
+                    {t('reports.valued_inventory.total_with_transit')}: {formatAmount(totals.value_with_transit, shared.currency)}
+                </p>
+            </div>
+
             <ReportTable
                 columns={columns}
                 rows={rows.map((row) => ({

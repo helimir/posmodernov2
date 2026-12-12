@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Reports;
 
 use App\Domain\Reports\CashCloseReport;
 use App\Domain\Reports\CustomerAgingReport;
+use App\Domain\Reports\TransitAccountReport;
 use App\Domain\Reports\ValuedInventoryReport;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -55,7 +56,28 @@ class BalanceReportController extends ReportController
             $this->props($request, $periodo),
             [
                 'rows' => $reporte['rows'],
+                'transit' => $reporte['transit'],
                 'totals' => $reporte['totals'],
+            ]
+        ));
+    }
+
+    /**
+     * La CUENTA EN TRANSITO: el saldo por tienda y el neto de la cadena.
+     */
+    public function transit(Request $request): Response
+    {
+        $periodo = $this->periodo($request);
+
+        $reporte = (new TransitAccountReport($this->connection))->build(
+            $this->ambito($request)
+        );
+
+        return Inertia::render('reports/in-transit', array_merge(
+            $this->props($request, $periodo),
+            [
+                'rows' => $reporte['rows'],
+                'chain' => $reporte['chain'],
             ]
         ));
     }
