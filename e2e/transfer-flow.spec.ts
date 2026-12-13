@@ -150,4 +150,45 @@ test.describe('el backoffice de las transferencias', () => {
         // devolver la mercaderia al origen, y eso es OTRA operacion.
         await expect(page.getByTestId('transfer-cancel')).toHaveCount(0);
     });
+
+    test('el valor en camino se informa: el inventario valorado lo declara y la cuenta en transito lo explica', async ({ page }) => {
+        const destino = almacenDestino();
+
+        await loginAsSupervisor(page);
+
+        const escenario = await abreElAlta(page, destino);
+
+        await eligeElLote(page, escenario);
+        await declaraElTraslado(page, escenario, '3');
+
+        await page.getByTestId(/^transfer-number-/).first().click();
+        await page.getByTestId('transfer-dispatch').click();
+
+        // LA FICHA: el stock esta en camino y dice lo que vale ESTE traslado.
+        await expect(page.getByTestId('transfer-stock-value')).toContainText(
+            valorDeLaLinea('3', escenario.lot.unit_cost, escenario.currency),
+        );
+
+        // EL INVENTARIO VALORADO: el valor en camino es una LINEA PROPIA (la
+        // del ambito entero: puede haber mas traslados en camino que este).
+        await page.goto('/reportes/inventario');
+
+        const linea = page.getByTestId('inventory-transit-value');
+
+        await expect(linea).toBeVisible();
+        await expect(page.getByTestId('inventory-total-with-transit')).toBeVisible();
+
+        const cifra = (await linea.innerText()).split(':').pop()?.trim() ?? '';
+
+        // Y LA CUENTA EN TRANSITO DICE LA MISMA CIFRA DEL DOMINIO: las dos
+        // pantallas no pueden decir dos valores de lo que viaja. Y explica por
+        // que la cuenta esta abierta (la mercaderia viaja).
+        await page.goto('/reportes/transito');
+
+        await expect(page.getByTestId('transit-value')).toContainText(cifra);
+        await expect(page.getByTestId('transit-reason-stock_on_the_road')).toBeVisible();
+
+        // Y LA PANTALLA NO MUESTRA CLAVES: ni una.
+        expect(await clavesEnCrudo(page, 'reports/in-transit')).toEqual([]);
+    });
 });

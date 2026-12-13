@@ -511,6 +511,10 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:report.read')
         ->name('reportes.inventario');
 
+    Route::get('reportes/transito', [BalanceReportController::class, 'transit'])
+        ->middleware('permission:report.read')
+        ->name('reportes.transito');
+
     Route::get('reportes/arqueo', [BalanceReportController::class, 'cashCount'])
         ->middleware('permission:report.read')
         ->name('reportes.arqueo');

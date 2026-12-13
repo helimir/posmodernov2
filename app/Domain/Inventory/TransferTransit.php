@@ -19,6 +19,10 @@ namespace App\Domain\Inventory;
  * Y CUANDO NO HAY NADA EN CAMINO, el valor es CERO: no hay stock en el camino
  * si el traslado no ha salido, si ya llego o si se anulo antes de salir.
  *
+ * Y LA MISMA CLASE SIRVE PARA UN TRASLADO Y PARA UN AMBITO: un informe no
+ * puede decir una cifra y la ficha otra, asi que los dos leen ESTO
+ * (`TransferService::transit()` y `TransferService::transitOf()`).
+ *
  * El importe viaja como TEXTO decimal (`'120.0000'`), nunca como float.
  */
 final readonly class TransferTransit
