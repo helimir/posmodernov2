@@ -2969,6 +2969,23 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - ⚠️ **LA DEVOLUCION DE LA MERCADERIA EN CAMINO AL ORIGEN NO EXISTE** ✅ ✅ ✅ ✅: con el stock en camino ✅ ✅ ✅ ✅ no se puede anular ✅ ✅ ✅ ✅ (solo desde borrador ✅ ✅ ✅ ✅) → devolverla ✅ ✅ es **otra operacion** ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅.
 - ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** ✅ ✅ ✅ ✅ (un enum de Postgres ✅ ✅ ✅ ✅ no tiene `DROP VALUE` ✅ ✅ ✅ ✅) → la vuelta atras del rol ✅ ✅ ✅ ✅ es **manual** ✅ ✅ ✅ ✅ ✅ (y solo vale con la base sin asientos de traslado ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅ ✅) ✅ → misma deuda que la F3-42 ✅ ✅ ✅ ✅ ✅✅ ✅ ✅ ✅ ✅ ✅ ✅.
 
+### F3-48 — El VALOR EN CAMINO SE INFORMA: lo que viaja ya no es invisible (PR #262)
+
+**EL LIBRO YA LO DECIA Y NADIE LO VEIA**: desde la F3-47 la mercaderia en transito tiene cuenta (`1310000`) y rol, y se asienta en DOS asientos (uno por tienda) — pero **ningun informe lo ensenaba** y el **inventario valorado no la contaba**: el unico sitio donde se veia era la ficha del traslado.
+
+**Y LA CIFRA ES DEL DOMINIO** (`TransferService::transitOf()` suma `transit()`): la ficha, el inventario valorado y el informe nuevo leen **la misma** — dos pantallas con dos cifras serian dos verdades, y el E2E lo afirma comparandolas.
+
+**Y EL VALOR EN CAMINO ES UNA LINEA PROPIA**: el valor de los lotes **no se infla en silencio**; el total que lo incluye **dice que lo incluye**.
+
+**Y EL INFORME DEL TRANSITO EXPLICA, NO SOLO ENSENA**: saldo por tienda, neto de la cadena y, cuando no netea, los **motivos que puede probar** (`stock_on_the_road`, `different_accounts`, `store_without_account`, `partial_scope`) — y `netted` exige neto cero **Y** cada cuenta cerrada por dentro. El neto cruza tiendas con el **`ReportScope` que ya existe**: ningun permiso nuevo.
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **LA DEVOLUCION DE LA MERCADERIA EN CAMINO AL ORIGEN NO EXISTE** (heredado de la F3-46): con el stock en camino no se puede anular; devolverla es **otra operacion**.
+- ⚠️ **DOS TIENDAS CON CUENTAS DE TRANSITO DISTINTAS** ya no pasan desapercibidas (el informe lo explica), pero **nadie lo avisa en la configuracion**: es configuracion, no un defecto.
+- ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol sigue siendo **manual**.
+- 🟡 **EL ROJO PRIMERO NO SE PUEDE AFIRMAR**: el subagente murio por el limite de tokens del plan y no dejo constancia; el **verde** si esta verificado (7 tests / 49 aserciones, E2E 4, `pint`, `lint`, `typecheck`, `build`, y la CI en los tres jobs).
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

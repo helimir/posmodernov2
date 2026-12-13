@@ -1,3 +1,14 @@
+- [x] **F3-48** **El VALOR EN CAMINO SE INFORMA: lo que viaja ya no es invisible.** Dep: F3-39,
+  F3-46, F3-47
+    - **F3-48 (PR #262, fusionada)**: el inventario valorado **declara el valor en camino** como
+      **linea propia** (el valor de los lotes **no se infla en silencio**) y el total **dice que lo
+      incluye** · la cifra sale del **DOMINIO** (`TransferService::transitOf()`), la misma que lee la
+      ficha del traslado (dos pantallas no pueden decir dos cifras) · y hay un **informe de la cuenta en
+      transito** con el saldo por tienda y el **neto de la cadena**, que cuando **no netea** explica
+      **por que** con motivos **probados** (mercaderia en camino, cuentas distintas, una tienda sin la
+      cuenta, un ambito que solo llega a un lado) · y el neto cruza tiendas con el **`ReportScope` que
+      ya existe**: ningun permiso nuevo.
+
 - [x] **F3-47** **El STOCK EN TRANSITO CON CUENTA Y ROL: lo que viaja ya vale, y vale en el libro.** Dep: F3-39,
   F3-46
     - **F3-47 (PR #260, fusionada)**: el stock en transito **tiene cuenta** ✅ (`1310000` ✅ ✅, el siguiente
