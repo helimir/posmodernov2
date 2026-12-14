@@ -2986,6 +2986,23 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol sigue siendo **manual**.
 - 🟡 **EL ROJO PRIMERO NO SE PUEDE AFIRMAR**: el subagente murio por el limite de tokens del plan y no dejo constancia; el **verde** si esta verificado (7 tests / 49 aserciones, E2E 4, `pint`, `lint`, `typecheck`, `build`, y la CI en los tres jobs).
 
+### F3-49 — LA DEVOLUCION DE LA MERCADERIA EN CAMINO AL ORIGEN: lo que viaja puede volver (PR #264)
+
+**UN TRASLADO EN CAMINO NO TENIA SALIDA**: solo se anulaba desde BORRADOR, y con el stock ya en camino la mercaderia se quedaba en ningun sitio para siempre. La unica salida era `cancelled`, que **miente** (anular es "nunca salio") y no devuelve nada.
+
+**Y DEVOLVER NO ES ANULAR**: el estado es `returned`, y son dos hechos distintos. El stock vuelve al **LOTE EXACTO del que salio** (lo dice la traza), el consumo y la traza **no se borran**, y **no nace ningun lote nuevo**. Una linea sin traza no se puede devolver: no hay a que lote reponerla, y la operacion entera se revierte.
+
+**Y EL LIBRO NO SE REESCRIBE**: el asiento de la salida se queda escrito, y la vuelta escribe **OTRO** en el origen (DEBE inventario / HABER mercaderia en transito). La cuenta `1310000` del origen vuelve a **cero**, y el destino no tiene ningun asiento que revertir porque nunca recibio.
+
+**Y ES UNA SOLA TRANSACCION, CON MOTIVO, Y SOLO EN TRANSITO**: stock, libro, estado y motivo, o nada. Un borrador no se devuelve (eso es anular) y un traslado recibido tampoco (se devuelve con la operacion del destino). El permiso es el de la anulacion: `transfer.create`.
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **DOS TIENDAS CON CUENTAS DE TRANSITO DISTINTAS** siguen sin avisarse en la configuracion (lo explica el informe del transito, F3-48): es configuracion, no un defecto.
+- ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol `inventory_in_transit` sigue siendo **manual**.
+- 🟡 **LA DEVOLUCION NO TIENE E2E PROPIO**: el recorrido en navegador no esta escrito (el E2E del flujo de las transferencias sigue verde, 4 passed, pero no devuelve un traslado). Lo cubren los tests de Feature por HTTP.
+- 🟡 **EL INVENTARIO DE FRASES DEL DOMINIO CRECIO A 241** (200 copy + 41 diagnostico): tres `throw` nuevos, los tres de copy. El escaner cuenta cada `throw` con codigo, no solo los literales.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

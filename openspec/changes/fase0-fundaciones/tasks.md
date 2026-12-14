@@ -1,3 +1,13 @@
+- [x] **F3-49** **LA DEVOLUCION DE LA MERCADERIA EN CAMINO AL ORIGEN: lo que viaja puede volver.** Dep:
+  F3-46, F3-47
+    - **F3-49 (PR #264, fusionada)**: el estado es **nuevo** (`returned`) y **no** es `cancelled` (anular es
+      "nunca salio"; devolver es "salio y volvio") · el stock vuelve al **lote exacto de la traza**
+      (`transfer_item_lot_consumptions`) y **no nace ningun lote nuevo** · el **libro no se reescribe**: el
+      asiento de la salida se revierte con un **asiento NUEVO** en el origen (DEBE `1300000` / HABER
+      `1310000`) y la cuenta en transito del origen vuelve a **cero** (el destino no recibio: no hay
+      asiento suyo que revertir) · **una sola transaccion** · **motivo obligatorio** · solo **en transito** ·
+      y el permiso es el de la anulacion (`transfer.create`): ninguno nuevo.
+
 - [x] **F3-48** **El VALOR EN CAMINO SE INFORMA: lo que viaja ya no es invisible.** Dep: F3-39,
   F3-46, F3-47
     - **F3-48 (PR #262, fusionada)**: el inventario valorado **declara el valor en camino** como
