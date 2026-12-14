@@ -322,6 +322,149 @@ test('test_la_ficha_anula_el_borrador_con_su_motivo_y_no_lo_borra_y_un_traslado_
 });
 
 /**
+ * F3-49 — LA FICHA DEVUELVE LA MERCADERIA EN CAMINO AL ORIGEN: con su motivo,
+ * solo en transito, y con el mismo permiso que la anulacion.
+ */
+test('test_la_ficha_devuelve_la_mercaderia_en_camino_con_su_motivo_y_no_la_ofrece_en_otro_estado', function () {
+    PermissionFixture::catalogo();
+
+    $e = escenarioBackoffice();
+    $usuario = almaceneroDelBackoffice($e, [$e['origen'], $e['destino']], PERMISOS_DEL_ALMACENERO);
+
+    $alta = $this->actingAs($usuario)
+        ->postJson('/api/transferencias', [
+            'source_store_id' => $e['origen'],
+            'destination_store_id' => $e['destino'],
+            'lines' => [
+                ['product_id' => $e['producto'], 'source_lot_id' => $e['lote'], 'quantity' => '3'],
+            ],
+        ]);
+
+    $alta->assertCreated();
+
+    $transferId = (int) $alta->json('id');
+
+    // 1. UN BORRADOR NO SE DEVUELVE: el stock no ha salido (eso es ANULAR).
+    $this->actingAs($usuario)
+        ->postJson('/api/transferencias/'.$transferId.'/devolver', ['reason' => 'Me he equivocado'])
+        ->assertStatus(422)
+        ->assertJsonStructure(['errorMsg']);
+
+    $this->actingAs($usuario)
+        ->postJson('/api/transferencias/'.$transferId.'/confirmar')
+        ->assertOk()
+        ->assertJsonPath('status', 'in_transit');
+
+    // 2. SIN MOTIVO NO SE DEVUELVE.
+    $this->actingAs($usuario)
+        ->postJson('/api/transferencias/'.$transferId.'/devolver', ['reason' => '   '])
+        ->assertStatus(422)
+        ->assertJsonStructure(['errorMsg']);
+
+    expect((string) DB::table('transfers')->where('id', $transferId)->value('status'))->toBe('in_transit');
+
+    // 3. CON MOTIVO: se devuelve, y la ficha lo DICE (donde esta el stock).
+    $this->actingAs($usuario)
+        ->postJson('/api/transferencias/'.$transferId.'/devolver', [
+            'reason' => 'El camion no pudo cruzar',
+        ])
+        ->assertOk()
+        ->assertJsonPath('status', 'returned');
+
+    $this->actingAs($usuario)
+        ->get('/transferencias/'.$transferId)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->component('inventory/transfer')
+            ->where('transfer.status', 'returned')
+            ->where('transfer.in_transit', false)
+            ->where('transfer.in_transit_value', '0.0000')
+            ->where('transfer.notes', 'El camion no pudo cruzar')
+            ->etc());
+
+    // 4. EL STOCK VUELVE AL LOTE EXACTO del que salio, y el traslado NO SE
+    //    BORRA.
+    expect((string) DB::table('inventory_lots')->where('id', $e['lote'])->value('available'))->toBe('10.0000')
+        ->and(DB::table('transfers')->where('id', $transferId)->count())->toBe(1);
+
+    // 5. Y UN TRASLADO RECIBIDO NO SE DEVUELVE: la operacion solo aplica en
+    //    transito.
+    $otro = $this->actingAs($usuario)
+        ->postJson('/api/transferencias', [
+            'source_store_id' => $e['origen'],
+            'destination_store_id' => $e['destino'],
+            'lines' => [
+                ['product_id' => $e['producto'], 'source_lot_id' => $e['lote'], 'quantity' => '1'],
+            ],
+        ]);
+
+    $otro->assertCreated();
+
+    $otroId = (int) $otro->json('id');
+
+    $this->actingAs($usuario)
+        ->postJson('/api/transferencias/'.$otroId.'/recibir')
+        ->assertStatus(422);
+
+    $this->actingAs($usuario)
+        ->postJson('/api/transferencias/'.$otroId.'/confirmar')
+        ->assertOk();
+
+    $this->actingAs($usuario)
+        ->postJson('/api/transferencias/'.$otroId.'/recibir')
+        ->assertOk()
+        ->assertJsonPath('status', 'received');
+
+    $this->actingAs($usuario)
+        ->postJson('/api/transferencias/'.$otroId.'/devolver', ['reason' => 'Ya llego, pero lo quiero de vuelta'])
+        ->assertStatus(422)
+        ->assertJsonStructure(['errorMsg']);
+
+    expect((string) DB::table('transfers')->where('id', $otroId)->value('status'))->toBe('received');
+});
+
+/**
+ * EL PERMISO DE LA DEVOLUCION ES EL DE LA ANULACION: no se inventa uno nuevo.
+ * Quien solo LEE no devuelve.
+ */
+test('test_quien_solo_lee_no_devuelve_la_mercaderia_en_camino', function () {
+    PermissionFixture::catalogo();
+
+    $e = escenarioBackoffice();
+
+    $almacenero = almaceneroDelBackoffice($e, [$e['origen'], $e['destino']], PERMISOS_DEL_ALMACENERO);
+    $lector = almaceneroDelBackoffice($e, [$e['origen'], $e['destino']], [
+        Permission::TransferRead->value,
+    ]);
+
+    $alta = $this->actingAs($almacenero)
+        ->postJson('/api/transferencias', [
+            'source_store_id' => $e['origen'],
+            'destination_store_id' => $e['destino'],
+            'lines' => [
+                ['product_id' => $e['producto'], 'source_lot_id' => $e['lote'], 'quantity' => '2'],
+            ],
+        ]);
+
+    $alta->assertCreated();
+
+    $transferId = (int) $alta->json('id');
+
+    $this->actingAs($almacenero)
+        ->postJson('/api/transferencias/'.$transferId.'/confirmar')
+        ->assertOk();
+
+    // EL QUE SOLO LEE NO DEVUELVE: el permiso es el que abre la puerta, no el
+    // boton de la pantalla.
+    $this->actingAs($lector)
+        ->postJson('/api/transferencias/'.$transferId.'/devolver', ['reason' => 'El camion no pudo cruzar'])
+        ->assertForbidden();
+
+    expect((string) DB::table('transfers')->where('id', $transferId)->value('status'))->toBe('in_transit')
+        ->and((string) DB::table('inventory_lots')->where('id', $e['lote'])->value('available'))->toBe('8.0000');
+});
+
+/**
  * LAS DOS PANTALLAS RESPETAN EL AMBITO DE TIENDA Y LOS PERMISOS.
  */
 test('test_la_lista_y_la_ficha_respetan_el_ambito_de_tienda_y_el_permiso_de_lectura', function () {

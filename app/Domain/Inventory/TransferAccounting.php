@@ -172,6 +172,52 @@ final readonly class TransferAccounting
     }
 
     /**
+     * EL ASIENTO DE LA VUELTA: el que REVIERTE la salida, en el almacen ORIGEN.
+     *
+     * REGLA que fija este metodo: *un hecho no se reescribe, se revierte con
+     * OTRO hecho*. El asiento de la salida (el de la F3-47) se queda escrito
+     * tal cual, y la devolucion escribe el suyo: el DEBE es el INVENTARIO del
+     * origen y el HABER la MERCADERIA EN TRANSITO. Con los dos, la cuenta del
+     * transito del origen vuelve a CERO y el stock esta otra vez en su almacen.
+     *
+     * Y EL DESTINO NO TIENE ASIENTO QUE REVERTIR: no recibio, asi que su libro
+     * no se toco nunca.
+     *
+     * Y SI LA TIENDA NO TIENE LAS CUENTAS, NO HAY ASIENTO: el hecho esta
+     * escrito, y lo que se avisa es la contabilidad (el criterio de la F3-07).
+     *
+     * @param  string  $value  El valor de la mercaderia que vuelve (texto decimal).
+     * @return int|null El id del asiento, o `null` si no se ha escrito.
+     */
+    public function asientaLaVuelta(
+        int $storeId,
+        int $transferId,
+        string $value,
+        DateTimeImmutable $businessDate,
+        string $description,
+        ?int $actorId = null,
+    ): ?int {
+        $cuentas = $this->cuentas($storeId);
+
+        if ($cuentas === null) {
+            return null;
+        }
+
+        return $this->escribe(
+            storeId: $storeId,
+            transferId: $transferId,
+            value: $value,
+            businessDate: $businessDate,
+            description: $description,
+            actorId: $actorId,
+            lineas: [
+                ['account' => $cuentas['inventario'], 'debit' => $value, 'credit' => '0'],
+                ['account' => $cuentas['transito'], 'debit' => '0', 'credit' => $value],
+            ],
+        );
+    }
+
+    /**
      * ESCRIBE el asiento del traslado.
      *
      * Y UN VALOR DE CERO NO SE ASIENTA: el libro no admite lineas a cero, y

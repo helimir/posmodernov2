@@ -27,7 +27,7 @@ export interface TransferRow {
     id: number;
     number: string;
     transfer_date: string;
-    status: 'draft' | 'in_transit' | 'received' | 'cancelled';
+    status: 'draft' | 'in_transit' | 'received' | 'returned' | 'cancelled';
     value: string;
     lines_count: number;
     source: { id: number; name: string };
@@ -144,6 +144,9 @@ export default function Transfers({
         if (row.status === 'received') {
             return t('transfers.status.received');
         }
+        if (row.status === 'returned') {
+            return t('transfers.status.returned');
+        }
 
         if (row.status === 'cancelled') {
             return t('transfers.status.cancelled');
@@ -153,6 +156,10 @@ export default function Transfers({
     };
 
     const variante = (row: TransferRow): 'secondary' | 'outline' | 'destructive' => {
+        if (row.status === 'returned') {
+            return 'destructive';
+        }
+
         if (row.status === 'cancelled') {
             return 'destructive';
         }

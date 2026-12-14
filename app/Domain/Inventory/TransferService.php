@@ -459,6 +459,131 @@ final readonly class TransferService
     }
 
     /**
+     * DEVUELVE AL ORIGEN la mercaderia que esta EN CAMINO: el traslado salio y
+     * volvio.
+     *
+     * REGLA que fija este metodo: *devolver NO es anular*. Anular un borrador
+     * es "esto nunca salio"; devolver es "esto salio y regreso", y por eso el
+     * estado es `returned` y no `cancelled`: un estado que confunde las dos
+     * cosas hace que la ficha no sepa donde esta el stock.
+     *
+     * Y EL STOCK VUELVE AL LOTE EXACTO del que salio: se lee la TRAZA
+     * (`transfer_item_lot_consumptions`), que es la que dice de que lote salio
+     * cada linea y cuanto. Reponerlo "en el mas antiguo disponible" o en un
+     * lote nuevo seria inventar una trazabilidad que no existe. Y una linea SIN
+     * traza no se puede devolver: no hay a que lote reponerla.
+     *
+     * Y LA CONTABILIDAD NO SE REESCRIBE: el asiento de la salida se queda
+     * escrito, y la vuelta escribe OTRO asiento en el ORIGEN (el DEBE es el
+     * inventario y el HABER la mercaderia en transito). El destino no recibio,
+     * asi que no hay asiento suyo que revertir.
+     *
+     * Y ES UNA SOLA TRANSACCION: stock, libro, estado y motivo, o nada.
+     *
+     * Y EL MOTIVO ES OBLIGATORIO, como en la anulacion.
+     *
+     * @param  int|null  $actorId  Quien devuelve (quien lo registra).
+     *
+     * @throws DomainException Cuando la transferencia no existe, no esta en
+     *                         transito, el motivo esta vacio o una linea no
+     *                         tiene traza.
+     */
+    public function returnToOrigin(int $transferId, string $reason, ?int $actorId = null): TransferOutcome
+    {
+        $motivo = trim($reason);
+
+        if ($motivo === '') {
+            throw new DomainException(DomainErrorCode::INVENTORY_TRANSFERENCIA_DEVOLUCION_SIN_MOTIVO, []);
+        }
+
+        return $this->connection->transaction(function () use ($transferId, $motivo, $actorId): TransferOutcome {
+            $transfer = $this->transferencia($transferId);
+
+            $this->exigeEstado($transfer, 'in_transit');
+
+            $sourceStoreId = (int) $transfer->store_id;
+
+            foreach ($this->lineas($transferId) as $item) {
+                // LA TRAZA de la linea: de que lote salio y cuanto. Sin traza no
+                // hay a que lote reponer, y la devolucion entera se revierte.
+                $trazas = $this->connection->table('transfer_item_lot_consumptions')
+                    ->where('transfer_item_id', (int) $item->id)
+                    ->orderBy('id')
+                    ->get();
+
+                if ($trazas->isEmpty()) {
+                    throw new DomainException(DomainErrorCode::INVENTORY_TRANSFERENCIA_LINEA_SIN_TRAZA, [
+                        'transfer' => $transferId,
+                        'line' => (int) $item->id,
+                    ]);
+                }
+
+                foreach ($trazas as $traza) {
+                    $cantidad = $this->decimal((string) $traza->quantity);
+                    $lotId = (int) $traza->lot_id;
+
+                    // El LOTE, con su fila tomada: dos devoluciones simultaneas
+                    // no pueden reponer el mismo stock dos veces.
+                    $lote = $this->connection->table('inventory_lots')
+                        ->where('id', $lotId)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($lote === null) {
+                        throw new DomainException(DomainErrorCode::INVENTORY_TRANSFERENCIA_LOTE_INEXISTENTE, [
+                            'lot' => $lotId,
+                        ]);
+                    }
+
+                    // El stock VUELVE: el disponible es ARITMETICO
+                    // (`received - consumed + returned`), y el consumo se queda
+                    // escrito (el hecho de que salio no se borra).
+                    $this->connection->table('inventory_lots')
+                        ->where('id', $lotId)
+                        ->update([
+                            'quantity_returned' => $this->connection->raw(
+                                'quantity_returned + '.(string) $cantidad
+                            ),
+                            'updated_at' => now(),
+                        ]);
+                }
+
+                // El cache del origen, en la MISMA transaccion de la vuelta.
+                $this->invariant->refresh((int) $item->product_id, $sourceStoreId);
+            }
+
+            $this->connection->table('transfers')
+                ->where('id', $transferId)
+                ->update([
+                    'status' => 'returned',
+                    'notes' => $motivo,
+                    'updated_at' => now(),
+                ]);
+
+            $valor = $this->valorDeLaTransferencia($transferId);
+
+            // EL ASIENTO DE LA VUELTA: en el ORIGEN, y en la MISMA transaccion
+            // del stock. El de la salida no se toca.
+            $this->accounting()->asientaLaVuelta(
+                storeId: $sourceStoreId,
+                transferId: $transferId,
+                value: $valor,
+                businessDate: $this->fechaDeNegocio($transfer),
+                description: 'Transferencia '.(string) $transfer->number.': la mercaderia vuelve al almacen origen',
+                actorId: $actorId,
+            );
+
+            return new TransferOutcome(
+                transferId: $transferId,
+                number: (string) $transfer->number,
+                status: 'returned',
+                value: $valor,
+                accountingNotice: $this->avisoContable($sourceStoreId),
+            );
+        });
+    }
+
+    /**
      * EL STOCK EN CAMINO: lo que esta de camino, y lo que vale.
      *
      * REGLA que fija este metodo: *el stock en camino se LEE, no se deduce*.
