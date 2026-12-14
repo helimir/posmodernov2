@@ -31,7 +31,7 @@ export interface TransferSheet {
     id: number;
     number: string;
     transfer_date: string;
-    status: 'draft' | 'in_transit' | 'received' | 'cancelled';
+    status: 'draft' | 'in_transit' | 'received' | 'returned' | 'cancelled';
     notes: string | null;
     value: string;
     in_transit: boolean;
@@ -75,6 +75,7 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
     const [warning, setWarning] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     const [cancelling, setCancelling] = useState(false);
+    const [returning, setReturning] = useState(false);
     const [reason, setReason] = useState('');
 
     /**
@@ -88,6 +89,9 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
         if (transfer.status === 'received') {
             return t('transfers.status.received');
         }
+        if (transfer.status === 'returned') {
+            return t('transfers.status.returned');
+        }
 
         if (transfer.status === 'cancelled') {
             return t('transfers.status.cancelled');
@@ -97,6 +101,10 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
     };
 
     const variante = (): 'secondary' | 'outline' | 'destructive' => {
+        if (transfer.status === 'returned') {
+            return 'destructive';
+        }
+
         if (transfer.status === 'cancelled') {
             return 'destructive';
         }
@@ -124,6 +132,9 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
 
         if (transfer.status === 'received') {
             return t('transfers.show.stock_received');
+        }
+        if (transfer.status === 'returned') {
+            return t('transfers.show.stock_returned');
         }
 
         if (transfer.status === 'cancelled') {
@@ -205,6 +216,35 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
         }
     };
 
+    /**
+     * The RETURN TO ORIGIN: the goods ON THE ROAD go back to the store they
+     * left from, and to the SAME lot they left from.
+     *
+     * And it is NOT a cancel: a cancelled transfer never left, a returned one
+     * left and came back. It needs a reason, like the cancel.
+     */
+    const returnToOrigin = async () => {
+        setError(null);
+        setWarning(null);
+        setSaving(true);
+
+        try {
+            const respuesta = await postJson<{ warning: string | null }>(
+                `/api/transferencias/${transfer.id}/devolver`,
+                { reason },
+            );
+
+            setWarning(respuesta.warning);
+            setReturning(false);
+            setReason('');
+            router.reload({ only: ['transfer', 'lines'] });
+        } catch (fallo) {
+            setError(fallo instanceof Error ? fallo.message : t('transfers.return.error'));
+        } finally {
+            setSaving(false);
+        }
+    };
+
     const breadcrumbs: BreadcrumbItem[] = [
         {
             title: t('transfers.title'),
@@ -256,6 +296,21 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
                             {can('transfer.create') && transfer.status === 'in_transit' && (
                                 <Button size="sm" disabled={saving} data-testid="transfer-receive" onClick={receiveTransfer}>
                                     {t('transfers.index.receive_action')}
+                                </Button>
+                            )}
+                            {can('transfer.create') && transfer.status === 'in_transit' && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    data-testid="transfer-return"
+                                    onClick={() => {
+                                        setError(null);
+                                        setWarning(null);
+                                        setReason('');
+                                        setReturning(true);
+                                    }}
+                                >
+                                    {t('transfers.return.action')}
                                 </Button>
                             )}
 
@@ -424,6 +479,49 @@ export default function TransferSheet({ transfer, lines, currency, store }: Tran
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            {/* La DEVOLUCION AL ORIGEN: el motivo es obligatorio, y solo se
+                puede con el stock en camino. */}
+            <Dialog
+                open={returning}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setReturning(false);
+                    }
+                }}
+            >
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>{t('transfers.return.title')}</DialogTitle>
+                        <DialogDescription>{t('transfers.return.body')}</DialogDescription>
+                    </DialogHeader>
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="transfer-return-reason">{t('common.reason')}</Label>
+                        <Input
+                            id="transfer-return-reason"
+                            value={reason}
+                            data-testid="transfer-return-reason"
+                            onChange={(event) => setReason(event.target.value)}
+                            placeholder={t('common.reason')}
+                        />
+                    </div>
+
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setReturning(false)}>
+                            {t('common.cancel')}
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            disabled={saving || reason.trim() === ''}
+                            data-testid="transfer-return-confirm"
+                            onClick={returnToOrigin}
+                        >
+                            {t('transfers.return.action')}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
         </AppLayout>
     );
 }

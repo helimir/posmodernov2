@@ -779,6 +779,12 @@ final class DomainErrorCode
     /** La CANCELACION de una transferencia necesita un motivo. */
     public const INVENTORY_TRANSFERENCIA_CANCELACION_SIN_MOTIVO = 'domain.inventory.transferencia_cancelacion_sin_motivo';
 
+    /** La DEVOLUCION de la mercaderia en camino necesita un motivo. */
+    public const INVENTORY_TRANSFERENCIA_DEVOLUCION_SIN_MOTIVO = 'domain.inventory.transferencia_devolucion_sin_motivo';
+
+    /** Una linea no tiene traza del lote del que salio: no hay a que lote reponer. */
+    public const INVENTORY_TRANSFERENCIA_LINEA_SIN_TRAZA = 'domain.inventory.transferencia_linea_sin_traza';
+
     // -----------------------------------------------------------------------
     // `domain.purchasing.*`: las COMPRAS (F3-29). La compra, la devolucion al
     // proveedor y el proveedor.
@@ -1265,6 +1271,8 @@ final class DomainErrorCode
             self::INVENTORY_TRANSFERENCIA_LINEA_SIN_PRODUCTO => true,
             self::INVENTORY_TRANSFERENCIA_LINEA_SIN_LOTE => true,
             self::INVENTORY_TRANSFERENCIA_CANCELACION_SIN_MOTIVO => true,
+            self::INVENTORY_TRANSFERENCIA_DEVOLUCION_SIN_MOTIVO => true,
+            self::INVENTORY_TRANSFERENCIA_LINEA_SIN_TRAZA => true,
 
             self::PURCHASING_LINEA_DESCUENTO_MAYOR_QUE_IMPORTE => true,
             self::PURCHASING_IMPORTE_COMPRA_NO_POSITIVO => true,

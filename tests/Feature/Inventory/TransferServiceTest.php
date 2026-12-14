@@ -584,6 +584,308 @@ test('test_cada_tienda_asienta_su_parte_del_traslado_con_sus_propias_cuentas_y_e
 });
 
 /**
+ * F3-49 — LA DEVOLUCION DE LA MERCADERIA EN CAMINO AL ORIGEN: el traslado
+ * salio y volvio.
+ *
+ * EL HUECO que cierra: un traslado SOLO se anulaba desde BORRADOR. Con el
+ * stock ya en camino no habia forma de revertirlo, y la mercaderia se quedaba
+ * en ningun sitio para siempre.
+ *
+ * REGLAS que fija:
+ *
+ *  - EL ESTADO ES NUEVO (`returned`) y NO es `cancelled`: el traslado SALIO y
+ *    VOLVIO. Anular es "nunca salio"; devolver es "salio y regreso";
+ *  - EL STOCK VUELVE AL LOTE EXACTO del que salio (su TRAZA), no al mas
+ *    antiguo disponible ni a un lote nuevo;
+ *  - LA CONTABILIDAD NO SE REESCRIBE: el asiento del origen se revierte con un
+ *    ASIENTO NUEVO (un hecho no se reescribe), y el destino no recibio, asi
+ *    que no hay asiento suyo que revertir. La cuenta `1310000` del origen
+ *    vuelve a CERO;
+ *  - ES UNA SOLA TRANSACCION: stock, libro, estado y traza, o nada;
+ *  - EL MOTIVO ES OBLIGATORIO, como en la anulacion;
+ *  - Y UN TRASLADO RECIBIDO NO SE DEVUELVE: la operacion solo aplica en
+ *    transito.
+ */
+test('test_la_mercaderia_en_camino_vuelve_al_lote_exacto_del_que_salio_y_el_traslado_queda_devuelto', function () {
+    $e = escenarioTransferencia();
+    $servicio = servicioTransferencia();
+    $invariant = new StockInvariant(DB::connection());
+
+    $alta = $servicio->create(
+        sourceStoreId: $e['origen'],
+        destinationStoreId: $e['destino'],
+        lines: [
+            ['product_id' => $e['producto_a'], 'source_lot_id' => $e['lote_a_viejo'], 'quantity' => '4'],
+        ],
+        transferDate: new DateTimeImmutable('2026-11-05'),
+    );
+
+    $transferId = $alta->transferId;
+
+    $servicio->confirm($transferId);
+
+    // EL STOCK SALIO DEL LOTE VIEJO: quedan 6 de 10, y el reciente no se toco.
+    expect((string) DB::table('inventory_lots')->where('id', $e['lote_a_viejo'])->value('available'))->toBe('6.0000')
+        ->and((string) DB::table('inventory_lots')->where('id', $e['lote_a_reciente'])->value('available'))->toBe('6.0000');
+
+    $resultado = $servicio->returnToOrigin($transferId, 'El camion no pudo cruzar');
+
+    // 1. EL ESTADO ES `returned`, Y NO ES `cancelled`: el traslado salio y
+    //    volvio. Anular es "nunca salio"; devolver es "salio y regreso".
+    expect($resultado->status)->toBe('returned')
+        ->and((string) DB::table('transfers')->where('id', $transferId)->value('status'))->toBe('returned')
+        ->and((string) DB::table('transfers')->where('id', $transferId)->value('notes'))
+        ->toBe('El camion no pudo cruzar');
+
+    // 2. EL STOCK VUELVE AL LOTE EXACTO del que salio (su traza): el viejo
+    //    vuelve a 10, y el RECIENTE sigue en 6. Si el stock se repusiera en
+    //    "el mas antiguo disponible" o en un lote nuevo, esta prueba caeria.
+    $viejo = DB::table('inventory_lots')->where('id', $e['lote_a_viejo'])->first();
+    $reciente = DB::table('inventory_lots')->where('id', $e['lote_a_reciente'])->first();
+
+    expect((string) $viejo->available)->toBe('10.0000')
+        ->and((string) $viejo->quantity_consumed)->toBe('4.0000')
+        ->and((string) $viejo->quantity_returned)->toBe('4.0000')
+        ->and((string) $reciente->available)->toBe('6.0000')
+        ->and((string) $reciente->quantity_returned)->toBe('0.0000');
+
+    // 3. Y NO NACE NINGUN LOTE NUEVO: el stock vuelve, no se reinventa.
+    expect(DB::table('inventory_lots')->count())->toBe(2)
+        ->and(DB::table('inventory_lots')->where('store_id', $e['destino'])->count())->toBe(0);
+
+    // 4. LA TRAZA SIGUE ESCRITA: el hecho de que salio no se borra, se
+    //    devuelve el stock.
+    expect(DB::table('transfer_item_lot_consumptions')->count())->toBe(1);
+
+    // 5. Y EL CACHE del origen cuadra con la suma de sus lotes.
+    expect($invariant->holds($e['producto_a'], $e['origen']))->toBeTrue()
+        ->and($invariant->cachedStock($e['producto_a'], $e['origen']))->toBe('16.0000')
+        ->and($invariant->cachedStock($e['producto_a'], $e['destino']))->toBe('0');
+
+    // 6. Y YA NO HAY NADA EN CAMINO: la ficha, el informe del transito y el
+    //    inventario valorado leen la MISMA cifra del dominio.
+    expect($servicio->transit($transferId)->inTransit)->toBeFalse()
+        ->and($servicio->transit($transferId)->value)->toBe('0.0000')
+        ->and($servicio->transitOf()->value)->toBe('0.0000')
+        ->and($servicio->transitOf()->inTransit)->toBeFalse();
+});
+
+/**
+ * LA DEVOLUCION EXIGE MOTIVO Y SOLO SE DEVUELVE LO QUE ESTA EN TRANSITO: un
+ * borrador no ha movido nada, un traslado recibido ya llego, y un traslado ya
+ * devuelto no se devuelve dos veces.
+ */
+test('test_la_devolucion_exige_motivo_y_solo_se_devuelve_lo_que_esta_en_transito', function () {
+    $e = escenarioTransferencia();
+    $servicio = servicioTransferencia();
+
+    $alta = $servicio->create(
+        sourceStoreId: $e['origen'],
+        destinationStoreId: $e['destino'],
+        lines: [
+            ['product_id' => $e['producto_a'], 'source_lot_id' => $e['lote_a_viejo'], 'quantity' => '2'],
+        ],
+        transferDate: new DateTimeImmutable('2026-11-05'),
+    );
+
+    $transferId = $alta->transferId;
+
+    // 1. UN BORRADOR NO SE DEVUELVE: el stock ni siquiera ha salido (eso es
+    //    ANULAR, que es otra operacion).
+    expect(fn () => $servicio->returnToOrigin($transferId, 'Me he equivocado'))
+        ->toThrow(DomainException::class, 'domain.inventory.transferencia_estado_no_valido');
+
+    $servicio->confirm($transferId);
+
+    // 2. SIN MOTIVO NO SE DEVUELVE: una devolucion sin motivo es una
+    //    devolucion que nadie sabe por que se toco.
+    expect(fn () => $servicio->returnToOrigin($transferId, '   '))
+        ->toThrow(DomainException::class, 'domain.inventory.transferencia_devolucion_sin_motivo');
+
+    expect((string) DB::table('transfers')->where('id', $transferId)->value('status'))->toBe('in_transit')
+        ->and((string) DB::table('inventory_lots')->where('id', $e['lote_a_viejo'])->value('available'))->toBe('8.0000');
+
+    // 3. CON MOTIVO: se devuelve, y el stock vuelve a su lote.
+    $servicio->returnToOrigin($transferId, 'El camion no pudo cruzar');
+
+    expect((string) DB::table('transfers')->where('id', $transferId)->value('status'))->toBe('returned')
+        ->and((string) DB::table('inventory_lots')->where('id', $e['lote_a_viejo'])->value('available'))->toBe('10.0000');
+
+    // 4. Y NO SE DEVUELVE DOS VECES: el stock no vuelve dos veces.
+    expect(fn () => $servicio->returnToOrigin($transferId, 'Otra vez'))
+        ->toThrow(DomainException::class, 'domain.inventory.transferencia_estado_no_valido');
+
+    expect((string) DB::table('inventory_lots')->where('id', $e['lote_a_viejo'])->value('available'))->toBe('10.0000');
+
+    // 5. Y UN TRASLADO RECIBIDO NO SE DEVUELVE: la operacion solo aplica en
+    //    transito. Lo que ya llego se devuelve con la operacion del destino.
+    $otro = $servicio->create(
+        sourceStoreId: $e['origen'],
+        destinationStoreId: $e['destino'],
+        lines: [
+            ['product_id' => $e['producto_a'], 'source_lot_id' => $e['lote_a_viejo'], 'quantity' => '1'],
+        ],
+        transferDate: new DateTimeImmutable('2026-11-05'),
+    );
+
+    $servicio->confirm($otro->transferId);
+    $servicio->receive($otro->transferId);
+
+    expect(fn () => $servicio->returnToOrigin($otro->transferId, 'Ya llego, pero lo quiero de vuelta'))
+        ->toThrow(DomainException::class, 'domain.inventory.transferencia_estado_no_valido');
+
+    expect((string) DB::table('transfers')->where('id', $otro->transferId)->value('status'))->toBe('received')
+        ->and(DB::table('inventory_lots')->where('store_id', $e['destino'])->count())->toBe(1);
+});
+
+/**
+ * LA CONTABILIDAD NO SE REESCRIBE: el asiento del origen se REVIERTE con un
+ * ASIENTO NUEVO, el destino no tiene asiento que revertir (no recibio), y la
+ * cuenta de la mercaderia en transito del origen vuelve a CERO.
+ */
+test('test_la_devolucion_no_reescribe_el_asiento_del_origen_lo_revierte_con_un_asiento_nuevo_y_la_cuenta_en_transito_vuelve_a_cero', function () {
+    $e = escenarioTransferencia();
+    $servicio = servicioTransferencia();
+
+    $alta = $servicio->create(
+        sourceStoreId: $e['origen'],
+        destinationStoreId: $e['destino'],
+        lines: [
+            ['product_id' => $e['producto_a'], 'source_lot_id' => $e['lote_a_viejo'], 'quantity' => '4'],
+        ],
+        transferDate: new DateTimeImmutable('2026-11-05'),
+    );
+
+    $transferId = $alta->transferId;
+
+    $servicio->confirm($transferId);
+
+    // 1. AL CONFIRMAR: UN asiento en el ORIGEN (DEBE transito / HABER
+    //    inventario), y el libro del DESTINO no se ha tocado.
+    $asientoDeLaSalida = DB::table('ledger_entries')->orderBy('id')->first();
+
+    expect(DB::table('ledger_entries')->count())->toBe(1)
+        ->and((int) $asientoDeLaSalida->store_id)->toBe($e['origen'])
+        ->and((string) $asientoDeLaSalida->amount)->toBe('30.0000');
+
+    $servicio->returnToOrigin($transferId, 'El camion no pudo cruzar');
+
+    // 2. EL ASIENTO DE LA SALIDA NO SE HA TOCADO: un hecho no se reescribe.
+    $asientos = DB::table('ledger_entries')->orderBy('id')->get();
+
+    expect($asientos)->toHaveCount(2)
+        ->and((int) $asientos[0]->id)->toBe((int) $asientoDeLaSalida->id)
+        ->and((string) $asientos[0]->amount)->toBe('30.0000')
+        // Y EL NUEVO es OTRO asiento, del mismo hecho (la transferencia), del
+        // mismo tipo y por el mismo importe.
+        ->and((int) $asientos[1]->store_id)->toBe($e['origen'])
+        ->and((string) $asientos[1]->reference_type)->toBe('transfer')
+        ->and((int) $asientos[1]->reference_id)->toBe($transferId)
+        ->and((string) $asientos[1]->amount)->toBe('30.0000');
+
+    // 3. Y EL ASIENTO NUEVO ES EL REVERSO: el DEBE es el INVENTARIO del
+    //    origen y el HABER la MERCADERIA EN TRANSITO.
+    $lineasNuevas = DB::table('ledger_lines')
+        ->where('ledger_entry_id', (int) $asientos[1]->id)
+        ->orderBy('id')
+        ->get();
+
+    expect($lineasNuevas)->toHaveCount(2)
+        ->and((string) $lineasNuevas[0]->account_code)->toBe('1300000')
+        ->and((string) $lineasNuevas[0]->debit)->toBe('30.0000')
+        ->and((string) $lineasNuevas[0]->credit)->toBe('0.0000')
+        ->and((string) $lineasNuevas[1]->account_code)->toBe('1310000')
+        ->and((string) $lineasNuevas[1]->debit)->toBe('0.0000')
+        ->and((string) $lineasNuevas[1]->credit)->toBe('30.0000');
+
+    // 4. LA CUENTA EN TRANSITO DEL ORIGEN VUELVE A CERO, y la del inventario
+    //    tambien: el stock esta otra vez en el almacen.
+    expect(saldoDeLaCuenta($e['origen'], '1310000'))->toBe('0.0000')
+        ->and(saldoDeLaCuenta($e['origen'], '1300000'))->toBe('0.0000');
+
+    // 5. Y EL DESTINO NO TIENE NINGUN ASIENTO: no recibio, asi que no hay
+    //    nada suyo que revertir.
+    expect(DB::table('ledger_entries')->where('store_id', $e['destino'])->count())->toBe(0);
+
+    // 6. Y EL TIPO DEL ASIENTO NUEVO ES EL PROPIO DEL TRASLADO: la
+    //    devolucion no es una compra, ni un ingreso, ni un gasto.
+    $tipos = DB::table('ledger_entries')
+        ->join('ledger_entry_types', 'ledger_entry_types.id', '=', 'ledger_entries.entry_type_id')
+        ->distinct()
+        ->pluck('ledger_entry_types.code')
+        ->all();
+
+    expect($tipos)->toBe(['inventory_transfer'])
+        ->and(DB::table('incomes')->count())->toBe(0)
+        ->and(DB::table('expenses')->count())->toBe(0);
+});
+
+/**
+ * LA DEVOLUCION ES UNA SOLA TRANSACCION: stock, libro, estado y traza, o
+ * NADA. Si una linea no tiene traza de la que reponer, no se devuelve ninguna.
+ */
+test('test_la_devolucion_es_una_sola_transaccion_y_si_una_linea_no_tiene_traza_no_vuelve_ni_el_stock_ni_el_libro_ni_el_estado', function () {
+    $e = escenarioTransferencia();
+    $servicio = servicioTransferencia();
+
+    $alta = $servicio->create(
+        sourceStoreId: $e['origen'],
+        destinationStoreId: $e['destino'],
+        lines: [
+            ['product_id' => $e['producto_a'], 'source_lot_id' => $e['lote_a_viejo'], 'quantity' => '4'],
+            ['product_id' => $e['producto_a'], 'source_lot_id' => $e['lote_a_reciente'], 'quantity' => '2'],
+        ],
+        transferDate: new DateTimeImmutable('2026-11-05'),
+    );
+
+    $transferId = $alta->transferId;
+
+    $servicio->confirm($transferId);
+
+    expect(DB::table('transfer_item_lot_consumptions')->count())->toBe(2)
+        ->and(DB::table('ledger_entries')->count())->toBe(1);
+
+    // LA SEGUNDA LINEA se queda SIN traza: no hay a que lote reponerla.
+    $lineas = DB::table('transfer_items')->where('transfer_id', $transferId)->orderBy('id')->get();
+
+    DB::table('transfer_item_lot_consumptions')->where('transfer_item_id', (int) $lineas[1]->id)->delete();
+
+    expect(fn () => $servicio->returnToOrigin($transferId, 'El camion no pudo cruzar'))
+        ->toThrow(DomainException::class, 'domain.inventory.transferencia_linea_sin_traza');
+
+    // Y NO QUEDA NADA ESCRITO: ni el stock de la PRIMERA linea (que ya se
+    // habia repuesto dentro de la transaccion), ni el libro, ni el estado.
+    expect((string) DB::table('transfers')->where('id', $transferId)->value('status'))->toBe('in_transit')
+        ->and((string) DB::table('inventory_lots')->where('id', $e['lote_a_viejo'])->value('available'))->toBe('6.0000')
+        ->and((string) DB::table('inventory_lots')->where('id', $e['lote_a_viejo'])->value('quantity_returned'))->toBe('0.0000')
+        ->and((string) DB::table('inventory_lots')->where('id', $e['lote_a_reciente'])->value('available'))->toBe('4.0000')
+        ->and(DB::table('ledger_entries')->count())->toBe(1)
+        ->and($servicio->transit($transferId)->inTransit)->toBeTrue();
+});
+
+/**
+ * El SALDO de una cuenta en el libro de UNA tienda: lo que el DEBE suma y lo
+ * que el HABER quita.
+ */
+function saldoDeLaCuenta(int $storeId, string $cuenta): string
+{
+    $saldo = '0';
+
+    $lineas = DB::table('ledger_lines')
+        ->join('ledger_entries', 'ledger_entries.id', '=', 'ledger_lines.ledger_entry_id')
+        ->where('ledger_entries.store_id', $storeId)
+        ->where('ledger_lines.account_code', $cuenta)
+        ->get(['ledger_lines.debit', 'ledger_lines.credit']);
+
+    foreach ($lineas as $linea) {
+        $saldo = bcadd($saldo, (string) $linea->debit, 4);
+        $saldo = bcsub($saldo, (string) $linea->credit, 4);
+    }
+
+    return $saldo;
+}
+
+/**
  * LA EVIDENCIA DE LA CONTABILIDAD: el INVENTARIO VALORADO dice que el stock
  * cambio de sitio, y el LIBRO dice las DOS PARTES del traslado.
  *

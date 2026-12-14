@@ -95,13 +95,18 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * por eso no admite un delta) es un fallo de OPERADOR (la correccion la hace
  * el mantenedor, desde la consola), asi que es diagnostico y su frase viaja
  * en el `detail`.
+ *
+ * Y LA F3-49 (la devolucion de la mercaderia en camino al origen) SUMO TRES:
+ * la devolucion sin motivo, la linea sin traza del lote del que salio (no hay
+ * a que lote reponer el stock) y el lote de salida que ya no existe. Las tres
+ * son de COPY: las ve alguien en la pantalla de la transferencia.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 238 frases, en los dos tipos.
-    expect($inventario['total'])->toBe(238)
-        ->and($inventario['copy'])->toBe(197)
+    // 1. El INVENTARIO: 241 frases, en los dos tipos.
+    expect($inventario['total'])->toBe(241)
+        ->and($inventario['copy'])->toBe(200)
         ->and($inventario['diagnostico'])->toBe(41)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 

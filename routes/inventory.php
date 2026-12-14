@@ -57,5 +57,11 @@ Route::middleware(['auth'])->group(function () {
             ->whereNumber('transfer')
             ->middleware('permission:transfer.create')
             ->name('api.transferencias.anular');
+        // LA DEVOLUCION AL ORIGEN: la mercaderia que viaja VUELVE. Lleva el
+        // MISMO permiso que las otras tres: mover el stock es una operacion.
+        Route::post('transferencias/{transfer}/devolver', [TransferController::class, 'returnToOrigin'])
+            ->whereNumber('transfer')
+            ->middleware('permission:transfer.create')
+            ->name('api.transferencias.devolver');
     });
 });

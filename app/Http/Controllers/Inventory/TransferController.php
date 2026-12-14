@@ -346,6 +346,59 @@ class TransferController extends StoreContextController
     }
 
     /**
+     * La DEVOLUCION AL ORIGEN: la mercaderia que viaja VUELVE al almacen del
+     * que salio, con su motivo. No es una anulacion: el traslado salio y volvio.
+     */
+    public function returnToOrigin(Request $request, int $transfer): JsonResponse
+    {
+        $motivo = trim((string) ($request->all()['reason'] ?? ''));
+
+        if ($motivo === '') {
+            return response()->json([
+                'errorMsg' => app(TranslationCatalog::class)->trans('transfers.devolucion_motivo_requerido'),
+            ], 422);
+        }
+
+        $fila = $this->transferenciaDeLaTienda($this->ambito($request), $transfer);
+
+        if ($fila === null) {
+            return $this->noExiste();
+        }
+
+        try {
+            $resultado = $this->transfers->returnToOrigin((int) $fila->id, $motivo, $request->user()?->id);
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
+        } catch (RuntimeException $fallo) {
+            return $this->fallo($fallo);
+        }
+
+        $this->avisaElAsiento($request, $resultado->accountingNotice, (int) $fila->store_id, (int) $fila->id);
+
+        $this->auditar(
+            $request,
+            'transfer.returned',
+            'transfer',
+            (int) $fila->id,
+            [
+                'number' => $resultado->number,
+                'status' => $resultado->status,
+                'value' => $resultado->value,
+                'reason' => $motivo,
+            ],
+            (int) $fila->store_id
+        );
+
+        return response()->json([
+            'id' => $resultado->transferId,
+            'number' => $resultado->number,
+            'status' => $resultado->status,
+            'value' => $resultado->value,
+            'warning' => $this->textoDelAviso($resultado->accountingNotice),
+        ]);
+    }
+
+    /**
      * La PAGINA de la peticion.
      *
      * REGLA que fija este metodo: *la pagina la pide el navegador y la

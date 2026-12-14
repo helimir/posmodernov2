@@ -2353,6 +2353,15 @@ class LanguageCatalogSeeder extends Seeder
             'transfers.index.remove_line' => ['Remove the line', 'Quitar la línea'],
             'transfers.index.source_hint' => ['Origin store', 'Almacén origen'],
             'transfers.index.value' => ['Value of the goods', 'Valor de la mercadería'],
+
+            // `transfers.return.*`: la DEVOLUCION al origen (F3-49). Y NO ESTA
+            // EN `index`: la devolucion la tiene la FICHA (es la que sabe que el
+            // stock esta en camino), y un texto repetido en dos sitios son dos
+            // verdades.
+            'transfers.return.action' => ['Return the goods to the origin', 'Devolver la mercadería al origen'],
+            'transfers.return.body' => ['The goods ON THE ROAD go back to the origin store and to the SAME lot they left from. The transfer will be MARKED as returned, never deleted, and its entry is reversed with a NEW one.', 'La mercadería QUE VA DE CAMINO vuelve al almacén origen y al MISMO lote del que salió. La transferencia quedará MARCADA como devuelta, nunca eliminada, y su asiento se revierte con uno NUEVO.'],
+            'transfers.return.error' => ['The goods could not be returned to the origin.', 'No se pudo devolver la mercadería al origen.'],
+            'transfers.return.title' => ['Return the goods to the origin?', '¿Devolver la mercadería al origen?'],
             'transfers.show.body' => ['A transfer moves the stock from one store to another: it is the same inventory in another place, so it is NOT a purchase and it is not an expense. The cost travels with the lot, and the sheet says where the stock is right now.', 'Una transferencia mueve el stock de un almacén a otro: es el mismo inventario en otro sitio, así que NO es una compra y no es un gasto. El coste viaja con el lote, y la ficha dice dónde está el stock ahora mismo.'],
             'transfers.show.cost' => ['Cost', 'Coste'],
             'transfers.show.in_transit_value' => ['Value on the road', 'Valor en camino'],
@@ -2363,6 +2372,7 @@ class LanguageCatalogSeeder extends Seeder
             'transfers.show.stock_draft' => ['The stock has NOT left the origin store yet: the transfer is declared, not dispatched.', 'El stock todavía NO ha salido del almacén origen: la transferencia está declarada, no despachada.'],
             'transfers.show.stock_in_transit' => ['The stock is ON THE ROAD: it is neither in the origin nor in the destination, and its value is not in the valued inventory until the transfer is received.', 'El stock VA DE CAMINO: no está ni en el origen ni en el destino, y su valor no está en el inventario valorado hasta que se recibe la transferencia.'],
             'transfers.show.stock_received' => ['The stock ARRIVED at the destination store, with its new lot and the same cost.', 'El stock LLEGÓ al almacén destino, con su lote nuevo y el mismo coste.'],
+            'transfers.show.stock_returned' => ['The goods went BACK to the origin store and to the same lot they left from: the transfer is RETURNED, not cancelled.', 'La mercadería VOLVIÓ al almacén origen y al mismo lote del que salió: la transferencia está DEVUELTA, no anulada.'],
             'transfers.show.stock_title' => ['Where the stock is', 'Dónde está el stock'],
             'transfers.show.title' => ['The transfer', 'La transferencia'],
             'transfers.show.total' => ['Value of the goods', 'Valor de la mercadería'],
@@ -2371,8 +2381,10 @@ class LanguageCatalogSeeder extends Seeder
             'transfers.status.draft' => ['Draft', 'Borrador'],
             'transfers.status.in_transit' => ['In transit', 'En tránsito'],
             'transfers.status.received' => ['Received', 'Recibida'],
+            'transfers.status.returned' => ['Returned', 'Devuelta'],
             'transfers.title' => ['Transfers between stores', 'Transferencias entre almacenes'],
             'transfers.cancelacion_motivo_requerido' => ['The cancellation of a transfer needs a reason.', 'La cancelación de una transferencia necesita un motivo.'],
+            'transfers.devolucion_motivo_requerido' => ['The return of the goods to the origin needs a reason.', 'La devolución de la mercadería al origen necesita un motivo.'],
             'transfers.contabilidad_cuentas_faltantes' => ['The store has no account for the stock in transit (or for its inventory): the transfer moved the stock, but its entry was NOT written. Assign the role to an account of its type in the chart of accounts.', 'La tienda no tiene cuenta de la mercadería en tránsito (ni de su inventario): la transferencia movió el stock, pero su asiento NO se ha escrito. Asigna el rol a una cuenta de su tipo en el plan de cuentas.'],
             'transfers.tienda_fuera_de_ambito' => ['The store {store} is not in your scope: you cannot move stock to a store you do not reach.', 'La tienda {store} no está en tu ámbito: no puedes mover stock a una tienda a la que no llegas.'],
             'transfers.transferencia_no_existe' => ['The transfer does not exist.', 'La transferencia no existe.'],
@@ -3537,6 +3549,14 @@ class LanguageCatalogSeeder extends Seeder
             'domain.inventory.transferencia_cancelacion_sin_motivo' => [
                 'The cancellation of a transfer needs a reason.',
                 'La cancelación de una transferencia necesita un motivo.',
+            ],
+            'domain.inventory.transferencia_devolucion_sin_motivo' => [
+                'The return of the goods to the origin needs a reason.',
+                'La devolución de la mercadería al origen necesita un motivo.',
+            ],
+            'domain.inventory.transferencia_linea_sin_traza' => [
+                'The line {line} of the transfer {transfer} has no trace of the lot it left from: there is no lot to put the stock back into.',
+                'La línea {line} de la transferencia {transfer} no tiene traza del lote del que salió: no hay a qué lote reponer el stock.',
             ],
             'domain.cutover.diagnostico.catalogo_codigo_faltante' => [
                 'A line of the legacy catalogue has no code: the v2 identifies by code, and a code is not invented.',
