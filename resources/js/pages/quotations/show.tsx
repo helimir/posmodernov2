@@ -141,6 +141,23 @@ export default function QuotationShow({ quotation, print_targets, currency }: Qu
         }
     };
 
+    /**
+     * The E-MAIL: the quotation goes out as a NOTICE with the link to its
+     * paper. The link is signed and temporary: the customer has no session.
+     */
+    const enviarPorCorreo = async () => {
+        setError(null);
+        setAviso(null);
+
+        try {
+            const respuesta = await postJson<{ recipient: string }>(`/cotizaciones/${quotation.id}/correo`, {});
+
+            setAviso(t('quotations.mail.sent', { email: respuesta.recipient }));
+        } catch (fallo) {
+            setError(fallo instanceof Error ? fallo.message : t('quotations.mail.error'));
+        }
+    };
+
     const breadcrumbs: BreadcrumbItem[] = [
         {
             title: t('quotations.index.title'),
@@ -304,6 +321,11 @@ export default function QuotationShow({ quotation, print_targets, currency }: Qu
                                 {t('quotations.show.paper')}
                             </a>
                         </Button>
+                        {can('quotation.print') && quotation.status !== 'cancelled' ? (
+                            <Button variant="outline" data-testid="quotation-mail" onClick={enviarPorCorreo}>
+                                {t('quotations.mail.action')}
+                            </Button>
+                        ) : null}
 
                         {can('quotation.print') && print_targets.length > 0 ? (
                             <>

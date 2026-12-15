@@ -79,6 +79,13 @@ Route::get('comprobante/{token}', [PublicReceiptController::class, 'show'])
     ->where('token', '[A-Za-z0-9_-]+')
     ->middleware('throttle:60,1')
     ->name('comprobante.publico');
+// LA CONSULTA PUBLICA DE LA COTIZACION: la puerta del CLIENTE, por URL
+// FIRMADA y temporal. No hay sesion ni permiso: la firma es la credencial, y
+// caduca. Y con limite: una puerta publica sin limites es una puerta abierta.
+Route::get('cotizaciones/{quotation}/publico', [QuotationDocumentController::class, 'publico'])
+    ->whereNumber('quotation')
+    ->middleware(['signed', 'throttle:60,1'])
+    ->name('cotizaciones.publico');
 
 // El PAQUETE del catalogo de un AREA: el recurso que el navegador pide una
 // vez y reutiliza.
@@ -328,6 +335,13 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('quotation')
         ->middleware('permission:quotation.print')
         ->name('cotizaciones.imprimir');
+    // LA COTIZACION POR CORREO: el aviso con el enlace a su papel. Y lleva el
+    // MISMO permiso que imprimir: las dos sacan la cotizacion de la tienda, y
+    // no se inventa un permiso nuevo.
+    Route::post('cotizaciones/{quotation}/correo', [QuotationDocumentController::class, 'enviarPorCorreo'])
+        ->whereNumber('quotation')
+        ->middleware('permission:quotation.print')
+        ->name('cotizaciones.correo');
 
     // LAS TARJETAS DE REGALO: el valor que la tienda tiene en la gaveta y que
     // NO es suyo hasta que la tarjeta se gaste.
