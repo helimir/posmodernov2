@@ -3003,6 +3003,21 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LA DEVOLUCION NO TIENE E2E PROPIO**: el recorrido en navegador no esta escrito (el E2E del flujo de las transferencias sigue verde, 4 passed, pero no devuelve un traslado). Lo cubren los tests de Feature por HTTP.
 - 🟡 **EL INVENTARIO DE FRASES DEL DOMINIO CRECIO A 241** (200 copy + 41 diagnostico): tres `throw` nuevos, los tres de copy. El escaner cuenta cada `throw` con codigo, no solo los literales.
 
+### F3-50 — EL E2E DE LA DEVOLUCION AL ORIGEN: el recorrido que faltaba (PR #266)
+
+**LA OPERACION ESTABA CERRADA Y SU RECORRIDO NO**: la F3-49 devuelve la mercaderia en camino al origen, pero nada lo probaba en una PAGINA. Los tests de Feature lo afirman por HTTP, y un boton deshabilitado sin motivo, o una ficha que no dice donde esta el stock, solo se ven en un navegador.
+
+**Y EL RECORRIDO AFIRMA LO QUE VE LA PERSONA**: declarar, despachar y devolver. Sin motivo, el boton de confirmar NO confirma. Con motivo, la ficha dice que la mercaderia **volvio**, el bloque del valor en camino **desaparece** y el motivo **queda escrito**. Y ni una clave en crudo.
+
+**Y UN ERROR DE PROCESO, DICHO**: el test se subio por error DIRECTO a `main` (`a38bf0b`) y se revirtio (`b805962`) antes de abrir el PR. La cadena exige un PR por unidad, y el PR #266 lo devolvio a su sitio.
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **DOS TIENDAS CON CUENTAS DE TRANSITO DISTINTAS** siguen sin avisarse en la configuracion (lo explica el informe del transito, F3-48).
+- ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol `inventory_in_transit` sigue siendo manual.
+- 🟡 **LA ISSUE #255 (F3-45) SIGUE ABIERTA** aunque su PR #256 esta fusionado.
+- 🟡 **EL "SIGUIENTE" DEL APPLY-PROGRESS Y EL `AGENTS.md` ESTAN DESFASADOS**: dicen que la Fase 3 va 11-12 de 14 cuando ya va por la F3-50.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

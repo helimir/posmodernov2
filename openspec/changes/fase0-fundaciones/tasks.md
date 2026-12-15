@@ -1,3 +1,9 @@
+- [x] **F3-50** **EL E2E DE LA DEVOLUCION AL ORIGEN: el recorrido que faltaba.** Dep: F3-49
+    - **F3-50 (PR #266, fusionada)**: el recorrido en navegador de la devolucion: declarar, despachar y
+      devolver con su motivo · el boton de confirmar **no** devuelve sin motivo · la ficha dice que la
+      mercaderia **volvio**, el bloque del valor en camino **desaparece** y el motivo **queda escrito** ·
+      y ni una clave en crudo. El dominio no se toca: la operacion ya estaba cerrada por la F3-49.
+
 - [x] **F3-49** **LA DEVOLUCION DE LA MERCADERIA EN CAMINO AL ORIGEN: lo que viaja puede volver.** Dep:
   F3-46, F3-47
     - **F3-49 (PR #264, fusionada)**: el estado es **nuevo** (`returned`) y **no** es `cancelled` (anular es
