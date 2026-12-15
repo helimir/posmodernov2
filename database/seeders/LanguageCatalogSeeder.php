@@ -1567,6 +1567,13 @@ class LanguageCatalogSeeder extends Seeder
             'quotations.index.number' => ['Number', 'Número'],
             'quotations.index.title' => ['Quotations', 'Cotizaciones'],
             'quotations.index.valid_until' => ['Valid until', 'Válida hasta'],
+            // `quotations.mail.*`: la cotizacion por CORREO (F3-51). El aviso
+            // lleva el enlace a su papel, y el enlace es una URL firmada.
+            'quotations.mail.action' => ['Send by e-mail', 'Enviar por correo'],
+            'quotations.mail.cancelada' => ['The quotation was CANCELLED: a closed offer is not delivered.', 'La cotización fue CANCELADA: una oferta cerrada no se entrega.'],
+            'quotations.mail.error' => ['The quotation could not be sent by e-mail.', 'No se pudo enviar la cotización por correo.'],
+            'quotations.mail.sent' => ['The quotation was sent to {email}.', 'La cotización se envió a {email}.'],
+            'quotations.mail.sin_correo' => ['The customer has no e-mail address: the quotation cannot be sent.', 'El cliente no tiene correo electrónico: no se puede enviar la cotización.'],
             'quotations.print.destino_de_otra_tienda' => ['That print destination belongs to another store.', 'Ese destino de impresión es de otra tienda.'],
             'quotations.print.destino_no_es_impresora' => ['That destination is not a printer: the paper is printed from the browser.', 'Ese destino no es una impresora: el papel se imprime desde el navegador.'],
             'quotations.show.cancel' => ['Cancel the quotation', 'Cancelar la cotización'],

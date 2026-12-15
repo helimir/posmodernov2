@@ -6,6 +6,7 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\Quotation\QuotationExpiry;
 use App\Domain\Quotation\QuotationRenderer;
 use App\Domain\Quotation\QuotationTemplate;
+use App\Mail\QuotationMail;
 use App\Models\PrintJob;
 use App\Models\PrintTarget;
 use App\Models\Quotation;
@@ -22,6 +23,8 @@ use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use RuntimeException;
 
 /**
@@ -62,9 +65,108 @@ final class QuotationDocumentController extends Controller
      */
     public function documento(Request $request, int $quotation): Response
     {
-        $plantilla = $this->plantilla($quotation);
+        return response()->view('quotations.show', $this->datosDelDocumento($this->plantilla($quotation), true));
+    }
 
-        return response()->view('quotations.show', [
+    /**
+     * El PAPEL por su ENLACE FIRMADO: la puerta del CLIENTE.
+     *
+     * REGLA que fija este metodo: *el cliente no tiene sesion ni permiso, y la
+     * FIRMA es su credencial*. El enlace se acuna temporal (caduca), y sin la
+     * firma no se abre nada. Y el contenido es EL MISMO que el de la puerta de
+     * la tienda: un papel con dos puertas no puede tener dos contenidos.
+     */
+    public function publico(Request $request, int $quotation): Response
+    {
+        return response()->view('quotations.show', $this->datosDelDocumento($this->plantilla($quotation), false));
+    }
+
+    /**
+     * La COTIZACION POR CORREO: el aviso con el enlace a su papel.
+     *
+     * REGLA que fija este metodo: *el correo no lleva la cotizacion adjunta,
+     * lleva el enlace a su papel* (no hay motor de PDF), y el enlace es una URL
+     * FIRMADA Y TEMPORAL. Y las cifras del correo son las del PAPEL: las lee
+     * el mismo motor (`QuotationTemplate`), no una aritmetica aparte.
+     *
+     * Y SIN CORREO DEL CLIENTE NO SE ENVIA: una cotizacion que no llega a
+     * nadie no es una entrega. Y UNA CANCELADA TAMPOCO: la oferta se cerro, y
+     * una oferta cerrada no se entrega.
+     */
+    public function enviarPorCorreo(Request $request, int $quotation): JsonResponse
+    {
+        $modelo = Quotation::query()
+            ->with('customer:id,name,email')
+            ->find($quotation);
+
+        abort_if($modelo === null, 404);
+
+        if ((string) $modelo->status === 'cancelled') {
+            return response()->json([
+                'errorMsg' => app(TranslationCatalog::class)->trans('quotations.mail.cancelada'),
+            ], 422);
+        }
+
+        $correo = trim((string) ($modelo->customer?->email ?? ''));
+
+        if ($correo === '') {
+            return response()->json([
+                'errorMsg' => app(TranslationCatalog::class)->trans('quotations.mail.sin_correo'),
+            ], 422);
+        }
+
+        try {
+            $plantilla = $this->plantilla($quotation);
+
+            $url = URL::temporarySignedRoute(
+                'cotizaciones.publico',
+                now()->addDays(30),
+                ['quotation' => $quotation],
+            );
+
+            Mail::to($correo)->send(new QuotationMail(
+                recipientName: (string) ($modelo->customer?->name ?? ''),
+                referenceNo: $plantilla->referenceNo,
+                total: $plantilla->grandTotal,
+                currencyCode: $plantilla->currencyCode,
+                validUntil: $plantilla->validUntil,
+                storeName: $plantilla->storeName,
+                documentUrl: $url,
+            ));
+        } catch (DomainException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
+        } catch (RuntimeException $fallo) {
+            return response()->json(['errorMsg' => $this->mensajeDelFallo($fallo)], 422);
+        }
+
+        // LA CONSTANCIA: la cotizacion salio de la tienda, y a quien.
+        (new AuditWriter($this->connection))->recordFor(
+            $request,
+            'quotation.emailed',
+            'quotation',
+            $quotation,
+            [
+                'reference_no' => $plantilla->referenceNo,
+                'recipient' => $correo,
+            ],
+            (int) $modelo->store_id
+        );
+
+        return response()->json([
+            'quotation_id' => $quotation,
+            'recipient' => $correo,
+        ], 201);
+    }
+
+    /**
+     * Los DATOS del papel: los mismos para la puerta de la tienda y para la
+     * del cliente.
+     *
+     * @return array<string, mixed>
+     */
+    private function datosDelDocumento(QuotationTemplate $plantilla, bool $volverALista): array
+    {
+        return [
             'html' => $this->renderer->render($plantilla),
             'denomination' => QuotationPrintPayload::DENOMINACION,
             'documentNumber' => $plantilla->referenceNo,
@@ -74,8 +176,8 @@ final class QuotationDocumentController extends Controller
             'total' => $plantilla->grandTotal,
             'currency' => $plantilla->currencyCode,
             'storeName' => $plantilla->storeName,
-            'backToQuotations' => true,
-        ]);
+            'backToQuotations' => $volverALista,
+        ];
     }
 
     /**
