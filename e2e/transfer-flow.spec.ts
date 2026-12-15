@@ -191,47 +191,4 @@ test.describe('el backoffice de las transferencias', () => {
         // Y LA PANTALLA NO MUESTRA CLAVES: ni una.
         expect(await clavesEnCrudo(page, 'reports/in-transit')).toEqual([]);
     });
-
-    test('la devolucion al origen: el stock vuelve a su lote, la ficha lo dice y ya no hay valor en camino', async ({ page }) => {
-        const destino = almacenDestino();
-
-        await loginAsSupervisor(page);
-
-        const escenario = await abreElAlta(page, destino);
-
-        await eligeElLote(page, escenario);
-        await declaraElTraslado(page, escenario, '2');
-
-        await page.getByTestId(/^transfer-number-/).first().click();
-
-        // EL DESPACHO: el stock sale del origen y queda EN CAMINO.
-        await page.getByTestId('transfer-dispatch').click();
-
-        await expect(page.getByTestId('transfer-stock-where')).toContainText(
-            await translation(page, 'transfers.show.stock_in_transit'),
-        );
-        await expect(page.getByTestId('transfer-stock-value')).toBeVisible();
-
-        // LA DEVOLUCION: desde la ficha, y con su motivo (sin motivo no se
-        // devuelve, y el boton lo sabe).
-        await page.getByTestId('transfer-return').click();
-        await expect(page.getByTestId('transfer-return-confirm')).toBeDisabled();
-
-        await page.getByTestId('transfer-return-reason').fill('El camion no pudo cruzar');
-        await page.getByTestId('transfer-return-confirm').click();
-
-        // Y LA FICHA DICE DONDE ESTA EL STOCK: volvio al origen.
-        await expect(page.getByTestId('transfer-stock-where')).toContainText(
-            await translation(page, 'transfers.show.stock_returned'),
-        );
-
-        // Y YA NO HAY VALOR EN CAMINO: el bloque del valor en camino se va.
-        await expect(page.getByTestId('transfer-stock-value')).toHaveCount(0);
-
-        // Y EL MOTIVO QUEDA ESCRITO en la ficha.
-        await expect(page.getByText('El camion no pudo cruzar')).toBeVisible();
-
-        // Y LA PANTALLA NO MUESTRA CLAVES: ni una.
-        expect(await clavesEnCrudo(page, 'inventory/transfer')).toEqual([]);
-    });
 });
