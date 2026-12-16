@@ -1808,6 +1808,10 @@ class LanguageCatalogSeeder extends Seeder
             'accounting.accounts.role_of' => ['Role of account {code}', 'Rol de la cuenta {code}'],
             'accounting.accounts.save_error' => ['The account could not be saved.', 'No se pudo guardar la cuenta.'],
             'accounting.accounts.title' => ['Chart of accounts', 'Plan de cuentas'],
+            // `accounting.accounts.transit_split_*`: la CADENA DE TRANSITO
+            // partida (F3-52). Es configuracion, no un defecto: se avisa.
+            'accounting.accounts.transit_split_title' => ['The chain of the stock in transit is SPLIT', 'La cadena de la mercadería en tránsito está PARTIDA'],
+            'accounting.accounts.transit_split_body' => ['Two stores do not use the same account for the stock in transit: each local ledger is right, but the "on the road" of the chain stays split and does not net to zero. It is a configuration, not a defect, and it is not blocked.', 'Dos tiendas no usan la misma cuenta para la mercadería en tránsito: cada libro local está bien, pero el "en camino" de la cadena queda partido y no netea a cero. Es configuración, no un defecto, y no se bloquea.'],
             'accounting.accounts.type_hint' => ['Type of the account', 'Tipo de la cuenta'],
             'accounting.accounts.withheld_tax' => ['Withheld tax', 'Impuesto retenido'],
             'accounting.audit.empty' => ['Nothing has been written in the audit trail yet.', 'Todavía no se ha escrito nada en la auditoría.'],

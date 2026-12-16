@@ -170,6 +170,54 @@ final readonly class ChartOfAccounts
     }
 
     /**
+     * LA CADENA DE TRANSITO: la cuenta con la que cada tienda asienta la
+     * mercaderia que viaja, y si la cadena esta PARTIDA.
+     *
+     * REGLA que fija este metodo: *el "en camino" de la cadena solo netea a
+     * cero si todas las tiendas usan la MISMA cuenta de transito*. Con dos
+     * cuentas distintas cada libro local esta bien, pero el en camino queda
+     * PARTIDO entre dos cuentas y ninguna cierra. Es CONFIGURACION, no un
+     * defecto: el hecho no se bloquea, se AVISA.
+     *
+     * Y LA REGLA VIVE AQUI, no en la pantalla: la pantalla no deduce si la
+     * cadena esta partida, lo dice este metodo.
+     *
+     * @return array{split: bool, accounts: list<array{store_id: int, store_name: string, code: string, name: string}>}
+     */
+    public function transitChain(): array
+    {
+        $filas = $this->connection->table('store_accounts')
+            ->join('accounts', 'accounts.id', '=', 'store_accounts.account_id')
+            ->join('stores', 'stores.id', '=', 'store_accounts.store_id')
+            ->where('store_accounts.role', AccountRole::InventoryInTransit->value)
+            ->where('store_accounts.status', 'active')
+            ->where('accounts.is_active', true)
+            ->orderBy('store_accounts.store_id')
+            ->get([
+                'store_accounts.store_id as store_id',
+                'stores.name as store_name',
+                'accounts.code as code',
+                'accounts.name as name',
+            ]);
+
+        $cuentas = [];
+        $codigos = [];
+
+        foreach ($filas as $fila) {
+            $cuentas[] = [
+                'store_id' => (int) $fila->store_id,
+                'store_name' => (string) $fila->store_name,
+                'code' => (string) $fila->code,
+                'name' => (string) $fila->name,
+            ];
+
+            $codigos[(string) $fila->code] = true;
+        }
+
+        return ['split' => count($codigos) > 1, 'accounts' => $cuentas];
+    }
+
+    /**
      * Los ROLES que le faltan al plan de la tienda Y QUE EL COBRO EXIGE.
      *
      * REGLA que fija este metodo: *sin estos roles no se cobra, y con los
