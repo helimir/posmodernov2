@@ -3018,6 +3018,22 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LA ISSUE #255 (F3-45) SIGUE ABIERTA** aunque su PR #256 esta fusionado.
 - 🟡 **EL "SIGUIENTE" DEL APPLY-PROGRESS Y EL `AGENTS.md` ESTAN DESFASADOS**: dicen que la Fase 3 va 11-12 de 14 cuando ya va por la F3-50.
 
+### F3-51 — LA COTIZACION SE ENTREGA POR CORREO: el aviso con el enlace a su papel (PR #268)
+
+**LA OFERTA SALIA DE LA TIENDA Y NO LLEGABA AL CLIENTE**: el papel y la cola de impresion ya estaban (F3-37), pero la cotizacion no se podia ENVIAR. Una oferta que nadie recibe es una oferta que nadie puede aceptar.
+
+**Y EL CORREO LLEVA EL ENLACE, NO UN ADJUNTO**: no hay motor de PDF (el PDF es el navegador imprimiendo), y un adjunto seria un fichero que nadie puede generar. Es el mismo criterio que el correo del comprobante (F3-12).
+
+**Y EL ENLACE ES UNA URL FIRMADA Y TEMPORAL**: el cliente no tiene sesion ni permiso, y la FIRMA es su credencial. Caduca, y sin la firma no se abre nada. Y el contenido es EL MISMO que el de la puerta de la tienda: un papel con dos puertas no puede tener dos contenidos.
+
+**Y LAS CIFRAS DEL CORREO SON LAS DEL PAPEL**: las lee el mismo motor (`QuotationTemplate`), no una aritmetica aparte. Y SIN CORREO DEL CLIENTE NO SE ENVIA, y UNA CANCELADA TAMPOCO: la regla vive en el servidor, no solo en el boton.
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **DOS TIENDAS CON CUENTAS DE TRANSITO DISTINTAS** siguen sin avisarse en la configuracion (lo explica el informe del transito, F3-48).
+- ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol `inventory_in_transit` sigue siendo manual.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE NI REINTENTOS**: se envia una vez, en el momento. La maquinaria de acuse, lease y reintentos es la de los documentos fiscales (F3-12), y la cotizacion no es un documento fiscal.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

@@ -1,3 +1,12 @@
+- [x] **F3-51** **LA COTIZACION SE ENTREGA POR CORREO: el aviso con el enlace a su papel.** Dep: F3-31,
+  F3-37
+    - **F3-51 (PR #268, fusionada)**: la cotizacion **se envia por correo** al cliente · el correo lleva el
+      **enlace a su papel** (no un adjunto: no hay motor de PDF) y el enlace es una **URL firmada y
+      temporal** (la firma es la credencial del cliente, que no tiene sesion, y caduca) · el contenido es
+      **el mismo** que el de la puerta de la tienda · las cifras del correo son **las del papel** (el mismo
+      `QuotationTemplate`) · **sin correo del cliente no se envia**, y **una cancelada tampoco** · y la
+      puerta es `quotation.print`, el permiso que ya saca la cotizacion de la tienda.
+
 - [x] **F3-50** **EL E2E DE LA DEVOLUCION AL ORIGEN: el recorrido que faltaba.** Dep: F3-49
     - **F3-50 (PR #266, fusionada)**: el recorrido en navegador de la devolucion: declarar, despachar y
       devolver con su motivo · el boton de confirmar **no** devuelve sin motivo · la ficha dice que la
