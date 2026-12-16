@@ -3034,6 +3034,19 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol `inventory_in_transit` sigue siendo manual.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE NI REINTENTOS**: se envia una vez, en el momento. La maquinaria de acuse, lease y reintentos es la de los documentos fiscales (F3-12), y la cotizacion no es un documento fiscal.
 
+### F3-52 — LA CADENA DE TRANSITO EN LA CONFIGURACION: el plan de cuentas avisa cuando esta partida (PR #270)
+
+**LA CADENA PARTIDA SOLO SE VEIA EN EL INFORME**: dos tiendas con cuentas de transito distintas dejan el "en camino" PARTIDO y ninguna de las dos cuentas cierra. El informe del transito lo EXPLICA (F3-48), pero es donde se mira cuando ya ha pasado: en la CONFIGURACION no se avisaba de nada.
+
+**Y LA REGLA VIVE EN EL DOMINIO** (`ChartOfAccounts::transitChain()`): la pantalla no deduce si la cadena esta partida. Y el aviso DICE QUE CUENTA USA CADA TIENDA: un aviso que solo dice "algo va mal" no se puede arreglar.
+
+**Y ES UN AVISO, NO UN BLOQUEO**: es configuracion, no un defecto. La asignacion se sigue permitiendo, y el aviso se va solo cuando las tiendas vuelven a usar la misma cuenta (se recarga al cambiar un rol).
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol `inventory_in_transit` sigue siendo manual.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE NI REINTENTOS**: se envia una vez, en el momento. La maquinaria de acuse, lease y reintentos es la de los documentos fiscales (F3-12), y la cotizacion no es un documento fiscal.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

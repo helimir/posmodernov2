@@ -1,3 +1,11 @@
+- [x] **F3-52** **LA CADENA DE TRANSITO EN LA CONFIGURACION: el plan de cuentas avisa cuando esta partida.** Dep:
+  F3-47, F3-48
+    - **F3-52 (PR #270, fusionada)**: el plan de cuentas **avisa** cuando dos tiendas no usan la **misma cuenta
+      de transito** (el "en camino" de la cadena queda partido y no netea a cero) · la regla vive en el
+      **dominio** (`ChartOfAccounts::transitChain()`): la pantalla no deduce nada · el aviso **dice que cuenta
+      usa cada tienda** · es un **aviso, no un bloqueo** (es configuracion) · y se **recarga** cuando cambia un
+      rol.
+
 - [x] **F3-51** **LA COTIZACION SE ENTREGA POR CORREO: el aviso con el enlace a su papel.** Dep: F3-31,
   F3-37
     - **F3-51 (PR #268, fusionada)**: la cotizacion **se envia por correo** al cliente · el correo lleva el
