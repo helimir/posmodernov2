@@ -87,6 +87,7 @@ class ChartOfAccountsController extends Controller
             'missing_roles' => $this->chart->missingRoles((int) $escenario['store']->id),
             'missing_charge_roles' => $this->chart->missingRolesForCharge((int) $escenario['store']->id),
             'store' => $this->storeProps($escenario['store']),
+            'transit_chain' => $this->chart->transitChain(),
         ]);
     }
 

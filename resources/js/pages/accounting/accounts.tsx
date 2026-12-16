@@ -63,6 +63,7 @@ export interface ChartOfAccountsProps {
     types: ChartAccountType[];
     missing_roles: string[];
     missing_charge_roles: string[];
+    transit_chain: { split: boolean; accounts: { store_id: number; store_name: string; code: string; name: string }[] };
     store: { id: number; name: string; code_name: string | null };
 }
 
@@ -96,6 +97,7 @@ export default function ChartOfAccounts({
     types,
     missing_roles,
     missing_charge_roles,
+    transit_chain,
     store,
 }: ChartOfAccountsProps) {
     const t = useTranslator();
@@ -119,7 +121,7 @@ export default function ChartOfAccounts({
         try {
             await putJson(`/api/contabilidad/cuentas/${account.id}/rol`, { role: role === NONE ? null : role });
 
-            router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles'] });
+            router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles', 'transit_chain'] });
         } catch (fallo) {
             setError(fallo instanceof Error ? fallo.message : t('accounting.accounts.role_error'));
         } finally {
@@ -145,7 +147,7 @@ export default function ChartOfAccounts({
 
             setCreating(false);
             setDraft({ code: '', name: '', type: types[0]?.value ?? '' });
-            router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles'] });
+            router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles', 'transit_chain'] });
         } catch (fallo) {
             setError(fallo instanceof Error ? fallo.message : t('accounting.accounts.create_error'));
         } finally {
@@ -171,7 +173,7 @@ export default function ChartOfAccounts({
             );
 
             setWarnings(respuesta.warnings ?? []);
-            router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles'] });
+            router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles', 'transit_chain'] });
         } catch (fallo) {
             setError(fallo instanceof Error ? fallo.message : t('accounting.accounts.save_error'));
         } finally {
@@ -192,7 +194,7 @@ export default function ChartOfAccounts({
         try {
             await deleteJson(`/api/contabilidad/cuentas/${account.id}`);
 
-            router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles'] });
+            router.reload({ only: ['accounts', 'missing_roles', 'missing_charge_roles', 'transit_chain'] });
         } catch (fallo) {
             setError(fallo instanceof Error ? fallo.message : t('accounting.accounts.delete_error'));
         } finally {
@@ -253,6 +255,25 @@ export default function ChartOfAccounts({
             <Head title={t('accounting.accounts.title')} />
 
             <div className="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
+                {transit_chain.split && (
+                    <Card className="border-amber-500">
+                        <CardHeader>
+                            <CardTitle className="text-base">{t('accounting.accounts.transit_split_title')}</CardTitle>
+                        </CardHeader>
+
+                        <CardContent>
+                            <p className="text-sm">{t('accounting.accounts.transit_split_body')}</p>
+
+                            <ul className="mt-2 text-sm">
+                                {transit_chain.accounts.map((cuenta) => (
+                                    <li key={cuenta.store_id}>
+                                        {cuenta.store_name} · {cuenta.code} {cuenta.name}
+                                    </li>
+                                ))}
+                            </ul>
+                        </CardContent>
+                    </Card>
+                )}
                 {missing_roles.length > 0 && (
                     <Card className="border-destructive">
                         <CardHeader>
