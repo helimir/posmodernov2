@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\EnumRoleRollback;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -40,6 +41,8 @@ use Illuminate\Support\Facades\DB;
  */
 return new class extends Migration
 {
+    use EnumRoleRollback;
+
     /**
      * El DDL de un enum no vive en la transaccion de la migracion.
      */
@@ -52,6 +55,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        // El ROL se retira de las tiendas si no tiene asientos; el valor del
+        // enum se queda, porque PostgreSQL no lo puede quitar.
+        $this->retirarElRol('inventory_in_transit');
+
         // Un valor de un enum de PostgreSQL NO se puede quitar: el enum de
         // Postgres no tiene `DROP VALUE`, y quitarlo en caliente dejaria
         // filas con un rol que ya no existe. La vuelta atras de esta

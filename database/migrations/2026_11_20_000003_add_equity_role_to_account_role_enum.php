@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\EnumRoleRollback;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -26,6 +27,8 @@ use Illuminate\Support\Facades\DB;
  */
 return new class extends Migration
 {
+    use EnumRoleRollback;
+
     public function up(): void
     {
         // El `IF NOT EXISTS` hace la migracion idempotente: volver a correrla
@@ -35,6 +38,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        // El ROL se retira de las tiendas si no tiene asientos; el valor del
+        // enum se queda, porque PostgreSQL no lo puede quitar.
+        $this->retirarElRol('equity');
+
         // Un enum de PostgreSQL no pierde valores: la operacion seria
         // recrear el tipo, y eso se lleva por delante los datos.
     }
