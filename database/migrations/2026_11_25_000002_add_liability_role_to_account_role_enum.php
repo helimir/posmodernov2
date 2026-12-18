@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\EnumRoleRollback;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +38,8 @@ use Illuminate\Support\Facades\DB;
  */
 return new class extends Migration
 {
+    use EnumRoleRollback;
+
     public function up(): void
     {
         // El `IF NOT EXISTS` hace la migracion idempotente: volver a correrla
@@ -46,6 +49,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        // El ROL se retira de las tiendas si no tiene asientos; el valor del
+        // enum se queda, porque PostgreSQL no lo puede quitar.
+        $this->retirarElRol('liability');
+
         // Los VINCULOS que usan el rol se van primero: sin ellos, el cambio de
         // tipo de la columna no tendria nada que convertir.
         DB::statement("DELETE FROM store_accounts WHERE role = 'liability'");
