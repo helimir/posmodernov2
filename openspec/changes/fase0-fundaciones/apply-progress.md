@@ -3047,6 +3047,21 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol `inventory_in_transit` sigue siendo manual.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE NI REINTENTOS**: se envia una vez, en el momento. La maquinaria de acuse, lease y reintentos es la de los documentos fiscales (F3-12), y la cotizacion no es un documento fiscal.
 
+### F3-53 — EL CORREO DE LA COTIZACION SE ENCOLA: un fallo del correo no pierde la entrega (PR #272)
+
+**EL CORREO SE ENVIABA DENTRO DE LA PETICION**: si el correo fallaba, la entrega se perdia, y la respuesta decia "enviado" cuando no se habia enviado nada. Una respuesta que miente es peor que no tener respuesta: el cajero no puede detectarlo.
+
+**Y AHORA SE ENCOLA**: un fallo del correo NO pierde la entrega (la cola reintenta y el fallo queda visible), y la peticion no espera al correo. La respuesta dice lo que paso de verdad: **202** con `queued: true`, y la auditoria registra `quotation.email_queued`.
+
+**Y EL COPY NO MIENTE**: la pantalla dice que la cotizacion VA CAMINO del correo, no que se envio.
+
+**Y EL ACUSE SIGUE SIENDO DE LOS DOCUMENTOS FISCALES**: la maquinaria de acuse, lease y reintentos (F3-12) es legal, y una cotizacion no es un documento fiscal. No se le inventa la misma maquinaria.
+
+### Lo que queda abierto, con nombre
+
+- ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol `inventory_in_transit` sigue siendo manual.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).

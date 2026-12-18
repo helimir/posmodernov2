@@ -1,3 +1,11 @@
+- [x] **F3-53** **EL CORREO DE LA COTIZACION SE ENCOLA: un fallo del correo no pierde la entrega.** Dep:
+  F3-51
+    - **F3-53 (PR #272, fusionada)**: el correo **se encola** (no se envia en la peticion): un fallo del correo
+      **no pierde la entrega** (la cola reintenta y el fallo queda visible) · la respuesta dice lo que paso:
+      **202** con `queued: true` · la auditoria registra `quotation.email_queued` · y el copy dice que la
+      cotizacion **va camino**, no que se envio. El **acuse** con lease y reintentos sigue siendo de los
+      documentos fiscales (F3-12).
+
 - [x] **F3-52** **LA CADENA DE TRANSITO EN LA CONFIGURACION: el plan de cuentas avisa cuando esta partida.** Dep:
   F3-47, F3-48
     - **F3-52 (PR #270, fusionada)**: el plan de cuentas **avisa** cuando dos tiendas no usan la **misma cuenta
