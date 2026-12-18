@@ -97,19 +97,21 @@ test('test_la_cotizacion_se_envia_por_correo_con_el_enlace_a_su_papel_y_el_enlac
 
     $this->actingAs($usuario)
         ->postJson('/cotizaciones/'.$quotationId.'/correo')
-        ->assertCreated()
+        // ENCOLADO: el correo sale por la cola, y la respuesta lo dice.
+        ->assertStatus(202)
+        ->assertJsonPath('queued', true)
         ->assertJsonPath('quotation_id', $quotationId)
         ->assertJsonPath('recipient', 'cliente@ejemplo.test');
 
     // EL CORREO: al cliente, con el numero, el total del papel y el enlace.
-    Mail::assertSent(QuotationMail::class, function (QuotationMail $correo): bool {
+    Mail::assertQueued(QuotationMail::class, function (QuotationMail $correo): bool {
         return $correo->hasTo('cliente@ejemplo.test')
             && $correo->referenceNo === 'COT-000001'
             && $correo->total === '58.0000'
             && str_contains($correo->documentUrl, '/cotizaciones/');
     });
 
-    $enviado = Mail::sent(QuotationMail::class)->first();
+    $enviado = Mail::queued(QuotationMail::class)->first();
 
     // Y EL ENLACE ABRE EL PAPEL SIN SESION: el cliente no tiene usuario.
     $this->get($enviado->documentUrl)
@@ -144,7 +146,7 @@ test('test_sin_correo_del_cliente_la_cotizacion_no_se_envia', function () {
         ->assertStatus(422)
         ->assertJsonStructure(['errorMsg']);
 
-    Mail::assertNothingSent();
+    Mail::assertNothingQueued();
 });
 
 /**
@@ -176,7 +178,7 @@ test('test_quien_no_puede_imprimir_no_envia_la_cotizacion_por_correo', function 
         ->postJson('/cotizaciones/'.$quotationId.'/correo')
         ->assertForbidden();
 
-    Mail::assertNothingSent();
+    Mail::assertNothingQueued();
 });
 
 /**
@@ -211,5 +213,5 @@ test('test_una_cotizacion_cancelada_no_se_envia_por_correo', function () {
         ->assertStatus(422)
         ->assertJsonStructure(['errorMsg']);
 
-    Mail::assertNothingSent();
+    Mail::assertNothingQueued();
 });

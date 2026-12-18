@@ -92,6 +92,12 @@ final class QuotationDocumentController extends Controller
      * Y SIN CORREO DEL CLIENTE NO SE ENVIA: una cotizacion que no llega a
      * nadie no es una entrega. Y UNA CANCELADA TAMPOCO: la oferta se cerro, y
      * una oferta cerrada no se entrega.
+     *
+     * Y EL CORREO SE ENCOLA (F3-53): no se envia en la peticion. Un fallo del
+     * correo no pierde la entrega (la cola reintenta y el fallo queda
+     * visible), y la respuesta dice lo que paso: ENCOLADO, no enviado. El
+     * ACUSE con lease y reintentos es de los documentos fiscales (F3-12): la
+     * cotizacion no es un documento fiscal.
      */
     public function enviarPorCorreo(Request $request, int $quotation): JsonResponse
     {
@@ -124,7 +130,7 @@ final class QuotationDocumentController extends Controller
                 ['quotation' => $quotation],
             );
 
-            Mail::to($correo)->send(new QuotationMail(
+            Mail::to($correo)->queue(new QuotationMail(
                 recipientName: (string) ($modelo->customer?->name ?? ''),
                 referenceNo: $plantilla->referenceNo,
                 total: $plantilla->grandTotal,
@@ -142,7 +148,7 @@ final class QuotationDocumentController extends Controller
         // LA CONSTANCIA: la cotizacion salio de la tienda, y a quien.
         (new AuditWriter($this->connection))->recordFor(
             $request,
-            'quotation.emailed',
+            'quotation.email_queued',
             'quotation',
             $quotation,
             [
@@ -155,7 +161,10 @@ final class QuotationDocumentController extends Controller
         return response()->json([
             'quotation_id' => $quotation,
             'recipient' => $correo,
-        ], 201);
+            // ENCOLADO, no enviado: el correo sale por la cola, y la respuesta
+            // dice lo que paso de verdad.
+            'queued' => true,
+        ], 202);
     }
 
     /**

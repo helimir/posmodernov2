@@ -152,7 +152,7 @@ export default function QuotationShow({ quotation, print_targets, currency }: Qu
         try {
             const respuesta = await postJson<{ recipient: string }>(`/cotizaciones/${quotation.id}/correo`, {});
 
-            setAviso(t('quotations.mail.sent', { email: respuesta.recipient }));
+            setAviso(t('quotations.mail.queued', { email: respuesta.recipient }));
         } catch (fallo) {
             setError(fallo instanceof Error ? fallo.message : t('quotations.mail.error'));
         }
