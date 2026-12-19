@@ -3062,6 +3062,18 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - ⚠️ **EL `down()` DEL ENUM NO QUITA EL VALOR** (heredado de la F3-42 y la F3-47): la vuelta atras del rol `inventory_in_transit` sigue siendo manual.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-54 — LA VUELTA ATRAS DE UN ROL DE ENUM: se niega si tiene asientos, y retira el rol cuando no los tiene (PR #274)
+
+**EL ROLLBACK MENTIA**: las cinco migraciones que anaden un valor al enum `account_role` tenian un `down()` que NO HACIA NADA. PostgreSQL no tiene `DROP VALUE`, y una migracion que solo anade un valor no tiene nada mas que deshacer — pero el rollback "tenia exito" sin cambiar nada, y las tiendas se quedaban con un rol que el codigo revertido ya no conoce.
+
+**Y LO QUE SI SE PUEDE DESHACER ES EL ROL**: la vuelta atras SE NIEGA si el rol tiene asientos (retirarlo dejaria movimientos huerfanos, y un rollback que deja la base peor es peor que no tener rollback), y RETIRA el rol de las tiendas cuando no los tiene. El valor del enum se queda, y se dice por que.
+
+**Y ES UNA REGLA DE CLASE**: las cinco migraciones comparten el trait `EnumRoleRollback`, y no cinco copias que se quedan viejas.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
@@ -3073,12 +3085,15 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 
 ### Siguiente
 
-**EL CORTE 1 ESTA CERRADO Y LA FASE 3 VA POR LA F3-50.** Este bloque estaba DESFASADO (decia que faltaban la F3-13 y la F3-14, y que la Fase 3 iba 12 de 14): las dos estan hechas desde hace semanas, y despues se fueron abriendo las unidades que la operacion pidio (las cotizaciones y su backoffice, las tarjetas de regalo, las transferencias entre almacenes con su informe del transito, y la devolucion al origen con su E2E). Cada una en su PR, con su suite en verde.
+**LA LISTA DE DEUDA CON NOMBRE ESTA VACIA**: las tres que quedaban estan cerradas — el correo de la cotizacion (F3-51, y su encolado en la F3-53), el aviso de la cadena de transito partida en la configuracion (F3-52) y la vuelta atras de los roles de enum (F3-54). Cada una en su PR, con su suite en verde.
 
-**Lo que queda abierto, con nombre**:
+**Lo que sigue siendo deuda, sin unidad abierta**:
 
-- **EL CORREO DE LA COTIZACION**: el papel sale y la cola imprime, pero la cotizacion no se entrega por correo (el motor de correo del comprobante existe desde la F3-12).
-- **DOS TIENDAS CON CUENTAS DE TRANSITO DISTINTAS**: el informe del transito lo explica (F3-48), pero nadie lo avisa en la configuracion.
-- **EL `down()` DEL ENUM `account_role`**: la vuelta atras del rol `inventory_in_transit` sigue siendo manual (deuda de la F3-42 y la F3-47).
+- **El acuse del correo de la cotizacion**: deliberadamente fuera (el acuse es de los documentos fiscales).
+- **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
+- **El reintento y la reimpresion no se auditan** (hueco consciente de la F2-13).
+- **El `heartbeat` del agente sobreestima su trabajo pendiente** (cuenta tambien los trabajos de `server_socket`).
+- **Corregir una venta de un dia cerrado exige reabrir el dia**, y el flujo de la UI de ventas que lo pida no existe.
+- **El CSS termico esta duplicado** entre el Z y el comprobante.
 
 **Y LAS DECISIONES QUE SIGUEN SIENDO DEL MANTENEDOR, NO DEL CODIGO**: el **corte con el legacy** (tiene fecha pero no dia), el **agente LAN en .NET** (fuera del corte 1, porque es otro lenguaje) y el **adaptador del Portal del SENIAT** (bloqueado por el Manual Tecnico del art. 41 y la API: no se escribe ni una linea antes de tenerlos en la mano).

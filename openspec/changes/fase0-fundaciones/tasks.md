@@ -1,3 +1,12 @@
+- [x] **F3-54** **LA VUELTA ATRAS DE UN ROL DE ENUM: se niega si tiene asientos, y retira el rol cuando no
+  los tiene.** Dep: F3-42, F3-47
+    - **F3-54 (PR #274, fusionada)**: las **cinco** migraciones que anaden un valor al enum `account_role`
+      tenian un `down()` que **no hacia nada** (PostgreSQL no tiene `DROP VALUE`), y un rollback "exitoso"
+      no cambiaba nada · lo que **si** se puede deshacer es el **ROL**: la vuelta atras **se niega** si el
+      rol tiene asientos (retirarlo dejaria movimientos huerfanos) y **retira el rol de las tiendas**
+      cuando no los tiene · es una **regla de clase** (las cinco comparten el trait `EnumRoleRollback`) ·
+      y el valor del enum se queda, dicho por que.
+
 - [x] **F3-53** **EL CORREO DE LA COTIZACION SE ENCOLA: un fallo del correo no pierde la entrega.** Dep:
   F3-51
     - **F3-53 (PR #272, fusionada)**: el correo **se encola** (no se envia en la peticion): un fallo del correo
