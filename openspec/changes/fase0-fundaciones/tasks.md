@@ -1,3 +1,11 @@
+- [x] **F3-57** **EL CSS TERMICO VIVE EN UN SOLO SITIO: el Z y el comprobante dejan de copiarlo.** Dep: el papel
+  del comprobante (0.8) y el del Z (Fase 1)
+    - **F3-57 (PR #280, fusionada)**: el CSS del papel termico estaba **copiado** en el Z y en el comprobante
+      (44 reglas de base mas el bloque `@media print`), y una copia se queda vieja · ahora vive en **dos
+      partials compartidos** (`thermal-paper` y `thermal-print`) y cada vista conserva **sus reglas propias**
+      · el CSS que sale es **exactamente el mismo** (reglas y orden, comprobado contra el original) · y una
+      prueba vigila que la copia **no vuelva**.
+
 - [x] **F3-56** **EL REINTENTO Y LA REIMPRESION DEJAN CONSTANCIA EN LA AUDITORIA.** Dep: F2-13
     - **F3-56 (PR #278, fusionada)**: un trabajo **reimpreso** o **reintentado a mano** queda **escrito**, con
       quien lo hizo y desde donde (`print_job.reprinted` y `print_job.retried`) · la reimpresion **dice que
