@@ -3101,11 +3101,25 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 - 🟡 **LA REIMPRESION DEL Z NO SE AUDITA**: la hace la pantalla de la caja del dia, que es otra puerta.
 
+### F3-57 — EL CSS TERMICO VIVE EN UN SOLO SITIO: el Z y el comprobante dejan de copiarlo (PR #280)
+
+**UN MISMO PAPEL, COPIADO DOS VECES**: el Z y el comprobante fiscal salen por la MISMA impresora, y su CSS estaba COPIADO en las dos vistas (44 reglas de base mas el bloque `@media print`). Una copia se queda vieja, y las dos acaban siendo papeles distintos que salen por la misma impresora.
+
+**Y AHORA VIVE EN DOS PARTIALS COMPARTIDOS**: la base del papel termico y el bloque de impresion, y cada vista conserva SUS reglas propias encima (lo que se comparte es el papel, no el documento).
+
+**Y EL CSS QUE SALE ES EXACTAMENTE EL MISMO QUE ANTES** (reglas y orden, comprobado contra el original): son DOS partials y no uno porque el bloque de impresion va DESPUES de las reglas de cada documento, y un solo include lo moveria antes.
+
+**Y NO VUELVE A COPIARSE**: una prueba vigila que ninguna de las dos vistas vuelva a traer la base.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+- 🟡 **LA REIMPRESION DEL Z NO SE AUDITA**: la hace la pantalla de la caja del dia, que es otra puerta.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
 - **Corregir una venta de un dia cerrado exige reabrir el dia**, y el flujo de la UI de ventas que lo pida **no existe**.
-- El CSS termico esta **duplicado** entre el Z y el comprobante (un partial compartido es la mejora pendiente).
 
 ### Siguiente
 
@@ -3114,6 +3128,5 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 **Lo que sigue siendo deuda, sin unidad abierta**:
 
 - **El acuse del correo de la cotizacion**: deliberadamente fuera (el acuse es de los documentos fiscales).
-- **El CSS termico esta duplicado** entre el Z y el comprobante.
 
 **Y LAS DECISIONES QUE SIGUEN SIENDO DEL MANTENEDOR, NO DEL CODIGO**: el **corte con el legacy** (tiene fecha pero no dia), el **agente LAN en .NET** (fuera del corte 1, porque es otro lenguaje) y el **adaptador del Portal del SENIAT** (bloqueado por el Manual Tecnico del art. 41 y la API: no se escribe ni una linea antes de tenerlos en la mano).
