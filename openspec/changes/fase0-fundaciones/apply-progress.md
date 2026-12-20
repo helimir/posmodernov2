@@ -3086,11 +3086,23 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-56 — EL REINTENTO Y LA REIMPRESION DEJAN CONSTANCIA EN LA AUDITORIA (PR #278)
+
+**LA AUDITORIA DE LA IMPRESION CUBRIA LA REVOCACION DEL AGENTE Y NO ESTAS DOS**: un ticket reimpreso, o reintentado a mano, no dejaba rastro de quien lo hizo. Era el hueco de la F2-13, dejado abierto a proposito.
+
+**Y AHORA LAS DOS DEJAN CONSTANCIA**: el reintento y la reimpresion escriben su fila (`print_job.retried`, `print_job.reprinted`), con el actor, la IP y la tienda. Y la reimpresion **dice que trabajo reimprimio**: una reimpresion sin el original no se puede revisar.
+
+**Y LA CONSTANCIA LA ESCRIBE EL BORDE, NO EL DOMINIO**: el dominio tambien reencola los trabajos cuyo lease CADUCO (el bombeo), y eso es una MAQUINA sin actor. La auditoria es del ACTO DE ADMINISTRACION, y ese acto vive en la pantalla. (Escribirla en el dominio hacia que el bombeo dejara una fila por cada lease caducado, y el hueco de bloqueos aparecio ahi.)
+
+**Y TRES DEUDAS DE LA LISTA ESTABAN CADUCAS**: los botones de revocar/restaurar un agente ya estaban (llaman a la API, con su dialogo y su permiso) y el heartbeat ya filtra `transport = 'lan_agent'`, asi que no sobreestima su trabajo pendiente. Se quitan de la lista porque ya no son deuda.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+- 🟡 **LA REIMPRESION DEL Z NO SE AUDITA**: la hace la pantalla de la caja del dia, que es otra puerta.
+
 ### Deuda que queda
 
-- **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
-- **El reintento y la reimpresion no se auditan** (hueco consciente de la F2-13).
-- **El `heartbeat` del agente sobreestima su trabajo pendiente** (cuenta tambien los trabajos de `server_socket`).
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
 - **Corregir una venta de un dia cerrado exige reabrir el dia**, y el flujo de la UI de ventas que lo pida **no existe**.
 - El CSS termico esta **duplicado** entre el Z y el comprobante (un partial compartido es la mejora pendiente).
@@ -3102,9 +3114,6 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 **Lo que sigue siendo deuda, sin unidad abierta**:
 
 - **El acuse del correo de la cotizacion**: deliberadamente fuera (el acuse es de los documentos fiscales).
-- **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
-- **El reintento y la reimpresion no se auditan** (hueco consciente de la F2-13).
-- **El `heartbeat` del agente sobreestima su trabajo pendiente** (cuenta tambien los trabajos de `server_socket`).
 - **El CSS termico esta duplicado** entre el Z y el comprobante.
 
 **Y LAS DECISIONES QUE SIGUEN SIENDO DEL MANTENEDOR, NO DEL CODIGO**: el **corte con el legacy** (tiene fecha pero no dia), el **agente LAN en .NET** (fuera del corte 1, porque es otro lenguaje) y el **adaptador del Portal del SENIAT** (bloqueado por el Manual Tecnico del art. 41 y la API: no se escribe ni una linea antes de tenerlos en la mano).

@@ -1,3 +1,10 @@
+- [x] **F3-56** **EL REINTENTO Y LA REIMPRESION DEJAN CONSTANCIA EN LA AUDITORIA.** Dep: F2-13
+    - **F3-56 (PR #278, fusionada)**: un trabajo **reimpreso** o **reintentado a mano** queda **escrito**, con
+      quien lo hizo y desde donde (`print_job.reprinted` y `print_job.retried`) · la reimpresion **dice que
+      trabajo se reimprimio** (una reimpresion sin el original no se puede revisar) · y la constancia la
+      escribe el **BORDE**, no el dominio: el dominio tambien reencola los trabajos con el lease caducado (el
+      bombeo), y eso es una maquina sin actor.
+
 - [x] **F3-55** **LA FICHA DE LA VENTA DICE SI SU DIA ESTA CERRADO, y ofrece el camino para reabrirlo.** Dep:
   F3-03, F3-45
     - **F3-55 (PR #276, fusionada)**: una venta de un dia cerrado no se anula sin reabrir ese dia (el Z
