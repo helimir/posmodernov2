@@ -7,6 +7,7 @@ use App\Models\PrintJob;
 use App\Models\Store;
 use App\Print\PrintJobReprinter;
 use App\Print\PrintJobStateMachine;
+use App\Support\Audit\AuditWriter;
 use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
@@ -117,6 +118,20 @@ class PrintJobQueueController extends Controller
 
         $nuevo = PrintJob::find($nuevoId);
 
+        // LA CONSTANCIA: una reimpresion queda escrita, con el trabajo NUEVO,
+        // el ORIGINAL (sin el original no se puede revisar) y quien la hizo.
+        (new AuditWriter($this->connection))->recordFor(
+            $request,
+            'print_job.reprinted',
+            'print_job',
+            (int) $nuevo->id,
+            [
+                'original_job_id' => (int) $trabajo->id,
+                'reason' => (string) $nuevo->reason,
+            ],
+            (int) $trabajo->store_id,
+        );
+
         return response()->json([
             'id' => (int) $nuevo->id,
             'reprint_of_job_id' => (int) $nuevo->reprint_of_job_id,
@@ -147,6 +162,20 @@ class PrintJobQueueController extends Controller
         }
 
         $reintentado = PrintJob::find((int) $trabajo->id);
+
+        // LA CONSTANCIA: un trabajo reintentado queda escrito, con quien lo
+        // reintento y desde donde. Es el hueco que la F2-13 dejo consciente.
+        (new AuditWriter($this->connection))->recordFor(
+            $request,
+            'print_job.retried',
+            'print_job',
+            (int) $reintentado->id,
+            [
+                'status' => (string) $reintentado->status,
+                'attempts' => (int) $reintentado->attempts,
+            ],
+            (int) $trabajo->store_id,
+        );
 
         return response()->json([
             'id' => (int) $reintentado->id,
