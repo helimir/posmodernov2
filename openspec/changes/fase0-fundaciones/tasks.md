@@ -1,3 +1,11 @@
+- [x] **F3-55** **LA FICHA DE LA VENTA DICE SI SU DIA ESTA CERRADO, y ofrece el camino para reabrirlo.** Dep:
+  F3-03, F3-45
+    - **F3-55 (PR #276, fusionada)**: una venta de un dia cerrado no se anula sin reabrir ese dia (el Z
+      sellado es el cierre HECHO), y el servidor ya lo decia con un 422 · la ficha **dice si el dia de la
+      venta esta cerrado** con el estado que lee el **dominio** (`CashRegisterService::statusFor()`) ·
+      **ofrece el enlace al dia de la caja** a quien puede reabrirlo · **sin el permiso el aviso es solo
+      texto** (un enlace que no lleva a ningun sitio es una trampa) · y con el dia abierto no hay aviso.
+
 - [x] **F3-54** **LA VUELTA ATRAS DE UN ROL DE ENUM: se niega si tiene asientos, y retira el rol cuando no
   los tiene.** Dep: F3-42, F3-47
     - **F3-54 (PR #274, fusionada)**: las **cinco** migraciones que anaden un valor al enum `account_role`

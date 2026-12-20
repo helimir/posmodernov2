@@ -3074,6 +3074,18 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-55 — LA FICHA DE LA VENTA DICE SI SU DIA ESTA CERRADO, y ofrece el camino para reabrirlo (PR #276)
+
+**EL SERVIDOR DECIA QUE NO, Y LA PANTALLA NO DECIA POR DONDE SEGUIR**: una venta de un dia cerrado no se anula sin reabrir ese dia (el Z sellado es el cierre HECHO), y el servidor ya lo dice con un 422. Pero la ficha lo dejaba ahi: un callejon sin salida.
+
+**Y AHORA LA FICHA LO DICE Y OFRECE EL CAMINO**: el estado del dia lo lee el DOMINIO (`CashRegisterService::statusFor()`), no la pantalla, y el aviso lleva el enlace al dia de la caja a quien puede reabrirlo. SIN el permiso, el aviso es solo texto: un enlace que no lleva a ningun sitio es una trampa (el criterio de la F3-19).
+
+**Y CON EL DIA ABIERTO NO HAY AVISO**: un aviso que aparece cuando no hay nada que avisar es un aviso que nadie lee.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
@@ -3093,7 +3105,6 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - **La pantalla no tiene boton de revocar/restaurar** un agente (la revocacion existe por API).
 - **El reintento y la reimpresion no se auditan** (hueco consciente de la F2-13).
 - **El `heartbeat` del agente sobreestima su trabajo pendiente** (cuenta tambien los trabajos de `server_socket`).
-- **Corregir una venta de un dia cerrado exige reabrir el dia**, y el flujo de la UI de ventas que lo pida no existe.
 - **El CSS termico esta duplicado** entre el Z y el comprobante.
 
 **Y LAS DECISIONES QUE SIGUEN SIENDO DEL MANTENEDOR, NO DEL CODIGO**: el **corte con el legacy** (tiene fecha pero no dia), el **agente LAN en .NET** (fuera del corte 1, porque es otro lenguaje) y el **adaptador del Portal del SENIAT** (bloqueado por el Manual Tecnico del art. 41 y la API: no se escribe ni una linea antes de tenerlos en la mano).
