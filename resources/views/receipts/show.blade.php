@@ -7,66 +7,8 @@
         <title>{{ $denomination }} {{ $documentNumber }}</title>
 
         <style>
-            /*
-             * El PAPEL de la impresora TERMICA: 80 mm.
-             *
-             * La tipografia no es decorativa: los datos de la imprenta van al
-             * menos a 6 puntos, y la identificacion del emisor y el numero de
-             * control al menos a 8. Los puntos los pone el renderer del
-             * comprobante; aqui solo se respeta el papel.
-             */
-            @page {
-                size: 80mm auto;
-                margin: 0;
-            }
-
-            * {
-                box-sizing: border-box;
-            }
-
-            body {
-                margin: 0;
-                background: #f4f4f5;
-                color: #18181b;
-                font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-            }
-
-            .toolbar {
-                display: flex;
-                gap: 0.5rem;
-                align-items: center;
-                padding: 0.75rem 1rem;
-                background: #ffffff;
-                border-bottom: 1px solid #e4e4e7;
-            }
-
-            .toolbar button,
-            .toolbar a {
-                padding: 0.4rem 0.8rem;
-                border: 1px solid #d4d4d8;
-                border-radius: 0.375rem;
-                background: #ffffff;
-                color: #18181b;
-                font: inherit;
-                font-size: 0.875rem;
-                text-decoration: none;
-                cursor: pointer;
-            }
-
-            .toolbar button:hover,
-            .toolbar a:hover {
-                background: #f4f4f5;
-            }
-
-            .paper {
-                width: 80mm;
-                margin: 1rem auto;
-                padding: 4mm 3mm;
-                background: #ffffff;
-                box-shadow: 0 1px 3px rgb(0 0 0 / 20%);
-            }
-
-            .receipt {
+            @include('partials.thermal-paper')
+.receipt {
                 font-size: 8pt;
                 line-height: 1.35;
             }
@@ -152,23 +94,9 @@
                 font-size: 6pt;
             }
 
-            @media print {
-                body {
-                    background: #ffffff;
-                }
-
-                .toolbar {
-                    display: none;
-                }
-
-                .paper {
-                    width: auto;
-                    margin: 0;
-                    padding: 0;
-                    box-shadow: none;
-                }
-            }
-        </style>
+            
+            @include('partials.thermal-print')
+</style>
     </head>
 
     <body>
