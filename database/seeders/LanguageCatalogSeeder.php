@@ -650,6 +650,12 @@ class LanguageCatalogSeeder extends Seeder
             ],
             'sales.show.voided_sale' => ['Voided sale', 'Venta anulada'],
             'sales.show.voided_at' => ['Voided at', 'Anulada el'],
+            // `sales.show.day_closed_*`: la ficha de una venta de un dia
+            // cerrado (F3-55). El servidor ya se niega a anularla sin reabrir
+            // el dia; la pantalla ofrece el camino.
+            'sales.show.day_closed_title' => ['This sale belongs to a CLOSED day', 'Esta venta es de un día CERRADO'],
+            'sales.show.day_closed_body' => ['Its Z is the closing that was made: to correct this sale the day has to be reopened, with a reason.', 'Su Z es el cierre que se hizo: para corregir esta venta hay que reabrir el día, con su motivo.'],
+            'sales.show.day_closed_link' => ['Open the day of the cash register', 'Abrir el día de la caja'],
             'sales.show.invoice' => ['Invoice', 'Factura'],
             'sales.show.credit_note' => ['Credit note', 'Nota de crédito'],
             'sales.show.credit_note_date' => ['Credit note date', 'Fecha de la nota de crédito'],
