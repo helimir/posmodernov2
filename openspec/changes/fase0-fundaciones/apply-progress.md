@@ -3117,7 +3117,6 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
-- **Corregir una venta de un dia cerrado exige reabrir el dia**, y el flujo de la UI de ventas que lo pida **no existe**.
 
 ### Siguiente
 
