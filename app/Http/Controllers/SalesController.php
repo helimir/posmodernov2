@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Accounting\CashRegisterService;
 use App\Domain\Fiscal\SaleFiscalStatus;
 use App\Domain\Sales\SalePayments;
 use App\Domain\Sales\SaleVoidRequests;
 use App\Models\LedgerEntry;
 use App\Models\PrintTarget;
 use App\Models\Sale;
+use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -65,6 +67,7 @@ class SalesController extends Controller
         private readonly SalePayments $payments,
         private readonly SaleVoidRequests $requests,
         private readonly Connection $connection,
+        private readonly CashRegisterService $cashDay,
     ) {}
 
     /**
@@ -206,6 +209,10 @@ class SalesController extends Controller
                 // La ANULACION: el bloque que aparece cuando la venta esta
                 // anulada. Es `null` en una venta corriente.
                 'void' => $this->anulacion($model),
+                // Y SI EL DIA DE LA VENTA ESTA CERRADO: una venta de un dia
+                // cerrado no se anula sin reabrir ese dia, y la ficha lo dice
+                // (el estado lo lee el DOMINIO, no la pantalla).
+                'day_closed' => $this->diaCerrado((int) $model->store_id, $model->sale_date?->format('Y-m-d')),
                 // La SOLICITUD de anulacion: la peticion que ha hecho el
                 // cajero para que le anulen la venta. Es `null` cuando no
                 // hay ninguna.
@@ -295,6 +302,23 @@ class SalesController extends Controller
      *     note: array{id: int, number: string, issue_date: string|null}|null
      * }|null
      */
+    /**
+     * EL DIA DE LA VENTA ESTA CERRADO.
+     *
+     * REGLA que fija este metodo: *el estado del dia lo lee el DOMINIO*
+     * (`CashRegisterService::statusFor()`), no la pantalla: el mostrador y la
+     * ficha tienen que decir lo MISMO. Y una venta sin fecha de negocio no
+     * tiene dia que mirar.
+     */
+    private function diaCerrado(int $storeId, ?string $fecha): bool
+    {
+        if ($fecha === null) {
+            return false;
+        }
+
+        return $this->cashDay->statusFor($storeId, new DateTimeImmutable($fecha)) === 'closed';
+    }
+
     private function anulacion(Sale $model): ?array
     {
         if ((string) $model->status !== 'cancelled') {

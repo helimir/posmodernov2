@@ -154,6 +154,7 @@ interface SaleDetail {
     payment_summary: SalePaymentSummary;
     ledger: LedgerEntry | null;
     void: SaleVoid | null;
+    day_closed: boolean;
     void_request: SaleVoidRequest | null;
     /** EVERY request of this sale, from the newest to the oldest. */
     void_request_history: SaleVoidRequest[];
@@ -560,6 +561,22 @@ export default function SaleShow({ sale }: { sale: SaleDetail }) {
                           who asked can TAKE IT BACK (with a reason). A request
                           that could not be closed would wait forever.
                         */}
+                        {!anulada && sale.day_closed && (
+                            <Alert className="mt-4" data-testid="sale-day-closed">
+                                <AlertTitle>{t('sales.show.day_closed_title')}</AlertTitle>
+                                <AlertDescription>
+                                    {t('sales.show.day_closed_body')}
+                                    {can('cash_day.reopen') && (
+                                        <>
+                                            {' '}
+                                            <Link href="/caja/dia" className="underline underline-offset-4">
+                                                {t('sales.show.day_closed_link')}
+                                            </Link>
+                                        </>
+                                    )}
+                                </AlertDescription>
+                            </Alert>
+                        )}
                         {!anulada && (
                             <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
                                 {can('sales.void') && (
