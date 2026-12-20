@@ -3094,12 +3094,11 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 
 **Y LA CONSTANCIA LA ESCRIBE EL BORDE, NO EL DOMINIO**: el dominio tambien reencola los trabajos cuyo lease CADUCO (el bombeo), y eso es una MAQUINA sin actor. La auditoria es del ACTO DE ADMINISTRACION, y ese acto vive en la pantalla. (Escribirla en el dominio hacia que el bombeo dejara una fila por cada lease caducado, y el hueco de bloqueos aparecio ahi.)
 
-**Y TRES DEUDAS DE LA LISTA ESTABAN CADUCAS**: los botones de revocar/restaurar un agente ya estaban (llaman a la API, con su dialogo y su permiso) y el heartbeat ya filtra `transport = 'lan_agent'`, asi que no sobreestima su trabajo pendiente. Se quitan de la lista porque ya no son deuda.
+**Y CUATRO DEUDAS DE LA LISTA ESTABAN CADUCAS**: los botones de revocar/restaurar un agente ya estaban (llaman a la API, con su dialogo y su permiso) · el heartbeat ya filtra `transport = 'lan_agent'`, asi que no sobreestima su trabajo pendiente · y la reimpresion del Z **ya se auditaba** (`cash_close.reprinted`, con su motivo y el trabajo anterior), que es lo que hacia pensar que faltaba. Se quitan de la lista porque ya no son deuda.
 
 ### Lo que queda abierto, con nombre
 
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
-- 🟡 **LA REIMPRESION DEL Z NO SE AUDITA**: la hace la pantalla de la caja del dia, que es otra puerta.
 
 ### F3-57 — EL CSS TERMICO VIVE EN UN SOLO SITIO: el Z y el comprobante dejan de copiarlo (PR #280)
 
@@ -3114,7 +3113,6 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 ### Lo que queda abierto, con nombre
 
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
-- 🟡 **LA REIMPRESION DEL Z NO SE AUDITA**: la hace la pantalla de la caja del dia, que es otra puerta.
 
 ### Deuda que queda
 
