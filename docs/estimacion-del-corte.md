@@ -71,14 +71,14 @@ quién es el trabajo.
 |---|---|---|---|---|
 | B1 | Un MySQL con los **datos reales** del legacy y credenciales `LEGACY_DB_*` (aquí el 3306 está cerrado), y **verificar las 4 consultas del extractor contra el esquema real** (el espejo de los tests no es el legacy) | Fuera del repo | Entorno + dato | 4 |
 | B2 | El **runbook del ensayo**: cómo se monta la base de usar y tirar, se migra, se siembra, se carga catálogo y cifras, y se archiva la evidencia | `docs/guia-del-ensayo.md` (nuevo) | Documento | 4 |
-| B3 | `.env.example` **no tiene ninguna clave `LEGACY_DB_*`**, aunque `config/database.php` las lee | `.env.example` | Código/config | 1,5 |
+| ~~B3~~ | ~~`.env.example` no tiene ninguna clave `LEGACY_DB_*`~~ \xE2\x80\x94 **CERRADA por la F3-58** (PR #284): las claves `LEGACY_DB_*` estan en el `.env.example`, con el comentario de que el v2 las lee en solo lectura | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
 | B4 | El **fichero de valores del stock** (`code,value`) de todo producto con existencias. El legacy **no tiene** el valor: sin él, el extractor deja el importe vacío, sale con código 1, y la importación (atómica) **no entra ni una línea** | Fuera del repo | **Dato + firma (cliente)** | 2 (lado mantenedor) |
 | B5 | La **correspondencia de identificativos**: el extractor emite el `customer_id`/`sup_id` del legacy y el resolutor busca por `tax_id`, pero el legacy **no tiene documento fiscal** | Catálogo del v2 | **Dato + decisión** | 6 |
 | B6 | Las **equivalencias del catálogo propio del legacy**: faltan ~23 (14 gastos, 8 ingresos, 1 medio de pago) | `LegacyCatalogueEquivalencesSeeder` | **Dato + decisión** | 4 |
 | B7 | La **equivalencia de impuestos**: el legacy aplica **GGX 18 %** y el v2 cobra **16 %**; hay que ver el aviso del desajuste y decidir las otras 4 tasas del legacy | Seeders | **Dato + decisión** | 3 |
-| B8 | **Quitar la tienda DEMO** de la instalación real: `DemoStoreSeeder` la siembra activa y el checklist itera **todas** las tiendas activas, así que los 11 stocks sin cargar del demo **bloquean el veredicto** | Comando nuevo o acción operativa | Código + operativo | 2,5 |
+| ~~B8~~ | ~~La tienda DEMO bloqueaba el veredicto~~ \xE2\x80\x94 **CERRADA por la F3-58** (PR #284): el checklist no cuenta la tienda de demostracion y el resumen dice cuantas quedan fuera | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
 | B9 | El **ensayo completo contra el legacy real**, con la salida archivada como evidencia. **Ese artefacto no existe hoy** | `docs/guia-del-ensayo.md` | Documento/script | 6 |
-| B10 | El código de salida del ensayo **sin `--confirm` siempre es 0**, aunque los interruptores bloqueantes estén mal. La guía dice *"el código de salida es el veredicto"*: sólo es cierto con `--confirm`. Riesgo de que un operador lea "0" como "listo" | `CutoverDryRunCommand` | Código | 1,5 |
+| ~~B10~~ | ~~El codigo de salida sin `--confirm` era siempre 0~~ \xE2\x80\x94 **CERRADA por la F3-58** (PR #284): el codigo de salida es el veredicto con y sin `--confirm` | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
 | B11 | La **extracción está fuera del ensayo**: `ops:cutover-dry-run` nunca toca la conexión `legacy`. La extracción y el apagado del `sync.php` son los dos pasos del corte que **no se ensayan** | `CutoverDryRunCommand` | Código | 4 |
 | B12 | El **usuario de la dirección financiera** en el v2 (`certified_by` es FK a `users`) | `users` + rol | Dato + operativo | 1 |
 
