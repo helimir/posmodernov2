@@ -1,3 +1,10 @@
+- [x] **F3-60** **La guia del ensayo: el dia del corte se ensaya de punta a punta.** Dep: F3-35, F3-58, F3-59
+    - **F3-60 (PR #288, fusionada)**: `docs/guia-del-ensayo.md` con el guion **verificado** (montar la base de usar
+      y tirar, correr el ensayo, archivar la evidencia, que hacer si falla y las trampas) · la **evidencia que se
+      archiva** es la SALIDA del comando (el ensayo y el checklist `--json`), no los ficheros de la extraccion
+      (que el comando borra) · y el ensayo se puede **repetir** (es idempotente). El ensayo **se corrio de
+      verdad** contra el espejo de pruebas y su salida real esta en la guia.
+
 - [x] **F3-59** **El ensayo del corte cubre la EXTRACCION: el legacy se extrae a si mismo.** Dep: F3-35, F3-58
     - **F3-59 (PR #286, fusionada)**: el ensayo gana `--legacy` (+ `--legacy-store`, `--as-of` y
       `--stock-values`) y **extrae del legacy las cifras y el catalogo ANTES de ensayar**, con los MISMOS

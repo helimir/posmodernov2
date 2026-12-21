@@ -3140,6 +3140,20 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🔴 **LAS 4 CONSULTAS DEL EXTRACTOR CONTRA EL MYSQL REAL SIGUEN SIN VERIFICAR**: la CI no tiene MySQL y los tests corren contra el espejo. Se verifican en el primer ensayo de enero.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-60 — La guia del ensayo: el dia del corte se ensaya de punta a punta (PR #288)
+
+**EL GUION DEL DIA EXISTIA, LO QUE NO EXISTIA ERA COMO ENSAYARLO**: la guia del corte daba el `DB_DATABASE=...` de una linea y ya. nobody sabia como se montaba la base de usar y tirar, ni que se guardaba como evidencia, ni que hacer si el ensayo fallaba.
+
+**Y AHORA HAY UNA GUIA QUE SE HA CORRIDO DE VERDAD**: `docs/guia-del-ensayo.md` dice como se monta la base (un **CLON** de la base real del v2, porque una base recien sembrada solo trae el catalogo de demostracion y los identificativos del legacy no resuelven), como se corre el ensayo (que extrae, carga, firma, aplica y comprueba), que se guarda (la **SALIDA** del comando y el checklist `--json`, con fecha y operador: los ficheros de la extraccion son la ENTRADA y el comando los borra), que se hace si falla (el ensayo es idempotente: se repite) y las trampas.
+
+**Y LA EVIDENCIA SE COMPRUEBA, NO SE SUPONE**: el ensayo se ejecuto contra el espejo de pruebas y su salida real (veredicto, checklist, segundo ensayo sin duplicar nada) esta en la guia. Un guion escrito sin ensayar es una lista de intenciones.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA TIENDA DE DEMOSTRACION BLOQUEA LA PUERTA DEL ARRANQUE**: `ops:check-opening-balances` **no** la excluye (el checklist si, desde la F3-58). En una base sembrada el ensayo acaba en "esto es lo que falta" por una tienda de mentira. La guia lo dice (§1.3, §4) y hay que decidir si se arregla en el codigo o se apaga en la base real el dia del corte.
+- 🔴 **EL ENSAYO CONTRA EL LEGACY REAL (MySQL)**: el espejo es PostgreSQL (la CI no tiene MySQL), asi que probar la consulta no es probar el motor. Es B9 de la estimacion, y se cierra en enero.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
