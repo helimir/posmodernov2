@@ -82,7 +82,7 @@ quién es el trabajo.
 | ~~B11~~ | ~~La extracci\xF3\x80\xADn est\xE2\x80\x91a fuera del ensayo~~ \xE2\x80\x94 **CERRADA por la F3-59** (PR #286): con `--legacy` el ensayo se extrae a s\xC3\xAD mismo, con los MISMOS comandos del d\xC3\xADa | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
 | B12 | El **usuario de la dirección financiera** en el v2 (`certified_by` es FK a `users`) | `users` + rol | Dato + operativo | 1 |
 
-**Total del bloque de ensayo: 39,5 h ≈ 5 días hábiles**, de los cuales **5 h ya están hechas** (la F3-58, PR #284): **quedan 34,5 h ≈ 4,5 días hábiles**.
+**Total del bloque de ensayo: 39,5 h ≈ 5 días hÁbiles**, de los cuales **9 h ya estÁn hechas** (la F3-58, PR #284, y la F3-59, PR #286): **quedan 30,5 h ≈ 4 días hÁbiles**.
 Código/config 9 h · documento 10 h · dato + decisión 13 h · dato/firma externa 7,5 h
 (de las cuales el cliente pone la parte grande de B4).
 
