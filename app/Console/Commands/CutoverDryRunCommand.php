@@ -122,7 +122,10 @@ class CutoverDryRunCommand extends Command
             $this->line('');
             $this->line('SIN --confirm no se ha escrito NADA. Vuelve con --confirm para ensayar el dia entero.');
 
-            return self::SUCCESS;
+            // EL CODIGO DE SALIDA ES EL VEREDICTO, tambien sin `--confirm`: un
+            // "0" leido como "listo" es un corte que se hace sin estar
+            // preparado. Lo que no cambia es que aqui no se escribe NADA.
+            return $problemas === [] ? self::SUCCESS : self::FAILURE;
         }
 
         $pasos = [];
