@@ -79,7 +79,7 @@ quién es el trabajo.
 | ~~B8~~ | ~~La tienda DEMO bloqueaba el veredicto~~ \xE2\x80\x94 **CERRADA por la F3-58** (PR #284): el checklist no cuenta la tienda de demostracion y el resumen dice cuantas quedan fuera | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
 | B9 | El **ensayo completo contra el legacy real**, con la salida archivada como evidencia. **Ese artefacto no existe hoy** | `docs/guia-del-ensayo.md` | Documento/script | 6 |
 | ~~B10~~ | ~~El codigo de salida sin `--confirm` era siempre 0~~ \xE2\x80\x94 **CERRADA por la F3-58** (PR #284): el codigo de salida es el veredicto con y sin `--confirm` | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
-| B11 | La **extracción está fuera del ensayo**: `ops:cutover-dry-run` nunca toca la conexión `legacy`. La extracción y el apagado del `sync.php` son los dos pasos del corte que **no se ensayan** | `CutoverDryRunCommand` | Código | 4 |
+| ~~B11~~ | ~~La extracci\xF3\x80\xADn est\xE2\x80\x91a fuera del ensayo~~ \xE2\x80\x94 **CERRADA por la F3-59** (PR #286): con `--legacy` el ensayo se extrae a s\xC3\xAD mismo, con los MISMOS comandos del d\xC3\xADa | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
 | B12 | El **usuario de la dirección financiera** en el v2 (`certified_by` es FK a `users`) | `users` + rol | Dato + operativo | 1 |
 
 **Total del bloque de ensayo: 39,5 h ≈ 5 días hábiles**, de los cuales **5 h ya están hechas** (la F3-58, PR #284): **quedan 34,5 h ≈ 4,5 días hábiles**.

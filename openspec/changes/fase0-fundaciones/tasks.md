@@ -1,3 +1,11 @@
+- [x] **F3-59** **El ensayo del corte cubre la EXTRACCION: el legacy se extrae a si mismo.** Dep: F3-35, F3-58
+    - **F3-59 (PR #286, fusionada)**: el ensayo gana `--legacy` (+ `--legacy-store`, `--as-of` y
+      `--stock-values`) y **extrae del legacy las cifras y el catalogo ANTES de ensayar**, con los MISMOS
+      comandos que el dia usa · `--csv` y `--legacy` son **mutuamente excluyentes** (y `--catalogue` con
+      `--legacy` tambien) · sin `--legacy` el ensayo es **exactamente** el de antes · la extraccion escribe
+      **ficheros, no datos** (el temporal se borra) · y el codigo de salida **sigue siendo el veredicto**. Era
+      uno de los dos pasos del corte que **no se ensayaban**.
+
 - [x] **F3-58** **LA SENAL DEL VEREDICTO ES VERDAD: la tienda demo no bloquea, el codigo de salida no miente y
   el despliegue sabe que existe el legacy.** Dep: F3-35, F3-15
     - **F3-58 (PR #284, fusionada)**: la **tienda de demostracion** no cuenta en el checklist (no es una

@@ -3126,6 +3126,20 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-59 — El ensayo del corte cubre la EXTRACCION: el legacy se extrae a si mismo (PR #286)
+
+**EL ENSAYO NO TOCABA NUNCA LA CONEXION `legacy`**: el operador tenia que extraer el CSV y el catalogo a mano y pasarselos. La extraccion era uno de los **dos pasos del corte que no se ensayaban** (el otro es el apagado del `sync.php`, que no se puede ensayar desde el v2 porque es otro servidor).
+
+**Y AHORA EL ENSAYO SE EXTRAE A SI MISMO**, con los MISMOS comandos que el dia usa (`ops:extract-legacy-balances` y `ops:extract-legacy-catalogue`): con `--legacy` el comando extrae primero, a un directorio temporal, y ensaya el dia entero con esa extraccion. La fecha la valida la extraccion (una sola regla para `--as-of`) y la tienda del legacy es un espacio de identificadores **distinto** al del v2, asi que va en su propia opcion (`--legacy-store`).
+
+**Y LOS CONTRATOS NO SE AMBIGUAN**: `--csv` y `--legacy` son mutuamente excluyentes (falla con el nombre de los dos, no ignora uno en silencio), y sin `--legacy` el ensayo es **exactamente** el de antes. La extraccion escribe **ficheros, no datos**: el temporal se borra siempre (la evidencia que se archiva con el acta es la **salida** del comando, no los ficheros), y el mensaje "no se ha escrito NADA" pasa a decir "nada **en la base de datos**".
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL APAGADO DEL `sync.php` SIGUE SIENDO MANUAL**: es el otro de los dos pasos que no se ensayan, y no se puede ensayar desde el v2 (es otro servidor). La evidencia es fechada, en la guia.
+- 🔴 **LAS 4 CONSULTAS DEL EXTRACTOR CONTRA EL MYSQL REAL SIGUEN SIN VERIFICAR**: la CI no tiene MySQL y los tests corren contra el espejo. Se verifican en el primer ensayo de enero.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
