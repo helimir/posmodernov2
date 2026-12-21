@@ -29,6 +29,12 @@ use Illuminate\Database\Connection;
  */
 final class OpeningBalanceChecklist
 {
+    /**
+     * El CODIGO NATURAL de la tienda de DEMOSTRACION (la que siembra
+     * `DemoStoreSeeder`): no es una tienda del negocio.
+     */
+    private const TIENDA_DE_DEMOSTRACION = 'DEMO';
+
     public function __construct(
         private readonly Connection $connection,
         private readonly OpeningBalanceRequirements $requirements,
@@ -44,12 +50,24 @@ final class OpeningBalanceChecklist
         $tiendas = $this->connection->table('stores')
             ->where('status', true)
             ->orderBy('id')
-            ->get(['id', 'name']);
+            ->get(['id', 'name', 'code_name']);
 
         $stores = [];
         $totales = ['balances' => 0, 'certified' => 0, 'pending' => 0, 'missing' => 0];
+        $demostracion = 0;
 
         foreach ($tiendas as $tienda) {
+            // LA TIENDA DE DEMOSTRACION NO ES UNA TIENDA DEL NEGOCIO: sus saldos
+            // no se certifican nunca, y si bloquearan el veredicto el
+            // mecanismo estaria mintiendo ("no se puede hacer" por una tienda de
+            // mentira). No se ESCONDE: el resumen dice cuantas se han dejado
+            // fuera.
+            if ((string) $tienda->code_name === self::TIENDA_DE_DEMOSTRACION) {
+                $demostracion++;
+
+                continue;
+            }
+
             $familias = $this->familias((int) $tienda->id);
 
             foreach ($familias as $familia) {
@@ -68,7 +86,7 @@ final class OpeningBalanceChecklist
 
         return [
             'stores' => $stores,
-            'summary' => ['stores' => count($stores)] + $totales,
+            'summary' => ['stores' => count($stores), 'demo_excluded' => $demostracion] + $totales,
             'certified' => $totales['pending'] === 0 && $totales['missing'] === 0,
         ];
     }
