@@ -413,6 +413,11 @@ el legacy sí tiene) no se pierdan.
 `LEGACY_DB_PASSWORD`). El v2 **nunca escribe** en el legacy: es de solo
 lectura, y el legacy nunca habla con el v2.
 
+**Y EL ENSAYO PUEDE HACER ESTA EXTRACCIÓN**: con `--legacy`, el
+`ops:cutover-dry-run` extrae las cifras del legacy y ensaya el día con esa
+extracción (§Anexo.1). La extracción es uno de los dos pasos del corte que
+**no se ensayan**, y así sí se ensayan.
+
 ### 4.5 Cómo se CARGAN los saldos: `ops:import-opening-balances`
 
 Los saldos **se cargan de un fichero**, no a mano: la familia de stock escala con
@@ -846,6 +851,12 @@ legacy sale de la ventana de solo lectura.
 hacerse* o *esto es lo que falta*. Y se puede **ensayar contra una base de usar
 y tirar**, sin tocar producción.
 
+**Y EL ENSAYO ALSO ENSAYA LA EXTRACCIÓN** (§Anexo.1): con `--legacy` el comando
+**extrae del legacy** las cifras y el catálogo —con los **mismos comandos** que
+el día usa— y ensaya el día con esa extracción. Antes el ensayo **nunca** tocaba
+la conexión `legacy`, y la extracción (uno de los dos pasos del corte que **no
+se ensayan**) se quedaba sin ensayo.
+
 ```bash
 # El ENSAYO: contra una base DE USAR Y TIRAR, y con el codigo de salida como
 # veredicto (0 = el corte puede hacerse).
@@ -861,9 +872,10 @@ DB_DATABASE=pos_moderno_v2_ensayo php artisan ops:cutover-dry-run \
 |---|---|
 | `--store=<id>` | La tienda del V2 (obligatoria) |
 | `--catalogue=<directorio>` | El directorio del catálogo: el que produce `ops:extract-legacy-catalogue`. **Opcional**: si no viene, el ensayo no carga el catálogo y se limita a **comprobar** que el que ya esté cargado sirve |
-| `--csv=<csv>` | El fichero de cifras: el que produce `ops:extract-legacy-balances` (obligatorio) |
+| `--csv=<csv>` | El fichero de cifras: el que produce `ops:extract-legacy-balances` (obligatorio, **salvo con `--legacy`**) |
 | `--by=<user-id>` | **Quién firma**: el usuario del v2 que firma los saldos (obligatorio) |
-| `--confirm` | **Obligatoria para escribir**: sin ella el comando dice QUÉ va a hacer y no escribe nada |
+| `--confirm` | **Obligatoria para escribir**: sin ella el comando dice QUÉ va a hacer y **no escribe nada en la base de datos** |
+| `--legacy`, `--legacy-store`, `--as-of`, `--stock-values` | Las opciones del **ensayo que se extrae a sí mismo** (§Anexo.1) |
 
 **LO QUE HACE, EN ORDEN**:
 
@@ -888,6 +900,43 @@ distinto de cero cuando falta algo — y el comando **dice qué falta**.
 **Y ES IDEMPOTENTE**: el día se puede repetir (el import salta lo ya cargado,
 la firma salta lo ya firmado y la aplicación salta lo ya aplicado), y el
 segundo ensayo dice lo mismo que el primero **sin duplicar nada**.
+
+### Anexo.1 El ensayo que se extrae a sí mismo: `--legacy`
+
+```bash
+# El ENSAYO COMPLETO: el comando extrae del legacy (cifras y catálogo), los
+# carga, los firma, los aplica y los comprueba.
+DB_DATABASE=pos_moderno_v2_ensayo php artisan ops:cutover-dry-run \
+    --store=1 \
+    --legacy \
+    --legacy-store=1 \
+    --as-of=2027-01-29 \
+    --stock-values=valores-del-stock.csv \
+    --by=<user-id> \
+    --confirm
+```
+
+| Opción | Qué es |
+|---|---|
+| `--legacy` | **El ensayo se extrae a sí mismo**: extrae del legacy las cifras (§4.4.1) y el catálogo (§4.10), con los **mismos comandos** que el día usa, y ensaya el día con esa extracción |
+| `--legacy-store=<id>` | **La tienda del LEGACY** (obligatoria con `--legacy`). **No es** la del v2: son dos espacios de identificadores (§4.4.1) |
+| `--as-of=<AAAA-MM-DD>` | La **fecha de negocio del corte**: la que viajan las cifras extraídas. Por defecto, hoy |
+| `--stock-values=<csv>` | El **VALOR del inventario**, certificado por la dirección financiera del cliente (§4.4.2). Sin él, la extracción **no sale** y el veredicto dice qué producto falta |
+
+**Y `--csv` Y `--legacy` NO PUEDEN VENIR LOS DOS**: las cifras las trae el
+operador o las extrae el comando, nunca las dos cosas. Lo mismo con
+`--catalogue`: con `--legacy`, el catálogo se extrae del legacy.
+
+**Y LA EXTRACCIÓN ESCRIBE FICHEROS, NO DATOS**: por eso el mensaje del ensayo
+sin `--confirm` dice que **no se ha escrito nada EN LA BASE DE DATOS** (los
+ficheros son la **entrada** del ensayo, no el negocio). Y los ficheros **no
+quedan**: el directorio temporal (`storage/app/private/ensayo-del-corte/…`) **se
+borra al terminar**; lo que se archiva como evidencia es la **salida** del
+comando.
+
+**Y ES IDEMPOTENTE**: cada ensayo extrae en un directorio **nuevo**, así que se
+puede repetir sin que una extracción anterior estorbe, y el día entero no
+duplica nada.
 
 ### Y el guion, escrito (para cuando el día se hace SIN ensayo)
 
