@@ -845,6 +845,12 @@ legacy sale de la ventana de solo lectura.
 
 ## Anexo: el guion del día del corte
 
+> **EL ENSAYO TIENE SU GUIA**: [`guia-del-ensayo.md`](guia-del-ensayo.md) — cómo
+> se monta la **base de usar y tirar**, cómo se corre el ensayo entero y **qué
+> se archiva** como evidencia (la salida del comando y el checklist en JSON, con
+> fecha y operador). Aquí está el **comando** y lo que hace; allí está el
+> **guion**, con sus trampas. No se duplica: se enlaza.
+
 **EL GUION ESTÁ ESCRITO Y EJECUTABLE**: `ops:cutover-dry-run` hace el día
 **entero y en orden** (cargar → firmar → aplicar → comprobar), avisa de los
 **interruptores** que el día exige y da un **veredicto**: *el corte puede

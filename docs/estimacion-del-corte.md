@@ -70,20 +70,20 @@ quién es el trabajo.
 | # | Qué falta | Dónde | Tipo | Horas |
 |---|---|---|---|---|
 | B1 | Un MySQL con los **datos reales** del legacy y credenciales `LEGACY_DB_*` (aquí el 3306 está cerrado), y **verificar las 4 consultas del extractor contra el esquema real** (el espejo de los tests no es el legacy) | Fuera del repo | Entorno + dato | 4 |
-| B2 | El **runbook del ensayo**: cómo se monta la base de usar y tirar, se migra, se siembra, se carga catálogo y cifras, y se archiva la evidencia | `docs/guia-del-ensayo.md` (nuevo) | Documento | 4 |
+| ~~B2~~ | ~~El **runbook del ensayo**: cómo se monta la base de usar y tirar, se migra, se siembra, se carga catálogo y cifras, y se archiva la evidencia~~ — **CERRADA por la F3-60**: la guía del ensayo es `docs/guia-del-ensayo.md`, con el guion **verificado** (la salida real del ensayo, no inventada) y la evidencia que se archiva (la salida del comando y el checklist en JSON, con fecha y operador) | — | — | 0 |
 | ~~B3~~ | ~~`.env.example` no tiene ninguna clave `LEGACY_DB_*`~~ \xE2\x80\x94 **CERRADA por la F3-58** (PR #284): las claves `LEGACY_DB_*` estan en el `.env.example`, con el comentario de que el v2 las lee en solo lectura | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
 | B4 | El **fichero de valores del stock** (`code,value`) de todo producto con existencias. El legacy **no tiene** el valor: sin él, el extractor deja el importe vacío, sale con código 1, y la importación (atómica) **no entra ni una línea** | Fuera del repo | **Dato + firma (cliente)** | 2 (lado mantenedor) |
 | B5 | La **correspondencia de identificativos**: el extractor emite el `customer_id`/`sup_id` del legacy y el resolutor busca por `tax_id`, pero el legacy **no tiene documento fiscal** | Catálogo del v2 | **Dato + decisión** | 6 |
 | B6 | Las **equivalencias del catálogo propio del legacy**: faltan ~23 (14 gastos, 8 ingresos, 1 medio de pago) | `LegacyCatalogueEquivalencesSeeder` | **Dato + decisión** | 4 |
 | B7 | La **equivalencia de impuestos**: el legacy aplica **GGX 18 %** y el v2 cobra **16 %**; hay que ver el aviso del desajuste y decidir las otras 4 tasas del legacy | Seeders | **Dato + decisión** | 3 |
 | ~~B8~~ | ~~La tienda DEMO bloqueaba el veredicto~~ \xE2\x80\x94 **CERRADA por la F3-58** (PR #284): el checklist no cuenta la tienda de demostracion y el resumen dice cuantas quedan fuera | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
-| B9 | El **ensayo completo contra el legacy real**, con la salida archivada como evidencia. **Ese artefacto no existe hoy** | `docs/guia-del-ensayo.md` | Documento/script | 6 |
+| B9 | El **ensayo completo contra el legacy real**, con la salida archivada como evidencia. **El guion ya existe** (`docs/guia-del-ensayo.md`, F3-60): lo que falta es la **ejecución contra el legacy real** y su artefacto (aquí el 3306 está cerrado, y el espejo de los tests prueba la consulta, no el motor) | `docs/guia-del-ensayo.md` | Documento/script | 6 |
 | ~~B10~~ | ~~El codigo de salida sin `--confirm` era siempre 0~~ \xE2\x80\x94 **CERRADA por la F3-58** (PR #284): el codigo de salida es el veredicto con y sin `--confirm` | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
 | ~~B11~~ | ~~La extracci\xF3\x80\xADn est\xE2\x80\x91a fuera del ensayo~~ \xE2\x80\x94 **CERRADA por la F3-59** (PR #286): con `--legacy` el ensayo se extrae a s\xC3\xAD mismo, con los MISMOS comandos del d\xC3\xADa | \xE2\x80\x94 | \xE2\x80\x94 | 0 |
 | B12 | El **usuario de la dirección financiera** en el v2 (`certified_by` es FK a `users`) | `users` + rol | Dato + operativo | 1 |
 
-**Total del bloque de ensayo: 39,5 h ≈ 5 días hÁbiles**, de los cuales **9 h ya estÁn hechas** (la F3-58, PR #284, y la F3-59, PR #286): **quedan 30,5 h ≈ 4 días hÁbiles**.
-Código/config 9 h · documento 10 h · dato + decisión 13 h · dato/firma externa 7,5 h
+**Total del bloque de ensayo: 39,5 h ≈ 5 días hÁbiles**, de los cuales **13 h ya estÁn hechas** (la F3-58, PR #284, la F3-59, PR #286 y la F3-60): **quedan 26,5 h ≈ 3 días hÁbiles**.
+Código/config 9 h · documento 6 h · dato + decisión 13 h · dato/firma externa 7,5 h
 (de las cuales el cliente pone la parte grande de B4).
 
 ## 4. Lo que falta para que el v2 sea probable de punta a punta
