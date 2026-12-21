@@ -3,7 +3,11 @@
 > **Qué es este documento**: el mapa de dónde está el proyecto, qué falta y en
 > qué orden. Está pensado para que lo pueda leer alguien que no estuvo (ni
 > siquiera yo la próxima semana) y sepa por dónde empezar.
-> **Fecha**: 2026-12-02 · **Alcance**: el greenfield que sustituye al legacy
+> **Fecha**: 2026-12-20 · **Alcance**: el greenfield que sustituye al legacy
+>
+> **La estimacion del corte** (que falta para poder ensayarlo, la ruta critica y
+> las fechas limite hacia atras desde el 30 de enero de 2027) esta en
+> `docs/estimacion-del-corte.md`
 > `D:\htdocs\pos_moderno` (PHP 8.2 + AngularJS 1.6, **read-only** como
 > referencia funcional).
 > **Regla del plan**: la que vive en `openspec/changes/fase0-fundaciones/` — el
@@ -19,7 +23,7 @@
 | Rama | `main` | `main` |
 | Estado | **Las 4 fases del change cerradas** (Fase 0, 1, 2 y 3) | **Implementado y fusionado** (PR #2) |
 | CI | restore → build → manifiesto → pint → lint → typecheck → **pest** (suite entera, ~6m30s) | restore → build → **test** en Ubuntu **y** en Windows + paquete self-contained |
-| Pruebas | 242 ficheros de test | 119 pruebas (xUnit) |
+| Pruebas | 344 ficheros de test | 119 pruebas (xUnit) |
 
 El **agente** es el que hace que el sistema funcione en el mostrador: el
 servidor compone el ticket en ESC/POS, lo **congela** y lo deja en su cola; el
@@ -30,12 +34,12 @@ escribe.** La regla del canal entero está en `docs/adr/0005-bytes-escpos-en-el-
 
 | | |
 |---|---|
-| **Tareas del plan** | **194 de 194 cerradas** (0 abiertas) |
+| **Tareas del plan** | **236 cerradas** (0 abiertas) |
 | **Specs** | 44 requisitos + 48 escenarios, los 10 cumplidos |
-| **Repositorio** | 71 migraciones · 78 modelos · 110 clases de dominio · 55 pantallas |
-| **PRs** | 97 (los 6 de esta sesión: #185, #187, #189, #191, #193, #195) · **0 abiertas** |
+| **Repositorio** | 95 migraciones · 82 modelos · 155 clases de dominio · 55 pantallas |
+| **PRs** | 280 — **0 abiertas** |
 | **Issues** | **0 abiertas** (las 3 que quedaban eran obsoletas y se cerraron con su evidencia) |
-| **Deudas con nombre** | **48**, todas escritas en `tasks.md` y `apply-progress.md` |
+| **Deudas con nombre** | **1**, y es una nota del modelo (las demás se cerraron con las unidades que las cubrían) |
 | **Suite** | En verde. La CI la corre entera en 6m30s; **en local tarda 66 minutos** |
 | **Prueba de extremo a extremo** | **HECHA.** El demo vendió, el comprobante se emitió (`serie-0013`, control `00-00000003`), el ticket se encoló, y **el agente LAN escribió los 500 bytes en un socket**: el sha256 de lo recibido es **exactamente** el que el servidor congeló, y el trabajo quedó `printed`. El papel que salió dice *"Factura … Base: 25.0000 · Impuesto 16%: 4.0000 · Total: 29.0000 VES · Emitido conforme a Providencia SNAT/2026/00093"*, con el **QR siendo la URL de consulta** y el corte del papel al final |
 | **E2E del cajero** | **HECHA** (F3-18, Playwright): entrar → buscar → carrito → cobrar → comprobante emitido, en un navegador de verdad, con su job propio en la CI. Y **en su primer día cazó un P0 que la suite de Pest no puede ver por construcción**: el token del CSRF salía del `meta` del documento cargado, y una navegación de Inertia lo deja obsoleto → **toda escritura recibía un 419**. Laravel **desactiva el middleware de CSRF en las pruebas**, así que solo un navegador lo ve |
@@ -94,7 +98,7 @@ escribe.** La regla del canal entero está en `docs/adr/0005-bytes-escpos-en-el-
 | **B2 — el 16 % del IVA** | Contra el Decreto del IVA (G.O. 5.363, 1999) |
 | **La habilitación como imprenta digital** (O5) | La Intendencia Nacional de Tributos Internos — **30 días hábiles** de plazo: es el único plazo cierto del proyecto |
 
-### 3.4 Las deudas con nombre (48)
+### 3.4 Las deudas con nombre (1)
 
 Las que **bloquean el día del corte**:
 
