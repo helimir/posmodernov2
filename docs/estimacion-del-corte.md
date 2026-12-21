@@ -82,7 +82,7 @@ quién es el trabajo.
 | B11 | La **extracción está fuera del ensayo**: `ops:cutover-dry-run` nunca toca la conexión `legacy`. La extracción y el apagado del `sync.php` son los dos pasos del corte que **no se ensayan** | `CutoverDryRunCommand` | Código | 4 |
 | B12 | El **usuario de la dirección financiera** en el v2 (`certified_by` es FK a `users`) | `users` + rol | Dato + operativo | 1 |
 
-**Total del bloque de ensayo: 39,5 h ≈ 5 días hábiles.**
+**Total del bloque de ensayo: 39,5 h ≈ 5 días hábiles**, de los cuales **5 h ya están hechas** (la F3-58, PR #284): **quedan 34,5 h ≈ 4,5 días hábiles**.
 Código/config 9 h · documento 10 h · dato + decisión 13 h · dato/firma externa 7,5 h
 (de las cuales el cliente pone la parte grande de B4).
 

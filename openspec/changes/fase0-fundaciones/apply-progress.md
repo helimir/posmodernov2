@@ -3114,6 +3114,18 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-58 — LA SENAL DEL VEREDICTO ES VERDAD: la tienda demo no bloquea, el codigo de salida no miente y el despliegue sabe que existe el legacy (PR #284)
+
+**EL MECANISMO DEL CORTE MENTIA EN TRES SITIOS**, y la estimacion (`docs/estimacion-del-corte.md`) los destapo:
+
+- la **tienda de demostracion** bloqueaba el veredicto POR EL MOTIVO EQUIVOCADO (sus saldos no se certifican nunca, y sus 11 stocks sin cargar hacian decir "no se puede hacer" por una tienda de mentira). Ahora no cuenta, y **no se esconde**: el resumen dice cuantas quedan fuera;
+- el **codigo de salida del ensayo** era SIEMPRE 0 sin `--confirm`, aunque los interruptores que el dia exige estuvieran mal (y la guia dice que "el codigo de salida es el veredicto"). Ahora el codigo ES el veredicto, con y sin `--confirm`: lo que no cambia es que sin `--confirm` no se escribe NADA;
+- y **`.env.example` no mencionaba las claves `LEGACY_DB_*`**, que `config/database.php` si lee: quien despliega no sabia que el legacy existia, ni como se conecta.
+
+### Lo que queda abierto, con nombre
+
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

@@ -1,3 +1,11 @@
+- [x] **F3-58** **LA SENAL DEL VEREDICTO ES VERDAD: la tienda demo no bloquea, el codigo de salida no miente y
+  el despliegue sabe que existe el legacy.** Dep: F3-35, F3-15
+    - **F3-58 (PR #284, fusionada)**: la **tienda de demostracion** no cuenta en el checklist (no es una
+      tienda del negocio) y **no se esconde** (el resumen dice cuantas quedan fuera) · el **codigo de salida del
+      ensayo es el veredicto**, con y sin `--confirm` (y sin `--confirm` no se escribe nada) · y
+      **`.env.example` dice las claves `LEGACY_DB_*`** que el despliegue lee. Es el primer bloque de la
+      estimacion del corte (`docs/estimacion-del-corte.md`).
+
 - [x] **F3-57** **EL CSS TERMICO VIVE EN UN SOLO SITIO: el Z y el comprobante dejan de copiarlo.** Dep: el papel
   del comprobante (0.8) y el del Z (Fase 1)
     - **F3-57 (PR #280, fusionada)**: el CSS del papel termico estaba **copiado** en el Z y en el comprobante
