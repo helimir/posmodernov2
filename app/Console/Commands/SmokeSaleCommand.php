@@ -24,6 +24,7 @@ use App\Domain\GiftCard\GiftCardService;
 use App\Domain\Inventory\LotConsumer;
 use App\Domain\Inventory\StockInvariant;
 use App\Domain\Sales\SalePaymentStatus;
+use App\Domain\Stores\BusinessStores;
 use App\Domain\Tax\TaxCalculator;
 use App\Domain\Tax\TaxDocumentInput;
 use App\Domain\Tax\TaxLineInput;
@@ -407,7 +408,7 @@ class SmokeSaleCommand extends Command
 
         if ($storeId === null) {
             $this->asegurarCatalogoSembrado();
-            $storeId = (int) $this->connection->table('stores')->where('code_name', 'DEMO')->value('id');
+            $storeId = (int) $this->connection->table('stores')->where('code_name', BusinessStores::DEMO_CODE_NAME)->value('id');
         }
 
         $store = $this->connection->table('stores')->where('id', $storeId)->first();
@@ -544,11 +545,11 @@ class SmokeSaleCommand extends Command
             (new TaxonomySeeder)->run();
         }
 
-        if (! $this->connection->table('stores')->where('code_name', 'DEMO')->exists()) {
+        if (! $this->connection->table('stores')->where('code_name', BusinessStores::DEMO_CODE_NAME)->exists()) {
             (new DemoStoreSeeder)->run();
         }
 
-        $storeId = (int) $this->connection->table('stores')->where('code_name', 'DEMO')->value('id');
+        $storeId = (int) $this->connection->table('stores')->where('code_name', BusinessStores::DEMO_CODE_NAME)->value('id');
 
         // El PLAN DE CUENTAS: sin el, la tienda no tiene con que cobrar.
         if (! $this->connection->table('store_accounts')->where('store_id', $storeId)->exists()) {

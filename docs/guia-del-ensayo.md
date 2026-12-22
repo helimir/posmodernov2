@@ -41,7 +41,8 @@ del legacy se encuentra por su identificativo, que el proveedor se encuentra
 por el suyo, que la cuenta bancaria se encuentra por su nombre y que la tienda
 tiene su plan de cuentas. Todo eso es **dato**, y solo existe en la base real.
 Una base recién sembrada (`migrate --seed`) trae la **tienda de demostración**
-y su catálogo de ejemplo, y con ella el ensayo **no puede pasar**.
+y su catálogo de ejemplo, y con ella el ensayo **no puede pasar**: el
+catálogo del **negocio** es dato, y el de ejemplo no lo es (§4).
 
 ### 1.2 Cómo se monta
 
@@ -72,37 +73,31 @@ y la tienda de demostración. **Con esa base el ensayo no llega al veredicto**
 (§4): el catálogo del negocio es **dato**, y se carga como el negocio lo carga
 (o con un clon, que es lo mismo).
 
-### 1.3 La tienda de demostración: hay que apagarla en la base de usar y tirar
+### 1.3 La tienda de demostración: la puerta del arranque ya no la cuenta
 
-**LA TRAMPA QUE MÁS COSTA UN ENSAYO**: la tienda de demostración (`code_name`
-`DEMO`) viene con el catálogo de ejemplo, y **sus productos tienen
-existencias**. La puerta del arranque (`ops:check-opening-balances`) **no la
-excluye** —el checklist del corte sí la excluye desde la F3-58, la puerta no—,
-así que el ensayo termina en **"esto es lo que falta"** por una tienda de
-mentira:
+**LA TIENDA DE DEMOSTRACIÓN** (`code_name` `DEMO`) viene con el catálogo de
+ejemplo, y **sus productos tienen existencias**. Sus saldos **no se
+certifican nunca**, y por eso **no es una tienda del negocio**: la puerta del
+arranque (`ops:check-opening-balances`) **no la cuenta** —ni el checklist del
+corte— y **no se esconde**: dice cuántas ha dejado fuera y por qué.
 
 ```
-6. COMPROBACION de los saldos: FALLO (codigo 1)
-  El arranque operativo queda BLOQUEADO: faltan saldos de apertura certificados.
-  [saldo de stock] Tienda: Tienda de demostracion | Producto: Bebida de cola 500 ml
-  ...
-  Saldos de apertura comprobados: 24. Certificaciones que faltan: 13.
-
-VEREDICTO: esto es lo que falta
-
-Lo que falta:
-  6. COMPROBACION de los saldos -> el comando salio con codigo 1
+Tiendas de demostracion excluidas: 1 (no es una tienda del negocio: sus saldos no se certifican).
 ```
 
-```sql
--- SOLO en la base de usar y tirar (y solo mientras se ensaya):
-UPDATE stores SET status = false WHERE code_name = 'DEMO';
+**Y EL APAGÓN A MANO YA NO HACE FALTA** en la base de usar y tirar: no hay
+ninguna `UPDATE` que ejecutar. La trampa era real —la puerta contaba la
+tienda de mentira y el ensayo acababa en "esto es lo que falta" por ella— y
+ahora la puerta cuenta **las tiendas del negocio**, y solo ellas:
+
+```
+Saldos de apertura comprobados: 11. Todos estan certificados.
 ```
 
-**Y EN LA BASE REAL** el mismo problema aparece el día del corte, y se resuelve
-**fuera del v2**: la tienda de demostración se apaga en la base real antes de
-encender el POS, o se le quitan sus existencias. Es una decisión del
-despliegue, no del ensayo (§6).
+**Y LO QUE QUEDA ES UNA DECISIÓN DEL DESPLIEGUE** (§6): en la base real, la
+tienda de demostración se apaga antes de encender el POS, o se le quitan sus
+existencias, porque el POS la ve igual que a cualquier otra. Eso **no** es lo
+que bloqueaba el ensayo: eso es lo que se ve en el mostrador.
 
 ### 1.4 El entorno del ensayo
 
@@ -227,6 +222,7 @@ Ficheros de la extraccion: .../ensayo-del-corte/20261221-163044-87e9b605 (se bor
   [stock] Aplicados: 5 | [customer_balance] 3 | [supplier_balance] 2 | [cash] 1 | Ya aplicados: 0 | Sin certificar: 0
   ...
 6. COMPROBACION de los saldos: OK
+  Tiendas de demostracion excluidas: 1 (no es una tienda del negocio: sus saldos no se certifican).
   Saldos de apertura comprobados: 11. Todos estan certificados.
 
   CATALOGO: 6 producto(s) con ficha en la tienda
@@ -278,6 +274,7 @@ puede archivar ni comparar. Esta es su forma (real):
         {
             "id": 3,
             "name": "Sucursal Centro",
+            "code_name": "CENTRO",
             "families": [
                 {
                     "kind": "stock",
@@ -339,7 +336,8 @@ Lo que falta:
 | `3. CARGA de las cifras: FALLO` con `Errores: N` | El catálogo del v2 no resuelve: un cliente sin su identificativo, un proveedor, la cuenta bancaria por su nombre | En el **catálogo del v2** (los clientes por su `tax_id`, el proveedor, la cuenta bancaria por su `name`) |
 | `el catalogo no esta cargado: sin productos, el stock no tiene a quien colgar` | No se cargó el catálogo del legacy | Se carga con el propio `--legacy`, o con `ops:import-legacy-catalogue` |
 | `SIN MAPEAR: … \| no hay equivalencia declarada` | El legacy trae un nombre que el v2 no tiene (una categoría de gasto, un ingreso, un medio de pago) | En `legacy_catalogue_equivalences` (`LegacyCatalogueEquivalencesSeeder`) |
-| `6. COMPROBACION de los saldos: FALLO` con **todo el detalle de la tienda de demostración** | La tienda de demostración bloquea la puerta del arranque (§1.3) | En la base de usar y tirar: se apaga |
+| `6. COMPROBACION de los saldos: FALLO` y nombra **una tienda del negocio** | A esa tienda le falta un saldo por certificar | En la base de usar y tirar: se firma con `ops:certify-opening-balances` (§2.4) |
+| La salida dice `Tiendas de demostracion excluidas: 1` | La tienda de demostración **no** es una tienda del negocio (§1.3) | En ninguna parte: no hay que hacer nada |
 | La **emisión fiscal está apagada** (el interruptor bloquea) | El día del corte el v2 emite | En el `.env` del ensayo: `FISCAL_EMISSION_ENABLED=true` |
 
 **Y LO QUE NO SE CORRIGE EN EL v2**: las cifras del legacy. Si el legacy dice
@@ -440,7 +438,7 @@ para y se comprueba el `DB_DATABASE`.
 - **La fecha del corte**: se decide al desplegar, cuando el cliente certifica
   los saldos.
 - **Si la tienda de demostración se apaga en la base real**: es una decisión
-  del despliegue (aquí solo se apaga en la base de usar y tirar).
+  del despliegue (en el ensayo ya no hace falta: la puerta no la cuenta, §1.3).
 - **El apagado del `sync.php`**: es otro servidor, y es manual (§5.4).
 - **El portal del SENIAT** y la **remisión mensual**: fuera de este corte.
 
@@ -457,6 +455,7 @@ para y se comprueba el `DB_DATABASE`.
 | **El comando del checklist** | `app/Console/Commands/OpeningBalancesChecklistCommand.php` |
 | El checklist (la hoja que se firma) | `app/Domain/Accounting/OpeningBalanceChecklist.php` |
 | La puerta del arranque | `app/Console/Commands/CheckOpeningBalancesCommand.php` |
+| Las tiendas que cuentan (y la de demostración, que no) | `app/Domain/Stores/BusinessStores.php` |
 | La prueba del ensayo contra el espejo | `tests/Feature/Accounting/RehearsalEvidenceTest.php` |
 | La prueba de que la guía se puede ejecutar | `tests/Architecture/RehearsalGuideTest.php` |
 | **La guía del CORTE** (el día y el apagado) | `docs/guia-ventana-solo-lectura-legacy.md` |

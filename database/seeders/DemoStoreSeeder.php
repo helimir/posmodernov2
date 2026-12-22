@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Stores\BusinessStores;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -42,9 +43,13 @@ use Illuminate\Support\Facades\DB;
 class DemoStoreSeeder extends Seeder
 {
     /**
-     * La clave natural de la tienda de demostracion.
+     * La clave natural de la tienda de demostracion NO esta aqui: vive en
+     * `BusinessStores::DEMO_CODE_NAME`, que es donde la define la regla que
+     * dice que esta tienda NO es una tienda del negocio. La tienda que se crea
+     * y la regla que la excluye son el mismo dato, y con dos copias un cambio
+     * de nombre deja la puerta del arranque contando una tienda de mentira.
      */
-    private const CODE_NAME = 'DEMO';
+    private const CODE_NAME = BusinessStores::DEMO_CODE_NAME;
 
     /**
      * El RIF de DEMOSTRACION del emisor.

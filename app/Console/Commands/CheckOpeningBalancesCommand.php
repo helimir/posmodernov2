@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Accounting\OpeningBalanceRequirements;
+use App\Domain\Stores\BusinessStores;
 use Illuminate\Console\Command;
 use Illuminate\Database\Connection;
 
@@ -30,6 +31,13 @@ use Illuminate\Database\Connection;
  * legacy (`ops:opening-balances-checklist`): los dos comandos comparten la
  * `OpeningBalanceRequirements`, y no dos copias de ella. Si el checklist
  * dijera una cosa y este comando otra, el dia del corte seria una discusion.
+ *
+ * Y LAS TIENDAS SON LAS MISMAS: las dos leen la lista de `BusinessStores`, la
+ * que excluye la tienda de DEMOSTRACION (no es una tienda del negocio, y sus
+ * saldos no se certifican nunca). La puerta no cuenta las tiendas por su
+ * cuenta: dos listas de tiendas son dos verdades, y la segunda se queda
+ * atras. Y no se ESCONDE: la puerta dice cuantas tiendas ha dejado fuera, y
+ * por que, igual que el checklist.
  */
 class CheckOpeningBalancesCommand extends Command
 {
@@ -40,6 +48,7 @@ class CheckOpeningBalancesCommand extends Command
     public function __construct(
         private readonly Connection $connection,
         private readonly OpeningBalanceRequirements $requirements,
+        private readonly BusinessStores $businessStores,
     ) {
         parent::__construct();
     }
@@ -61,16 +70,23 @@ class CheckOpeningBalancesCommand extends Command
      *     Si no falta ninguna, sale con codigo cero.
      *  4. Sin tiendas activas, o sin nada que comprobar, no hay nada que
      *     bloquear: el comando sale con codigo cero.
+     *  5. LA TIENDA DE DEMOSTRACION NO CUENTA: no es una tienda del negocio
+     *     (sus saldos no se certifican nunca), asi que no bloquea el
+     *     arranque. Pero NO SE ESCONDE: el comando dice cuantas tiendas ha
+     *     dejado fuera, y por que.
      */
     public function handle(): int
     {
-        $tiendas = $this->connection->table('stores')
-            ->where('status', true)
-            ->orderBy('id')
-            ->get(['id', 'name']);
+        // Las tiendas DEL NEGOCIO: las activas que no son la tienda de
+        // demostracion. La lista la dice `BusinessStores`, la MISMA que lee
+        // el checklist del corte.
+        $negocio = $this->businessStores->ofTheBusiness();
 
-        if ($tiendas->isEmpty()) {
-            $this->info('No hay tiendas activas: no hay nada que bloquear.');
+        // Y NO SE ESCONDE: cuantas tiendas han quedado fuera, y por que.
+        $this->line(BusinessStores::lineaDeExclusion($negocio['demo_excluded']));
+
+        if ($negocio['stores'] === []) {
+            $this->info('No hay tiendas del negocio activas: no hay nada que bloquear.');
 
             return self::SUCCESS;
         }
@@ -78,9 +94,9 @@ class CheckOpeningBalancesCommand extends Command
         $faltantes = [];
         $comprobados = 0;
 
-        foreach ($tiendas as $tienda) {
-            $storeId = (int) $tienda->id;
-            $nombreTienda = (string) $tienda->name;
+        foreach ($negocio['stores'] as $tienda) {
+            $storeId = $tienda['id'];
+            $nombreTienda = $tienda['name'];
 
             $certificados = $this->certificadosPorTipo($storeId);
 

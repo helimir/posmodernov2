@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Domain\Fiscal\StoreFiscalProfileResolver;
+use App\Domain\Stores\BusinessStores;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +90,7 @@ class FiscalProfileSeeder extends Seeder
     {
         $now = now();
 
-        $tienda = (int) DB::table('stores')->where('code_name', 'DEMO')->value('id');
+        $tienda = (int) DB::table('stores')->where('code_name', BusinessStores::DEMO_CODE_NAME)->value('id');
 
         foreach ($this->perfiles() as $pais) {
             $perfilId = $this->perfil($pais, $now);

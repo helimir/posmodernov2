@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Domain\Inventory\StockInvariant;
+use App\Domain\Stores\BusinessStores;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Database\Seeder;
@@ -80,8 +81,11 @@ class DemoCatalogSeeder extends Seeder
 {
     /**
      * El codigo de la tienda de demostracion.
+     *
+     * Y LO DEFINE `BusinessStores`, que es donde vive la regla que dice que
+     * esta tienda NO es una tienda del negocio.
      */
-    private const CODIGO_TIENDA = 'DEMO';
+    private const CODIGO_TIENDA = BusinessStores::DEMO_CODE_NAME;
 
     /**
      * El `invoice_no` de la COMPRA de demostracion.

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Accounting;
 
+use App\Domain\Stores\BusinessStores;
 use App\Models\OpeningBalance;
 use Illuminate\Database\Connection;
 
@@ -26,18 +27,18 @@ use Illuminate\Database\Connection;
  * Y NO HAY UNA TABLA NUEVA: la certificacion ya tiene sitio
  * (`certified_at` y `certified_by` en `opening_balances`), y este checklist
  * solo la LEE.
+ *
+ * Y LAS TIENDAS SON LAS DEL NEGOCIO, y las cuenta `BusinessStores`: la misma
+ * que lee la puerta del arranque (`ops:check-opening-balances`). La tienda de
+ * demostracion no es una tienda del negocio, y los dos comandos tienen que
+ * decir lo mismo.
  */
 final class OpeningBalanceChecklist
 {
-    /**
-     * El CODIGO NATURAL de la tienda de DEMOSTRACION (la que siembra
-     * `DemoStoreSeeder`): no es una tienda del negocio.
-     */
-    private const TIENDA_DE_DEMOSTRACION = 'DEMO';
-
     public function __construct(
         private readonly Connection $connection,
         private readonly OpeningBalanceRequirements $requirements,
+        private readonly BusinessStores $businessStores,
     ) {}
 
     /**
@@ -47,28 +48,17 @@ final class OpeningBalanceChecklist
      */
     public function checklist(): array
     {
-        $tiendas = $this->connection->table('stores')
-            ->where('status', true)
-            ->orderBy('id')
-            ->get(['id', 'name', 'code_name']);
+        // Las tiendas DEL NEGOCIO: las activas que no son la tienda de
+        // demostracion. La lista (y el numero de las que quedan fuera) la
+        // dice `BusinessStores`, la MISMA que lee la puerta del arranque: dos
+        // listas de tiendas son dos verdades.
+        $negocio = $this->businessStores->ofTheBusiness();
 
         $stores = [];
         $totales = ['balances' => 0, 'certified' => 0, 'pending' => 0, 'missing' => 0];
-        $demostracion = 0;
 
-        foreach ($tiendas as $tienda) {
-            // LA TIENDA DE DEMOSTRACION NO ES UNA TIENDA DEL NEGOCIO: sus saldos
-            // no se certifican nunca, y si bloquearan el veredicto el
-            // mecanismo estaria mintiendo ("no se puede hacer" por una tienda de
-            // mentira). No se ESCONDE: el resumen dice cuantas se han dejado
-            // fuera.
-            if ((string) $tienda->code_name === self::TIENDA_DE_DEMOSTRACION) {
-                $demostracion++;
-
-                continue;
-            }
-
-            $familias = $this->familias((int) $tienda->id);
+        foreach ($negocio['stores'] as $tienda) {
+            $familias = $this->familias($tienda['id']);
 
             foreach ($familias as $familia) {
                 $totales['balances'] += $familia['count'];
@@ -78,15 +68,16 @@ final class OpeningBalanceChecklist
             }
 
             $stores[] = [
-                'id' => (int) $tienda->id,
-                'name' => (string) $tienda->name,
+                'id' => $tienda['id'],
+                'name' => $tienda['name'],
+                'code_name' => $tienda['code_name'],
                 'families' => $familias,
             ];
         }
 
         return [
             'stores' => $stores,
-            'summary' => ['stores' => count($stores), 'demo_excluded' => $demostracion] + $totales,
+            'summary' => ['stores' => count($stores), 'demo_excluded' => $negocio['demo_excluded']] + $totales,
             'certified' => $totales['pending'] === 0 && $totales['missing'] === 0,
         ];
     }
