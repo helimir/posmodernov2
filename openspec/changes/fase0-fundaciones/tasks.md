@@ -1,3 +1,12 @@
+- [x] **F3-61** **La puerta del arranque tampoco cuenta la tienda de demostracion.** Dep: F3-58, F3-60
+    - **F3-61 (PR #290, fusionada)**: la puerta (`ops:check-opening-balances`) **ya no cuenta** la tienda de
+      demostracion (el checklist lo hacia desde la F3-58, pero la puerta **tenia su propia iteracion** y se
+      quedo atras) · la regla "que tienda cuenta" vive ahora **en un solo sitio**
+      (`app/Domain/Stores/BusinessStores.php`) y el literal `DEMO` **se escribe una vez**, con un guardian que
+      barre `app/` y `database/seeders/` · y no se esconde: la puerta dice cuantas tiendas dejo fuera · una
+      tienda **real** sin certificar **sigue bloqueando** (codigo 1) · y el rodeo de apagar la tienda demo en
+      la base de usar y tirar **desaparece de la guia**.
+
 - [x] **F3-60** **La guia del ensayo: el dia del corte se ensaya de punta a punta.** Dep: F3-35, F3-58, F3-59
     - **F3-60 (PR #288, fusionada)**: `docs/guia-del-ensayo.md` con el guion **verificado** (montar la base de usar
       y tirar, correr el ensayo, archivar la evidencia, que hacer si falla y las trampas) · la **evidencia que se

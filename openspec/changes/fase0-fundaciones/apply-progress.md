@@ -3154,6 +3154,22 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🔴 **EL ENSAYO CONTRA EL LEGACY REAL (MySQL)**: el espejo es PostgreSQL (la CI no tiene MySQL), asi que probar la consulta no es probar el motor. Es B9 de la estimacion, y se cierra en enero.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-61 — La puerta del arranque tampoco cuenta la tienda de demostracion (PR #290)
+
+**EL MISMO DEFECTO, EN SU HERMANO**: la F3-58 quito la tienda de demostracion del CHECKLIST, pero la PUERTA (`ops:check-opening-balances`) **tiene su propia iteracion de tiendas** y se quedo atras. Consecuencia verificada: el ensayo del corte **nunca** podia dar "se puede hacer" en una base sembrada, porque la tienda de mentira pedia 13 certificaciones. La F3-60 lo documento como rodeo (apagarla a mano en la base de usar y tirar).
+
+**Y AHORA LA REGLA VIVE EN UN SOLO SITIO**: `app/Domain/Stores/BusinessStores.php` define "las tiendas DEL NEGOCIO" (activas menos la de demostracion) y las dos consumen esa misma definicion. El literal `DEMO` **se escribe una vez** (estaba en 14 ficheros de `app/` y `database/seeders/`), y un guardian de arquitectura barre `app/` y `database/seeders/` y falla si aparece en un segundo sitio, diciendo los ficheros.
+
+**Y POR QUE NO EN LA SEMBRADORA**: la sembradora ESCRIBE la tienda de demostracion; la regla que la EXCLUYE la leen el dominio y los comandos. Si la definicion viviera en la sembradora, el dominio dependeria de `database/seeders/`: la dependencia al reves. Y no en el checklist, porque el checklist es **uno de los dos** consumidores: una regla que consumen dos no puede vivir en uno de ellos. **Justo asi nacio este defecto.**
+
+**Y NO SE ESCONDE**: la puerta dice cuantas tiendas de demostracion dejo fuera y por que, con la misma linea compartida que el checklist. Y UNA TIENDA REAL SIN CERTIFICAR SIGUE BLOQUEANDO (codigo 1). El rodeo de la guia desaparece.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA REGLA DE "LAS TIENDAS DEL NEGOCIO" SOLO LA CONSUMEN DOS COMANDOS**: el `SmokeSaleCommand`, la tienda activa del POS y `ops:check-deployment` siguen con su propia nocion de "tienda activa". Que el POS no ofrezca la tienda de demostracion al cajero es otra unidad.
+- 🔴 **EL ENSAYO CONTRA EL LEGACY REAL (MySQL)**: el espejo es PostgreSQL (la CI no tiene MySQL), asi que probar la consulta no es probar el motor. Es B9 de la estimacion, y se cierra en enero.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
