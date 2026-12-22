@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Stores\BusinessStores;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -30,8 +31,11 @@ class AccountingCatalogSeeder extends Seeder
 {
     /**
      * La clave natural de la tienda de demostracion.
+     *
+     * Y LA DEFINE `BusinessStores`, que es donde vive la regla que dice que
+     * esta tienda NO es una tienda del negocio.
      */
-    private const CODE_NAME = 'DEMO';
+    private const CODE_NAME = BusinessStores::DEMO_CODE_NAME;
 
     /**
      * Las CATEGORIAS DE GASTO de demostracion: codigo, nombre y la cuenta

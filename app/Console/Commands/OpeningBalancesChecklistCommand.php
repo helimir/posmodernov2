@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Accounting\OpeningBalanceChecklist;
+use App\Domain\Stores\BusinessStores;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
@@ -57,6 +58,11 @@ class OpeningBalancesChecklistCommand extends Command
         }
 
         $this->line('Checklist de los saldos de apertura: los cuatro saldos que hay que certificar antes del corte con el legacy.');
+        $this->line('');
+
+        // Y NO SE ESCONDE: las tiendas de demostracion que no cuentan, y por
+        // que. La MISMA linea que dice la puerta del arranque.
+        $this->line(BusinessStores::lineaDeExclusion($evidencia['summary']['demo_excluded']));
 
         foreach ($evidencia['stores'] as $tienda) {
             $this->line('');

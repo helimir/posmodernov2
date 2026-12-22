@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Product;
+use App\Models\ProductStore;
+use App\Models\Store;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\WithoutWrappingTransaction;
@@ -21,6 +24,11 @@ use Tests\Concerns\WithoutWrappingTransaction;
  * Y la regla del arranque: un saldo de apertura SIN CERTIFICAR no abre el
  * arranque. La certificacion es un ACTO HUMANO (fecha y responsable nominal),
  * asi que un script no puede certificarlo: solo puede EXIGIRLO.
+ *
+ * Y LA EXCEPCION, QUE NO ES UNA: los saldos que siembra la semilla son los de
+ * la TIENDA DE DEMOSTRACION, que no es una tienda del negocio (sus saldos no
+ * se certifican nunca), asi que la puerta no los cuenta. Lo que bloquea el
+ * arranque es un saldo sin firmar DE UNA TIENDA DEL NEGOCIO.
  *
  * Los tests van SIN transaccion envolvente (`WithoutWrappingTransaction`): un
  * `migrate:fresh` DENTRO de una transaccion la aborta entera, porque el DDL de
@@ -179,10 +187,30 @@ test('test_los_saldos_de_apertura_sin_certificar_no_abren_el_arranque', function
         );
     }
 
-    // 3. Y el arranque operativo sigue BLOQUEADO.
+    // 3. Y LA PUERTA NO CUENTA ESOS SALDOS: son los de la TIENDA DE
+    //    DEMOSTRACION, que no es una tienda del negocio (sus saldos no se
+    //    certifican nunca). La puerta lo dice, y no bloquea por su causa.
     $codigo = Artisan::call('ops:check-opening-balances');
 
-    expect($codigo)->not->toBe(0, 'Un saldo sin certificar no puede abrir el arranque.')
+    expect($codigo)->toBe(0)
+        ->and(Artisan::output())->toContain('Tiendas de demostracion excluidas: 1');
+
+    // 4. Y CON UNA TIENDA DEL NEGOCIO SIN CERTIFICAR, EL ARRANQUE SIGUE
+    //    BLOQUEADO: lo que bloquea es el saldo sin firmar, no el sitio donde
+    //    esta la tienda.
+    $tienda = Store::create(['name' => 'Sucursal del negocio']);
+
+    $producto = Product::create(['code' => 'CAFE-001', 'name' => 'Café molido']);
+
+    ProductStore::create([
+        'product_id' => $producto->id,
+        'store_id' => $tienda->id,
+        'quantity_in_stock' => '12.0000',
+    ]);
+
+    $codigo = Artisan::call('ops:check-opening-balances');
+
+    expect($codigo)->toBe(1, 'Un saldo sin certificar no puede abrir el arranque.')
         ->and(Artisan::output())->toContain('faltan saldos de apertura certificados');
 });
 

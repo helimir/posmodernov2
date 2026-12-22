@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Stores\BusinessStores;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -51,7 +52,7 @@ class OpeningBalancesSeeder extends Seeder
     {
         $now = now();
 
-        $tienda = (int) DB::table('stores')->where('code_name', 'DEMO')->value('id');
+        $tienda = (int) DB::table('stores')->where('code_name', BusinessStores::DEMO_CODE_NAME)->value('id');
         $cuenta = DB::table('bank_account_stores')
             ->where('store_id', $tienda)
             ->value('bank_account_id');

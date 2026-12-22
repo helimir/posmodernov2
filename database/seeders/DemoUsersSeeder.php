@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Stores\BusinessStores;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -41,8 +42,11 @@ class DemoUsersSeeder extends Seeder
 
     /**
      * La clave natural de la tienda de demostracion.
+     *
+     * Y LA DEFINE `BusinessStores`, que es donde vive la regla que dice que
+     * esta tienda NO es una tienda del negocio.
      */
-    private const CODE_NAME_TIENDA = 'DEMO';
+    private const CODE_NAME_TIENDA = BusinessStores::DEMO_CODE_NAME;
 
     /**
      * Siembra los usuarios de demostracion con su rol y su tienda.
