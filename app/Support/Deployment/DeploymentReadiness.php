@@ -3,6 +3,7 @@
 namespace App\Support\Deployment;
 
 use App\Console\Schedule\PosSchedule;
+use App\Domain\Stores\BusinessStores;
 use App\Support\I18n\CatalogIntegrity;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\Connection;
@@ -54,6 +55,7 @@ final readonly class DeploymentReadiness
         $checks[] = $this->phpExtensions();
         $checks[] = $this->storage();
         $checks[] = $this->catalogo();
+        $checks[] = $this->tiendaDeDemostracion();
 
         // Los INTERRUPTORES: uno por interruptor, para que cada uno se lea con
         // su nombre de variable de entorno y no en un bloque de texto.
@@ -563,6 +565,52 @@ final readonly class DeploymentReadiness
             $label,
             DeploymentCheck::OK,
             'El catalogo de la base es el del codigo: '.implode(', ', $idiomas).'.',
+        );
+    }
+
+    /**
+     * La TIENDA DE DEMOSTRACION.
+     *
+     * REGLA que fija esta comprobacion: *una tienda de demostracion ACTIVA se
+     * avisa, y no se bloquea*. Un dato de una instalacion real se avisa: quien
+     * decide es la persona, no el script. Y el aviso dice QUE HAY QUE HACER,
+     * porque un aviso sin remedio obliga a otra ronda de busqueda.
+     *
+     * Y POR QUE AVISA Y NO FALLA: la tienda de demostracion la siembran los
+     * sembradores, asi que esta en la base recien sembrada (y en la
+     * instalacion de demostracion, donde es la tienda donde se cobra). Fallar
+     * por su presencia seria romper la instalacion de demostracion; avisar la
+     * deja en manos de quien despliega.
+     *
+     * Y LA REGLA DE QUE TIENDA ES DE DEMOSTRACION LA DICE `BusinessStores`: el
+     * despliegue no tiene su propia nocion de tienda de demostracion.
+     */
+    private function tiendaDeDemostracion(): DeploymentCheck
+    {
+        $label = 'La tienda de demostracion';
+
+        $demostraciones = (new BusinessStores($this->connection))->demoStores();
+
+        if ($demostraciones === []) {
+            return new DeploymentCheck(
+                'demo_store',
+                $label,
+                DeploymentCheck::OK,
+                'Ninguna tienda de demostracion esta activa.',
+            );
+        }
+
+        $nombres = implode(', ', array_map(
+            static fn (array $tienda): string => '#'.$tienda['id'].' ('.$tienda['name'].')',
+            $demostraciones
+        ));
+
+        return new DeploymentCheck(
+            'demo_store',
+            $label,
+            DeploymentCheck::WARNING,
+            'Esta ACTIVA: '.$nombres.'. En una instalacion real hay que desactivarla en esta base '
+                .'(stores.status = false): no es una tienda del negocio, y el mostrador no la ofrece.',
         );
     }
 

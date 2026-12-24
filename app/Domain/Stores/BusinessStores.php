@@ -15,10 +15,11 @@ use Illuminate\Database\Connection;
  * arranque o el veredicto del corte, el mecanismo estaria mintiendo ("no se
  * puede hacer" por una tienda de mentira).
  *
- * Y ESTA VERDAD ESTA EN UN SOLO SITIO: los dos comandos que cuentan tiendas
- * la leen de aqui. La puerta del arranque (`ops:check-opening-balances`) y el
- * checklist del corte (`ops:opening-balances-checklist`) tienen que DECIR LO
- * MISMO, y dos listas de tiendas son dos verdades.
+ * Y ESTA VERDAD ESTA EN UN SOLO SITIO: los que cuentan tiendas la leen de
+ * aqui. La puerta del arranque (`ops:check-opening-balances`), el checklist del
+ * corte (`ops:opening-balances-checklist`), el SELECTOR DE TIENDA del mostrador
+ * y el despliegue (`ops:check-deployment`) tienen que DECIR LO MISMO, y dos
+ * listas de tiendas son dos verdades.
  *
  * Y NO SE ESCONDE: la lista dice cuantas tiendas de demostracion ha dejado
  * fuera, para que el operador sepa que el numero de la puerta no es el numero
@@ -93,5 +94,39 @@ final class BusinessStores
         return 'Tiendas de demostracion excluidas: '.$excluidas.($excluidas > 0
             ? ' (no es una tienda del negocio: sus saldos no se certifican).'
             : '.');
+    }
+
+    /**
+     * LAS TIENDAS DE DEMOSTRACION ACTIVAS.
+     *
+     * Y SON LAS ACTIVAS, y no todas: una tienda de demostracion desactivada es
+     * una tienda de mentira que ya no esta en juego, y no hay nada que avisar
+     * de ella.
+     *
+     * Y EL CODIGO NATURAL SALE DE AQUI: el codigo de la demostracion es un
+     * DATO, y el que lo escribe (la sembradora) y el que lo lee (esta clase)
+     * son el MISMO dato.
+     *
+     * @return list<array{id: int, name: string, code_name: string|null}>
+     */
+    public function demoStores(): array
+    {
+        $tiendas = $this->connection->table('stores')
+            ->where('status', true)
+            ->where('code_name', self::DEMO_CODE_NAME)
+            ->orderBy('id')
+            ->get(['id', 'name', 'code_name']);
+
+        $stores = [];
+
+        foreach ($tiendas as $tienda) {
+            $stores[] = [
+                'id' => (int) $tienda->id,
+                'name' => (string) $tienda->name,
+                'code_name' => $tienda->code_name,
+            ];
+        }
+
+        return $stores;
     }
 }
