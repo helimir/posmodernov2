@@ -3,6 +3,7 @@
 use App\Models\Sale;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Tests\Fixtures\PosFixture;
 
 /**
  * La costura — el comando de humo hace una VENTA REAL y enseña su anatomía.
@@ -195,4 +196,47 @@ test('test_el_comando_sale_con_codigo_cero_y_nombra_el_documento_el_control_el_t
         ->and($salida)->toContain((string) $totales->grand_total)
         ->and($salida)->toContain('Ajuste de redondeo')
         ->and($salida)->toContain((string) $totales->rounding_adjustment);
+});
+
+/**
+ * F3-62-T — LA VENTA DE HUMO SIGUE SIENDO EN LA TIENDA DE DEMOSTRACION, Y LA
+ * ENCUENTRA POR SU CLAVE NATURAL.
+ *
+ * REGLA que fija: *la venta de humo es en la tienda de demostracion, y la
+ * busca por su CODIGO NATURAL*. El POS no ofrece la tienda de demostracion
+ * (no es una tienda del negocio), pero la venta de humo es una prueba del
+ * DOMINIO y esa prueba es en la tienda de demostracion: es la que tiene el
+ * catalogo, el stock y las series sembrados.
+ *
+ * Y POR QUE POR LA CLAVE NATURAL Y NO POR EL ID: un id suelto es un accidento
+ * de la base. Con una tienda MAS ANTIGUA delante (que no tiene perfil fiscal
+ * ni series), un comando que buscara "la primera tienda" venderia en ella y
+ * fallaria, o venderia en la tienda equivocada sin decir nada.
+ */
+test('test_la_venta_de_humo_encuentra_la_tienda_de_demostracion_por_su_clave_natural', function () {
+    // Una tienda MAS ANTIGUA que la de demostracion, y con otro codigo: no
+    // tiene perfil fiscal, ni series, ni catalogo.
+    $otra = (int) DB::table('stores')->insertGetId([
+        'name' => 'Sucursal Norte',
+        'code_name' => 'NEGOCIO-'.uniqid(),
+        'sort_order' => 0,
+        'status' => true,
+        'feedback_status' => 'ready',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    // Y la de demostracion, sembrada DESPUES (con un id mas alto).
+    $escenario = PosFixture::escenario();
+
+    $codigo = Artisan::call('ops:smoke-sale');
+
+    $sale = Sale::query()->latest('id')->first();
+
+    expect($codigo)->toBe(0)
+        // La venta es en la tienda de DEMOSTRACION: la que tiene el catalogo
+        // y las series, la que se busca por su codigo natural.
+        ->and((int) $sale->store_id)->toBe((int) $escenario['store_id'])
+        // Y NO en la otra, que esta antes.
+        ->and((int) $sale->store_id)->not->toBe($otra);
 });

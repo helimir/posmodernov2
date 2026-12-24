@@ -8,6 +8,7 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\Enums\ProviderKind;
 use App\Domain\Fiscal\FiscalProviderResolver;
 use App\Domain\Fiscal\StoreFiscalProfileResolver;
+use App\Domain\Stores\BusinessStores;
 use App\Models\Store;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -105,6 +106,18 @@ final class PosContext
      * @var list<int>|null
      */
     private ?array $ambito = null;
+
+    /**
+     * La REGLA de que tienda cuenta, ya resuelta.
+     */
+    private ?BusinessStores $businessStores = null;
+
+    /**
+     * LAS TIENDAS DEL NEGOCIO, ya leidas.
+     *
+     * @var array{stores: list<array{id: int, name: string, code_name: string|null}>, demo_excluded: int}|null
+     */
+    private ?array $negocio = null;
 
     /**
      * @param  Connection  $connection  La MISMA conexion que usa el checkout:
@@ -461,13 +474,18 @@ final class PosContext
      *
      * Y SIN USUARIO NO HAY SESION QUE CONSULtar: la consola no tiene tienda
      * activa, y su tienda es la primera activa del sistema.
+     *
+     * Y LA TIENDA DE DEMOSTRACION NO ES UNA OPCION: si no hay ninguna tienda
+     * del negocio donde la persona pueda operar, la caja se abre en la tienda
+     * de demostracion SOLO si la instalacion es una demostracion (es decir,
+     * si no tiene ninguna tienda del negocio). Ver `tiendaDeDemostracion()`.
      */
     public function activeStoreId(): ?int
     {
         $permitidas = $this->permittedStoreIds();
 
         if ($permitidas === []) {
-            return null;
+            return $this->tiendaDeDemostracion();
         }
 
         if ($this->userId !== null) {
@@ -482,26 +500,82 @@ final class PosContext
     }
 
     /**
+     * LA TIENDA DE DEMOSTRACION, CUANDO ES LA TIENDA DE LA INSTALACION.
+     *
+     * REGLA que fija este metodo: *la tienda de demostracion es la tienda de
+     * una instalacion de DEMOSTRACION, y de ninguna otra*. Una instalacion
+     * recien sembrada no tiene ninguna tienda del negocio (la unica que hay es
+     * la de demostracion, con su catalogo, su stock y sus series), y una caja
+     * sin tienda no tiene donde cobrar: ahi la tienda de demostracion ES la
+     * tienda.
+     *
+     * Y "LA INSTALACION DE DEMOSTRACION" ES LA QUE NO TIENE NINGUNA TIENDA
+     * DONDE LA CAJA PUEDA COBRAR: en cuanto la instalacion tiene una tienda
+     * del negocio con moneda, la de demostracion es el resto que vino de la
+     * semilla, y ahi avisa el despliegue (`ops:check-deployment`) para que la
+     * desactive.
+     *
+     * @return int|null La tienda de demostracion, si la persona puede operar
+     *                  en ella; `null` si no hay ninguna.
+     */
+    private function tiendaDeDemostracion(): ?int
+    {
+        // La instalacion TIENE una tienda donde la caja puede cobrar: la de
+        // demostracion no es la tienda de nadie, y una persona sin tienda
+        // donde cobrar se queda sin caja (que se dice), no con una tienda de
+        // mentira.
+        if ($this->businessStores()->withCurrency(
+            array_column($this->negocio()['stores'], 'id')
+        ) !== []) {
+            return null;
+        }
+
+        $candidatas = $this->candidatas();
+
+        foreach ($this->businessStores()->demoStores() as $tienda) {
+            if (! in_array($tienda['id'], $candidatas, true)) {
+                continue;
+            }
+
+            // Y la caja tiene que PODER COBRAR en ella: la tienda de
+            // demostracion sembrada tiene su perfil fiscal, y una que no lo
+            // tiene no es una tienda donde se cobre.
+            if ($this->businessStores()->withCurrency([$tienda['id']]) === []) {
+                continue;
+            }
+
+            return $tienda['id'];
+        }
+
+        return null;
+    }
+
+    /**
      * Las TIENDAS donde el usuario puede OPERAR.
      *
      * REGLA que fija este metodo: *se puede operar donde se esta vinculado Y
-     * dentro del ambito del rol*. Las dos cosas, y en ese orden: el vinculo
-     * dice dentro de cual se opera, y el ambito del rol es la frontera. Un
-     * vinculo fuera del ambito no habilita nada, y un ambito sin vinculo
-     * deja al superusuario y al contador (que no tienen vinculos) en todas
-     * las tiendas del ambito.
+     * dentro del ambito del rol Y la tienda es del NEGOCIO Y la caja puede
+     * cobrar ahi*. Las cuatro cosas, y en ese orden: el vinculo dice dentro de
+     * cual se opera, el ambito del rol es la frontera, la tienda de
+     * DEMOSTRACION no es una tienda del negocio (no tiene cuentas, ni perfil
+     * fiscal de produccion, ni nada del negocio), y una tienda sin MONEDA no
+     * es una tienda donde la caja pueda cobrar.
+     *
+     * Y LA REGLA DE QUE TIENDA CUENTA LA DICE `BusinessStores`, la MISMA que
+     * leen la puerta del arranque y el checklist del corte: el mostrador no
+     * tiene su propia nocion de que tienda cuenta. Si la tuviera, habria dos
+     * verdades, y la segunda se queda atras: en una instalacion real, el cajero
+     * podria operar y vender en la tienda de demostracion.
      *
      * @return list<int> Los ids de las tiendas, en el orden en que se ofrecen.
      */
     public function permittedStoreIds(): array
     {
-        $vinculadas = $this->linkedStoreIds();
+        $idsDelNegocio = array_column($this->negocio()['stores'], 'id');
 
-        if ($vinculadas !== []) {
-            return $vinculadas;
-        }
+        $candidatas = array_values(array_intersect($this->candidatas(), $idsDelNegocio));
 
-        return $this->activeStoreIdsInScope();
+        return $this->businessStores()->withCurrency($candidatas);
     }
 
     /**
@@ -542,6 +616,46 @@ final class PosContext
         }
 
         return $tiendas;
+    }
+
+    /**
+     * LAS TIENDAS donde la persona PODRIA operar, sin la regla del negocio: el
+     * vinculo por tienda y el ambito del rol.
+     *
+     * @return list<int>
+     */
+    private function candidatas(): array
+    {
+        $vinculadas = $this->linkedStoreIds();
+
+        if ($vinculadas !== []) {
+            return $vinculadas;
+        }
+
+        return $this->activeStoreIdsInScope();
+    }
+
+    /**
+     * LAS TIENDAS DEL NEGOCIO: las que cuentan.
+     *
+     * Y LA REGLA ES LA DE `BusinessStores`, la misma que leen la puerta del
+     * arranque (`ops:check-opening-balances`) y el checklist del corte
+     * (`ops:opening-balances-checklist`): la tienda de demostracion NO es una
+     * tienda del negocio.
+     *
+     * @return array{stores: list<array{id: int, name: string, code_name: string|null}>, demo_excluded: int}
+     */
+    private function negocio(): array
+    {
+        return $this->negocio ??= $this->businessStores()->ofTheBusiness();
+    }
+
+    /**
+     * LA REGLA de que tienda cuenta, en su unico sitio.
+     */
+    private function businessStores(): BusinessStores
+    {
+        return $this->businessStores ??= new BusinessStores($this->connection);
     }
 
     /**

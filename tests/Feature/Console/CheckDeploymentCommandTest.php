@@ -1,6 +1,8 @@
 <?php
 
+use App\Domain\Stores\BusinessStores;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 /**
  * F3-23 — la comprobacion del despliegue.
@@ -128,4 +130,74 @@ test('test_el_comando_de_despliegue_no_afirma_que_el_trabajador_y_el_planificado
     expect($codigo)->toBe(0, $salida)
         ->and($salida)->toContain('queue:work')
         ->and($salida)->toContain('schedule:run');
+});
+
+/**
+ * F3-62-T — EL DESPLIEGUE AVISA SI LA TIENDA DE DEMOSTRACION ESTA ACTIVA.
+ *
+ * REGLA que fija: *una tienda de demostracion ACTIVA se avisa, y no se
+ * bloquea*. Un dato de una instalacion real se avisa: quien decide es la
+ * persona, no el script. Y el aviso dice QUE HAY QUE HACER, porque un aviso
+ * sin remedio obliga a otra ronda de busqueda.
+ *
+ * Y POR QUE AVISA Y NO FALLA: la tienda de demostracion la siembran los
+ * sembradores, asi que esta en la base recien sembrada (y en la de
+ * demostracion, donde es la tienda donde se cobra). Fallar por su presencia
+ * seria romper la instalacion de demostracion; avisar la deja en manos de
+ * quien despliega.
+ */
+test('test_el_despliegue_avisa_si_la_tienda_de_demostracion_esta_activa', function () {
+    config([
+        'app.url' => 'https://pos.ejemplo.test',
+        'queue.default' => 'redis',
+    ]);
+
+    // La tienda de demostracion, ACTIVA.
+    DB::table('stores')->insert([
+        'name' => 'Tienda de demostracion',
+        'code_name' => BusinessStores::DEMO_CODE_NAME,
+        'sort_order' => 0,
+        'status' => true,
+        'feedback_status' => 'ready',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $codigo = Artisan::call('ops:check-deployment');
+
+    $salida = Artisan::output();
+
+    // AVISA, y el codigo de salida NO cambia: avisa, no bloquea.
+    expect($codigo)->toBe(0, $salida)
+        ->and($salida)->toContain('AVISA')
+        ->and($salida)->toContain('Tienda de demostracion')
+        // Y el aviso dice QUE HAY QUE HACER.
+        ->and($salida)->toContain('desactivarla');
+});
+
+/**
+ * Y SI ESTA DESACTIVADA, NO HAY NADA QUE AVISAR.
+ */
+test('test_el_despliegue_no_avisa_si_la_tienda_de_demostracion_esta_desactivada', function () {
+    config([
+        'app.url' => 'https://pos.ejemplo.test',
+        'queue.default' => 'redis',
+    ]);
+
+    DB::table('stores')->insert([
+        'name' => 'Tienda de demostracion',
+        'code_name' => BusinessStores::DEMO_CODE_NAME,
+        'sort_order' => 0,
+        'status' => false,
+        'feedback_status' => 'ready',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $codigo = Artisan::call('ops:check-deployment');
+
+    $salida = Artisan::output();
+
+    expect($codigo)->toBe(0, $salida)
+        ->and($salida)->not->toContain('Tienda de demostracion');
 });

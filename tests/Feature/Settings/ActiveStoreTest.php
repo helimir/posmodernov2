@@ -2,6 +2,7 @@
 
 use App\Domain\Accounting\CashRegisterService;
 use App\Domain\Auth\Enums\Permission;
+use App\Domain\Stores\BusinessStores;
 use App\Models\User;
 use App\Support\Pos\PosContext;
 use Illuminate\Support\Facades\DB;
@@ -21,7 +22,7 @@ use Tests\Fixtures\PosFixture;
  * tienda donde se esta OPERANDO AHORA, no un dato de la persona. El legacy
  * hacia lo mismo (`$_SESSION['store_id']`), y el ambito es el de la sesion:
  * dos personas en el mismo navegador pueden estar en tiendas distintas, y la
- * sesion es lo que separa una de otra.
+ * sesion es lo que separa a una de otra.
  *
  * Y EL AMBITO DEL ROL NO SE TOCA: el selector elige DONDE se opera, no lo que
  * se puede leer. El ambito del rol sigue siendo el de las listas y de los
@@ -32,15 +33,23 @@ use Tests\Fixtures\PosFixture;
  * tienda y el servidor la COMPRUEBA contra las tiendas donde el usuario puede
  * operar. Una tienda que no esta permitida se rechaza con un 422, y el
  * contexto sigue siendo el de antes.
+ *
+ * Y LA TIENDA DE DEMOSTRACION NO ES UNA TIENDA QUE SE PUEDA ELEGIR (F3-62): no
+ * es una tienda del negocio. Y EL ESCENARIO DE ESTE FICHERO LO DICE: la tienda
+ * sembrada (que tiene el catalogo, el stock, las series y el plan de cuentas
+ * del escenario) cambia de CODIGO y se convierte en una tienda DEL NEGOCIO, y
+ * la fila con el codigo de la demostracion es una tienda nueva. La regla es
+ * del CODIGO NATURAL, no de la fila: una prueba que solo usara la fila
+ * sembrada probaria el nombre de una fila, no la regla.
  */
 test('test_la_tienda_activa_se_guarda_en_la_sesion_y_sobrevive_a_la_peticion_siguiente', function () {
     $escenario = selector_escenario();
 
     // La peticion que CAMBIA la tienda activa.
     $this->actingAs($escenario['usuario'])
-        ->putJson('/api/tienda-activa', ['store_id' => $escenario['tienda_demo']])
+        ->putJson('/api/tienda-activa', ['store_id' => $escenario['tienda_negocio']])
         ->assertOk()
-        ->assertJsonPath('id', $escenario['tienda_demo']);
+        ->assertJsonPath('id', $escenario['tienda_negocio']);
 
     // Y la peticion SIGUIENTE ya ve la tienda nueva: la sesion la recuerda.
     $this->actingAs($escenario['usuario'])
@@ -48,8 +57,8 @@ test('test_la_tienda_activa_se_guarda_en_la_sesion_y_sobrevive_a_la_peticion_sig
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->component('pos/index')
-            ->where('store.id', $escenario['tienda_demo'])
-            ->where('store.name', 'Tienda de demostracion')
+            ->where('store.id', $escenario['tienda_negocio'])
+            ->where('store.name', 'Sucursal Centro')
             ->etc());
 });
 
@@ -76,7 +85,7 @@ test('test_cambiar_la_tienda_activa_se_anota_en_la_auditoria', function () {
     $escenario = selector_escenario();
 
     $this->actingAs($escenario['usuario'])
-        ->putJson('/api/tienda-activa', ['store_id' => $escenario['tienda_demo']])
+        ->putJson('/api/tienda-activa', ['store_id' => $escenario['tienda_negocio']])
         ->assertOk();
 
     $anotacion = DB::table('audit_logs')
@@ -86,8 +95,8 @@ test('test_cambiar_la_tienda_activa_se_anota_en_la_auditoria', function () {
 
     expect($anotacion)->not->toBeNull('El cambio de la tienda activa no quedo auditado.')
         ->and((int) $anotacion->user_id)->toBe((int) $escenario['usuario']->id)
-        ->and((int) $anotacion->entity_id)->toBe($escenario['tienda_demo'])
-        ->and((int) $anotacion->store_id)->toBe($escenario['tienda_demo']);
+        ->and((int) $anotacion->entity_id)->toBe($escenario['tienda_negocio'])
+        ->and((int) $anotacion->store_id)->toBe($escenario['tienda_negocio']);
 });
 
 test('test_la_caja_cobra_en_la_tienda_activa_y_no_en_la_primera', function () {
@@ -95,7 +104,7 @@ test('test_la_caja_cobra_en_la_tienda_activa_y_no_en_la_primera', function () {
 
     // La caja esta en la tienda ELEGIDA, no en la primera del vinculo.
     $this->actingAs($escenario['usuario'])
-        ->putJson('/api/tienda-activa', ['store_id' => $escenario['tienda_demo']])
+        ->putJson('/api/tienda-activa', ['store_id' => $escenario['tienda_negocio']])
         ->assertOk();
 
     $this->actingAs($escenario['usuario'])
@@ -121,25 +130,33 @@ test('test_la_caja_cobra_en_la_tienda_activa_y_no_en_la_primera', function () {
     $venta = DB::table('sales')->orderByDesc('id')->first();
 
     expect($venta)->not->toBeNull()
-        ->and((int) $venta->store_id)->toBe($escenario['tienda_demo']);
+        ->and((int) $venta->store_id)->toBe($escenario['tienda_negocio']);
 });
 
 test('test_el_ambito_del_rol_no_se_mueve_con_el_selector', function () {
     $escenario = selector_escenario();
 
-    // Antes del cambio, el ambito del rol son las dos tiendas.
+    // Antes del cambio, el ambito del rol son las tres tiendas de dentro.
     expect((new PosContext(DB::connection(), (int) $escenario['usuario']->id))->scopeIds())
-        ->toEqualCanonicalizing([$escenario['tienda_al_lado'], $escenario['tienda_demo']]);
+        ->toEqualCanonicalizing([
+            $escenario['tienda_al_lado'],
+            $escenario['tienda_negocio'],
+            $escenario['tienda_demo'],
+        ]);
 
     $this->actingAs($escenario['usuario'])
-        ->putJson('/api/tienda-activa', ['store_id' => $escenario['tienda_demo']])
+        ->putJson('/api/tienda-activa', ['store_id' => $escenario['tienda_negocio']])
         ->assertOk();
 
     // Y despues, el MISMO ambito: el selector elige donde se opera, no lo que
     // se puede leer. El `StoreScope` de las ventas (F3-04) sigue siendo el del
     // rol.
     expect((new PosContext(DB::connection(), (int) $escenario['usuario']->id))->scopeIds())
-        ->toEqualCanonicalizing([$escenario['tienda_al_lado'], $escenario['tienda_demo']]);
+        ->toEqualCanonicalizing([
+            $escenario['tienda_al_lado'],
+            $escenario['tienda_negocio'],
+            $escenario['tienda_demo'],
+        ]);
 });
 
 test('test_el_selector_no_se_ofrece_a_un_rol_sin_el_permiso_de_elegir_tienda', function () {
@@ -173,12 +190,15 @@ test('test_el_selector_no_se_ofrece_a_un_rol_sin_el_permiso_de_elegir_tienda', f
 /**
  * La TIENDA DE AL LADO: una segunda tienda, con el pais y el perfil fiscal de
  * la de demostracion.
+ *
+ * Y CON UN CODIGO PROPIO: el codigo natural de la demostracion es el de la
+ * demostracion, y una tienda con ese codigo es una tienda de mentira (F3-62).
  */
-function selector_tienda_al_lado(?int $countryId, ?int $profileId): int
+function selector_tienda_al_lado(?int $countryId, ?int $profileId, ?string $codeName = null): int
 {
     return (int) DB::table('stores')->insertGetId([
         'name' => 'Tienda de al lado del selector',
-        'code_name' => 'AL-LADO-'.uniqid(),
+        'code_name' => $codeName ?? 'AL-LADO-'.uniqid(),
         'country_id' => $countryId,
         'fiscal_profile_id' => $profileId,
         'sort_order' => 9,
@@ -190,14 +210,20 @@ function selector_tienda_al_lado(?int $countryId, ?int $profileId): int
 }
 
 /**
- * El ESCENARIO del selector: dos tiendas dentro del ambito del rol (la de
- * demostracion y la de al lado) y una tercera FUERA del ambito, con un rol
- * que alcanza las dos primeras y una persona con vinculo por las tres, con la
- * de al lado PRIMERO (la que el contexto elegiria sin selector).
+ * El ESCENARIO del selector: tres tiendas dentro del ambito del rol (la del
+ * negocio, la de al lado y la de demostracion) y una cuarta FUERA del ambito,
+ * con un rol que alcanza las tres primeras y una persona con vinculo por las
+ * cuatro, con la de al lado PRIMERO (la que el contexto elegiria sin selector).
+ *
+ * Y LA TIENDA DE DEMOSTRACION: la fila con el codigo natural de la
+ * demostracion. Y LA TIENDA DEL NEGOCIO: la de la semilla, con el catalogo,
+ * el stock, las series y el plan de cuentas del escenario, pero con OTRO
+ * codigo (la regla es del codigo, no de la fila).
  *
  * @return array{
- *     tienda_demo: int,
+ *     tienda_negocio: int,
  *     tienda_al_lado: int,
+ *     tienda_demo: int,
  *     tienda_fuera: int,
  *     product_id: int,
  *     payment_method_id: int,
@@ -213,6 +239,22 @@ function selector_escenario(): array
     $paisId = DB::table('stores')->where('id', $escenario['store_id'])->value('country_id');
     $perfilId = DB::table('stores')->where('id', $escenario['store_id'])->value('fiscal_profile_id');
 
+    // La tienda de la semilla cambia de CODIGO: en cuanto su codigo deja de ser
+    // el de la demostracion, es una tienda DEL NEGOCIO (con el catalogo, el
+    // stock, las series y el plan de cuentas del escenario).
+    DB::table('stores')->where('id', $escenario['store_id'])->update([
+        'name' => 'Sucursal Centro',
+        'code_name' => 'NEGOCIO-'.uniqid(),
+    ]);
+
+    // Y la tienda DE DEMOSTRACION es una fila nueva, con el codigo natural de
+    // la demostracion.
+    $tiendaDemo = selector_tienda_al_lado(
+        $paisId === null ? null : (int) $paisId,
+        $perfilId === null ? null : (int) $perfilId,
+        BusinessStores::DEMO_CODE_NAME
+    );
+
     $tiendaAlLado = selector_tienda_al_lado(
         $paisId === null ? null : (int) $paisId,
         $perfilId === null ? null : (int) $perfilId
@@ -223,20 +265,25 @@ function selector_escenario(): array
         $perfilId === null ? null : (int) $perfilId
     );
 
-    // El ROL: alcanza las dos tiendas del ambito y NO la de fuera.
+    // El ROL: alcanza las tres tiendas de dentro y NO la de fuera.
     $rol = PermissionFixture::rol('cajero-dos-tiendas-'.uniqid(), [
         Permission::PosAccess->value,
         Permission::SalesCreate->value,
         Permission::StoreSelect->value,
     ]);
 
-    PermissionFixture::ambito($rol, [$tiendaAlLado, $escenario['store_id']]);
+    PermissionFixture::ambito($rol, [$tiendaAlLado, (int) $escenario['store_id'], $tiendaDemo]);
 
-    // La PERSONA: con vinculo por las tres, y con la de al lado PRIMERO: sin
+    // La PERSONA: con vinculo por las cuatro, y con la de al lado PRIMERO: sin
     // selector, la tienda de la caja seria la de al lado.
-    $usuario = PermissionFixture::usuarioEnTiendas($rol, [$tiendaAlLado, $escenario['store_id'], $tiendaFuera]);
+    $usuario = PermissionFixture::usuarioEnTiendas($rol, [
+        $tiendaAlLado,
+        (int) $escenario['store_id'],
+        $tiendaDemo,
+        $tiendaFuera,
+    ]);
 
-    // La CAJA DEL DIA de la tienda de demostracion, para el cobro: la caja
+    // La CAJA DEL DIA de la tienda del negocio, para el cobro: la caja
     // abierta es de la tienda donde se cobra.
     (new CashRegisterService(DB::connection()))->open(
         (int) $escenario['store_id'],
@@ -247,8 +294,9 @@ function selector_escenario(): array
     );
 
     return [
-        'tienda_demo' => (int) $escenario['store_id'],
+        'tienda_negocio' => (int) $escenario['store_id'],
         'tienda_al_lado' => $tiendaAlLado,
+        'tienda_demo' => $tiendaDemo,
         'tienda_fuera' => $tiendaFuera,
         'product_id' => (int) $escenario['product_id'],
         'payment_method_id' => (int) $escenario['payment_method_id'],
