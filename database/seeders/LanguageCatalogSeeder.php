@@ -1458,6 +1458,28 @@ class LanguageCatalogSeeder extends Seeder
                 'No puedes quitarte tu propio rol de superusuario: sin él no se puede volver a asignar ni administrar a los usuarios.',
             ],
 
+            // El ALTA de una persona: los motivos por los que se rechaza.
+            //
+            // Y SON DEL CATALOGO por el mismo motivo que el resto: el motivo
+            // lo lee quien da de alta a un cajero, y un motivo en castellano
+            // escrito en el controlador es un motivo que no se traduce.
+            'user.alta_identidad_invalida' => [
+                'The email or the username of the person is not valid: they have to be unique.',
+                'El correo o el usuario de la persona no es válido: tienen que ser únicos.',
+            ],
+            'user.alta_datos_invalidos' => [
+                'The data of the person is not valid: check the name, the role, the password and the stores.',
+                'Los datos de la persona no son válidos: revisa el nombre, el rol, la contraseña y las tiendas.',
+            ],
+            'user.alta_tienda_no_disponible' => [
+                'That store is not available to enrol a person: the stores of the business are the ones that count.',
+                'Esa tienda no está disponible para dar de alta a una persona: las que cuentan son las tiendas del negocio.',
+            ],
+            'user.alta_tienda_fuera_del_ambito' => [
+                'The role {role} does not reach the store {store}: widen its scope in the roles screen.',
+                'El rol {role} no alcanza la tienda {store}: amplía su ámbito en la pantalla de roles.',
+            ],
+
             // La PUERTA: la sesion y los permisos.
             'auth.sin_sesion' => [
                 'There is no open session: this screen needs a user with permission.',
@@ -2032,6 +2054,7 @@ class LanguageCatalogSeeder extends Seeder
             'common.paid_from' => ['Paid from', 'Pagado desde'],
             'common.paper_contingency' => ['Paper contingency', 'Contingencia de papel'],
             'common.password' => ['Password', 'Contraseña'],
+            'common.password_confirmation' => ['Repeat the password', 'Repite la contraseña'],
             'common.people' => ['People', 'Personas'],
             'common.permissions' => ['Permissions', 'Permisos'],
             'common.phone' => ['Phone', 'Teléfono'],
@@ -2092,6 +2115,7 @@ class LanguageCatalogSeeder extends Seeder
             'common.transport' => ['Transport', 'Transporte'],
             'common.unit' => ['Unit', 'Unidad'],
             'common.unit_price' => ['Unit price', 'Precio unitario'],
+            'common.username' => ['Username', 'Usuario'],
             'common.users' => ['Users', 'Usuarios'],
             'common.value' => ['Value', 'Valor'],
             'common.valued_inventory' => ['Valued inventory', 'Inventario valuado'],
@@ -2501,6 +2525,19 @@ class LanguageCatalogSeeder extends Seeder
             // ---------------------------------------------------------------
             'users.index.role_error' => ['The role could not be assigned.', 'No se pudo asignar el rol.'],
             'users.index.role_of' => ['Role of {name}', 'Rol de {name}'],
+
+            // El ALTA de una persona (F3-71).
+            'users.index.new_person' => ['New person', 'Nueva persona'],
+            'users.index.new_person_body' => [
+                'The role brings the permissions and the frontier of the stores; the stores below are where the person operates.',
+                'El rol trae los permisos y la frontera de las tiendas; las tiendas de abajo son donde opera la persona.',
+            ],
+            'users.index.stores_hint' => [
+                'At least one store: a person without a store cannot charge.',
+                'Al menos una tienda: una persona sin tienda no puede cobrar.',
+            ],
+            'users.index.create_error' => ['The person could not be created.', 'No se pudo crear la persona.'],
+            'users.index.created' => ['The person has been created.', 'La persona se ha creado.'],
 
             // ---------------------------------------------------------------
             // `welcome.*`: el copy de esta area.

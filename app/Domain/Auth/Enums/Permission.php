@@ -246,6 +246,19 @@ enum Permission: string
     /** Ver los usuarios y sus roles. */
     case UserRead = 'user.read';
 
+    /**
+     * DAR DE ALTA a una persona: su nombre, su correo, su clave, su rol y su
+     * ambito de tiendas.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `user.update` A PROPOSITO: *asignar un rol
+     * a quien ya esta es supervisar; dar de alta a una persona es
+     * INSTALARLA*. Quien cambia un rol no puede por eso crear personas: son
+     * dos actos distintos, con dos firmas distintas. Y el que INSTALA es el
+     * superusuario, el mismo criterio con el que la F3-01 dejo la
+     * instalacion fiscal (`fiscal.create`) en sus manos.
+     */
+    case UserCreate = 'user.create';
+
     /** Cambiar el rol de un usuario. */
     case UserUpdate = 'user.update';
 
@@ -550,6 +563,7 @@ enum Permission: string
             self::ReportExport => 'Export the reports',
             self::AuditRead => 'View the business audit trail',
             self::UserRead => 'View users',
+            self::UserCreate => 'Create people',
             self::UserUpdate => 'Assign user roles',
             self::RoleRead => 'View roles',
             self::RoleUpdate => 'Update role permissions',
