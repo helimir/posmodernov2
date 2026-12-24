@@ -173,61 +173,6 @@ test('test_en_una_instalacion_de_demostracion_la_caja_cobra_en_la_tienda_de_demo
 });
 
 /**
- * Y UNA TIENDA SIN MONEDA NO ES UNA TIENDA DONDE LA CAJA COBRA: una tienda sin
- * perfil fiscal ni pais no tiene moneda, y el motor de impuestos no puede
- * cobrar ahi. La instalacion de DEMOSTRACION (la que se siembra) tiene la
- * tienda de demostracion y, quiza, un almacen de mas (como el que usa el E2E
- * de las transferencias): con ese almacen delante, la caja sigue en la tienda
- * de demostracion, porque es la unica donde puede cobrar.
- */
-test('test_una_tienda_sin_moneda_no_toma_el_lugar_de_la_tienda_de_demostracion', function () {
-    $escenario = PosFixture::escenario();
-
-    PermissionFixture::catalogo();
-
-    // Un almacen de mas, SIN MONEDA: ni perfil fiscal ni pais. Es el almacen
-    // que se crea por debajo en el E2E de las transferencias.
-    $almacen = (int) DB::table('stores')->insertGetId([
-        'name' => 'Almacen destino del E2E',
-        'code_name' => 'E2E-ALMACEN',
-        'sort_order' => 99,
-        'status' => true,
-        'feedback_status' => 'ready',
-        'created_at' => now(),
-        'updated_at' => now(),
-    ]);
-
-    $rol = PermissionFixture::rol('cajero-de-demostracion-'.uniqid(), [
-        Permission::PosAccess->value,
-        Permission::SalesCreate->value,
-        Permission::SalesRead->value,
-        Permission::StoreSelect->value,
-    ]);
-
-    $usuario = PermissionFixture::usuarioEnTiendas($rol, [(int) $escenario['store_id']]);
-
-    // La caja sigue en la tienda de demostracion: es la unica donde puede
-    // cobrar.
-    $this->actingAs($usuario)
-        ->get('/caja')
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('store.id', (int) $escenario['store_id'])
-            ->etc());
-
-    // Y el almacen sin moneda NO se ofrece: un boton que va a fallar no es un
-    // boton.
-    $this->actingAs($usuario)
-        ->get('/ventas')
-        ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
-            ->where('active_store.stores', fn (mixed $tiendas): bool => count($tiendas) === 0)
-            ->etc());
-
-    expect($almacen)->toBeGreaterThan(0);
-});
-
-/**
  * EL ESCENARIO CON LAS DOS TIENDAS: la de DEMOSTRACION (que no es del
  * negocio) y una del NEGOCIO.
  *

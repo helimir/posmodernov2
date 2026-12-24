@@ -36,11 +36,30 @@ const CREATE_STORE = `
         return;
     }
 
+    // La tienda de DEMOSTRACION: el MODELO de una tienda de la instalacion (el
+    // pais, el perfil fiscal y la zona horaria). Y es que el POS ya no ofrece
+    // la tienda de demostracion (F3-62): el almacen de destino es una tienda
+    // DEL NEGOCIO, y una tienda sin moneda es una tienda donde la caja no
+    // puede cobrar.
+    $demostracion = \\Illuminate\\Support\\Facades\\DB::table('stores')->where('code_name', 'DEMO')->first();
+
     $id = \\Illuminate\\Support\\Facades\\DB::table('stores')->insertGetId([
         'name' => 'Almacen destino del E2E',
         'code_name' => 'E2E-ALMACEN',
+        'country_id' => $demostracion->country_id,
+        'fiscal_profile_id' => $demostracion->fiscal_profile_id,
         'status' => true,
         'sort_order' => 99,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    // Y la CONFIGURACION: la zona horaria de la tienda de demostracion (el dia
+    // de negocio es el de la TIENDA, no el del servidor).
+    \\Illuminate\\Support\\Facades\\DB::table('store_settings')->insert([
+        'store_id' => $id,
+        'timezone' => \\Illuminate\\Support\\Facades\\DB::table('store_settings')
+            ->where('store_id', $demostracion->id)->value('timezone'),
         'created_at' => now(),
         'updated_at' => now(),
     ]);
@@ -136,6 +155,7 @@ export interface E2eProduct {
  */
 export interface E2eTransferScenario {
     store: { id: number; name: string };
+    origen: { id: number; name: string };
     currency: PosCurrency;
     lot: E2eLot;
     product: E2eProduct;
@@ -149,6 +169,11 @@ export interface E2eTransferScenario {
  * REGLA que fija esta funcion: *el escenario sale de los PROPS de la
  * pagina*, no de una lista escrita aqui: la pagina es la que sabe que
  * almacen esta activo y que lote hay en el.
+ *
+ * Y EL ALMACEN DE ORIGEN: el que tiene el LOTE (la tienda de demostracion,
+ * con su catalogo y su stock). El POS ya no ofrece la tienda de demostracion
+ * (F3-62), asi que el almacen activo es el de destino, y el traslado sale
+ * del almacen que TIENE el stock: se elige en el formulario.
  */
 export async function escenarioDeLaPagina(page: Page): Promise<E2eTransferScenario> {
     const props = (await inertiaProps(page)) as {
@@ -156,14 +181,16 @@ export async function escenarioDeLaPagina(page: Page): Promise<E2eTransferScenar
         currency?: PosCurrency;
         lots?: E2eLot[];
         products?: E2eProduct[];
+        stores?: { id: number; name: string }[];
         transfers?: unknown[];
     };
 
     const store = props.store;
-    const lot = (props.lots ?? []).find((l) => l.store_id === store?.id && Number(l.available) > 0);
+    const lot = (props.lots ?? []).find((l) => Number(l.available) > 0);
     const product = (props.products ?? []).find((p) => p.id === lot?.product_id);
+    const origen = (props.stores ?? []).find((s) => s.id === lot?.store_id);
 
-    if (store === undefined || props.currency === undefined || lot === undefined || product === undefined) {
+    if (store === undefined || props.currency === undefined || lot === undefined || product === undefined || origen === undefined) {
         throw new Error(
             `El E2E no encuentra el almacen, la moneda, el lote ni el producto del escenario. Claves: ${Object.keys(props).join(', ')} | lotes: ${JSON.stringify(props.lots)} | productos: ${JSON.stringify(props.products)} | tienda: ${JSON.stringify(props.store)}`,
         );
@@ -171,6 +198,7 @@ export async function escenarioDeLaPagina(page: Page): Promise<E2eTransferScenar
 
     return {
         store,
+        origen,
         currency: props.currency,
         lot,
         product,
@@ -198,12 +226,16 @@ export function valorDeLaLinea(cantidad: string, coste: string, moneda: PosCurre
 }
 
 /**
- * ABRE EL ALTA de un traslado: el destino, el producto y el selector de lote
- * (abierto, para poder MIRAR el coste del lote).
+ * ABRE el ALTA de un traslado: el origen, el destino, el producto y el
+ * selector de lote (abierto, para poder MIRAR el coste del lote).
  *
  * REGLA que fija esta funcion: *el alta se hace por la PANTALLA*, con el
  * formulario y los selectores de verdad. Un E2E que escribiera el traslado por
  * debajo probaria la API, no la pantalla.
+ *
+ * Y EL ORIGEN SE ELIGE: el almacen que tiene el LOTE (la tienda de
+ * demostracion, con su catalogo). El almacen activo es el de destino, y el
+ * traslado sale del que tiene la mercaderia.
  */
 export async function abreElAlta(page: Page, destino: E2eStore): Promise<E2eTransferScenario> {
     await page.goto('/transferencias');
@@ -212,7 +244,11 @@ export async function abreElAlta(page: Page, destino: E2eStore): Promise<E2eTran
 
     await page.getByTestId('transfer-new').click();
 
-    // EL DESTINO: el almacen que recibe la mercaderia.
+    // El ORIGEN: el almacen que tiene el stock.
+    await page.locator('#transfer-source').click();
+    await page.getByRole('option', { name: escenario.origen.name }).click();
+
+    // El DESTINO: el almacen que recibe la mercaderia.
     await page.locator('#transfer-destination').click();
     await page.getByRole('option', { name: destino.name }).click();
 

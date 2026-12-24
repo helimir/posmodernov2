@@ -129,39 +129,4 @@ final class BusinessStores
 
         return $stores;
     }
-
-    /**
-     * LAS TIENDAS DONDE LA CAJA PUEDE COBRAR, de entre una lista.
-     *
-     * REGLA que fija este metodo: *la caja cobra donde hay MONEDA*. La moneda
-     * de una tienda sale de su perfil fiscal o de su pais, y una tienda sin
-     * ninguno de los dos no tiene moneda: el motor de impuestos no puede
-     * cobrar ahi, y ofrecerla en un selector es ofrecer un boton que va a
-     * fallar.
-     *
-     * Y EL ORDEN ES EL DE LA LISTA: el selector ofrece las tiendas en el orden
-     * del vinculo, y este metodo no lo cambia.
-     *
-     * @param  list<int>  $storeIds
-     * @return list<int>
-     */
-    public function withCurrency(array $storeIds): array
-    {
-        if ($storeIds === []) {
-            return [];
-        }
-
-        $conMoneda = $this->connection->table('stores')
-            ->leftJoin('fiscal_profiles', 'fiscal_profiles.id', '=', 'stores.fiscal_profile_id')
-            ->leftJoin('countries', 'countries.id', '=', 'stores.country_id')
-            ->whereIn('stores.id', $storeIds)
-            ->where(function ($consulta): void {
-                $consulta->whereNotNull('fiscal_profiles.default_currency_id')
-                    ->orWhereNotNull('countries.default_currency_id');
-            })
-            ->pluck('stores.id')
-            ->all();
-
-        return array_values(array_intersect($storeIds, array_map('intval', $conMoneda)));
-    }
 }

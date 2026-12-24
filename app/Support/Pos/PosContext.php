@@ -476,10 +476,9 @@ final class PosContext
      * activa, y su tienda es la primera activa del sistema.
      *
      * Y LA TIENDA DE DEMOSTRACION NO ES UNA OPCION: si no hay ninguna tienda
-     * del negocio donde la persona pueda cobrar, la caja se abre en la tienda
+     * del negocio donde la persona pueda operar, la caja se abre en la tienda
      * de demostracion SOLO si la instalacion es una demostracion (es decir,
-     * si no tiene ninguna otra tienda donde la caja pueda cobrar). Ver
-     * `tiendaDeDemostracion()`.
+     * si no tiene ninguna tienda del negocio). Ver `tiendaDeDemostracion()`.
      */
     public function activeStoreId(): ?int
     {
@@ -510,42 +509,28 @@ final class PosContext
      * sin tienda no tiene donde cobrar: ahi la tienda de demostracion ES la
      * tienda.
      *
-     * Y "LA INSTALACION DE DEMOSTRACION" ES LA QUE NO TIENE NINGUNA TIENDA
-     * DONDE LA CAJA PUEDA COBRAR: en cuanto la instalacion tiene una tienda
-     * del negocio con moneda, la de demostracion es el resto que vino de la
-     * semilla, y ahi avisa el despliegue (`ops:check-deployment`) para que la
-     * desactive.
+     * Y EN CUALQUIER OTRO CASO NO: en cuanto la instalacion tiene una tienda
+     * del negocio, la de demostracion es el resto que vino de la semilla, y ahi
+     * avisa el despliegue (`ops:check-deployment`) para que la desactive.
      *
      * @return int|null La tienda de demostracion, si la persona puede operar
      *                  en ella; `null` si no hay ninguna.
      */
     private function tiendaDeDemostracion(): ?int
     {
-        // La instalacion TIENE una tienda donde la caja puede cobrar: la de
-        // demostracion no es la tienda de nadie, y una persona sin tienda
-        // donde cobrar se queda sin caja (que se dice), no con una tienda de
-        // mentira.
-        if ($this->businessStores()->withCurrency(
-            array_column($this->negocio()['stores'], 'id')
-        ) !== []) {
+        // La instalacion TIENE tiendas del negocio: la de demostracion no es la
+        // tienda de nadie, y una persona sin tienda donde cobrar se queda sin
+        // caja (que se dice), no con una tienda de mentira.
+        if ($this->negocio()['stores'] !== []) {
             return null;
         }
 
         $candidatas = $this->candidatas();
 
         foreach ($this->businessStores()->demoStores() as $tienda) {
-            if (! in_array($tienda['id'], $candidatas, true)) {
-                continue;
+            if (in_array($tienda['id'], $candidatas, true)) {
+                return $tienda['id'];
             }
-
-            // Y la caja tiene que PODER COBRAR en ella: la tienda de
-            // demostracion sembrada tiene su perfil fiscal, y una que no lo
-            // tiene no es una tienda donde se cobre.
-            if ($this->businessStores()->withCurrency([$tienda['id']]) === []) {
-                continue;
-            }
-
-            return $tienda['id'];
         }
 
         return null;
@@ -555,12 +540,11 @@ final class PosContext
      * Las TIENDAS donde el usuario puede OPERAR.
      *
      * REGLA que fija este metodo: *se puede operar donde se esta vinculado Y
-     * dentro del ambito del rol Y la tienda es del NEGOCIO Y la caja puede
-     * cobrar ahi*. Las cuatro cosas, y en ese orden: el vinculo dice dentro de
-     * cual se opera, el ambito del rol es la frontera, la tienda de
-     * DEMOSTRACION no es una tienda del negocio (no tiene cuentas, ni perfil
-     * fiscal de produccion, ni nada del negocio), y una tienda sin MONEDA no
-     * es una tienda donde la caja pueda cobrar.
+     * dentro del ambito del rol Y la tienda es del NEGOCIO*. Las tres cosas,
+     * y en ese orden: el vinculo dice dentro de cual se opera, el ambito del
+     * rol es la frontera, y la tienda de DEMOSTRACION no es una tienda del
+     * negocio (no tiene cuentas, ni perfil fiscal de produccion, ni nada del
+     * negocio).
      *
      * Y LA REGLA DE QUE TIENDA CUENTA LA DICE `BusinessStores`, la MISMA que
      * leen la puerta del arranque y el checklist del corte: el mostrador no
@@ -574,9 +558,7 @@ final class PosContext
     {
         $idsDelNegocio = array_column($this->negocio()['stores'], 'id');
 
-        $candidatas = array_values(array_intersect($this->candidatas(), $idsDelNegocio));
-
-        return $this->businessStores()->withCurrency($candidatas);
+        return array_values(array_intersect($this->candidatas(), $idsDelNegocio));
     }
 
     /**
