@@ -1,3 +1,11 @@
+- [x] **F3-62** **El POS no ofrece la tienda de demostracion, y el despliegue avisa si la encuentra.** Dep:
+  F3-11, F3-61
+    - **F3-62 (PR #292, fusionada)**: el selector de tienda y la caja leen **la MISMA regla** que la puerta y el
+      checklist (`BusinessStores`): el POS ofrece **solo las tiendas del negocio** · si el ambito del usuario solo
+      tiene la tienda de demostracion, el selector **no ofrece nada** · **`ops:check-deployment` AVISA** (no
+      bloquea) si encuentra una tienda de demostracion activa, y dice que hacer: desactivarla en esa base · y la
+      **venta de humo** sigue siendo en la tienda de demostracion, pero la **encuentra por su clave natural**.
+
 - [x] **F3-61** **La puerta del arranque tampoco cuenta la tienda de demostracion.** Dep: F3-58, F3-60
     - **F3-61 (PR #290, fusionada)**: la puerta (`ops:check-opening-balances`) **ya no cuenta** la tienda de
       demostracion (el checklist lo hacia desde la F3-58, pero la puerta **tenia su propia iteracion** y se
