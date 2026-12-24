@@ -42,7 +42,7 @@ tiene nombre propio en el disco.
 - **85 pantallas usables**: menos las **5** que el propio legacy tenía rotas o
   huérfanas y que el mapa declara así en §4 ("Entradas rotas / huérfanas") y
   §6: `banner.php` (§3.12, §6 #45), `order.php` + `order_edit.php` (§3.6,
-> §6 #35-#38), `purchase_edit.php` (§3.10, §6 #39) y `report_pos_overview.php`
+  §6 #35-#38), `purchase_edit.php` (§3.10, §6 #39) y `report_pos_overview.php`
   (§3.17, §6 #40).
 
 > **Corrección de una cifra de partida**: el encargo hablaba de "191 rutas web
@@ -50,10 +50,11 @@ tiene nombre propio en el disco.
 > (`php artisan route:list --json` → 191). Las **85 pantallas son del LEGACY**
 > (90 − 5 huérfanas), no del v2: el v2 tiene **56 pantallas de negocio**
 > (**63** ficheros `.tsx` en `resources/js/pages/`, menos **6** de `pages/auth/`
-> y menos `welcome.tsx`; **55** si no se cuenta el panel, que hoy es un
-> esqueleto). La cifra de 55 que aparece en `docs/estado-del-proyecto-y-plan-de-trabajo.md:39`
-> (fechado 2026-12-20) es la correcta y la de 63 ficheros es la que cuenta el
-> panel.
+> y menos `welcome.tsx`).
+> `docs/estado-del-proyecto-y-plan-de-trabajo.md:39` dice "**55 pantallas**"
+> (fechado 2026-12-20): la diferencia de uno con el recuento de aquí es, con
+> toda probabilidad, el **panel**, que es un esqueleto. **No verificado** por qué
+> aquel documento cuenta 55 y no 56 (S-11).
 
 ### 1.2 La segunda verificación: los HANDLERS
 
@@ -124,8 +125,8 @@ función: queda **no aplica**.
 | **Total** | **86** | |
 
 **Cobertura**: 42 de 85 = **49,4 %**. Los dos recuentos (45,6 % y 49,4 %)
-coinciden dentro del margen de un módulo: el hueco **no** es de nombres, es de
-módulos enteros.
+difieren en **3,8 puntos** (unas 3 pantallas): el hueco **no** es de nombres, es
+de módulos enteros.
 
 ### 2.3 Los 49 huecos, agrupados
 
@@ -622,8 +623,8 @@ Cada supuesto dice **qué se|Verificó o no**, y **qué pasa si es falso**.
 | # | Supuesto | Verificación | Si es falso |
 |---|---|---|---|
 | S-1 | La **unidad de cuenta** es la pantalla del legacy (90) y no el handler (86) | El mapa §3 organiza por pantalla; §4 lista endpoints | El recuento de §2.1 cambia de base y el **veredicto en números** hay que rehacerlo; las 49 funciones que faltan **no** cambian (son las mismas pantallas) |
-| S-2 | Las **5 pantallas huérfanas** del legacy (`banner`, `order`, `order_edit`, `purchase_edit`, `report_pos_overview`) **no** cuentan como funciones que el cliente pagaba | Mapa §4 "Entradas rotas / huérfanas" y §6 | `order` y `order_edit` **sí** contaban (U-4, decisión del mantenedor); el recuento sube a **51** huecos |
-| S-3 | Las **90 pantallas del v2** no cubren ningún módulo del legacy que esté "dentro" de otra pantalla (p. ej. el extracto dentro de la ficha del cliente) | Cada "cubierta" cita la ruta y la página | Si un módulo está **oculto** en una pantalla y no se puede llegar a él, pasa a "cubierta con diferencia" |
+| S-2 | De las **5 pantallas huérfanas** del legacy, **3** están declaradas fuera de alcance (`banner`, `purchase_edit`, `report_pos_overview`) y **2** (`order`, `order_edit`) siguen contando como hueco | Mapa §4 "Entradas rotas / huérfanas", §7.3, §8.6 y la migración `2026_12_05_000004` | Si `order` y `order_edit` **no** contaban (si el módulo de pedidos no se usaba en el negocio real), el hueco baja de **49 a 47** y U-4 desaparece |
+| S-3 | Ningún módulo del legacy está **oculto** dentro de una pantalla del v2 sin ser alcanzable (p. ej. el extracto dentro de la ficha del cliente **sí** es alcanzable) | Cada "cubierta" cita la ruta y la página | Si un módulo está oculto y no se puede llegar a él, pasa a "cubierta con diferencia" y el hueco sube |
 | S-4 | El **esquema sin la función** (loans, `pos_templates`, `sms_*`) **no** cuenta como cobertura | El v2 lo llama "el ESQUEMA sin la FUNCION" (`2026_12_05_000004`:27) | Los préstamos, el SMS y la plantilla pasarían a "cubiertas" y el recuento de huecos baja de 49 a 46 |
 | S-5 | Los **comandos de consola** (`BackupCommand`, `RestoreCommand`, `ops:*`) **no** cubren una pantalla de negocio | El legacy no tenía consola para esto (su `cron.php` sólo hace backup) | El backup/restaurar pasaría a "cubierto con diferencia" (la diferencia es "por consola, no por pantalla") |
 | S-6 | La **ausencia de rutas** es prueba suficiente de que una función no existe | Las 191 rutas se sacaron con `php artisan route:list --json` y se revisaron una a una | Si hay una pantalla que se sirve por otra vía (un `Inertia::render` sin ruta con nombre), el recuento sube |
@@ -631,6 +632,7 @@ Cada supuesto dice **qué se|Verificó o no**, y **qué pasa si es falso**.
 | S-8 | Las **columnas** (`dt`) del legacy no se comparan una a una | El v2 no tiene DataTables; el §1.4 lo explica | Si el cliente dependía de una columna concreta (p. ej. "beneficio por producto"), habría que revisar **dentro** de cada función |
 | S-9 | El **mapa del legacy** describe el legacy **deployed**, no el del dump | El mapa dice "verificado en el código y en el esquema real" | Las cifras de pantallas podrían cambiar; **las conclusiones** (los módulos que faltan) no |
 | S-10 | La **decisión de no portar los pedidos** (M31) es **deliberada** | La migración lo escribe como razón | Si fue un descuido y no una decisión, U-4 pasa a "falta sin justificar" y **sube** de gravedad |
+| S-11 | El recuento de **56 pantallas de negocio** del v2 es el bueno, y el "55" de `docs/estado-del-proyecto-y-plan-de-trabajo.md:39` cuenta una menos | 63 ficheros `.tsx` − 6 de `auth/` − `welcome.tsx` = 56 | Si el panel no cuenta como pantalla, son 55; **ningún número de §2 depende de esto** (el recuento del legacy es el que da el veredicto) |
 
 ### 6.1 Lo que este documento NO afirma
 
