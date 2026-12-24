@@ -413,7 +413,7 @@ fuentes de ingreso, cuentas bancarias y el balance mensual.**
 
 | Falta | Legacy | v2 | Nota |
 |---|---|---|---|
-| Editor de traducciones (`language.php`, §3.21) | editar `lang_key`/`lang_value` por idioma | **no hay**: `PUT settings/language` cambia el **idioma del usuario**, no el catálogo | el catálogo son **1 431 claves** en `language_translations` |
+| Editor de traducciones (`language.php`, §3.21) | editar `lang_key`/`lang_value` por idioma | **no hay**: `PUT settings/language` cambia el **idioma del usuario**, no el catálogo | el catálogo son **1 622 claves** en la base local (2 idiomas → 3 244 filas) |
 | Editor de plantilla de comprobante (`receipt_template.php`) | editor de `postemplatecontent` + CSS con tags `{{ }}` | **no hay**: el comprobante lo compone el perfil fiscal (`app/Domain/Fiscal/ReceiptTemplate.php`) | `pos_templates` existe (`M08`) y **nadie lo lee** |
 | Vista previa del comprobante (`preview_receipt.php`) | render de prueba | **no hay** | |
 | Hoja de códigos de barras (`barcode_print.php`) | 40/30/24/… por página, campos a elegir | **no hay** | el legacy **tampoco** imprimía códigos de barras en el ESC/POS (`escpos-agente-lan.md:522`) |
@@ -422,12 +422,12 @@ fuentes de ingreso, cuentas bancarias y el balance mensual.**
 | Borrado masivo (`reset.php`, §3.19) | borra ~32 tablas | **no hay** (y no debe haber: el v2 es verde) | |
 
 **Qué pasa en el negocio si sigue faltando**: lo único que **duele de verdad**
-es el **editor de traducciones**: el catálogo tiene 1 431 claves y **sólo se
-cambia por SQL**. Y el **editor de la plantilla del comprobante**: el
-comprobante fiscal lo compone el perfil fiscal (decisión de diseño correcta:
-el comprobante es normativo), pero **el legacy permitía al cliente cambiar el
-papel**, y el v2 **no da ninguna puerta**. Si el cliente tenía un ticket con
-su formato, esa capacidad se perdió.
+es el **editor de traducciones**: el catálogo tiene **1 622 claves** (2 idiomas →
+3 244 filas, verificado en la base local) y **sólo se cambia por SQL**. Y el
+**editor de la plantilla del comprobante**: el comprobante fiscal lo compone el
+perfil fiscal (decisión de diseño correcta: el comprobante es normativo), pero
+**el legacy permitía al cliente cambiar el papel**, y el v2 **no da ninguna
+puerta**. Si el cliente tenía un ticket con su formato, esa capacidad se perdió.
 
 **Evidencia**: `app/Http/Controllers/Settings/LanguageController.php` — un solo
 método, `update()`; `pos_templates` → 0 apariciones en `app/` (sólo el docblock
