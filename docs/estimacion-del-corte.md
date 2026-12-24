@@ -153,7 +153,7 @@ una demostración.
 |---|---|---|---|
 | **2026-12-21 (lun)** | D-40 | Arranca el bloque de código (39,5 h) y **se presenta O5** | Mantenedor + cliente |
 | ~~2026-12-10/11~~ | — | **Fecha límite para presentar O5** si se quiere antes del corte → **YA PASÓ** | Cliente + Intendencia |
-| 2027-01-08 (vie) | D-21 | Despliegue en el servidor del cliente: `ops:check-deployment` 20/20, `FISCAL_ENVIRONMENT=production` sembrado, `ops:smoke-sale` verde, agente LAN instalado e imprimiendo | Mantenedor |
+| 2027-01-08 (vie) | D-21 | Despliegue en el servidor del cliente: `ops:check-deployment` 21/21, `FISCAL_ENVIRONMENT=production` sembrado, `ops:smoke-sale` verde, agente LAN instalado e imprimiendo | Mantenedor |
 | 2027-01-15 (vie) | D-14 | Identificativos, equivalencias e impuestos declarados y cargados. Tienda DEMO fuera. Usuario de la firma creado | Mantenedor |
 | 2027-01-20 (mié) | D-9 | **El legacy se congela**: snapshot del MySQL + `SYNC_ENABLED=false` preparado | Mantenedor + cliente |
 | 2027-01-21 (jue) | D-8 | **El cliente entrega el fichero de valores del stock** | **Cliente** |

@@ -476,9 +476,10 @@ final class PosContext
      * activa, y su tienda es la primera activa del sistema.
      *
      * Y LA TIENDA DE DEMOSTRACION NO ES UNA OPCION: si no hay ninguna tienda
-     * del negocio donde la persona pueda operar, la caja se abre en la tienda
+     * del negocio donde la persona pueda cobrar, la caja se abre en la tienda
      * de demostracion SOLO si la instalacion es una demostracion (es decir,
-     * si no tiene ninguna tienda del negocio). Ver `tiendaDeDemostracion()`.
+     * si no tiene ninguna otra tienda donde la caja pueda cobrar). Ver
+     * `tiendaDeDemostracion()`.
      */
     public function activeStoreId(): ?int
     {
