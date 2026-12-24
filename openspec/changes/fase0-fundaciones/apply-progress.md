@@ -3187,6 +3187,24 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - ⚡ **EL ALCANCE DEL ROL SIGUE INCLUYENDO LA TIENDA DE DEMOSTRACION**: el ambito es de lectura (regla de la F3-11) y el corte y sus saldos no se tocan.
 - ⚡ **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-63 — El mapa funcional del legacy contra el v2: que funcion falta (PR #294)
+
+**NADIE HABIA COMPROBADO QUE EL v2 SUSTITUYA TODO EL LEGACY**: su plan (Fases 0-3) estaba cerrado, y el corte es el 30 de enero de 2027. Una funcion que falte no se descubre en enero: se descubre el dia que el cajero la busca.
+
+**Y LA AUDITORIA FUNCTION POR FUNCTION (90 pantallas del legacy, no por nombres: por lo que hacen) DICE QUE FALTA BASTANTE**: 14 cubiertas, 27 cubiertas con diferencia y **49 FALTAN**. Y de los 94 defectos del legacy: **74 resueltos, 20 arrastrados y NINGUNO de los P0 se repite** (los 20 arrastrados son funciones ausentes, no bugs repetidos: no hay corrupcion de datos repetida).
+
+**Y QUEDAN 11 UNIDADES CANDIDATAS**, con su gravedad: el **panel es un esqueleto vacio** (el cliente entra y no ve nada) · los **catalogos maestros no se administran** (categorias, marcas, unidades, cajas, alicuotas, formas de pago, monedas: solo SQL) · los **prestamos** (tablas create, nadie las lee) · los **pedidos** · el **SMS** (decidido "se conserva", sin codigo) · la **bitacora de cobros** · **9 informes** · el **alta de personas y tiendas** (un cajero o una sucursal se dan de alta por SQL) · las **cuentas del negocio** · la **configuracion editable** (1622 claves, solo SQL) · y el **precio de la linea del mostrador y los filtros de la lista de ventas**.
+
+**Y UNA DUDA QUE ES DEL MANTENEDOR**: los pedidos tienen DOS autoridades que se contradicen (el mapa §9.1 dice que "se rehacen" y la migracion `2026_12_05_000004` dice que el `is_order` "no se porta"), y ninguna cita a la otra.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **11 UNIDADES CANDIDATAS** del mapa funcional (F3-64 a F3-74 en `docs/mapa-funcional-contra-el-v2.md`), con su gravedad.
+- 🔴 **LA AUTORIDAD DE LOS PEDIDOS**: dos fuentes que se contradicen y no se citan. Es del mantenedor.
+- 🔴 **LA INSTALACION REAL TIENE QUE DESACTIVAR LA TIENDA DE DEMOSTRACION** (hito D-14): el despliegue lo avisa.
+- 🔴 **EL ENSAYO CONTRA EL LEGACY REAL (MySQL)**: B9 de la estimacion, se cierra en enero.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

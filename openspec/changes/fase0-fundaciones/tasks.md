@@ -1,3 +1,12 @@
+- [x] **F3-63** **El mapa funcional del legacy contra el v2: que funcion falta.** Dep: F3-36, F3-61, F3-62
+    - **F3-63 (PR #294, fusionada)**: `docs/mapa-funcional-contra-el-v2.md` audita **funcion por funcion** las 90
+      pantallas del legacy contra el v2 (no por nombres: por lo que hacen): 14 cubiertas, 27 cubiertas con
+      diferencia y **49 FALTAN** · y de los **94 defectos** del legacy, **74 estan resueltos, 20 arrastrados y
+      NINGUNO de los P0 se repite** (los 20 arrastrados son funciones ausentes, no bugs repetidos) · y quedan
+      **11 unidades candidatas** con su gravedad (el panel vacio, los catalogos maestros sin administrar, los
+      prestamos, los pedidos, el SMS, la bitacora de cobros, 9 informes, el alta de personas y tiendas, las
+      cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas).
+
 - [x] **F3-62** **El POS no ofrece la tienda de demostracion, y el despliegue avisa si la encuentra.** Dep:
   F3-11, F3-61
     - **F3-62 (PR #292, fusionada)**: el selector de tienda y la caja leen **la MISMA regla** que la puerta y el
