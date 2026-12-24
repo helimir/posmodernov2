@@ -30,6 +30,14 @@ Route::middleware(['auth'])->group(function () {
         ->name('usuarios.index');
 
     Route::prefix('api')->group(function () {
+        // El ALTA de una persona: su rol, su ambito de tiendas y sus
+        // credenciales. Y `user.create` NO es `user.update`: asignar un rol a
+        // quien ya esta es supervisar, y dar de alta a una persona es
+        // instalarla.
+        Route::post('usuarios', [UserAdministrationController::class, 'store'])
+            ->middleware('permission:user.create')
+            ->name('api.usuarios.store');
+
         // El ROL de una persona: se asigna o se quita.
         Route::put('usuarios/{user}/rol', [UserAdministrationController::class, 'updateRole'])
             ->whereNumber('user')

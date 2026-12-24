@@ -97,6 +97,33 @@ final class BusinessStores
     }
 
     /**
+     * LAS TIENDAS DE LA INSTALACION: las del negocio, o la de DEMOSTRACION
+     * cuando la instalacion no tiene ninguna del negocio.
+     *
+     * REGLA que fija este metodo: *la instalacion de DEMOSTRACION tiene una
+     * sola tienda, y es la de demostracion*. Una instalacion recien sembrada
+     * no tiene ninguna tienda del negocio (la unica que hay es la de
+     * demostracion, con su catalogo, su stock y sus series), y ahi la de
+     * demostracion ES la tienda. En cuanto hay una del negocio, la de
+     * demostracion es el resto que vino de la semilla.
+     *
+     * Y LA MISMA REGLA QUE LEEN LAS TRES PUERTAS: la del arranque, la del
+     * checklist del corte y la del selector del mostrador (`PosContext`).
+     *
+     * @return list<array{id: int, name: string, code_name: string|null}>
+     */
+    public function storesOfTheInstallation(): array
+    {
+        $negocio = $this->ofTheBusiness();
+
+        if ($negocio['stores'] !== []) {
+            return $negocio['stores'];
+        }
+
+        return $this->demoStores();
+    }
+
+    /**
      * LAS TIENDAS DE DEMOSTRACION ACTIVAS.
      *
      * Y SON LAS ACTIVAS, y no todas: una tienda de demostracion desactivada es
