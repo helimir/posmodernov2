@@ -3166,9 +3166,26 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 
 ### Lo que queda abierto, con nombre
 
-- 🔴 **LA REGLA DE "LAS TIENDAS DEL NEGOCIO" SOLO LA CONSUMEN DOS COMANDOS**: el `SmokeSaleCommand`, la tienda activa del POS y `ops:check-deployment` siguen con su propia nocion de "tienda activa". Que el POS no ofrezca la tienda de demostracion al cajero es otra unidad.
 - 🔴 **EL ENSAYO CONTRA EL LEGACY REAL (MySQL)**: el espejo es PostgreSQL (la CI no tiene MySQL), asi que probar la consulta no es probar el motor. Es B9 de la estimacion, y se cierra en enero.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
+### F3-62 — El POS no ofrece la tienda de demostracion, y el despliegue avisa si la encuentra (PR #292)
+
+**LA REGLA EXISTIA, PERO EL POS TENIA SU PROPIA NOCION**: la F3-61 la puso en un solo sitio, pero el selector de tienda y la caja seguian con la suya, asi que en una instalacion real el cajero podia **operar y vender en la tienda de demostracion** (sin cuentas, sin perfil fiscal de produccion, sin nada del negocio).
+
+**Y AHORA EL POS LEE LA MISMA REGLA**: `BusinessStores` decide que tienda cuenta, y la consumen **cuatro** comandos (la puerta, el checklist, el POS y el despliegue). Si el ambito del usuario **solo** tiene la tienda de demostracion, el selector **no ofrece nada**: no una tienda de mentira.
+
+**Y EL DESPLIEGUE AVISA** (no bloquea: un dato de una instalacion real se avisa) si encuentra una tienda de demostracion **activa**, y dice que hacer: desactivarla en esa base. La instalacion de demostracion (recien sembrada, sin tiendas del negocio) **sigue cobrando** en su tienda de demostracion, que es lo suyo.
+
+**Y LA VENTA DE HUMO SIGUE EN LA TIENDA DE DEMOSTRACION**, pero la **encuentra por su clave natural** (`code_name = 'DEMO'`), no por un id suelto que depende del orden de la siembra.
+
+### Lo que queda abierto, con nombre
+
+- ⚡ **LA INSTALACION REAL TIENE QUE DESACTIVAR LA TIENDA DE DEMOSTRACION**: el despliegue lo dice (avisa, no bloquea). Es el hito D-14 de la estimacion.
+- ⚡ **EL ENSAYO CONTRA EL LEGACY REAL (MySQL)**: el espejo es PostgreSQL (la CI no tiene MySQL), asi que probar la consulta no es probar el motor. Es B9 de la estimacion, y se cierra en enero.
+- ⚡ **LA MATRIZ DE PRECIOS DEL CATALOGO DEL BACKOFFICE SIGUE LISTANDO LA TIENDA DE DEMOSTRACION**: es el precio por tienda del catalogo, no el selector de la caja.
+- ⚡ **EL ALCANCE DEL ROL SIGUE INCLUYENDO LA TIENDA DE DEMOSTRACION**: el ambito es de lectura (regla de la F3-11) y el corte y sus saldos no se tocan.
+- ⚡ **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
 ### Deuda que queda
 
