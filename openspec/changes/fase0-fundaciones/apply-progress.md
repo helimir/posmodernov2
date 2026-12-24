@@ -3205,6 +3205,22 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🔴 **EL ENSAYO CONTRA EL LEGACY REAL (MySQL)**: B9 de la estimacion, se cierra en enero.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-71-a — Se da de alta una PERSONA desde la aplicacion (PR #296)
+
+**UN CAJERO O UN CONTADOR NO SE DABAN DE ALTA**: la pantalla solo asignaba roles a alguien que ya existia, y el alta era SQL. La unidad cierra el alta de la **persona** (usuario, nombre, correo, movil, clave, rol y las tiendas donde opera), con su **permiso propio** (`user.create`: instalar no es supervisar), con la **frontera del rol comprobada en el servidor** y con la **auditoria** de lo que se hizo.
+
+**Y LAS TIENDAS DEL ALTA SALEN DE LA MISMA REGLA** (`BusinessStores`): la tienda de demostracion no se ofrece cuando la instalacion tiene tiendas del negocio.
+
+**Y QUEDA LA MITAD**: el **alta de una TIENDA** (F3-71-b) sigue sin existir: una sucursal se da de alta por SQL.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **F3-71-b — EL ALTA DE UNA TIENDA**: nombre, codigo natural, pais (de el salen la moneda y el perfil fiscal), zona horaria, inscripcion fiscal, plan de cuentas por defecto y el medio de pago en efectivo (sin eso la caja no cobra).
+- 🔴 **EL REGISTRO PUBLICO `/register` SIGUE VIVO** (del starter de Laravel): crea personas **sin rol, sin tiendas y sin auditoria**. Es un segundo camino de alta y hay que cerrarlo.
+- 🔴 **LAS 11 UNIDADES CANDIDATAS** del mapa funcional (`docs/mapa-funcional-contra-el-v2.md`): el panel vacio, los catalogos maestros, los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, el alta de tiendas, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🔴 **LA INSTALACION REAL TIENE QUE DESACTIVAR LA TIENDA DE DEMOSTRACION** (hito D-14): el despliegue lo avisa.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

@@ -1,3 +1,11 @@
+- [x] **F3-71-a** **Se da de alta una PERSONA desde la aplicacion.** Dep: F3-61, F3-62
+    - **F3-71-a (PR #296, fusionada)**: la pantalla de `/usuarios` tiene su tarjeta "Nueva persona" (usuario,
+      nombre, correo, movil opcional, clave y su repeticion, **rol** y las **tiendas donde opera**) · el alta
+      escribe persona, vinculos y nota **juntas** (una transaccion) y queda **auditada** (`user.created`) · el
+      permiso es **nuevo** (`user.create`: instalar no es supervisar) · el servidor **comprueba la frontera del
+      rol** (una tienda que su rol no alcanza se rechaza) · y las tiendas del alta salen de `BusinessStores`,
+      asi que la tienda de demostracion no se ofrece cuando hay tiendas del negocio.
+
 - [x] **F3-63** **El mapa funcional del legacy contra el v2: que funcion falta.** Dep: F3-36, F3-61, F3-62
     - **F3-63 (PR #294, fusionada)**: `docs/mapa-funcional-contra-el-v2.md` audita **funcion por funcion** las 90
       pantallas del legacy contra el v2 (no por nombres: por lo que hacen): 14 cubiertas, 27 cubiertas con

@@ -5,6 +5,19 @@
 > siquiera yo la próxima semana) y sepa por dónde empezar.
 > **Fecha**: 2026-12-20 · **Alcance**: el greenfield que sustituye al legacy
 >
+> **QUIÉN MANDA ESTE PROYECTO**: es un proyecto **personal**, no un desarrollo
+> encargado por ningún cliente. No hay un tercero esperando una fecha: la del
+> 30 de enero de 2027 es **la propia** (ver `docs/estimacion-del-corte.md`).
+> Y el destino siguiente es **integrarlo en `zercadeti.com`**, una merkaplace
+> venezolana para pequeños comerciantes: este v2 es el punto de venta detrás
+> del comercio.
+>
+> **Y POR QUÉ IMPORTA LA AUDITORÍA DEL MAPA FUNCIONAL**
+> (`docs/mapa-funcional-contra-el-v2.md`): el plan de las Fases 0-3 está
+> cerrado, y esa auditoría dijo lo que le **falta** al v2 para ser un sustituto
+> completo: 49 funciones de las 90 pantallas del legacy. Esa lista es el
+> backlog real que viene ahora.
+>
 > **La estimacion del corte** (que falta para poder ensayarlo, la ruta critica y
 > las fechas limite hacia atras desde el 30 de enero de 2027) esta en
 > `docs/estimacion-del-corte.md`
