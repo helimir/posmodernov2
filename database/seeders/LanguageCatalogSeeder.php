@@ -2994,6 +2994,14 @@ class LanguageCatalogSeeder extends Seeder
             'domain.numeracion.medio_pago_nombre_largo' => ['The name of the payment method is longer than {max} characters.', 'El nombre de la forma de pago es más largo que {max} caracteres.'],
             'domain.numeracion.medio_pago_tipo_desconocido' => ['The payment method type {type} is not one of the declared ones: the type says whether a payment is a collection or a debt.', 'El tipo {type} de la forma de pago no es uno de los declarados: el tipo dice si un pago es un cobro o una deuda.'],
 
+            'domain.numeracion.moneda_codigo_vacio' => ['The code of the currency is empty: the code is its natural key.', 'El código de la moneda está vacío: el código es su clave natural.'],
+            'domain.numeracion.moneda_codigo_invalido' => ['The code {code} is not a currency code: it is three letters.', 'El código {code} no es un código de moneda: son tres letras.'],
+            'domain.numeracion.moneda_codigo_duplicado' => ['There is already a currency with the code {code}: the code is its natural key.', 'Ya existe una moneda con el código {code}: el código es su clave natural.'],
+            'domain.numeracion.moneda_nombre_vacio' => ['The name of the currency is empty: two currencies without a name cannot be told apart.', 'El nombre de la moneda está vacío: dos monedas sin nombre no se distinguen.'],
+            'domain.numeracion.moneda_nombre_largo' => ['The name of the currency is longer than {max} characters.', 'El nombre de la moneda es más largo que {max} caracteres.'],
+            'domain.numeracion.moneda_decimales_fuera_de_rango' => ['A currency cannot have {decimals} decimals: the money is stored with {max} decimals.', 'Una moneda no puede tener {decimals} decimales: el dinero se guarda con {max} decimales.'],
+            'domain.numeracion.moneda_simbolo_largo' => ['The symbol of the currency is longer than {max} characters.', 'El símbolo de la moneda es más largo que {max} caracteres.'],
+
             'domain.credito.sin_cuenta' => [
                 'The store {store} has no accounting account for {role} in its chart of accounts: without it the payment cannot be recorded.',
                 'La tienda {store} no tiene cuenta contable de {role} en su plan de cuentas: sin ella el cobro no se puede registrar.',
