@@ -303,6 +303,20 @@ enum Permission: string
     case StoreUpdate = 'store.update';
 
     /**
+     * DAR DE ALTA una tienda: su nombre, su codigo natural, su pais y su
+     * inscripcion fiscal.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `store.update` A PROPOSITO: *cambiar la
+     * configuracion de la tienda ACTIVA es supervisar; INSTALAR una tienda es
+     * otra cosa*. Una tienda nueva viene con su reloj, su inscripcion fiscal,
+     * su plan de cuentas y su medio de pago en efectivo, y eso lo decide quien
+     * administra, no quien esta en el mostrador. Y el que INSTALA es el
+     * superusuario, el mismo criterio con el que la F3-71-a dejo `user.create`
+     * en sus manos.
+     */
+    case StoreCreate = 'store.create';
+
+    /**
      * ELEGIR la TIENDA ACTIVA: la tienda donde se opera.
      *
      * Y ESTE PERMISO ES DISTINTO DE `store.update` A PROPOSITO: cambiar la
@@ -576,6 +590,7 @@ enum Permission: string
             self::PrintingOwn => 'View your own print jobs',
             self::StoreRead => 'View the store settings',
             self::StoreUpdate => 'Change the store settings',
+            self::StoreCreate => 'Create stores',
             self::StoreSelect => 'Select the active store',
             self::FiscalRead => 'View the fiscal administration',
             self::FiscalCreate => 'Create fiscal series, profiles and providers',

@@ -246,3 +246,38 @@ export function seed(): void {
         stdio: ['ignore', 'pipe', 'pipe'],
     });
 }
+
+/**
+ * BORRA una tienda de la base del E2E, por su codigo NATURAL.
+ *
+ * REGLA que fija este fichero: *un E2E que deja estado rompe el E2E que viene
+ * despues*. La base del E2E es la de TODOS los ficheros de prueba, y una
+ * tienda del negocio que se queda cambia la lista de tiendas que ve la
+ * pantalla de las personas (la de demostracion deja de ser la unica, y el rol
+ * del cajero no la alcanza). Un E2E que depende del orden de los ficheros es
+ * un verde que no es verde.
+ *
+ * Y EL BORRADO VA POR EL CODIGO NATURAL, con la MISMA COMPROBACION de la base
+ * (una base que no se llama `..._e2e` no se toca) y con el codigo COMPROBADO
+ * antes de tocar la fila: un codigo escrito a mano en una cadena de SQL es un
+ * codigo que puede romperla.
+ *
+ * @param  code  El codigo natural de la tienda.
+ */
+export function eliminarTienda(code: string): void {
+    if (!/^[A-Za-z0-9_-]+$/.test(code)) {
+        throw new Error(`El codigo de la tienda '${code}' no es un codigo natural: no se borra nada.`);
+    }
+
+    php(`${GUARD}
+        $codigo = '${code}';
+
+        if (! preg_match('/^[A-Za-z0-9_-]+$/', $codigo)) {
+            fwrite(STDERR, "El codigo de la tienda no es un codigo natural: no se borra nada.\\n");
+
+            exit(2);
+        }
+
+        \\Illuminate\\Support\\Facades\\DB::table('stores')->where('code_name', $codigo)->delete();
+    `);
+}
