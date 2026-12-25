@@ -1,3 +1,12 @@
+- [x] **F3-65** **Los catalogos maestros se administran: una pantalla de taxonomias.** Dep: F3-64, F3-65-a
+    - **F3-65 (PRs #311, #313 y #315, fusionadas)**: el cliente entra en "Maestros del catalogo" (`/catalogos`) y
+      tiene **cuatro pestanas** (categorias, marcas, unidades y cajas) · en cada una **da de alta** (codigo y
+      nombre; la categoria, su padre), **edita** el nombre (el codigo es clave natural y no se mueve), **apaga** y
+      **enciende** · el estado de cada maestro **se ve siempre** (activo/inactivo) · **no hay forma de borrar**
+      (apagar es la operacion, ADR-0004) · la puerta es **propia** (permisos `taxonomy.read`, `taxonomy.create`,
+      `taxonomy.update`: el catalogo maestro y el de productos son dos puertas) y **anota cada escritura**
+      (`taxonomy.created/renamed/deactivated/activated`).
+
 - [x] **F3-65-a** **Los catalogos maestros tienen reglas: se dan de alta, se editan y se apagan.** Dep:
   F3-64
     - **F3-65-a (PR #311, fusionada)**: el dominio `TaxonomyCatalog` da de alta, edita, **apaga** y **enciende** las

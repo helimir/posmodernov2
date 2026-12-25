@@ -3277,6 +3277,25 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LAS IMAGENES DE CATEGORIA Y DE MARCA**: el v2 no tiene gestion de ficheros de imagen.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-65 — Los catalogos maestros se administran: una pantalla de taxonomias (PRs #311, #313 y #315)
+
+**EL DIA QUE EL CLIENTE QUISIERA UNA CATEGORIA HABIA QUE TOCAR LA BASE A MANO**: categorias, marcas, unidades y cajas eran **selectores**. La unidad se parto en tres piezas (dominio, puerta y pantalla) porque 1 600+ lineas no cabian en el techo.
+
+**Y AHORA HAY UNA PANTALLA**: "Maestros del catalogo" (`/catalogos`), con **cuatro pestanas** (categorias, marcas, unidades y cajas). En cada una: **alta** (codigo y nombre; la categoria, su padre —el arbol no admite ciclos—), **edicion** del nombre (el codigo es clave natural y no se mueve), **apagado** y **encendido**. El **estado se ve siempre** (activo/inactivo), y **no existe ninguna forma de borrar**: apagar es la operacion (ADR-0004).
+
+**Y LA PUERTA ES PROPIA**: `taxonomy.read`, `taxonomy.create` y `taxonomy.update` (los de `catalog.*` son del CRUD de **productos**: el maestro y el producto son dos puertas distintas, y el test lo comprueba en los dos sentidos). Y **cada escritura queda anotada** (`taxonomy.created/renamed/deactivated/activated`).
+
+**Y UNA PANTALLA, NO CUATRO**: las cuatro taxonomias son la misma cosa con distinto nombre; cuatro pantallas serian cuatro copias y cuatro entradas de menu para el mismo acto. La edicion es una **tarjeta** (no una modal encima de la lista, que esconde el estado que se esta mirando) y la **pestana es local** (las cuatro listas ya vienen en las props).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **F3-65-d (LA NUMERACION)**: **alicuotas** (con su metodo de confirmacion, que hay que **crear**: confirmar una tasa es un hecho contable y lo confirma una persona), **formas de pago** (se apagan **por tienda**) y **monedas** (las del pais, de lectura, mas las adicionales).
+- 🔴 **EL REGISTRO PUBLICO `/register` SIGUE VIVO**: crea personas **sin rol, sin tiendas y sin auditoria**.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional (`docs/mapa-funcional-contra-el-v2.md`): los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **LA LISTA DE LOS MAESTROS NO SE PAGINA NI SE FILTRA**: con miles de categorias la pantalla se hace larga (el legacy si filtraba).
+- 🟡 **LA PESTANA NO ES ENLAZABLE**: no hay URL que apunte a una pestana concreta.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
