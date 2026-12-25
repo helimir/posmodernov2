@@ -3256,6 +3256,27 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **EL PANEL NO ENSEÑA LOS DEPOSITOS Y RETIROS DEL DIA** (el legacy si): el v2 no tiene un servicio de *lectura* de los movimientos bancarios del dia, y que movimiento cuenta como "del dia" es una regla de negocio que merece su unidad.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-65-a — Los catalogos maestros tienen reglas: se dan de alta, se editan y se apagan (PR #311)
+
+**EL CATALOGO NO SE PODIA ADMINISTRAR**: categorias, marcas, unidades y cajas eran **selectores** (el dia que el cliente quisiera una categoria, habia que tocar la base a mano). La unidad es la primera de la cadena de seis: el **dominio** de las taxonomias.
+
+**Y LAS REGLAS SON LAS DE TODO LO DEMAS**: se dan de alta (codigo, nombre y, en las categorias, su **padre** —el arbol no admite ciclos—), se editan, y **se apagan**: un maestro que se usa **no se borra** (ADR-0004), asi que la operacion es apagar, no destruir. Y el producto **deja de ofrecer un maestro apagado**.
+
+**Y EL CODIGO ES CLAVE NATURAL**: no se normaliza a mayusculas (el corte busca `alimentos`; transformarlo dejaria de ser la clave que el corte busca) pero su unicidad **no distingue mayusculas**.
+
+**Y LA COLUMNA QUE FALTA DE VERDAD** (`is_active` en los cuatro maestros) entra **sin tablas nuevas**: sin ella, "apagar" no tenia donde vivir.
+
+**Y TRES HALLAZGOS QUE IMPORTAN**: los vinculos por tienda (`brand_stores`, `category_stores`, `unit_stores`, `box_stores`) **existen en el esquema y NADIE los lee**; el unico vinculo que se lee hoy es `payment_method_stores.status` (la caja), asi que **las formas de pago se apagan POR TIENDA** y `payment_methods` no recibe `is_active`; y **confirmar una alicuota no se puede desde un formulario** (confirmar una tasa es un hecho contable: lo confirma una persona, con su nombre y su fuente) — el metodo de confirmacion **no existe todavia** en el dominio.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **F3-65-b (LA PUERTA)**: rutas, permisos y auditoria de las taxonomias (`catalog.read` para ver, y dos permisos nuevos para las escrituras: `catalog.create`/`catalog.update` son de **productos**).
+- 🔴 **F3-65-c (LA PANTALLA)**: `/catalogos` con sus pestanas y su E2E.
+- 🔴 **F3-65-d (LA NUMERACION)**: alicuotas (con su metodo de confirmacion, que hay que crear), formas de pago y monedas (las del pais, de lectura, mas las adicionales).
+- 🔴 **EL REGISTRO PUBLICO `/register` SIGUE VIVO**: crea personas **sin rol, sin tiendas y sin auditoria**.
+- 🟡 **LAS IMAGENES DE CATEGORIA Y DE MARCA**: el v2 no tiene gestion de ficheros de imagen.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

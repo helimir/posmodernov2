@@ -1,3 +1,12 @@
+- [x] **F3-65-a** **Los catalogos maestros tienen reglas: se dan de alta, se editan y se apagan.** Dep:
+  F3-64
+    - **F3-65-a (PR #311, fusionada)**: el dominio `TaxonomyCatalog` da de alta, edita, **apaga** y **enciende** las
+      cuatro taxonomias (categorias, marcas, unidades y cajas) · el producto **deja de ofrecer un maestro apagado**
+      · **no se borra** (ADR-0004: un maestro que se usa se apaga) · el codigo es **clave natural** y no se
+      normaliza a mayusculas (el corte busca `alimentos`, no `ALIMENTOS`), pero su unicidad **no distingue
+      mayusculas** · y la columna que faltaba de verdad (`is_active` en los cuatro maestros) entra **sin tablas
+      nuevas**.
+
 - [x] **F3-64** **El panel dice como va el negocio.** Dep: F3-11, F3-61, F3-63
     - **F3-64 (PRs #307, #308 y #309, fusionadas)**: la pantalla principal deja de ser el
       `PlaceholderPattern` del starter (37 lineas, cero informacion) y pasa a **decir como va el negocio de la
