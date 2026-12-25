@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Domain\Tax;
+namespace App\Domain\Numeration;
 
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
@@ -9,6 +9,12 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * EL CATALOGO DE LAS ALICUOTAS: las tasas con su vigencia y su EVIDENCIA.
+ *
+ * Y NO VIVE EN `app/Domain/Tax/`: esa carpeta es el MOTOR de impuestos, y el
+ * motor es PURO (ni base de datos ni reloj: lo comprueba
+ * `tests/Unit/Tax/TaxCalculatorTest.php`). Un catalogo que consulta la base y
+ * pone la hora de la confirmacion no es el motor: por eso vive en
+ * `app/Domain/Numeration/`, con el resto de la numeracion.
  *
  * REGLA que fija esta clase: *CONFIRMAR UNA TASA ES UN HECHO CONTABLE, NO UN
  * ALTA*. Una tasa nace PENDIENTE (la declara el perfil fiscal del pais) y

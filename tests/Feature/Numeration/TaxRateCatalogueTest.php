@@ -1,7 +1,7 @@
 <?php
 
 use App\Domain\Exceptions\DomainException;
-use App\Domain\Tax\TaxRateCatalogue;
+use App\Domain\Numeration\TaxRateCatalogue;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\CatalogFixture;
 
