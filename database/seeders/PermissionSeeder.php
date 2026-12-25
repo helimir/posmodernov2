@@ -385,6 +385,14 @@ class PermissionSeeder extends Seeder
                 Permission::ReportExport,
                 Permission::AuditRead,
                 Permission::FiscalRead,
+                // Y EL CATALOGO MAESTRO, EN LECTURA: el contador ve los
+                // maestros del catalogo (las categorias, las marcas, las
+                // unidades y las cajas) y lo que se ha APAGADO, porque es lo
+                // que tiene que supervisar. NO los administra: instalar un
+                // maestro y apagarlo son actos de quien ADMINISTRA, el mismo
+                // criterio con el que el plan de cuentas y el catalogo de
+                // productos se mantienen.
+                Permission::TaxonomyRead,
                 // Y LA TIENDA ACTIVA: el contador vigila todas las tiendas y
                 // escribe en ellas (un gasto, un ingreso, un asiento), asi
                 // que tiene que poder elegir en cual esta operando.

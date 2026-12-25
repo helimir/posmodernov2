@@ -2599,6 +2599,15 @@ class LanguageCatalogSeeder extends Seeder
             'stores.index.invalid_data' => ['The data of the store is not valid.', 'Los datos de la tienda no son válidos.'],
 
             // ---------------------------------------------------------------
+            // `taxonomies.*`: el copy de esta area (F3-65-b).
+            //
+            // Y EL COPY DE LOS MAESTROS del catalogo vive aqui, y no en el
+            // `catalog.*`: el catalogo maestro y el catalogo de productos son
+            // dos puertas distintas, y su copy tambien.
+            // ---------------------------------------------------------------
+            'taxonomies.datos_invalidos' => ['The data of the master is not valid.', 'Los datos del maestro no son válidos.'],
+
+            // ---------------------------------------------------------------
             // `welcome.*`: el copy de esta area.
             // ---------------------------------------------------------------
             'welcome.deploy_now' => ['Deploy now', 'Despliega ahora'],
