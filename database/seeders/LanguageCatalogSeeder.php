@@ -3748,6 +3748,19 @@ class LanguageCatalogSeeder extends Seeder
                 'From the line {line} only {available} can be returned (of {sold}): merchandise that did not leave is not replenished.',
                 'De la línea {line} solo se pueden devolver {available} (de {sold}): no se repone mercadería que no salió.',
             ],
+            // El ALTA de una TIENDA: los motivos por los que se rechaza.
+            'domain.stores.codigo_repetido' => [
+                'There is already a store with the code {code}: the code is the natural key of a store.',
+                'Ya existe una tienda con el código {code}: el código es la clave natural de una tienda.',
+            ],
+            'domain.stores.codigo_de_demostracion' => [
+                'The code {code} belongs to the demonstration store: another store cannot take it.',
+                'El código {code} es de la tienda de demostración: otra tienda no puede tomarlo.',
+            ],
+            'domain.stores.pais_sin_perfil_vigente' => [
+                'The country {country} has no fiscal profile in force on {date}: the store would have no regime to charge with.',
+                'El país {country} no tiene perfil fiscal vigente el {date}: la tienda no tendría con qué régimen cobrar.',
+            ],
             'domain.print.impresora_inexistente' => [
                 'The printer {printer} does not exist in the catalogue.',
                 'La impresora {printer} no existe en el catálogo.',
