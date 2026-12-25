@@ -230,6 +230,44 @@ class LanguageCatalogSeeder extends Seeder
             ],
 
             // ---------------------------------------------------------------
+            // `dashboard.*`: el copy del PANEL del negocio.
+            //
+            // El area es el PREFIJO de la clave, y el panel declara las suyas
+            // (`resources/js/lib/i18n-areas.json`). Lo que el panel REUTILIZA
+            // del `common` (la tienda, la fecha de negocio, el total, el
+            // impuesto, las existencias, la diferencia, la anulación) no se
+            // repite aquí: lo que se dice una vez se dice una vez.
+            //
+            // Y POR QUE EL PANEL TIENE SU PROPIA AREA y no toma la del `cash`:
+            // la del `cash` son 91 claves de la pantalla de la caja del día, y
+            // el panel solo necesita tres palabras del estado. Pedir el área
+            // entera para tres palabras es pagar el copy de otra pantalla.
+            // ---------------------------------------------------------------
+            'dashboard.sales_of_the_day' => ['Sales of the day', 'Ventas del día'],
+            'dashboard.cash_of_the_day' => ['Cash of the day', 'Efectivo del día'],
+            'dashboard.day_state_open' => ['Open', 'Abierta'],
+            'dashboard.day_state_closed' => ['Closed', 'Cerrada'],
+            'dashboard.day_state_not_opened' => ['Not opened', 'No abierta'],
+            'dashboard.running_balance' => ['Running balance', 'Saldo en curso'],
+            'dashboard.opening_balance' => ['Opening balance', 'Saldo de partida'],
+            'dashboard.no_cash_account' => [
+                'The chart of accounts of this store does not declare a cash account, so the panel cannot tell what the drawer holds.',
+                'El plan de cuentas de esta tienda no declara una cuenta de efectivo, así que el panel no puede decir qué hay en la gaveta.',
+            ],
+            'dashboard.nothing_is_running_out' => [
+                'Nothing is running out in this store.',
+                'Nada se está agotando en esta tienda.',
+            ],
+            'dashboard.no_void_requests' => [
+                'There is no pending void request in this store.',
+                'No hay solicitudes de anulación pendientes en esta tienda.',
+            ],
+            'dashboard.below_threshold' => [
+                'below the threshold of {threshold}',
+                'por debajo del umbral de {threshold}',
+            ],
+
+            // ---------------------------------------------------------------
             // `auth.*`: los mensajes de la puerta de entrada.
             //
             // Antes estos textos salian del `__()` de Laravel, que no tiene
