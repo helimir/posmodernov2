@@ -281,3 +281,45 @@ export function eliminarTienda(code: string): void {
         \\Illuminate\\Support\\Facades\\DB::table('stores')->where('code_name', $codigo)->delete();
     `);
 }
+
+/**
+ * LAS TABLAS de los maestros del catalogo: las cuatro, y ninguna mas.
+ *
+ * Y LA LISTA ESTA AQUI y no se adivina: el nombre de la tabla viaja a una
+ * cadena de SQL, y un nombre que no esta en la lista no se toca.
+ */
+const TABLAS_DE_MAESTROS = ['categories', 'brands', 'units', 'boxes'];
+
+/**
+ * BORRA un maestro de la base del E2E, por su codigo NATURAL.
+ *
+ * REGLA que fija esta funcion: *un E2E que deja estado rompe el E2E que viene
+ * despues*. Y EL BORRADO VA POR EL CODIGO NATURAL, con la MISMA COMPROBACION
+ * de la base (una base que no se llama `..._e2e` no se toca) y con la TABLA Y
+ * EL CODIGO COMPROBADOS antes de tocar la fila.
+ *
+ * @param  tabla  La tabla del maestro: `categories`, `brands`, `units` o
+ *                 `boxes`.
+ * @param  code  El codigo natural del maestro.
+ */
+export function eliminarMaestro(tabla: string, code: string): void {
+    if (!TABLAS_DE_MAESTROS.includes(tabla)) {
+        throw new Error(`La tabla '${tabla}' no es la de un maestro del catalogo: no se borra nada.`);
+    }
+
+    if (!/^[A-Za-z0-9_-]+$/.test(code)) {
+        throw new Error(`El codigo del maestro '${code}' no es un codigo natural: no se borra nada.`);
+    }
+
+    php(`${GUARD}
+        $codigo = '${code}';
+
+        if (! preg_match('/^[A-Za-z0-9_-]+$/', $codigo)) {
+            fwrite(STDERR, "El codigo del maestro no es un codigo natural: no se borra nada.\\n");
+
+            exit(2);
+        }
+
+        \\Illuminate\\Support\\Facades\\DB::table('${tabla}')->where('code', $codigo)->delete();
+    `);
+}

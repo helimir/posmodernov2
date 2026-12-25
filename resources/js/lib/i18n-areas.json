@@ -257,6 +257,10 @@
         "common",
         "stores"
     ],
+    "taxonomies/index": [
+        "common",
+        "taxonomies"
+    ],
     "users/index": [
         "common",
         "users"
