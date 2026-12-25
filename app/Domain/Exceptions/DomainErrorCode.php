@@ -303,6 +303,26 @@ final class DomainErrorCode
     /** La FUENTE no cabe en su columna: la referencia se corta, no se inventa. */
     public const NUMERACION_TASA_FUENTE_LARGA = 'domain.numeracion.tasa_fuente_larga';
 
+    /** El MEDIO DE PAGO no existe. */
+    public const NUMERACION_MEDIO_PAGO_INEXISTENTE = 'domain.numeracion.medio_pago_inexistente';
+
+    /** El CODIGO del medio de pago esta vacio: el codigo es su clave natural. */
+    public const NUMERACION_MEDIO_PAGO_CODIGO_VACIO = 'domain.numeracion.medio_pago_codigo_vacio';
+
+    /** El CODIGO del medio de pago no cabe en su columna. */
+    public const NUMERACION_MEDIO_PAGO_CODIGO_LARGO = 'domain.numeracion.medio_pago_codigo_largo';
+
+    /** El CODIGO del medio de pago ya esta en uso: el codigo es su clave natural. */
+    public const NUMERACION_MEDIO_PAGO_CODIGO_DUPLICADO = 'domain.numeracion.medio_pago_codigo_duplicado';
+
+    /** El NOMBRE del medio de pago esta vacio. */
+    public const NUMERACION_MEDIO_PAGO_NOMBRE_VACIO = 'domain.numeracion.medio_pago_nombre_vacio';
+
+    /** El NOMBRE del medio de pago no cabe en su columna. */
+    public const NUMERACION_MEDIO_PAGO_NOMBRE_LARGO = 'domain.numeracion.medio_pago_nombre_largo';
+
+    /** El TIPO del medio de pago no es uno de los declarados. */
+    public const NUMERACION_MEDIO_PAGO_TIPO_DESCONOCIDO = 'domain.numeracion.medio_pago_tipo_desconocido';
     // -----------------------------------------------------------------------
     // `domain.credito.*`: el libro del cliente.
     // -----------------------------------------------------------------------
@@ -1146,6 +1166,13 @@ final class DomainErrorCode
             self::NUMERACION_TASA_INEXISTENTE => true,
             self::NUMERACION_TASA_SIN_FUENTE => true,
             self::NUMERACION_TASA_FUENTE_LARGA => true,
+            self::NUMERACION_MEDIO_PAGO_INEXISTENTE => true,
+            self::NUMERACION_MEDIO_PAGO_CODIGO_VACIO => true,
+            self::NUMERACION_MEDIO_PAGO_CODIGO_LARGO => true,
+            self::NUMERACION_MEDIO_PAGO_CODIGO_DUPLICADO => true,
+            self::NUMERACION_MEDIO_PAGO_NOMBRE_VACIO => true,
+            self::NUMERACION_MEDIO_PAGO_NOMBRE_LARGO => true,
+            self::NUMERACION_MEDIO_PAGO_TIPO_DESCONOCIDO => true,
 
             self::CREDITO_SIN_CUENTA => true,
             self::CREDITO_LIMITE_SUPERADO => true,
