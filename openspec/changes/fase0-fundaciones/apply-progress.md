@@ -3296,6 +3296,25 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🟡 **LA PESTANA NO ES ENLAZABLE**: no hay URL que apunte a una pestana concreta.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-65-d — La numeracion: las alicuotas se confirman y las formas de pago se administran (PRs #317 y #319)
+
+**CONFIRMAR UNA TASA ES UN HECHO CONTABLE, NO UN ALTA**: las tasas nacen con `evidence_status = 'pending_confirmation'` y **el dominio no tenia forma de confirmarlas** (solo se leian). Ahora `TaxRateCatalogue::confirm()` es la **unica** via para salir de ahi, y guarda las **tres** cosas que un hecho contable necesita: **quien** (el usuario de la sesion), **cuando** y **con que fuente** (`source_ref`, el decreto o la factura del proveedor que lo respalda). **Sin fuente se rechaza**: una cifra que nadie respalda no se defiende, y un formulario que reescriba la fila no confirma una tasa: pone una etiqueta y deja la evidencia sin nadie. El estado nuevo es `confirmed` (no `verified`, que significa "cita cotejada"), y una tasa confirmada se puede volver a confirmar (la ultima manda, la anterior en la auditoria).
+
+**Y LAS FORMAS DE PAGO: EL MAESTRO ES GLOBAL, EL ESTADO ES POR TIENDA** (el vinculo `payment_method_stores.status` es el que lee la caja). Un medio de pago nuevo **no se ofrece en ninguna tienda**, y **apagar donde nunca se ofrecio no escribe nada** (inventar historia).
+
+**Y UN HALLAZGO QUE ESTA EN LOS ARCHIVOS**: las dos unidades de la numeracion no cabian en un PR, y la segunda **se apilo**; al rebasearla sobre `main`, git **descarto uno de sus commits por "vacio"** y se llevo por delante sus **siete codigos de error y su copy**. Se recuperaron del commit original (y de paso se vio que el area `domain` **se pasa de su techo**: 40 830 B sobre 40 000).
+
+**Y LA CORRECCION DE ESE TECHO**: el area `domain` es la **unica que no se puede partir por prefijo** (todos los errores del dominio lo comparten), asi que un techo igual para todas no la puede vigilar: **tiene su propio techo de JSON (45 000)** y el **de gzip, que es lo que viaja al navegador, no se toca**. Y los codigos **se quedan en el area `domain`**: el escaner lee las filas `domain.*` del catalogo, y asi es como se siembran y se traducen.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **F3-65-d3**: el dominio de las **monedas** (las del pais, de lectura; las demas se anaden; **no se borra ni se desactiva** una moneda).
+- 🔴 **F3-65-e**: la **puerta** de la numeracion (rutas, permisos `numeration.*` y uno **aparte para confirmar**, que es certificar un hecho contable) y la auditoria `numeration.*`.
+- 🔴 **F3-65-f**: la **pantalla** `/numeracion` con sus pestanas y su E2E.
+- 🔴 **EL REGISTRO PUBLICO `/register` SIGUE VIVO**: crea personas **sin rol, sin tiendas y sin auditoria**.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

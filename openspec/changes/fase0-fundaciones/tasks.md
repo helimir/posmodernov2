@@ -1,3 +1,13 @@
+- [x] **F3-65-d** **La numeracion: las alicuotas se confirman y las formas de pago se administran.** Dep:
+  F3-65-a
+    - **F3-65-d (PRs #317 y #319, fusionadas)**: `TaxRateCatalogue::confirm()` es la **UNICA** via para salir de
+      `pending_confirmation`, y guarda **quien** confirmo (el usuario de la sesion), **cuando** y **con que
+      fuente** (`source_ref`): sin fuente **se rechaza** (una cifra que nadie respalda no se defiende) · un
+      formulario que reescriba la fila **no confirma una tasa** · y el estado nuevo es `confirmed` (no
+      `verified`, que significa "cita cotejada") · el maestro del medio de pago es **global** y su **estado es
+      por tienda** (`payment_method_stores.status`, el que lee la caja) · y un medio de pago nuevo **no se
+      ofrece** en ninguna tienda.
+
 - [x] **F3-65** **Los catalogos maestros se administran: una pantalla de taxonomias.** Dep: F3-64, F3-65-a
     - **F3-65 (PRs #311, #313 y #315, fusionadas)**: el cliente entra en "Maestros del catalogo" (`/catalogos`) y
       tiene **cuatro pestanas** (categorias, marcas, unidades y cajas) · en cada una **da de alta** (codigo y
