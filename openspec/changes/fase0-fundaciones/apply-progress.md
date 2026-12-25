@@ -3221,6 +3221,25 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🔴 **LA INSTALACION REAL TIENE QUE DESACTIVAR LA TIENDA DE DEMOSTRACION** (hito D-14): el despliegue lo avisa.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-71-b — Se da de alta una TIENDA desde la aplicacion (PRs #298, #301 y #303)
+
+**UNA SUCURSAL SE DABA DE ALTA POR SQL**. Con la persona ya dada de alta (F3-71-a), faltaba la mitad: la tienda. La unidad se parto en **tres PRs encadenados** porque no cabia en el techo de revision (1 926 lineas), por las costuras que el propio dominio ofrece: el plan de cuentas por defecto, el alta en el dominio, y la pantalla.
+
+**Y EL ALTA ESCRIBE SUS CINCO PIEZAS JUNTAS** (una transaccion: media tienda es una tienda que nadie puede usar y que nadie sabe quien dejo a medias): la tienda con su nombre y su codigo natural, su pais (de el salen la moneda y el perfil fiscal), su `store_settings` con la **zona horaria del pais** (el reloj es un dato de la tienda, no del servidor), su inscripcion fiscal, su **plan de cuentas por defecto** —que ahora vive en el **dominio** (`DefaultChartOfAccounts`), no en la sembradora— y el **medio de pago en efectivo** (sin eso la caja no cobra).
+
+**Y LO QUE EL ALTA NO INVENTA** (escrito en el dominio): ni cuenta de caja, ni serie fiscal, ni saldos de stock, clientes o proveedores. **Un saldo lo firma una persona** (la direccion financiera), no el sistema: por eso una tienda recien creada **no tiene cuenta de caja** y por eso la puerta del arranque **no la bloquea** (no hay nada que bloquear) pero **en cuanto tiene algo que certificar la nombra y dice que le falta**.
+
+**Y LA PANTALLA NUEVA `/tiendas`** lista **las tiendas del negocio** (la de demostracion, fuera, por la regla de la F3-61) y su alta tiene su propio permiso (`store.create`: instalar una tienda no es supervisar la tienda activa) y su auditoria (`store.created`).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA CUENTA DE CAJA DE LA TIENDA NUEVA**: un SALDO, y lo firma una persona, no el sistema.
+- 🔴 **LA SERIE FISCAL DE LA TIENDA NUEVA**: el rango lo concede una autoridad (pantalla fiscal de la F3-01).
+- 🔴 **EL REGISTRO PUBLICO `/register` SIGUE VIVO** (del starter de Laravel): crea personas **sin rol, sin tiendas y sin auditoria**. Es un segundo camino de alta y hay que cerrarlo.
+- 🔴 **EL AMBITO DE TIENDAS DE LOS ROLES NO AMPLIA SOLO**: una tienda recien creada hay que meterla a mano en `role_store_scopes`.
+- 🔴 **LAS 11 UNIDADES CANDIDATAS** del mapa funcional (`docs/mapa-funcional-contra-el-v2.md`): el panel vacio, los catalogos maestros, los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

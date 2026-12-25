@@ -1,3 +1,14 @@
+- [x] **F3-71-b** **Se da de alta una TIENDA desde la aplicacion.** Dep: F3-61, F3-62, F3-71-a
+    - **F3-71-b (PRs #298, #301 y #303, fusionadas)**: el alta escribe sus **cinco piezas en una
+      transaccion** (la tienda con su nombre y su codigo natural, su pais, su `store_settings` con la zona
+      horaria **del pais**, su inscripcion fiscal, su **plan de cuentas por defecto** —que ahora es del
+      DOMINIO, `DefaultChartOfAccounts`, no de la sembradora— y el **medio de pago en efectivo**) · y lo que
+      **NO inventa** (ni cuenta de caja, ni serie fiscal, ni saldos) queda escrito en el dominio: un saldo lo
+      firma una persona · la puerta del arranque **no bloquea** a una tienda recien creada (no hay nada que
+      bloquear) y **en cuanto tiene algo que certificar la nombra** · y la pantalla nueva `/tiendas` lista
+      **las tiendas del negocio** (la de demostracion, fuera) · con su permiso propio `store.create` y su
+      auditoria `store.created`.
+
 - [x] **F3-71-a** **Se da de alta una PERSONA desde la aplicacion.** Dep: F3-61, F3-62
     - **F3-71-a (PR #296, fusionada)**: la pantalla de `/usuarios` tiene su tarjeta "Nueva persona" (usuario,
       nombre, correo, movil opcional, clave y su repeticion, **rol** y las **tiendas donde opera**) · el alta
