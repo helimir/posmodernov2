@@ -255,6 +255,40 @@ final class DomainErrorCode
     public const CHART_CON_PLAN = 'domain.chart.con_plan';
 
     // -----------------------------------------------------------------------
+    // `domain.catalog.*`: el CATALOGO MAESTRO (F3-65).
+    //
+    // Y SON COPY, NO DIAGNOSTICOS: los ve quien administra el catalogo, en la
+    // pantalla del catalogo, y le dicen que hacer.
+    // -----------------------------------------------------------------------
+
+    /** La TAXONOMIA no existe: los maestros son categorias, marcas, unidades y cajas. */
+    public const CATALOG_TAXONOMY_UNKNOWN = 'domain.catalog.taxonomia_desconocida';
+
+    /** El CODIGO del maestro esta vacio: el codigo es su clave natural. */
+    public const CATALOG_CODE_EMPTY = 'domain.catalog.codigo_vacio';
+
+    /** El CODIGO del maestro no cabe en su columna. */
+    public const CATALOG_CODE_TOO_LONG = 'domain.catalog.codigo_largo';
+
+    /** El CODIGO del maestro ya esta en uso: el codigo es su clave natural. */
+    public const CATALOG_CODE_DUPLICATED = 'domain.catalog.codigo_duplicado';
+
+    /** El NOMBRE del maestro esta vacio: dos maestros sin nombre no se distinguen. */
+    public const CATALOG_NAME_EMPTY = 'domain.catalog.nombre_vacio';
+
+    /** El NOMBRE del maestro no cabe en su columna. */
+    public const CATALOG_NAME_TOO_LONG = 'domain.catalog.nombre_largo';
+
+    /** El MAESTRO no existe (o ya no esta). */
+    public const CATALOG_MASTER_NOT_FOUND = 'domain.catalog.maestro_inexistente';
+
+    /** El PADRE de la categoria no existe. */
+    public const CATALOG_PARENT_NOT_FOUND = 'domain.catalog.padre_inexistente';
+
+    /** El PADRE de la categoria es un descendiente de la propia: el arbol tendria un ciclo. */
+    public const CATALOG_PARENT_CYCLE = 'domain.catalog.padre_ciclo';
+
+    // -----------------------------------------------------------------------
     // `domain.credito.*`: el libro del cliente.
     // -----------------------------------------------------------------------
 
@@ -1083,6 +1117,16 @@ final class DomainErrorCode
             self::CHART_CON_MOVIMIENTOS => true,
             self::CHART_CUMPLE_ROL => true,
             self::CHART_CON_PLAN => true,
+
+            self::CATALOG_TAXONOMY_UNKNOWN => true,
+            self::CATALOG_CODE_EMPTY => true,
+            self::CATALOG_CODE_TOO_LONG => true,
+            self::CATALOG_CODE_DUPLICATED => true,
+            self::CATALOG_NAME_EMPTY => true,
+            self::CATALOG_NAME_TOO_LONG => true,
+            self::CATALOG_MASTER_NOT_FOUND => true,
+            self::CATALOG_PARENT_NOT_FOUND => true,
+            self::CATALOG_PARENT_CYCLE => true,
 
             self::CREDITO_SIN_CUENTA => true,
             self::CREDITO_LIMITE_SUPERADO => true,

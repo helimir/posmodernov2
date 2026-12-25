@@ -2902,6 +2902,42 @@ class LanguageCatalogSeeder extends Seeder
                 'The account {code} has a plan in the store {store}: take the role away before deleting it.',
                 'La cuenta {code} tiene un plan en la tienda {store}: quítale el rol antes de eliminarla.',
             ],
+            'domain.catalog.taxonomia_desconocida' => [
+                'The catalogue {taxonomy} does not exist: the masters are the categories, the brands, the units and the boxes.',
+                'El catálogo {taxonomy} no existe: los maestros son las categorías, las marcas, las unidades y las cajas.',
+            ],
+            'domain.catalog.codigo_vacio' => [
+                'The code of the catalogue master is empty: the code is its natural key.',
+                'El código del maestro del catálogo está vacío: el código es su clave natural.',
+            ],
+            'domain.catalog.codigo_largo' => [
+                'The code of the catalogue master is longer than {max} characters.',
+                'El código del maestro del catálogo es más largo que {max} caracteres.',
+            ],
+            'domain.catalog.codigo_duplicado' => [
+                'There is already a catalogue master with the code {code}: the code is its natural key.',
+                'Ya existe un maestro del catálogo con el código {code}: el código es su clave natural.',
+            ],
+            'domain.catalog.nombre_vacio' => [
+                'The name of the catalogue master is empty: two masters without a name cannot be told apart.',
+                'El nombre del maestro del catálogo está vacío: dos maestros sin nombre no se distinguen.',
+            ],
+            'domain.catalog.nombre_largo' => [
+                'The name of the catalogue master is longer than {max} characters.',
+                'El nombre del maestro del catálogo es más largo que {max} caracteres.',
+            ],
+            'domain.catalog.maestro_inexistente' => [
+                'The catalogue master {id} does not exist.',
+                'El maestro del catálogo {id} no existe.',
+            ],
+            'domain.catalog.padre_inexistente' => [
+                'The parent category {parent} does not exist.',
+                'La categoría padre {parent} no existe.',
+            ],
+            'domain.catalog.padre_ciclo' => [
+                'The category {parent} is a descendant of the category being edited: the tree would have a cycle.',
+                'La categoría {parent} es descendiente de la categoría que se edita: el árbol tendría un ciclo.',
+            ],
             'domain.credito.sin_cuenta' => [
                 'The store {store} has no accounting account for {role} in its chart of accounts: without it the payment cannot be recorded.',
                 'La tienda {store} no tiene cuenta contable de {role} en su plan de cuentas: sin ella el cobro no se puede registrar.',
