@@ -182,6 +182,39 @@ enum Permission: string
     /** Poner el precio de un producto en una tienda. */
     case CatalogPrice = 'catalog.price';
 
+    /**
+     * VER el CATALOGO MAESTRO: las categorias, las marcas, las unidades y las
+     * cajas, con su estado.
+     *
+     * Y ESTE PERMISO ES PROPIO, Y NO `catalog.read` A PROPOSITO: *el catalogo
+     * maestro y el catalogo de productos son dos COSAS*. El `catalog.read` es
+     * el CRUD de productos (su ficha, su precio y su categoria), y el catalogo
+     * maestro son los cuatro selectores que el negocio tiene que administrar.
+     * Ver los productos NO da los maestros, y ver los maestros NO da los
+     * productos: son dos puertas, y por eso dos permisos.
+     */
+    case TaxonomyRead = 'taxonomy.read';
+
+    /**
+     * DAR DE ALTA un maestro del catalogo: su codigo y su nombre.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `taxonomy.update` A PROPOSITO: *instalar
+     * un maestro no es supervisarlo*. Instalar es poner en el negocio una
+     * categoria, una marca, una unidad o una caja; supervisar es cambiarle el
+     * nombre o apagarlo. Son dos actos distintos, con dos firmas distintas, y
+     * el mismo criterio con el que la F3-71-a separo `user.create` de
+     * `user.update` y la F3-71-b separo `store.create` de `store.update`.
+     */
+    case TaxonomyCreate = 'taxonomy.create';
+
+    /**
+     * CAMBIAR un maestro que ya existe: su nombre, su padre y su estado
+     * (apagarlo y encenderlo).
+     *
+     * Y EL CODIGO NO SE EDITA: es la clave natural (lo declara el dominio),
+     * y un codigo que se mueve deja la historia apuntando a otra cosa.
+     */
+    case TaxonomyUpdate = 'taxonomy.update';
     /** Ver el plan de cuentas de la tienda. */
     case AccountingRead = 'accounting.read';
 
@@ -561,6 +594,9 @@ enum Permission: string
             self::CatalogCreate => 'Create products',
             self::CatalogUpdate => 'Update products',
             self::CatalogPrice => 'Set product prices',
+            self::TaxonomyRead => 'View the catalogue masters',
+            self::TaxonomyCreate => 'Create catalogue masters',
+            self::TaxonomyUpdate => 'Update catalogue masters',
             self::AccountingRead => 'View the chart of accounts',
             self::AccountingCreate => 'Create accounts',
             self::AccountingUpdate => 'Update accounts',
