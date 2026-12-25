@@ -2540,6 +2540,27 @@ class LanguageCatalogSeeder extends Seeder
             'users.index.created' => ['The person has been created.', 'La persona se ha creado.'],
 
             // ---------------------------------------------------------------
+            // `stores.*`: el copy de esta area (F3-71-b3).
+            // ---------------------------------------------------------------
+            'stores.index.body' => [
+                'The stores of the business. The demonstration store is not one of them: it is not a store of the business, and its balances are never certified.',
+                'Las tiendas del negocio. La tienda de demostración no es una de ellas: no es una tienda del negocio, y sus saldos no se certifican nunca.',
+            ],
+            'stores.index.new_store' => ['New store', 'Nueva tienda'],
+            'stores.index.new_store_body' => [
+                'The store is born with its clock, its fiscal registration, its chart of accounts and its cash payment method: the name, the code, the country and the tax id are what a person declares.',
+                'La tienda nace con su reloj, su inscripción fiscal, su plan de cuentas y su medio de pago en efectivo: el nombre, el código, el país y la identificación fiscal es lo que declara una persona.',
+            ],
+            'stores.index.code_hint' => [
+                'The natural key of the store: it is written in capitals and without spaces.',
+                'La clave natural de la tienda: se escribe en mayúsculas y sin espacios.',
+            ],
+            'stores.index.empty' => ['There is no store of the business yet.', 'Todavía no hay ninguna tienda del negocio.'],
+            'stores.index.create_error' => ['The store could not be created.', 'No se pudo crear la tienda.'],
+            'stores.index.created' => ['The store has been created.', 'La tienda se ha creado.'],
+            'stores.index.invalid_data' => ['The data of the store is not valid.', 'Los datos de la tienda no son válidos.'],
+
+            // ---------------------------------------------------------------
             // `welcome.*`: el copy de esta area.
             // ---------------------------------------------------------------
             'welcome.deploy_now' => ['Deploy now', 'Despliega ahora'],

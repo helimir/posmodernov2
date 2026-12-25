@@ -252,6 +252,10 @@
         "common",
         "settings"
     ],
+    "stores/index": [
+        "common",
+        "stores"
+    ],
     "users/index": [
         "common",
         "users"

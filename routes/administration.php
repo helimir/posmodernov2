@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\RoleAdministrationController;
+use App\Http\Controllers\StoreAdministrationController;
 use App\Http\Controllers\UserAdministrationController;
 use Illuminate\Support\Facades\Route;
 
@@ -66,5 +67,20 @@ Route::middleware(['auth'])->group(function () {
             ->whereNumber('role')
             ->middleware('permission:role.update')
             ->name('api.roles.tiendas.update');
+    });
+
+    // Las TIENDAS: las del negocio, y el ALTA de una tienda.
+    Route::get('tiendas', [StoreAdministrationController::class, 'index'])
+        ->middleware('permission:store.read')
+        ->name('tiendas.index');
+
+    Route::prefix('api')->group(function () {
+        // El ALTA de una TIENDA: su nombre, su codigo natural, su pais y su
+        // inscripcion fiscal. Y `store.create` NO es `store.update`: cambiar
+        // la configuracion de la tienda activa es supervisar, e INSTALAR una
+        // tienda es otra cosa.
+        Route::post('tiendas', [StoreAdministrationController::class, 'store'])
+            ->middleware('permission:store.create')
+            ->name('api.tiendas.store');
     });
 });
