@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Numeration\PaymentMethodCatalogue;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -38,8 +39,11 @@ class PaymentMethodSeeder extends Seeder
 
     /**
      * El TIPO del medio de pago de credito.
+     *
+     * Y LO DECLARA EL DOMINIO (`PaymentMethodCatalogue`): el vocabulario del
+     * tipo es uno solo, y el seeder no lo inventa.
      */
-    public const TIPO_CREDITO = 'credit';
+    public const TIPO_CREDITO = PaymentMethodCatalogue::TIPO_CREDITO;
 
     /**
      * Siembra el medio de pago de credito y lo vincula a las tiendas activas.

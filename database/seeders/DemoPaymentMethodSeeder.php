@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Domain\Numeration\PaymentMethodCatalogue;
 use App\Domain\Stores\BusinessStores;
 use App\Domain\Stores\StoreEnrollment;
 use Illuminate\Database\Seeder;

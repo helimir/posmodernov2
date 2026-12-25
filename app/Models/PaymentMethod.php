@@ -2,10 +2,20 @@
 
 namespace App\Models;
 
+use App\Domain\Numeration\PaymentMethodCatalogue;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * El MEDIO DE PAGO: su identidad (el codigo y el nombre) y su TIPO.
+ *
+ * Y EL TIPO lo declara el DOMINIO (`PaymentMethodCatalogue`): el vocabulario
+ * del tipo es uno solo, y el modelo no lo inventa.
+ *
+ * Y EL MAESTRO NO TIENE ESTADO: el maestro es GLOBAL (lo comparten todas las
+ * tiendas) y el estado es del vinculo por tienda (`payment_method_stores`).
+ */
 class PaymentMethod extends Model
 {
     use HasFactory;
@@ -16,7 +26,7 @@ class PaymentMethod extends Model
      * Un pago con un metodo de este tipo NO es un cobro: es DEUDA del
      * cliente, y por eso no genera movimiento de pago en su libro.
      */
-    public const TYPE_CREDIT = 'credit';
+    public const TYPE_CREDIT = PaymentMethodCatalogue::TIPO_CREDITO;
 
     /**
      * El TIPO del medio de pago de TARJETA DE REGALO.
@@ -26,7 +36,7 @@ class PaymentMethod extends Model
      * gaveta desde que la tarjeta se vendio. Pagar con una tarjeta NO mueve el
      * efectivo: mueve el pasivo, y el ingreso de la venta aparece.
      */
-    public const TYPE_GIFT_CARD = 'gift_card';
+    public const TYPE_GIFT_CARD = PaymentMethodCatalogue::TIPO_TARJETA_REGALO;
 
     protected $fillable = [
         'code',
