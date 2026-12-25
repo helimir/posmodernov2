@@ -2,15 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Catalog\TaxonomyCatalog;
 use App\Domain\Exceptions\DomainException;
-use App\Models\Box;
-use App\Models\Brand;
-use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductStore;
 use App\Models\Store;
 use App\Models\TaxCategory;
-use App\Models\Unit;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
@@ -18,7 +15,6 @@ use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -63,7 +59,10 @@ class CatalogController extends Controller
      */
     private const PER_PAGE = 50;
 
-    public function __construct(private readonly Connection $connection) {}
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly TaxonomyCatalog $catalogo,
+    ) {}
 
     /**
      * El LISTADO del catalogo.
@@ -751,10 +750,10 @@ class CatalogController extends Controller
             ]);
 
         return [
-            'categories' => $this->opciones(Category::query()->orderBy('name')->get(['id', 'name'])),
-            'brands' => $this->opciones(Brand::query()->orderBy('name')->get(['id', 'name'])),
-            'units' => $this->opciones(Unit::query()->orderBy('name')->get(['id', 'name'])),
-            'boxes' => $this->opciones(Box::query()->orderBy('name')->get(['id', 'name'])),
+            'categories' => $this->opciones($this->catalogo->all('category')),
+            'brands' => $this->opciones($this->catalogo->all('brand')),
+            'units' => $this->opciones($this->catalogo->all('unit')),
+            'boxes' => $this->opciones($this->catalogo->all('box')),
             'tax_categories' => $categorias->map(fn ($row): array => [
                 'id' => (int) $row->id,
                 'code' => (string) $row->code,
@@ -785,15 +784,19 @@ class CatalogController extends Controller
     /**
      * Las OPCIONES de un selector del maestro.
      *
-     * @param  Collection<int, object>  $filas
+     * Y LOS MAESTROS APAGADOS NO SE OFRECEN: el que decide que se ofrece es
+     * el DOMINIO (`TaxonomyCatalog`), y un selector que ofrece una categoria
+     * apagada es una trampa.
+     *
+     * @param  list<array{id: int, code: string, name: string, is_active: bool, parent_id: int|null}>  $filas
      * @return list<array{id: int, name: string}>
      */
-    private function opciones($filas): array
+    private function opciones(array $filas): array
     {
-        return $filas->map(fn ($fila): array => [
-            'id' => (int) $fila->id,
-            'name' => (string) $fila->name,
-        ])->values()->all();
+        return array_map(static fn (array $fila): array => [
+            'id' => (int) $fila['id'],
+            'name' => (string) $fila['name'],
+        ], $filas);
     }
 
     /**

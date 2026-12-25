@@ -21,6 +21,7 @@ class Category extends Model
     {
         return [
             'parent_id' => 'integer',
+            'is_active' => 'boolean',
         ];
     }
 
