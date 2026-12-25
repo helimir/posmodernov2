@@ -3240,6 +3240,22 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🔴 **LAS 11 UNIDADES CANDIDATAS** del mapa funcional (`docs/mapa-funcional-contra-el-v2.md`): el panel vacio, los catalogos maestros, los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-64 — El panel dice como va el negocio (PRs #307, #308 y #309)
+
+**EL CLIENTE ENTRABA Y NO VEIA NADA**: la pantalla principal era el `PlaceholderPattern` del starter (37 lineas, cero informacion). La unidad lo partio en **tres PRs apilados** (1 616 lineas no cabian en el techo), con el patron de la cadena: dominio, puerta y pantalla.
+
+**Y EL PANEL DICE COMO VA EL NEGOCIO DE LA TIENDA ACTIVA**: su nombre, su **fecha de negocio** (no la del servidor: un panel que cambia de cifra a medianoche no sirve para cerrar el dia) y el estado del dia · **las ventas del dia** (cuantas, total, impuesto) · **la caja del dia** (lo que entro, el saldo en curso, el desglose por medio de pago, la diferencia) · **lo que se esta acabando** (existencias bajo el umbral, por lotes) · y **lo que espera una decision** (las solicitudes de anulacion pendientes, solo para quien puede ejecutarlas).
+
+**Y TRES DECISIONES QUE IMPORTAN**: el panel es de **UNA** tienda (la activa: ahi se opera; el ambito del rol es lo que se puede *leer*, y las listas y los reportes siguen por `scopeIds()`) · **no ofrece acciones** (ni un formulario ni un boton: la botonera de nueve botones del legacy no se replica) · y si la tienda no declara cuenta de efectivo, la caja sale **con el aviso**: un saldo en curso inventado es peor que un hueco visible. Sin tienda activa no hay panel (409 con el motivo del catalogo).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL REGISTRO PUBLICO `/register` SIGUE VIVO** (del starter de Laravel): crea personas **sin rol, sin tiendas y sin auditoria**. Es un segundo camino de alta y hay que cerrarlo.
+- 🔴 **LAS 10 UNIDADES CANDIDATAS** que quedan del mapa funcional (`docs/mapa-funcional-contra-el-v2.md`): los catalogos maestros, los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **EL PANEL NO TIENE FILTRO DE PERIODO** (el legacy si): hoy es **siempre** el dia de negocio. El mes y el periodo son de los reportes.
+- 🟡 **EL PANEL NO ENSEÑA LOS DEPOSITOS Y RETIROS DEL DIA** (el legacy si): el v2 no tiene un servicio de *lectura* de los movimientos bancarios del dia, y que movimiento cuenta como "del dia" es una regla de negocio que merece su unidad.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

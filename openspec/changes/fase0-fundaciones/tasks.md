@@ -1,3 +1,12 @@
+- [x] **F3-64** **El panel dice como va el negocio.** Dep: F3-11, F3-61, F3-63
+    - **F3-64 (PRs #307, #308 y #309, fusionadas)**: la pantalla principal deja de ser el
+      `PlaceholderPattern` del starter (37 lineas, cero informacion) y pasa a **decir como va el negocio de la
+      tienda activa**: su nombre, su **fecha de negocio** y el estado del dia · **las ventas del dia** (cuantas,
+      total e impuesto) · **la caja del dia** (lo que entro, el saldo en curso, el desglose por medio de pago y
+      la diferencia) · **lo que se esta acabando** (existencias bajo el umbral, por lotes) · y **lo que espera
+      una decision** (las solicitudes de anulacion pendientes, solo para quien puede ejecutarlas) · el panel es de
+      **una sola tienda** (la activa: ahi se opera) y **no ofrece acciones**: informa.
+
 - [x] **F3-71-b** **Se da de alta una TIENDA desde la aplicacion.** Dep: F3-61, F3-62, F3-71-a
     - **F3-71-b (PRs #298, #301 y #303, fusionadas)**: el alta escribe sus **cinco piezas en una
       transaccion** (la tienda con su nombre y su codigo natural, su pais, su `store_settings` con la zona
