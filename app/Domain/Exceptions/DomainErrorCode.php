@@ -862,6 +862,32 @@ final class DomainErrorCode
     public const SALES_LINEA_SIN_DISPONIBLE = 'domain.sales.linea_sin_disponible';
 
     // -----------------------------------------------------------------------
+    // `domain.stores.*`: el ALTA de una TIENDA (F3-71).
+    //
+    // Y SON COPY, NO DIAGNOSTICOS: los ve quien da de alta la tienda, en la
+    // pantalla del alta, y le dicen que hacer.
+    // -----------------------------------------------------------------------
+
+    /**
+     * El CODIGO NATURAL de la tienda ya esta en uso: es la clave natural de
+     * una tienda, y una clave repetida son dos filas apuntando al mismo
+     * negocio.
+     */
+    public const STORES_CODIGO_REPETIDO = 'domain.stores.codigo_repetido';
+
+    /**
+     * El CODIGO NATURAL es el de la TIENDA DE DEMOSTRACION: la demo seguiria
+     * siendo la de demostracion, y el negocio tendria una tienda de mentira.
+     */
+    public const STORES_CODIGO_DE_DEMOSTRACION = 'domain.stores.codigo_de_demostracion';
+
+    /**
+     * El PAIS no tiene PERFIL FISCAL VIGENTE: sin regimen no hay serie de
+     * documento, y una tienda sin serie no cobra.
+     */
+    public const STORES_PAIS_SIN_PERFIL_VIGENTE = 'domain.stores.pais_sin_perfil_vigente';
+
+    // -----------------------------------------------------------------------
     // `domain.cutover.diagnostico.*`: el CORTE con el legacy (F3-36). Los
     // fallos de la carga del catalogo.
     //
@@ -1307,6 +1333,10 @@ final class DomainErrorCode
             self::SALES_CANTIDAD_DEVUELTA_NO_POSITIVA => true,
             self::SALES_LINEA_DE_OTRA_VENTA => true,
             self::SALES_LINEA_SIN_DISPONIBLE => true,
+
+            self::STORES_CODIGO_REPETIDO => true,
+            self::STORES_CODIGO_DE_DEMOSTRACION => true,
+            self::STORES_PAIS_SIN_PERFIL_VIGENTE => true,
 
             // Los DIAGNOSTICOS del CORTE con el legacy (F3-36): la carga del
             // catalogo la hace el mantenedor, desde la consola.

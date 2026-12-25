@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Domain\Stores\BusinessStores;
+use App\Domain\Stores\StoreEnrollment;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -50,8 +51,13 @@ class DemoPaymentMethodSeeder extends Seeder
 
     /**
      * El codigo del medio de pago de EFECTIVO.
+     *
+     * Y LO DECLARA EL DOMINIO (`StoreEnrollment`): el maestro de medios de
+     * pago es del NEGOCIO y lo comparten todas sus tiendas, y el estado es de
+     * cada tienda. El dominio es quien da de alta una tienda con su medio de
+     * pago en efectivo, y los dos han de tomar el MISMO maestro.
      */
-    public const CODIGO_EFECTIVO = 'EFECTIVO';
+    public const CODIGO_EFECTIVO = StoreEnrollment::CODIGO_MEDIO_EFECTIVO;
 
     /**
      * El TIPO del medio de pago de EFECTIVO.
@@ -59,7 +65,7 @@ class DemoPaymentMethodSeeder extends Seeder
      * El tipo es lo que decide si un pago es un COBRO o es DEUDA, y el
      * efectivo es un cobro por definicion.
      */
-    public const TIPO_EFECTIVO = 'cash';
+    public const TIPO_EFECTIVO = StoreEnrollment::TIPO_MEDIO_EFECTIVO;
 
     /**
      * El codigo del medio de pago de TARJETA DE REGALO.
@@ -95,7 +101,7 @@ class DemoPaymentMethodSeeder extends Seeder
         DB::table('payment_methods')->upsert([
             [
                 'code' => self::CODIGO_EFECTIVO,
-                'name' => 'Efectivo',
+                'name' => StoreEnrollment::NOMBRE_MEDIO_EFECTIVO,
                 'type' => self::TIPO_EFECTIVO,
                 'created_at' => $ahora,
                 'updated_at' => $ahora,

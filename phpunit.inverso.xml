@@ -46,6 +46,7 @@
             <!-- Las CARPETAS, al reves. -->
             <directory>tests/Feature/Tax</directory>
             <directory>tests/Feature/Sync</directory>
+            <directory>tests/Feature/Stores</directory>
             <directory>tests/Feature/Settings</directory>
             <directory>tests/Feature/Sales</directory>
             <directory>tests/Feature/Reports</directory>
