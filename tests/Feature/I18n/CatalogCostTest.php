@@ -64,8 +64,8 @@ test('test_cada_area_del_catalogo_no_pasa_de_su_techo', function () {
 
             expect($coste['claves'])->toBeGreaterThan(0, 'La medicion no esta midiendo el area '.$area.'.')
                 ->and($coste['json'])->toBeLessThanOrEqual(
-                    CatalogCost::TECHO_AREA_JSON,
-                    'El area '.$area.' ('.$locale.') pesa '.$coste['json'].' bytes de JSON, y el techo son '.CatalogCost::TECHO_AREA_JSON.'.'
+                    CatalogCost::techoJsonDeArea($area),
+                    'El area '.$area.' ('.$locale.') pesa '.$coste['json'].' bytes de JSON, y el techo son '.CatalogCost::techoJsonDeArea($area).'.'
                 )
                 ->and($coste['gzip'])->toBeLessThanOrEqual(
                     CatalogCost::TECHO_AREA_GZIP,

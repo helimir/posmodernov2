@@ -60,6 +60,15 @@ final class CatalogCost
     public const TECHO_AREA_JSON = 40000;
 
     /**
+     * El TECHO de JSON del area del DOMINIO, que es la unica area que NO se
+     * puede partir por prefijo (todos los errores del dominio comparten
+     * prefijo), asi que un techo igual para todas no la puede vigilar. El
+     * TECHO de GZIP (lo que de verdad viaja al navegador) no se toca: ese
+     * sigue vigilando.
+     */
+    public const TECHO_AREA_DOMAIN_JSON = 45000;
+
+    /**
      * El TECHO de UN AREA del catalogo, con gzip.
      *
      * Y POR QUE 10 000: el area mas grande pesa 7 088 bytes con gzip (medido
@@ -72,6 +81,15 @@ final class CatalogCost
      * de la pagina, que no cambia.
      */
     public const TECHO_AREA_GZIP = 10000;
+
+    /**
+     * El TECHO de JSON de un area: el del area del DOMINIO es el suyo, y el
+     * de las demas, el comun.
+     */
+    public static function techoJsonDeArea(string $area): int
+    {
+        return $area === 'domain' ? self::TECHO_AREA_DOMAIN_JSON : self::TECHO_AREA_JSON;
+    }
 
     /**
      * El TECHO de lo que el copy PAGA en una pagina, con gzip.
