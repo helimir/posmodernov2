@@ -27,6 +27,13 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware(['auth'])->group(function () {
+    // LA PANTALLA de las taxonomias: las CUATRO en una sola, con sus
+    // pestanas (categorias, marcas, unidades y cajas) y el estado de cada
+    // maestro.
+    Route::get('catalogos', [TaxonomyAdministrationController::class, 'index'])
+        ->middleware('permission:taxonomy.read')
+        ->name('catalogos.index');
+
     // La LISTA de los maestros de una taxonomia, con su estado.
     Route::get('api/catalogos/{taxonomy}', [TaxonomyAdministrationController::class, 'masters'])
         ->whereIn('taxonomy', array_keys(TaxonomyCatalog::TAXONOMIAS))

@@ -2011,6 +2011,10 @@ class LanguageCatalogSeeder extends Seeder
             'common.cash_day' => ['Cash day', 'Caja del día'],
             'common.cashier' => ['Cashier', 'Cajero'],
             'common.catalog' => ['Catalog', 'Catálogo'],
+            // EL CATALOGO MAESTRO: los cuatro selectores que el negocio
+            // administra (categorias, marcas, unidades y cajas). No es el
+            // catalogo de PRODUCTOS (`common.catalog`): son dos puertas.
+            'common.catalog_masters' => ['Catalogue masters', 'Maestros del catálogo'],
             'common.category' => ['Category', 'Categoría'],
             'common.channel' => ['Channel', 'Canal'],
             'common.characters_per_line' => ['Characters per line', 'Caracteres por línea'],
@@ -2606,6 +2610,30 @@ class LanguageCatalogSeeder extends Seeder
             // dos puertas distintas, y su copy tambien.
             // ---------------------------------------------------------------
             'taxonomies.datos_invalidos' => ['The data of the master is not valid.', 'Los datos del maestro no son válidos.'],
+
+            // Y EL COPY DE LA PANTALLA (F3-65-c): las cuatro taxonomias en una
+            // sola, con sus pestanas.
+            'taxonomies.index.body' => [
+                'The masters of the catalogue: the categories, the brands, the units and the boxes. They are shared by every store, and a master that is switched off is not offered any more.',
+                'Los maestros del catálogo: las categorías, las marcas, las unidades y las cajas. Los comparten todas las tiendas, y un maestro apagado deja de ofrecerse.',
+            ],
+            'taxonomies.index.new_master' => ['New master', 'Maestro nuevo'],
+            'taxonomies.index.new_master_body' => [
+                'The code is the natural key: it is written once, when the master is created, and it is never changed.',
+                'El código es la clave natural: se escribe una vez, al crear el maestro, y no se cambia nunca.',
+            ],
+            'taxonomies.index.edit_master' => ['Edit master', 'Editar maestro'],
+            'taxonomies.index.edit_hint' => ['Choose a master of the list to edit it.', 'Elige un maestro de la lista para editarlo.'],
+            'taxonomies.index.parent' => ['Parent', 'Padre'],
+            'taxonomies.index.empty' => ['There is no master here yet.', 'Todavía no hay ningún maestro aquí.'],
+            'taxonomies.index.deactivate' => ['Switch off', 'Apagar'],
+            'taxonomies.index.activate' => ['Switch on', 'Encender'],
+            'taxonomies.index.created' => ['The master has been created.', 'El maestro se ha creado.'],
+            'taxonomies.index.renamed' => ['The master has been saved.', 'El maestro se ha guardado.'],
+            'taxonomies.index.deactivated' => ['The master has been switched off.', 'El maestro se ha apagado.'],
+            'taxonomies.index.activated' => ['The master has been switched on.', 'El maestro se ha encendido.'],
+            'taxonomies.index.create_error' => ['The master could not be created.', 'No se pudo crear el maestro.'],
+            'taxonomies.index.save_error' => ['The master could not be saved.', 'No se pudo guardar el maestro.'],
 
             // ---------------------------------------------------------------
             // `welcome.*`: el copy de esta area.

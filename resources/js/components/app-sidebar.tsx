@@ -70,6 +70,15 @@ export function AppSidebar() {
             permission: 'catalog.read',
         },
         {
+            // EL CATALOGO MAESTRO: los cuatro selectores que el negocio
+            // administra (categorias, marcas, unidades y cajas). Es OTRA
+            // puerta que el catalogo de productos, con su propio permiso.
+            title: t('common.catalog_masters'),
+            url: route('catalogos.index'),
+            icon: Folder,
+            permission: 'taxonomy.read',
+        },
+        {
             title: t('common.customers'),
             url: route('clientes.index'),
             icon: Users,

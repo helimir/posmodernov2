@@ -10,6 +10,8 @@ use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * La ADMINISTRACION del CATALOGO MAESTRO: las categorias, las marcas, las
@@ -69,6 +71,24 @@ class TaxonomyAdministrationController extends Controller
         private readonly Connection $connection,
         private readonly AuditWriter $audit,
     ) {}
+
+    /**
+     * La PANTALLA de las taxonomias: las cuatro, con sus maestros y su estado.
+     *
+     * Y LAS CUATRO EN UNA SOLA PANTALLA: son la misma cosa con distinto nombre
+     * (lo dice el dominio), y cuatro pantallas serían cuatro copias de la
+     * misma pantalla. Y LOS MAESTROS APAGADOS TAMBIEN SE ENSEÑAN: el estado
+     * es lo que hay que ver para saber si el negocio lo ofrece, y apagar NO
+     * es borrar (ADR-0004): la fila se queda.
+     *
+     * @return array<string, mixed>
+     */
+    public function index(Request $request): Response
+    {
+        return Inertia::render('taxonomies/index', [
+            'taxonomies' => $this->taxonomias(),
+        ]);
+    }
 
     /**
      * La LISTA de los maestros de una taxonomia: TODOS, con su estado.
@@ -244,6 +264,36 @@ class TaxonomyAdministrationController extends Controller
     private function catalogo(): TaxonomyCatalog
     {
         return new TaxonomyCatalog($this->connection);
+    }
+
+    /**
+     * LAS CUATRO TAXONOMIAS, con sus maestros.
+     *
+     * Y EL ORDEN es el del DOMINIO (`TaxonomyCatalog::TAXONOMIAS`): las cuatro
+     * son la misma cosa con distinto nombre, y el orden es el del que las
+     * declara, no uno escrito en la pantalla.
+     *
+     * @return list<array{
+     *     key: string,
+     *     has_parent: bool,
+     *     masters: list<array{id: int, code: string, name: string, is_active: bool, parent_id: int|null}>
+     * }>
+     */
+    private function taxonomias(): array
+    {
+        $taxonomias = [];
+
+        foreach (TaxonomyCatalog::TAXONOMIAS as $nombre => $definicion) {
+            $taxonomias[] = [
+                'key' => $nombre,
+                // SOLO LA CATEGORIA tiene padre: el arbol de categorias es lo
+                // que el legacy tenia.
+                'has_parent' => (bool) ($definicion['parent'] ?? false),
+                'masters' => $this->catalogo()->all($nombre, true),
+            ];
+        }
+
+        return $taxonomias;
     }
 
     /**
