@@ -157,6 +157,28 @@ final readonly class SaleVoidRequests
     }
 
     /**
+     * CUANTAS peticiones PENDIENTES espera la tienda.
+     *
+     * REGLA que fija este metodo: *el numero se CUENTA aparte, y no se
+     * deduce de la cola*. La cola esta TOPADA (el servidor decide cuanto da),
+     * asi que el numero de filas de la cola no es el numero de peticiones que
+     * esperan: un panel que contara las filas de una cola topada diria "3"
+     * cuando esperan treinta.
+     *
+     * Y CUENTAN LAS PENDIENTES y solo las pendientes: una peticion rechazada
+     * o cancelada ya no espera nada.
+     */
+    public function pendingCount(int $storeId): int
+    {
+        return $this->connection->table('sale_void_requests')
+            ->join('sales', 'sales.id', '=', 'sale_void_requests.sale_id')
+            ->where('sale_void_requests.store_id', $storeId)
+            ->where('sale_void_requests.status', SaleVoidRequestStatus::Pending->value)
+            ->where('sales.status', '!=', 'cancelled')
+            ->count();
+    }
+
+    /**
      * ¿La VENTA quedo anulada?
      *
      * REGLA que fija este metodo: *el estado de la venta es el de la
