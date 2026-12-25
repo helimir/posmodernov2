@@ -289,6 +289,21 @@ final class DomainErrorCode
     public const CATALOG_PARENT_CYCLE = 'domain.catalog.padre_ciclo';
 
     // -----------------------------------------------------------------------
+    // `domain.numeracion.*`: la NUMERACION (F3-65-d): las alicuotas y las
+    // formas de pago. Son COPY: los ve quien administra la numeracion, en la
+    // pantalla de la numeracion, y le dicen que hacer.
+    // -----------------------------------------------------------------------
+
+    /** La TASA no existe: confirmar lo que no esta no es confirmar. */
+    public const NUMERACION_TASA_INEXISTENTE = 'domain.numeracion.tasa_inexistente';
+
+    /** La CONFIRMACION no tiene FUENTE: un dato contable sin respaldo no se defiende. */
+    public const NUMERACION_TASA_SIN_FUENTE = 'domain.numeracion.tasa_sin_fuente';
+
+    /** La FUENTE no cabe en su columna: la referencia se corta, no se inventa. */
+    public const NUMERACION_TASA_FUENTE_LARGA = 'domain.numeracion.tasa_fuente_larga';
+
+    // -----------------------------------------------------------------------
     // `domain.credito.*`: el libro del cliente.
     // -----------------------------------------------------------------------
 
@@ -1127,6 +1142,10 @@ final class DomainErrorCode
             self::CATALOG_MASTER_NOT_FOUND => true,
             self::CATALOG_PARENT_NOT_FOUND => true,
             self::CATALOG_PARENT_CYCLE => true,
+
+            self::NUMERACION_TASA_INEXISTENTE => true,
+            self::NUMERACION_TASA_SIN_FUENTE => true,
+            self::NUMERACION_TASA_FUENTE_LARGA => true,
 
             self::CREDITO_SIN_CUENTA => true,
             self::CREDITO_LIMITE_SUPERADO => true,

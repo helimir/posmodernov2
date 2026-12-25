@@ -12,6 +12,10 @@ use InvalidArgumentException;
  * Tasa aplicable a una categoría, con vigencia. `evidence_status` y
  * `source_ref` declaran el estado del dato: una tasa no confirmada se marca
  * como pendiente, no se afirma.
+ *
+ * Y LA CONFIRMACION: `confirmed_by` y `confirmed_at` dicen QUIEN confirmo la
+ * tasa y CUANDO. Sin las dos columnas, confirmar una tasa era poner una
+ * etiqueta sin nadie detras (F3-65-d1).
  */
 class TaxRate extends Model
 {
@@ -19,7 +23,7 @@ class TaxRate extends Model
 
     protected $fillable = [
         'tax_category_id', 'percentage', 'rounding_rule', 'valid_from', 'valid_to',
-        'priority', 'evidence_status', 'source_ref',
+        'priority', 'evidence_status', 'source_ref', 'confirmed_by', 'confirmed_at',
     ];
 
     protected function casts(): array
@@ -33,6 +37,8 @@ class TaxRate extends Model
             'priority' => 'integer',
             'evidence_status' => 'string',
             'source_ref' => 'string',
+            'confirmed_by' => 'integer',
+            'confirmed_at' => 'datetime',
         ];
     }
 
