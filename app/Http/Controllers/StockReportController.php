@@ -3,17 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Exceptions\DomainException;
-use App\Support\Pos\PosAmount;
+use App\Domain\Inventory\LowStock;
 use App\Support\Pos\PosContext;
 use Illuminate\Database\Connection;
-use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use RuntimeException;
 
 /**
- * El REPORTE DE STOCK BAJO: los productos de la tienda que se estan acabando.
+ * El REPORTE de stock bajo: los productos de la tienda que se estan acabando.
  *
  * REGLA que fija esta clase: *el reporte mira el stock REAL*. La verdad del
  * stock son los LOTES (`inventory_lots.available`), no el cache
@@ -21,7 +20,11 @@ use RuntimeException;
  * puede estar desfasada. Un reporte que ensena la copia es un reporte que
  * puede no avisar de lo que se acaba.
  *
- * LAS OTRAS REGLAS:
+ * Y LA REGLA VIVE EN EL DOMINIO (`App\Domain\Inventory\LowStock`), y no
+ * aqui: el PANEL del negocio mira lo mismo, y dos reglas de "que es stock
+ * bajo" son dos verdades que divergen. Aqui esta clase solo pagina.
+ *
+ * LAS OTRAS REGLAS (que el DOMINIO aplica):
  *
  *  - SOLO productos ACTIVOS y con FICHA en la tienda activa: un producto que
  *    no se vende en esa tienda no tiene nada que reponer alli, y el stock de
@@ -43,7 +46,10 @@ class StockReportController extends Controller
      */
     private const PER_PAGE = 50;
 
-    public function __construct(private readonly Connection $connection) {}
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly LowStock $stock,
+    ) {}
 
     /**
      * El REPORTE de stock bajo.
@@ -79,35 +85,9 @@ class StockReportController extends Controller
         $umbral = max(0, (int) config('pos.low_stock_threshold', 5));
         $page = $this->pagina($request);
 
-        $consulta = $this->consulta($storeId, $umbral);
+        $total = $this->stock->count($storeId, $umbral);
 
-        $total = $consulta->count('products.id');
-
-        $filas = $consulta
-            ->orderByRaw('COALESCE(lots.stock, 0) ASC')
-            ->orderBy('products.name')
-            ->orderBy('products.id')
-            ->forPage($page, self::PER_PAGE)
-            ->selectRaw(
-                'products.id as id, '
-                .'products.code as code, '
-                .'products.name as name, '
-                .'product_stores.sell_price as sell_price, '
-                .'COALESCE(lots.stock, 0) as stock'
-            )
-            ->get();
-
-        $productos = [];
-
-        foreach ($filas as $fila) {
-            $productos[] = [
-                'id' => (int) $fila->id,
-                'code' => (string) $fila->code,
-                'name' => (string) $fila->name,
-                'sell_price' => PosAmount::text($fila->sell_price),
-                'stock' => PosAmount::text($fila->stock),
-            ];
-        }
+        $productos = $this->stock->rows($storeId, $umbral, self::PER_PAGE, ($page - 1) * self::PER_PAGE);
 
         return Inertia::render('reports/stock', [
             'products' => $productos,
@@ -125,39 +105,6 @@ class StockReportController extends Controller
             ],
             'currency' => $moneda,
         ]);
-    }
-
-    /**
-     * La CONSULTA del reporte: los productos de la tienda con stock por
-     * debajo del umbral.
-     *
-     * El STOCK REAL es una subconsulta agrupada, no una por producto: el
-     * reporte se lee de un vistazo y no puede pagar N+1 consultas.
-     */
-    private function consulta(int $storeId, int $umbral)
-    {
-        $lotes = $this->connection->table('inventory_lots')
-            ->selectRaw('product_id, store_id, SUM(available) AS stock')
-            ->where('store_id', $storeId)
-            ->groupBy('product_id', 'store_id');
-
-        return $this->connection->table('product_stores')
-            ->join('products', 'products.id', '=', 'product_stores.product_id')
-            ->leftJoinSub($lotes, 'lots', function (JoinClause $join): void {
-                $join->on('lots.product_id', '=', 'product_stores.product_id')
-                    ->on('lots.store_id', '=', 'product_stores.store_id');
-            })
-            ->where('product_stores.store_id', $storeId)
-            // La ficha de la tienda esta activa.
-            ->where('product_stores.status', 'active')
-            // Y el producto del catalogo maestro tambien.
-            ->where('products.is_active', true)
-            // Un SERVICIO no tiene almacen: no hay nada que reponer.
-            ->where('products.type', 'product')
-            // Y el stock REAL por debajo del umbral. Un producto sin lotes
-            // tiene stock CERO, y entra: lo que no tiene stock no se puede
-            // vender.
-            ->whereRaw('COALESCE(lots.stock, 0) < ?', [$umbral]);
     }
 
     /**
