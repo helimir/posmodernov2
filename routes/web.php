@@ -8,6 +8,7 @@ use App\Http\Controllers\CashDayController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\ChartOfAccountsController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\FiscalIssuanceController;
 use App\Http\Controllers\GiftCardCampaignController;
@@ -105,9 +106,12 @@ Route::get('i18n/{locale}/{area}', [I18nBundleController::class, 'show'])
     ->name('i18n.area');
 
 Route::middleware(['auth'])->group(function () {
-    Route::get('dashboard', function () {
-        return Inertia::render('dashboard');
-    })
+    // EL PANEL del negocio: la primera pantalla de la aplicacion, y la que
+    // estaba vacia (era el esqueleto del starter de Laravel).
+    //
+    // Es de SOLO LECTURA: informa, y no escribe. Y habla de UNA tienda: la
+    // ACTIVA, la donde se opera (F3-11), y su dia de NEGOCIO.
+    Route::get('dashboard', [DashboardController::class, 'index'])
         ->middleware('permission:dashboard.read')
         ->name('dashboard');
 
