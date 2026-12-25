@@ -57,6 +57,7 @@
             <directory>tests/Feature/Paginas</directory>
             <directory>tests/Feature/Pos</directory>
             <directory>tests/Feature/Ops</directory>
+            <directory>tests/Feature/Numeration</directory>
             <directory>tests/Feature/Inventory</directory>
             <directory>tests/Feature/Installation</directory>
             <directory>tests/Feature/I18n</directory>

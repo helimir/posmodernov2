@@ -2975,6 +2975,13 @@ class LanguageCatalogSeeder extends Seeder
                 'The category {parent} is a descendant of the category being edited: the tree would have a cycle.',
                 'La categoría {parent} es descendiente de la categoría que se edita: el árbol tendría un ciclo.',
             ],
+
+            // `domain.numeracion.*`: el copy de la NUMERACION (F3-65-d). Son COPY DE
+            // PANTALLA: los ve quien administra la numeracion, y le dicen que hacer.
+            'domain.numeracion.tasa_inexistente' => ['The tax rate {id} does not exist.', 'La alícuota {id} no existe.'],
+            'domain.numeracion.tasa_sin_fuente' => ['The tax rate {id} cannot be confirmed without a source: a figure that nobody backs up cannot be defended.', 'La alícuota {id} no se puede confirmar sin una fuente: una cifra que nadie respalda no se puede defender.'],
+            'domain.numeracion.tasa_fuente_larga' => ['The source of the tax rate {id} is longer than {max} characters.', 'La fuente de la alícuota {id} es más larga que {max} caracteres.'],
+
             'domain.credito.sin_cuenta' => [
                 'The store {store} has no accounting account for {role} in its chart of accounts: without it the payment cannot be recorded.',
                 'La tienda {store} no tiene cuenta contable de {role} en su plan de cuentas: sin ella el cobro no se puede registrar.',

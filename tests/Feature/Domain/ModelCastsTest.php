@@ -141,7 +141,10 @@ test('test_los_modelos_de_la_capa_de_pais_y_fiscal_declaran_sus_casts_y_sus_rela
         ->and((new TaxRate)->getCasts())->toHaveKey('valid_to', 'date')
         ->and((new TaxRate)->getCasts())->toHaveKey('priority', 'integer')
         ->and((new TaxRate)->getCasts())->toHaveKey('evidence_status', 'string')
-        ->and((new TaxRate)->getCasts())->toHaveKey('source_ref', 'string');
+        ->and((new TaxRate)->getCasts())->toHaveKey('source_ref', 'string')
+        // Y LA CONFIRMACION: QUIEN y CUANDO (F3-65-d1).
+        ->and((new TaxRate)->getCasts())->toHaveKey('confirmed_by', 'integer')
+        ->and((new TaxRate)->getCasts())->toHaveKey('confirmed_at', 'datetime');
 
     expect((new Country)->defaultCurrency())->toBeInstanceOf(BelongsTo::class)
         ->and((new Country)->numberFormat())->toBeInstanceOf(HasOne::class)

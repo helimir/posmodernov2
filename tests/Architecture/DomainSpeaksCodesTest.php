@@ -104,15 +104,17 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 250 frases, en los dos tipos.
-    expect($inventario['total'])->toBe(250)
-        ->and($inventario['copy'])->toBe(209)
+    // 1. El INVENTARIO: 253 frases, en los dos tipos (la F3-65-d1 sumo las
+    //    tres de las alicuotas: la que no existe, la que no tiene fuente y la
+    //    que no cabe).
+    expect($inventario['total'])->toBe(253)
+        ->and($inventario['copy'])->toBe(212)
         ->and($inventario['diagnostico'])->toBe(41)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(46)
+    expect($inventario['clases'])->toHaveCount(47)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Cutover/LegacyCatalogueImporter.php',
             'app/Domain/Fiscal/ContingencyService.php',
