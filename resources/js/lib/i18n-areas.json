@@ -81,7 +81,8 @@
         "customers"
     ],
     "dashboard": [
-        "common"
+        "common",
+        "dashboard"
     ],
     "fiscal/contingency": [
         "common",
