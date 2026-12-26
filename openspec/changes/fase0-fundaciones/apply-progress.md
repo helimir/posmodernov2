@@ -3366,6 +3366,26 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🟡 **LA PESTAÑA NO ES ENLAZABLE**: no hay URL que apunte a una pestana concreta (misma deuda que la pantalla de las taxonomias).
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-72 — El registro publico: una SOLICITUD con aprobacion, no una persona (PR #330 y PR #332)
+
+**EL REGISTRO PUBLICO NO CREABA PERSONAS**: creaba un usuario sin rol, sin tienda y sin auditoria, y ademas lo **autenticaba en el acto**. Una persona sin rol no puede hacer nada, pero una persona **dentro** de la aplicacion puede **MIRAR**. Ahora la puerta deja una **SOLICITUD** (un nombre y un correo) y la persona espera a que un administrador le asigne rol, ambito y credenciales.
+
+**Y LA CONTRASENA NO SE PIDE AL PUBLICO**: la pone el administrador al aprobar. Una contrasena que el publico escribe no tiene quien la defienda, y la tabla de las solicitudes **no tiene columna de contrasena**.
+
+**Y LA SOLICITUD ES UNA FILA, NO TRES COLUMNAS DE `users`**: se aprueba o se rechaza, y las dos son hechos. Con columnas solo se guardaria el ultimo, y el rechazo se perderia: una peticion que se pierde es una peticion que nadie puede defender despues.
+
+**Y EL CORREO ES LA IDENTIDAD DE LA PERSONA**: se pide una vez (ni entre solicitudes pendientes ni contra una persona que ya existe) y **sin distinguir mayusculas** (`Juan@X.com` y `juan@x.com` son el mismo correo). **Y CADUCA A LOS 30 DIAS**: una solicitud que nadie atiende ya no espera a nadie, y se cierra **sin autor** (su `decided_by` queda en `null` y su motivo en `null`: la cerro el tiempo, y un motivo inventado es una mentira con fecha).
+
+**Y LA PUERTA ESTA LIMITADA** (cinco peticiones por minuto): un buzon sin fin es un buzon de basura.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **F3-72-c**: el lado del **administrador**: la pantalla de las personas que lista las solicitudes pendientes y las **aprueba o rechaza** (con rol, ambito y credenciales), y su E2E.
+- 🔴 **EL CORREO A QUIEN PIDIO EL ALTA**: hoy no se avisa a nadie: la solicitud se ve en la cola del administrador y nada mas.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🔴 **EL REGISTRO PUBLICO DICE QUE EL CORREO YA ESTA EN USO**: es el comportamiento del dominio (el codigo `domain.enrollment.correo_ya_usado` y su copy), y una puerta que lo dice es un archivo de los correos de cualquier persona. Decision pendiente: si la respuesta ha de ser la misma en los dos casos.
+- 🟡 **EL AVISO DE CADUCIDAD**: el dominio cierra las vencidas (`expired()`), pero el **planificador** que las cierra no existe todavia.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

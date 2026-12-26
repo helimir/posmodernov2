@@ -1,3 +1,14 @@
+- [x] **F3-72** **El registro publico: una SOLICITUD con aprobacion, no una persona.** Dep: F3-71-a
+    - **F3-72-a (PR #330, fusionada)**: el DOMINIO de las solicitudes (pedir, la cola, aprobar, rechazar y
+      caducar) · **once codigos** en el catalogo · la fila es una **FILA y no tres columnas** (se aprueba o se
+      rechaza, y las dos son hechos: con columnas solo se guardaria el ultimo y el rechazo se perderia) · el
+      **correo es la identidad** (se pide una vez, sin distinguir mayusculas) · **caduca a los 30 dias** y se
+      cierra **sin autor** (la cerro el tiempo, no una persona).
+    - **F3-72-b (PR #332, fusionada)**: la **PUERTA** publica deja una solicitud y la persona **fuera** (nada de
+      `Auth::login`) · la **contrasena no se pide** (la pone el administrador al aprobar) · la puerta esta
+      **limitada** (cinco por minuto) · el motivo de un dato mal puesto sale del **catalogo** · y la solicitud
+      queda **anotada** (`enrollment.requested`), aunque la pidiera alguien sin sesion.
+
 - [x] **F3-65-f** **La pantalla de la numeracion: las tres listas en una sola pantalla, con sus tres pestanas.**
   Dep: F3-65-e
     - **F3-65-f (PR #327, fusionada)**: UNA pantalla con TRES pestanas (alicuotas, formas de pago y monedas) ·
