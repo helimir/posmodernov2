@@ -2610,7 +2610,7 @@ class LanguageCatalogSeeder extends Seeder
             // dos puertas distintas, y su copy tambien.
             // ---------------------------------------------------------------
             'taxonomies.datos_invalidos' => ['The data of the master is not valid.', 'Los datos del maestro no son válidos.'],
-
+            'numeration.datos_invalidos' => ['The data of the numbering is not valid.', 'Los datos de la numeración no son válidos.'],
             // Y EL COPY DE LA PANTALLA (F3-65-c): las cuatro taxonomias en una
             // sola, con sus pestanas.
             'taxonomies.index.body' => [

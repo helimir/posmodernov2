@@ -215,7 +215,25 @@ enum Permission: string
      * y un codigo que se mueve deja la historia apuntando a otra cosa.
      */
     case TaxonomyUpdate = 'taxonomy.update';
-    /** Ver el plan de cuentas de la tienda. */
+
+    /** VER la numeracion: las alicuotas, las formas de pago y las monedas. */
+    case NumerationRead = 'numeration.read';
+
+    /** ANADIR una moneda de mas (un maestro nuevo). */
+    case NumerationCreate = 'numeration.create';
+
+    /** CAMBIAR el estado de un medio de pago EN UNA TIENDA (supervisar). */
+    case NumerationUpdate = 'numeration.update';
+
+    /**
+     * CONFIRMAR una tasa: CERTIFICAR UN HECHO CONTABLE (quien la confirma,
+     * cuando y con que fuente).
+     *
+     * Y ESTE PERMISO ES APARTE A PROPOSITO: confirmar una tasa no es instalar
+     * ni supervisar, y el mismo criterio con el que la F3-71-a separo
+     * `user.create` de `user.update`.
+     */
+    case NumerationConfirm = 'numeration.confirm';    /** Ver el plan de cuentas de la tienda. */
     case AccountingRead = 'accounting.read';
 
     /** Dar de alta una cuenta del catalogo. */
@@ -597,7 +615,10 @@ enum Permission: string
             self::TaxonomyRead => 'View the catalogue masters',
             self::TaxonomyCreate => 'Create catalogue masters',
             self::TaxonomyUpdate => 'Update catalogue masters',
-            self::AccountingRead => 'View the chart of accounts',
+            self::NumerationRead => 'View the numbering',
+            self::NumerationCreate => 'Create currencies',
+            self::NumerationUpdate => 'Update payment methods',
+            self::NumerationConfirm => 'Confirm tax rates',            self::AccountingRead => 'View the chart of accounts',
             self::AccountingCreate => 'Create accounts',
             self::AccountingUpdate => 'Update accounts',
             self::AccountingDelete => 'Delete accounts',
