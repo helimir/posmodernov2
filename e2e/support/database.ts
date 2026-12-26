@@ -323,3 +323,83 @@ export function eliminarMaestro(tabla: string, code: string): void {
         \\Illuminate\\Support\\Facades\\DB::table('${tabla}')->where('code', $codigo)->delete();
     `);
 }
+
+/**
+ * BORRA una moneda de la base del E2E, por su codigo NATURAL.
+ *
+ * REGLA que fija esta funcion: *un E2E que deja estado rompe el E2E que viene
+ * despues*. Y EN LA APLICACION UNA MONEDA NO SE BORRA: aqui se borra la que
+ * el E2E mismo creo, porque la base del E2E es la de todos los ficheros de
+ * prueba y una moneda de mas ensucia la lista que ve la pantalla.
+ *
+ * @param  code  El codigo natural de la moneda (tres letras).
+ */
+export function eliminarMoneda(code: string): void {
+    if (!/^[A-Z]{3}$/.test(code)) {
+        throw new Error(`El codigo de la moneda '${code}' no es un codigo natural: no se borra nada.`);
+    }
+
+    php(`${GUARD}
+        $codigo = '${code}';
+
+        if (! preg_match('/^[A-Z]{3}$/', $codigo)) {
+            fwrite(STDERR, "El codigo de la moneda no es un codigo natural: no se borra nada.\\n");
+
+            exit(2);
+        }
+
+        \\Illuminate\\Support\\Facades\\DB::table('currencies')->where('code', $codigo)->delete();
+    `);
+}
+
+/**
+ * DEJA UNA TASA como estaba: pendiente de confirmar.
+ *
+ * REGLA que fija esta funcion: *un E2E que deja estado rompe el E2E que viene
+ * despues*. Y CONFIRMAR UNA TASA ES CERTIFICAR UN HECHO CONTABLE: el E2E que
+ * la confirma la devuelve a su estado, porque una tasa confirmada ya no es una
+ * tasa que otro E2E pueda confirmar.
+ *
+ * @param  id  El id de la tasa.
+ */
+export function restaurarTasa(id: number): void {
+    if (!Number.isInteger(id) || id <= 0) {
+        throw new Error(`El id de la tasa '${id}' no es un id: no se toca nada.`);
+    }
+
+    php(`${GUARD}
+        \\Illuminate\\Support\\Facades\\DB::table('tax_rates')->where('id', ${id})->update([
+            'evidence_status' => 'pending_confirmation',
+            'source_ref' => null,
+            'confirmed_by' => null,
+            'confirmed_at' => null,
+        ]);
+    `);
+}
+
+/**
+ * DEJA UN MEDIO DE PAGO en el estado que tenia EN ESTA TIENDA.
+ *
+ * Y EL ESTADO ES POR TIENDA: lo que se devuelve es el vinculo con la tienda
+ * (el maestro es global y no lo cambia nadie).
+ *
+ * @param  id  El id del medio de pago.
+ * @param  storeId  La tienda donde se opera.
+ * @param  status  El estado que tenia: `active` o `inactive`.
+ */
+export function restaurarMedioDePago(id: number, storeId: number, status: string): void {
+    if (!Number.isInteger(id) || id <= 0 || !Number.isInteger(storeId) || storeId <= 0) {
+        throw new Error(`El id del medio de pago '${id}' no es un id: no se toca nada.`);
+    }
+
+    if (!['active', 'inactive'].includes(status)) {
+        throw new Error(`El estado '${status}' no es un estado de un medio de pago: no se toca nada.`);
+    }
+
+    php(`${GUARD}
+        \\Illuminate\\Support\\Facades\\DB::table('payment_method_stores')
+            ->where('payment_method_id', ${id})
+            ->where('store_id', ${storeId})
+            ->update(['status' => '${status}']);
+    `);
+}
