@@ -3315,6 +3315,22 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-65-d3 — Las monedas: la del pais se lee, las de mas se anaden, y ninguna se borra (PR #321)
+
+**LA MONEDA DE UNA TIENDA NO SE ELIGE EN UN FORMULARIO**: sale del pais y de su perfil fiscal, y son **datos** (la regla de oro: cambiar de pais = insertar filas). Por eso la moneda del pais aqui es **de lectura**, y lo que si se puede hacer es **anadir las monedas de mas** (las que el negocio necesita para las que el pais no trae), con su **codigo como clave natural** (ISO 4217: tres letras) y su unicidad.
+
+**Y UNA MONEDA NO SE BORRA NI SE DESACTIVA**: no tiene estado (a diferencia de un maestro, que se apaga), porque los precios ya escritos la usan como un hecho, y apagarla reescribiria lo ya cobrado. El catalogo no ofrece ni una ni otra, y una prueba lo comprueba.
+
+**Y LA LISTA SE PAGINA**: la deuda que dejo la F3-65 (las listas no se paginaban) sigue viva y esta es su casa.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **F3-65-e**: la **puerta** de la numeracion (rutas, permisos `numeration.*` y uno **aparte para confirmar**, que es certificar un hecho contable) y la auditoria `numeration.*`.
+- 🔴 **F3-65-f**: la **pantalla** `/numeracion` con sus pestanas y su E2E.
+- 🔴 **EL REGISTRO PUBLICO `/register` SIGUE VIVO**: crea personas **sin rol, sin tiendas y sin auditoria**.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

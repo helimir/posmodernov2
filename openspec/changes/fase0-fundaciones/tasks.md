@@ -1,3 +1,12 @@
+- [x] **F3-65-d3** **Las monedas: la del pais se lee, las de mas se anaden, y ninguna se borra.** Dep:
+  F3-65-a
+    - **F3-65-d3 (PR #321, fusionada)**: la moneda de una tienda **no se elige en un formulario**: sale del pais
+      y de su perfil fiscal, y son **datos** (cambiar de pais = insertar filas), asi que la del pais es de
+      **lectura** · lo que **si** se anade son **monedas de mas**, con su **codigo como clave natural** (ISO
+      4217: tres letras) y su unicidad · una moneda **no se borra ni se desactiva**: no tiene estado (los
+      precios ya escritos la usan como un hecho) · y la lista **se pagina**. De paso, el copy del catalogo
+      queda **sin duplicados**.
+
 - [x] **F3-65-d** **La numeracion: las alicuotas se confirman y las formas de pago se administran.** Dep:
   F3-65-a
     - **F3-65-d (PRs #317 y #319, fusionadas)**: `TaxRateCatalogue::confirm()` es la **UNICA** via para salir de
