@@ -4126,7 +4126,22 @@ class LanguageCatalogSeeder extends Seeder
                 'The print job {job} cannot go from {state} to {target}: the source state must be one of {allowed}.',
                 'El trabajo de impresión {job} no puede pasar de {state} a {target}: el estado de origen debe ser {allowed}.',
             ],
-
+            'auth.register.datos_invalidos' => [
+                'The data of the request is not valid: check the name and the email.',
+                'Los datos de la solicitud no son validos: revisa el nombre y el correo.',
+            ],
+            'auth.register.enviar_solicitud' => [
+                'Send the request',
+                'Enviar la solicitud',
+            ],
+            'auth.register.pendiente_titulo' => [
+                'Your request is waiting',
+                'Tu solicitud esta esperando',
+            ],
+            'auth.register.pendiente_texto' => [
+                'An administrator has to give you a role, the stores where you work and your credentials. You will be able to enter when that is done.',
+                'Un administrador tiene que darte un rol, las tiendas donde trabajas y tus credenciales. Podras entrar cuando eso este hecho.',
+            ],
         ];
     }
 }

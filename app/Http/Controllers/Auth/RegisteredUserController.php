@@ -2,22 +2,53 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domain\Enrollment\EnrollmentRequests;
+use App\Domain\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use Illuminate\Auth\Events\Registered;
+use App\Support\Audit\AuditWriter;
+use App\Support\I18n\TranslationCatalog;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * EL REGISTRO PUBLICO: una SOLICITUD, no una persona.
+ *
+ * REGLA que fija esta clase: *quien se registra NO entra*. Antes esta puerta
+ * creaba un usuario sin rol, sin tienda y sin auditoria, y ademas lo
+ * autenticaba en el acto: una persona sin rol no puede hacer nada, pero una
+ * persona dentro de la aplicacion puede MIRAR. Ahora la puerta deja una
+ * SOLICITUD (su nombre y su correo) y la persona espera a que un administrador
+ * le asigne rol, ambito y credenciales.
+ *
+ * Y LA PUERTA NO DECIDE: el dominio dice si la solicitud se puede registrar
+ * (el nombre, el correo, y si ese correo ya esta en uso) y esta puerta solo
+ * traduce su fallo al texto del catalogo.
+ *
+ * Y LA CONTRA SENA NO SE PIDE AQUI: la pone el administrador al aprobar. Una
+ * contrasena que el publico escribe no tiene quien la defienda.
+ */
 class RegisteredUserController extends Controller
 {
     /**
-     * Show the registration page.
+     * La ACCION de la auditoria: alguien ha pedido el alta.
+     */
+    private const ACCION = 'enrollment.requested';
+
+    /**
+     * La ENTIDAD de la auditoria.
+     */
+    private const ENTIDAD = 'enrollment_request';
+
+    public function __construct(
+        private readonly EnrollmentRequests $solicitudes,
+        private readonly AuditWriter $audit,
+    ) {}
+
+    /**
+     * El FORMULARIO de la solicitud.
      */
     public function create(): Response
     {
@@ -25,28 +56,45 @@ class RegisteredUserController extends Controller
     }
 
     /**
-     * Handle an incoming registration request.
+     * La SOLICITUD: nombre y correo. Y NADA MAS.
      *
-     * @throws ValidationException
+     * Y EL MOTIVO DE UN DATO MAL PUESTO sale del CATALOGO: un texto escrito
+     * aqui es un mensaje que nadie traduce y nadie revisa.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
-        $request->validate([
+        $mensaje = app(TranslationCatalog::class)->trans('auth.register.datos_invalidos');
+
+        $datos = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'email' => 'required|string|lowercase|email|max:255',
+        ], [
+            'name.required' => $mensaje,
+            'email.required' => $mensaje,
+            'email.email' => $mensaje,
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
+        try {
+            $id = $this->solicitudes->create((string) $datos['name'], (string) $datos['email']);
+        } catch (DomainException $fallo) {
+            // EL DOMINIO DECIDE Y LA PUERTA TRADUCE: el motivo sale del
+            // catalogo, con el codigo y sus parametros.
+            return $this->falloDelDominio($fallo);
+        }
+
+        $this->audit->recordFor($request, self::ACCION, self::ENTIDAD, $id, [
+            'name' => (string) $datos['name'],
+            'email' => (string) $datos['email'],
         ]);
 
-        event(new Registered($user));
+        return to_route('register.pending');
+    }
 
-        Auth::login($user);
-
-        return to_route('dashboard');
+    /**
+     * La PANTALLA de "tu solicitud espera".
+     */
+    public function pending(): Response
+    {
+        return Inertia::render('auth/register', ['pending' => true]);
     }
 }
