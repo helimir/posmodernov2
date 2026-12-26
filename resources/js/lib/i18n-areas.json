@@ -121,6 +121,10 @@
         "common",
         "transfers"
     ],
+    "numeracion/index": [
+        "common",
+        "numeration"
+    ],
     "pos/index": [
         "common",
         "pos"

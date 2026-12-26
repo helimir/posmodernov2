@@ -2090,6 +2090,7 @@ class LanguageCatalogSeeder extends Seeder
             'common.no_role' => ['No role', 'Sin rol'],
             'common.not_declared' => ['Not declared', 'No declarado'],
             'common.number_of_quotas' => ['Number of quotas', 'Número de cuotas'],
+            'common.numeration' => ['Numbering', 'Numeración'],
             'common.optional' => ['Optional', 'Opcional'],
             'common.origin' => ['Origin', 'Origen'],
             'common.page' => ['Page', 'Página'],
@@ -2610,7 +2611,6 @@ class LanguageCatalogSeeder extends Seeder
             // dos puertas distintas, y su copy tambien.
             // ---------------------------------------------------------------
             'taxonomies.datos_invalidos' => ['The data of the master is not valid.', 'Los datos del maestro no son válidos.'],
-            'numeration.datos_invalidos' => ['The data of the numbering is not valid.', 'Los datos de la numeración no son válidos.'],
             // Y EL COPY DE LA PANTALLA (F3-65-c): las cuatro taxonomias en una
             // sola, con sus pestanas.
             'taxonomies.index.body' => [
@@ -2634,6 +2634,69 @@ class LanguageCatalogSeeder extends Seeder
             'taxonomies.index.activated' => ['The master has been switched on.', 'El maestro se ha encendido.'],
             'taxonomies.index.create_error' => ['The master could not be created.', 'No se pudo crear el maestro.'],
             'taxonomies.index.save_error' => ['The master could not be saved.', 'No se pudo guardar el maestro.'],
+
+            // ---------------------------------------------------------------
+            // `numeration.*`: el copy de la PANTALLA de la numeracion
+            // (F3-65-f): las alicuotas, las formas de pago y las monedas, en
+            // una sola pantalla.
+            //
+            // Y LA MONEDA NO TIENE ESTADO: no se borra ni se apaga, y su copy
+            // lo dice (apagarla reescribiria lo ya cobrado).
+            // ---------------------------------------------------------------
+            'numeration.datos_invalidos' => ['The data of the numbering is not valid.', 'Los datos de la numeración no son válidos.'],
+            'numeration.index.body' => [
+                'The numbering of the business: the tax rates that are confirmed with their source, the payment methods of this store and the currencies.',
+                'La numeración del negocio: las alícuotas que se confirman con su fuente, las formas de pago de esta tienda y las monedas.',
+            ],
+            'numeration.index.tab_rates' => ['Tax rates', 'Alícuotas'],
+            'numeration.index.tab_payment_methods' => ['Payment methods', 'Formas de pago'],
+            'numeration.index.tab_currencies' => ['Currencies', 'Monedas'],
+            'numeration.index.rates_body' => [
+                'The percentage is data of the norm: a rate is not edited, it is confirmed. Confirming it certifies an accounting fact: it needs the source that backs the figure.',
+                'El porcentaje es un dato de la norma: una tasa no se edita, se confirma. Confirmarla certifica un hecho contable: necesita la fuente que respalda la cifra.',
+            ],
+            'numeration.index.percentage' => ['Percentage', 'Porcentaje'],
+            'numeration.index.pending_evidence' => ['Pending confirmation', 'Pendiente de confirmar'],
+            'numeration.index.confirmed_evidence' => ['Confirmed', 'Confirmada'],
+            'numeration.index.source' => ['Source', 'Fuente'],
+            'numeration.index.validity' => ['Validity', 'Vigencia'],
+            'numeration.index.confirm' => ['Confirm', 'Confirmar'],
+            'numeration.index.confirm_title' => ['Confirm the tax rate', 'Confirmar la alícuota'],
+            'numeration.index.confirm_body' => [
+                'Confirming a tax rate certifies an accounting fact: who confirms is the person of the session, and the source that backs the figure is written down.',
+                'Confirmar una alícuota certifica un hecho contable: quien confirma es la persona de la sesión, y la fuente que respalda la cifra queda escrita.',
+            ],
+            'numeration.index.source_label' => ['Source of the confirmation', 'Fuente de la confirmación'],
+            'numeration.index.source_hint' => [
+                'The decree, the invoice of the supplier, whatever backs the figure: without a source, a figure cannot be defended.',
+                'El decreto, la factura del proveedor, lo que respalde la cifra: sin una fuente, una cifra no se puede defender.',
+            ],
+            'numeration.index.confirm_error' => ['The tax rate could not be confirmed.', 'No se pudo confirmar la alícuota.'],
+            'numeration.index.confirmed' => ['The tax rate has been confirmed.', 'La alícuota se ha confirmado.'],
+            'numeration.index.payment_methods_body' => [
+                'The master is shared by every store, but the state is the one of this store: it is the state that the till reads. Switching off is an act, and the row stays.',
+                'El maestro lo comparten todas las tiendas, pero el estado es el de esta tienda: es el estado que lee la caja. Apagar es un acto, y la fila se queda.',
+            ],
+            'numeration.index.enable' => ['Offer it in this store', 'Ofrecerlo en esta tienda'],
+            'numeration.index.disable' => ['Stop offering it in this store', 'Dejar de ofrecerlo en esta tienda'],
+            'numeration.index.enabled' => ['The payment method is now offered in this store.', 'El medio de pago ya se ofrece en esta tienda.'],
+            'numeration.index.disabled' => ['The payment method is no longer offered in this store.', 'El medio de pago ya no se ofrece en esta tienda.'],
+            'numeration.index.state_error' => ['The state of the payment method could not be changed.', 'No se pudo cambiar el estado del medio de pago.'],
+            'numeration.index.currencies_body' => [
+                'The currency of the country is read-only: it comes from the country and from its fiscal profile. The extra ones are added with their code, and a currency is never deleted nor switched off: it has no state.',
+                'La moneda del país es de lectura: sale del país y de su perfil fiscal. Las de más se añaden con su código, y una moneda no se borra ni se apaga: no tiene estado.',
+            ],
+            'numeration.index.new_currency' => ['New currency', 'Moneda nueva'],
+            'numeration.index.new_currency_body' => [
+                'The code is the natural key: three letters (ISO 4217). The decimals and the symbol are data of the currency.',
+                'El código es la clave natural: tres letras (ISO 4217). Los decimales y el símbolo son datos de la moneda.',
+            ],
+            'numeration.index.decimals' => ['Decimals', 'Decimales'],
+            'numeration.index.symbol' => ['Symbol', 'Símbolo'],
+            'numeration.index.country_currency' => ['Currency of the country', 'Moneda del país'],
+            'numeration.index.created' => ['The currency has been added.', 'La moneda se ha añadido.'],
+            'numeration.index.create_error' => ['The currency could not be added.', 'No se pudo añadir la moneda.'],
+            'numeration.index.empty' => ['There is nothing here yet.', 'Todavía no hay nada aquí.'],
 
             // ---------------------------------------------------------------
             // `welcome.*`: el copy de esta area.
