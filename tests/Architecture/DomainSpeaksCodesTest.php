@@ -105,26 +105,36 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * una moneda (tres letras), el codigo repetido, el nombre vacio, el nombre
  * largo, los decimales que no caben en la escala del dinero y el simbolo
  * largo. Son de COPY: los ve quien administra la numeracion.
+ *
+ * Y LA F3-72 (la solicitud de alta) SUMO DIECISEIS: la solicitud sin
+ * nombre, la que no cabe, el correo que no es un correo, el correo que no
+ * cabe, el correo que ya esta en uso, la solicitud que no existe, la que ya
+ * se decidio, la que caduco, la que se aprueba sin rol, la que se aprueba sin
+ * ambito, el rechazo sin motivo y las tres decisiones repetidas (que se
+ * cuentan una vez por sitio que las lanza). Son de COPY: los ve quien
+ * administra las personas, en la pantalla de las personas.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 267 frases, en los dos tipos (la F3-65-d1 sumo las
+    // 1. El INVENTARIO: 283 frases, en los dos tipos (la F3-65-d1 sumo las
     //    tres de las alicuotas: la que no existe, la que no tiene fuente y la
     //    que no cabe; la F3-65-d2 sumo las siete del medio de pago; y la
     //    F3-65-d3 sumo las siete de la moneda: el codigo vacio, el que no es
     //    de tres letras, el repetido, el nombre vacio, el nombre largo, los
-    //    decimales que no caben y el simbolo largo).
-    expect($inventario['total'])->toBe(267)
-        ->and($inventario['copy'])->toBe(226)
+    //    decimales que no caben y el simbolo largo; y la F3-72 sumo las
+    //    dieciseis de la solicitud de alta).
+    expect($inventario['total'])->toBe(283)
+        ->and($inventario['copy'])->toBe(242)
         ->and($inventario['diagnostico'])->toBe(41)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(49)
+    expect($inventario['clases'])->toHaveCount(50)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Cutover/LegacyCatalogueImporter.php',
+            'app/Domain/Enrollment/EnrollmentRequests.php',
             'app/Domain/Fiscal/ContingencyService.php',
             'app/Domain/Fiscal/ReceiptDelivery.php',
             'app/Domain/GiftCard/GiftCardCampaignService.php',

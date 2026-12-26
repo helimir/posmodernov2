@@ -4012,6 +4012,52 @@ class LanguageCatalogSeeder extends Seeder
                 'The country {country} has no fiscal profile in force on {date}: the store would have no regime to charge with.',
                 'El país {country} no tiene perfil fiscal vigente el {date}: la tienda no tendría con qué régimen cobrar.',
             ],
+            // La SOLICITUD DE ALTA: los motivos por los que se rechaza o no se
+            // puede decidir.
+            'domain.enrollment.nombre_vacio' => [
+                'The request has no name: a request without a name is not a request.',
+                'La solicitud no tiene nombre: una solicitud sin nombre no es una solicitud.',
+            ],
+            'domain.enrollment.nombre_largo' => [
+                'The name of the request is longer than {max} characters.',
+                'El nombre de la solicitud es más largo que {max} caracteres.',
+            ],
+            'domain.enrollment.correo_invalido' => [
+                'The address {email} is not an email address.',
+                'La dirección {email} no es un correo electrónico.',
+            ],
+            'domain.enrollment.correo_largo' => [
+                'The email address is longer than {max} characters.',
+                'El correo electrónico es más largo que {max} caracteres.',
+            ],
+            'domain.enrollment.correo_ya_usado' => [
+                'The address {email} is already in use.',
+                'La dirección {email} ya está en uso.',
+            ],
+            'domain.enrollment.solicitud_inexistente' => [
+                'The request {id} does not exist.',
+                'La solicitud {id} no existe.',
+            ],
+            'domain.enrollment.ya_decidida' => [
+                'The request {id} has already been decided.',
+                'La solicitud {id} ya fue decidida.',
+            ],
+            'domain.enrollment.caducada' => [
+                'The request {id} has expired: it no longer waits for anyone.',
+                'La solicitud {id} caducó: ya no espera a nadie.',
+            ],
+            'domain.enrollment.sin_rol' => [
+                'The request {id} cannot be approved without a role.',
+                'La solicitud {id} no se puede aprobar sin rol.',
+            ],
+            'domain.enrollment.sin_ambito' => [
+                'The request {id} cannot be approved without a scope.',
+                'La solicitud {id} no se puede aprobar sin ámbito.',
+            ],
+            'domain.enrollment.rechazo_sin_motivo' => [
+                'The rejection of the request {id} needs a reason.',
+                'El rechazo de la solicitud {id} necesita un motivo.',
+            ],
             'domain.print.impresora_inexistente' => [
                 'The printer {printer} does not exist in the catalogue.',
                 'La impresora {printer} no existe en el catálogo.',
@@ -4080,6 +4126,8 @@ class LanguageCatalogSeeder extends Seeder
                 'The print job {job} cannot go from {state} to {target}: the source state must be one of {allowed}.',
                 'El trabajo de impresión {job} no puede pasar de {state} a {target}: el estado de origen debe ser {allowed}.',
             ],
+
+
         ];
     }
 }
