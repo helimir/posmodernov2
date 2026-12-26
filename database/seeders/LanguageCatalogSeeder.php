@@ -4127,7 +4127,6 @@ class LanguageCatalogSeeder extends Seeder
                 'El trabajo de impresión {job} no puede pasar de {state} a {target}: el estado de origen debe ser {allowed}.',
             ],
 
-
         ];
     }
 }
