@@ -289,9 +289,9 @@ final class DomainErrorCode
     public const CATALOG_PARENT_CYCLE = 'domain.catalog.padre_ciclo';
 
     // -----------------------------------------------------------------------
-    // `domain.numeracion.*`: la NUMERACION (F3-65-d): las alicuotas y las
-    // formas de pago. Son COPY: los ve quien administra la numeracion, en la
-    // pantalla de la numeracion, y le dicen que hacer.
+    // `domain.numeracion.*`: la NUMERACION (F3-65-d): las alicuotas, las
+    // formas de pago y las MONEDAS. Son COPY: los ve quien administra la
+    // numeracion, en la pantalla de la numeracion, y le dicen que hacer.
     // -----------------------------------------------------------------------
 
     /** La TASA no existe: confirmar lo que no esta no es confirmar. */
@@ -323,6 +323,41 @@ final class DomainErrorCode
 
     /** El TIPO del medio de pago no es uno de los declarados. */
     public const NUMERACION_MEDIO_PAGO_TIPO_DESCONOCIDO = 'domain.numeracion.medio_pago_tipo_desconocido';
+
+    /** La MONEDA no tiene codigo: el codigo es su clave natural. */
+    public const NUMERACION_MONEDA_CODIGO_VACIO = 'domain.numeracion.moneda_codigo_vacio';
+
+    /** El CODIGO de la moneda no son tres letras (ISO 4217). */
+    public const NUMERACION_MONEDA_CODIGO_INVALIDO = 'domain.numeracion.moneda_codigo_invalido';
+
+    /** El CODIGO de la moneda ya esta en uso: el codigo es su clave natural. */
+    public const NUMERACION_MONEDA_CODIGO_DUPLICADO = 'domain.numeracion.moneda_codigo_duplicado';
+
+    /** La MONEDA no tiene nombre. */
+    public const NUMERACION_MONEDA_NOMBRE_VACIO = 'domain.numeracion.moneda_nombre_vacio';
+
+    /** El NOMBRE de la moneda no cabe en su columna. */
+    public const NUMERACION_MONEDA_NOMBRE_LARGO = 'domain.numeracion.moneda_nombre_largo';
+
+    /** Una MONEDA tiene entre 0 y {max} decimales. */
+    public const NUMERACION_MONEDA_DECIMALES_INVALIDAS = 'domain.numeracion.moneda_decimales_invalidas';
+
+    /** El SIMBOLO de la moneda no cabe en su columna. */
+    public const NUMERACION_MONEDA_SIMBOLO_LARGO = 'domain.numeracion.moneda_simbolo_largo';
+
+    /** El CODIGO de la moneda esta vacio: el codigo es su clave natural. */
+
+    /** El CODIGO de la moneda no es el codigo de una moneda: son tres letras. */
+
+    /** El CODIGO de la moneda ya esta en uso: el codigo es su clave natural. */
+
+    /** El NOMBRE de la moneda esta vacio: dos monedas sin nombre no se distinguen. */
+
+    /** El NOMBRE de la moneda no cabe en su columna. */
+
+    /** Los DECIMALES de la moneda no caben en la escala del dinero. */
+
+    /** El SIMBOLO de la moneda no cabe en su columna. */
     // -----------------------------------------------------------------------
     // `domain.credito.*`: el libro del cliente.
     // -----------------------------------------------------------------------
@@ -1173,6 +1208,13 @@ final class DomainErrorCode
             self::NUMERACION_MEDIO_PAGO_NOMBRE_VACIO => true,
             self::NUMERACION_MEDIO_PAGO_NOMBRE_LARGO => true,
             self::NUMERACION_MEDIO_PAGO_TIPO_DESCONOCIDO => true,
+            self::NUMERACION_MONEDA_CODIGO_VACIO => true,
+            self::NUMERACION_MONEDA_CODIGO_INVALIDO => true,
+            self::NUMERACION_MONEDA_CODIGO_DUPLICADO => true,
+            self::NUMERACION_MONEDA_NOMBRE_VACIO => true,
+            self::NUMERACION_MONEDA_NOMBRE_LARGO => true,
+            self::NUMERACION_MONEDA_DECIMALES_INVALIDAS => true,
+            self::NUMERACION_MONEDA_SIMBOLO_LARGO => true,            self::NUMERACION_MONEDA_CODIGO_VACIO => true,
 
             self::CREDITO_SIN_CUENTA => true,
             self::CREDITO_LIMITE_SUPERADO => true,
