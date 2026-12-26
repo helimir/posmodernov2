@@ -3346,6 +3346,26 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-65-f — La pantalla de la numeracion: las tres listas en una sola pantalla, con sus tres pestanas (PR #327) y su recorrido en el navegador (PR #328)
+
+**UNA PANTALLA, TRES PESTANAS**: las alicuotas, las formas de pago y las monedas son la misma cosa con distinto nombre. Tres pantallas serian tres copias de la misma pantalla y **tres entradas de menu para el mismo acto**. La pantalla lee del **dominio** (es una pagina Inertia, no una llamada por API) y la puerta sigue siendo la via de las escrituras.
+
+**Y LAS TRES REGLAS QUE LA PANTALLA MANTIENE**: el **estado de un medio de pago es POR TIENDA** (el que lee la caja), asi que la pantalla actua sobre la tienda donde se opera; **NO SE BORRA NADA** (apagar es el acto, ADR-0004) y **una MONEDA no se apaga: no tiene estado**; y **CONFIRMAR UNA TASA ES CERTIFICAR UN HECHO CONTABLE**, asi que la pantalla pide la **fuente** que respalda la cifra y quien confirma es el usuario de la sesion.
+
+**Y LA MONEDA NO SE ELIGE EN UN FORMULARIO**: sale del pais y de su perfil fiscal. La pantalla solo **anade** monedas de mas.
+
+La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el techo es 800: la pantalla (797) y el recorrido en el navegador (218). El recorrido va sobre el resultado de la pantalla, no al reves.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL REGISTRO PUBLICO `/register` SIGUE VIVO**: crea personas **sin rol, sin tiendas y sin auditoria**.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🔴 **LAS ALICUOTAS DE LA PANTALLA ESTAN CAPADAS EN 200** (el tope que declara el dominio) y la pantalla **no lo dice**: la puerta si filtra y pagina.
+- 🟡 **UNA TASA CONFIRMADA NO SE PUEDE VOLVER A CONFIRMAR DESDE LA PANTALLA** (el dominio si: la ultima fuente manda y la anterior queda en la auditoria).
+- 🟡 **LA MONEDA ANADIDA NO SE PUEDE EDITAR** (nombre, decimales, simbolo): el dominio tampoco lo ofrece.
+- 🟡 **LA PESTAÑA NO ES ENLAZABLE**: no hay URL que apunte a una pestana concreta (misma deuda que la pantalla de las taxonomias).
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

@@ -1,3 +1,11 @@
+- [x] **F3-65-f** **La pantalla de la numeracion: las tres listas en una sola pantalla, con sus tres pestanas.**
+  Dep: F3-65-e
+    - **F3-65-f (PR #327, fusionada)**: UNA pantalla con TRES pestanas (alicuotas, formas de pago y monedas) ·
+      cada lista con su estado y su accion · la confirmacion **pide la fuente** (y quien confirma es el usuario de
+      la sesion) · el medio de pago se ofrece o deja de ofrecerse **en esta tienda** · y la moneda **no se apaga**
+      ni se borra (no tiene estado). Su copy va en el area `numeration` y su entrada en el menu, con su permiso.
+    - **F3-65-f2 (PR #328, fusionada)**: el recorrido en el navegador, con sus `data-testid`.
+
 - [x] **F3-65-e** **La puerta de la numeracion: ver las tres listas, confirmar una tasa y administrar las
   formas de pago.** Dep: F3-65-b, F3-65-d, F3-65-d2, F3-65-d3
     - **F3-65-e (PR #324, fusionada)**: siete rutas con su permiso **junto a la ruta** · **cuatro permisos, y uno
