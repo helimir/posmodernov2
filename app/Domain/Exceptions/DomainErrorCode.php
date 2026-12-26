@@ -992,6 +992,47 @@ final class DomainErrorCode
     public const STORES_PAIS_SIN_PERFIL_VIGENTE = 'domain.stores.pais_sin_perfil_vigente';
 
     // -----------------------------------------------------------------------
+    // `domain.enrollment.*`: la SOLICITUD DE ALTA (F3-72). La peticion que
+    // hace una persona desde la puerta publica y decide un administrador.
+    //
+    // Y SON COPY, NO DIAGNOSTICOS: los ve quien administra las personas, en la
+    // pantalla de las personas, y le dicen que hacer.
+    // -----------------------------------------------------------------------
+
+    /** El NOMBRE de la solicitud esta vacio: una solicitud sin nombre no es una solicitud. */
+    public const ENROLLMENT_NAME_EMPTY = 'domain.enrollment.nombre_vacio';
+
+    /** El NOMBRE de la solicitud no cabe en su columna. */
+    public const ENROLLMENT_NAME_TOO_LONG = 'domain.enrollment.nombre_largo';
+
+    /** El CORREO de la solicitud no es un correo: sin correo no hay a quien responder. */
+    public const ENROLLMENT_EMAIL_INVALID = 'domain.enrollment.correo_invalido';
+
+    /** El CORREO de la solicitud no cabe en su columna. */
+    public const ENROLLMENT_EMAIL_TOO_LONG = 'domain.enrollment.correo_largo';
+
+    /** El CORREO ya esta en uso: el correo es la identidad de la persona, y no hay dos. */
+    public const ENROLLMENT_EMAIL_TAKEN = 'domain.enrollment.correo_ya_usado';
+
+    /** La solicitud NO EXISTE. */
+    public const ENROLLMENT_REQUEST_NOT_FOUND = 'domain.enrollment.solicitud_inexistente';
+
+    /** La solicitud YA SE DECIDIO: una aprobacion o un rechazo son hechos, y un hecho no se repite. */
+    public const ENROLLMENT_ALREADY_DECIDED = 'domain.enrollment.ya_decidida';
+
+    /** La solicitud CADUCO: una solicitud vencida ya no espera a nadie. */
+    public const ENROLLMENT_EXPIRED = 'domain.enrollment.caducada';
+
+    /** La aprobacion va SIN ROL: una persona sin rol no puede hacer nada. */
+    public const ENROLLMENT_WITHOUT_ROLE = 'domain.enrollment.sin_rol';
+
+    /** La aprobacion va SIN AMBITO: una persona sin tiendas no puede cobrar en ninguna parte. */
+    public const ENROLLMENT_WITHOUT_SCOPE = 'domain.enrollment.sin_ambito';
+
+    /** El RECHAZO no tiene MOTIVO: un "no" sin explicacion no le dice nada a quien pidio el alta. */
+    public const ENROLLMENT_REJECTION_WITHOUT_REASON = 'domain.enrollment.rechazo_sin_motivo';
+
+    // -----------------------------------------------------------------------
     // `domain.cutover.diagnostico.*`: el CORTE con el legacy (F3-36). Los
     // fallos de la carga del catalogo.
     //
@@ -1469,6 +1510,18 @@ final class DomainErrorCode
             self::STORES_CODIGO_REPETIDO => true,
             self::STORES_CODIGO_DE_DEMOSTRACION => true,
             self::STORES_PAIS_SIN_PERFIL_VIGENTE => true,
+
+            self::ENROLLMENT_NAME_EMPTY => true,
+            self::ENROLLMENT_NAME_TOO_LONG => true,
+            self::ENROLLMENT_EMAIL_INVALID => true,
+            self::ENROLLMENT_EMAIL_TOO_LONG => true,
+            self::ENROLLMENT_EMAIL_TAKEN => true,
+            self::ENROLLMENT_REQUEST_NOT_FOUND => true,
+            self::ENROLLMENT_ALREADY_DECIDED => true,
+            self::ENROLLMENT_EXPIRED => true,
+            self::ENROLLMENT_WITHOUT_ROLE => true,
+            self::ENROLLMENT_WITHOUT_SCOPE => true,
+            self::ENROLLMENT_REJECTION_WITHOUT_REASON => true,
 
             // Los DIAGNOSTICOS del CORTE con el legacy (F3-36): la carga del
             // catalogo la hace el mantenedor, desde la consola.
