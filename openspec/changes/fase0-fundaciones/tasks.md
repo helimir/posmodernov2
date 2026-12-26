@@ -1,3 +1,11 @@
+- [x] **F3-65-e** **La puerta de la numeracion: ver las tres listas, confirmar una tasa y administrar las
+  formas de pago.** Dep: F3-65-b, F3-65-d, F3-65-d2, F3-65-d3
+    - **F3-65-e (PR #324, fusionada)**: siete rutas con su permiso **junto a la ruta** · **cuatro permisos, y uno
+      aparte**: `numeration.confirm` (confirmar una tasa es **certificar un hecho contable**: quien, cuando y con
+      que fuente; no es instalar ni supervisar) · la **fuente es obligatoria** (sin respaldo, una cifra no se
+      defiende) · el **estado de un medio de pago es por tienda** (el que lee la caja) · y cada escritura deja
+      **constancia** (`numeration.*`).
+
 - [x] **F3-65-d3** **Las monedas: la del pais se lee, las de mas se anaden, y ninguna se borra.** Dep:
   F3-65-a
     - **F3-65-d3 (PR #321, fusionada)**: la moneda de una tienda **no se elige en un formulario**: sale del pais

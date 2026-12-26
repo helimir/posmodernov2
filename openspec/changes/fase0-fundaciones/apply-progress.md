@@ -3331,6 +3331,21 @@ Las tablas **ya estaban** (la M15 ✅: `gift_cards` y `gift_card_topups` ✅) pe
 - 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
 - 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
 
+### F3-65-e — La puerta de la numeracion: ver las tres listas, confirmar una tasa y administrar las formas de pago (PR #324)
+
+**LAS TRES LISTAS TENIAN DOMINIO Y NO TENIAN PUERTA**: el cliente no podia verlas ni administrarlas desde la aplicacion. Esta unidad es la puerta, y sigue el patron de las taxonomias (F3-65-b/c): **el dominio decide y la puerta traduce** (un 422 con su `errorMsg`, con el texto del catalogo).
+
+**Y LOS PERMISOS SON CUATRO, Y UNO APARTE**: `numeration.read` (ver las tres listas), `numeration.create` (anadir una moneda de mas), `numeration.update` (el estado de un medio de pago en una tienda) y **`numeration.confirm`**, que esta aparte porque **confirmar una tasa es CERTIFICAR UN HECHO CONTABLE** (quien la confirma, cuando y con que fuente) y no es instalar ni supervisar. Es el mismo criterio con el que la F3-71-a separo `user.create` de `user.update` y la F3-65-b separo `taxonomy.create` de `taxonomy.update`.
+
+**Y LA FUENTE ES OBLIGATORIA**: sin respaldo, una cifra que nadie respalda no se defiende, y el que la rechaza es el **dominio**, no el borde. Y el **estado de un medio de pago es POR TIENDA** (el que lee la caja), aunque su maestro sea global.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **F3-65-f**: la **pantalla** `/numeracion` con sus tres pestanas (alicuotas, formas de pago y monedas), su E2E y sus areas declaradas.
+- 🔴 **EL REGISTRO PUBLICO `/register` SIGUE VIVO**: crea personas **sin rol, sin tiendas y sin auditoria**.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **EL CORREO DE LA COTIZACION NO TIENE ACUSE**: se encola y la cola reintenta, pero no hay una fila por documento y canal que diga si llego. Es deliberado: el acuse es de los documentos fiscales.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
