@@ -5,7 +5,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, Sid
 import { useTranslator } from '@/lib/i18n';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { ArrowLeftRight, Banknote, BookOpen, Calculator, CalendarClock, ChartColumn, Cpu, FileText, FileWarning, Folder, Gift, Hash, Landmark, LayoutGrid, Layers, ListChecks, NotebookTabs, Package, PackageSearch, Plug, Printer, Radio, Receipt, ReceiptText, Scale, ScanLine, ScrollText, ShieldCheck, Store, Ticket, TrendingUp, TriangleAlert, Truck, Users, Wallet } from 'lucide-react';
+import { ArrowLeftRight, Banknote, BookOpen, Calculator, CalendarClock, ChartColumn, Cpu, FileText, FileWarning, Folder, Gift, Hash, Landmark, LayoutGrid, Layers, ListChecks, NotebookTabs, Package, PackageSearch, Percent, Plug, Printer, Radio, Receipt, ReceiptText, Scale, ScanLine, ScrollText, ShieldCheck, Store, Ticket, TrendingUp, TriangleAlert, Truck, Users, Wallet } from 'lucide-react';
 import { usePermissions } from '@/lib/permissions';
 import AppLogo from './app-logo';
 
@@ -77,6 +77,15 @@ export function AppSidebar() {
             url: route('catalogos.index'),
             icon: Folder,
             permission: 'taxonomy.read',
+        },
+        {
+            // LA NUMERACION: las tres listas que el negocio administra (las
+            // alicuotas, las formas de pago y las monedas). Es OTRA puerta,
+            // con su propio permiso: ver la numeracion no es ver el catalogo.
+            title: t('common.numeration'),
+            url: route('numeracion.index'),
+            icon: Percent,
+            permission: 'numeration.read',
         },
         {
             title: t('common.customers'),

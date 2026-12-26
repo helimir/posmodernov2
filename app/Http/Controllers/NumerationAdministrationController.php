@@ -14,6 +14,8 @@ use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * LA PUERTA DE LA NUMERACION: las tres listas que el negocio tiene que
@@ -49,10 +51,41 @@ final class NumerationAdministrationController extends Controller
     /** La ACCION de la auditoria: se ha anadido una moneda. */
     private const ACCION_MONEDA_ANADIDA = 'numeration.currency_added';
 
+    /** El tope de la PAGINA de la pantalla: el que declara el DOMINIO. */
+    private const LIMITE_PAGINA = 200;
+
     public function __construct(
         private readonly Connection $connection,
         private readonly AuditWriter $audit,
     ) {}
+
+    /**
+     * LA PANTALLA de la numeracion: las tres listas, en una sola pantalla.
+     *
+     * Y LAS TRES EN UNA SOLA: son la misma cosa con distinto nombre, y tres
+     * pantallas serian tres copias de la misma pantalla y tres entradas de
+     * menu para el mismo acto.
+     *
+     * Y SIN TIENDA NO HAY PANTALLA: el estado de un medio de pago es POR
+     * TIENDA, y una pantalla de una tienda que no existe no dice la verdad.
+     */
+    public function index(Request $request): Response
+    {
+        try {
+            $contexto = $this->contexto($request);
+            $perfil = $this->perfilFiscal($contexto['store_id']);
+        } catch (DomainException $fallo) {
+            abort(409, $this->mensajeDelDominio($fallo));
+        }
+
+        $monedas = $this->monedas()->list($contexto['country_id'], self::LIMITE_PAGINA);
+
+        return Inertia::render('numeracion/index', [
+            'rates' => $this->tasas()->all($perfil, null, self::LIMITE_PAGINA),
+            'payment_methods' => $this->medios()->inStore($contexto['store_id']),
+            'currencies' => $monedas['monedas'],
+        ]);
+    }
 
     /**
      * LAS ALICUOTAS del perfil fiscal de la tienda, con su evidencia.

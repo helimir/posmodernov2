@@ -24,8 +24,18 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware(['auth'])->group(function () {
+    // LA PANTALLA de la numeracion: las TRES listas en una sola, con sus
+    // pestanas (alicuotas, formas de pago y monedas).
+    //
+    // Y UNA SOLA PANTALLA: las tres son la misma cosa con distinto nombre, y
+    // tres pantallas serian tres copias y tres entradas de menu para el mismo
+    // acto.
+    Route::get('numeracion', [NumerationAdministrationController::class, 'index'])
+        ->middleware('permission:numeration.read')
+        ->name('numeracion.index');
+
     // LAS ALICUOTAS: las del perfil fiscal de la tienda, con su evidencia
-    // (quien las confirmó, cuando y con que fuente).
+    // (quien las confirmA3, cuando y con que fuente).
     Route::get('api/numeracion/alicuotas', [NumerationAdministrationController::class, 'rates'])
         ->middleware('permission:numeration.read')
         ->name('api.numeracion.alicuotas');
