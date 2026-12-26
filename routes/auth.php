@@ -14,7 +14,12 @@ Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 
-    Route::post('register', [RegisteredUserController::class, 'store']);
+    // LA PUERTA PUBLICA ESTA LIMITADA: no es un buzon sin fin.
+    Route::post('register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:5,1');
+
+    Route::get('register/pending', [RegisteredUserController::class, 'pending'])
+        ->name('register.pending');
 
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');

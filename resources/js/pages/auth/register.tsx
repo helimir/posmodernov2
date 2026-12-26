@@ -10,29 +10,38 @@ import { Label } from '@/components/ui/label';
 import AuthLayout from '@/layouts/auth-layout';
 import { useTranslator } from '@/lib/i18n';
 
-interface RegisterForm {
-    [key: string]: string;
-    name: string;
-    email: string;
-    password: string;
-    password_confirmation: string;
+interface RegisterProps {
+    pending?: boolean;
 }
 
-export default function Register() {
+export default function Register({ pending }: RegisterProps) {
     const t = useTranslator();
-    const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
+
+    const { data, setData, post, processing, errors } = useForm({
         name: '',
         email: '',
-        password: '',
-        password_confirmation: '',
     });
 
     const submit: FormEventHandler = (e) => {
         e.preventDefault();
-        post(route('register'), {
-            onFinish: () => reset('password', 'password_confirmation'),
-        });
+        post(route('register'));
     };
+
+    // LA SOLICITUD ESPERA: no hay formulario, hay una respuesta. Y no hay
+    // sesion: quien se registra todavia no entra.
+    if (pending) {
+        return (
+            <AuthLayout title={t('auth.register.pendiente_titulo')} description={t('auth.register.pendiente_texto')}>
+                <Head title={t('auth.register.pendiente_titulo')} />
+
+                <div className="text-muted-foreground text-center text-sm">
+                    <TextLink href={route('login')} tabIndex={1}>
+                        {t('common.log_in')}
+                    </TextLink>
+                </div>
+            </AuthLayout>
+        );
+    }
 
     return (
         <AuthLayout title={t('auth.register.title')} description={t('auth.register.hint')}>
@@ -72,47 +81,15 @@ export default function Register() {
                         <InputError message={errors.email} />
                     </div>
 
-                    <div className="grid gap-2">
-                        <Label htmlFor="password">{t('common.password')}</Label>
-                        <Input
-                            id="password"
-                            type="password"
-                            required
-                            tabIndex={3}
-                            autoComplete="new-password"
-                            value={data.password}
-                            onChange={(e) => setData('password', e.target.value)}
-                            disabled={processing}
-                            placeholder={t('common.password')}
-                        />
-                        <InputError message={errors.password} />
-                    </div>
-
-                    <div className="grid gap-2">
-                        <Label htmlFor="password_confirmation">{t('settings.password.confirm')}</Label>
-                        <Input
-                            id="password_confirmation"
-                            type="password"
-                            required
-                            tabIndex={4}
-                            autoComplete="new-password"
-                            value={data.password_confirmation}
-                            onChange={(e) => setData('password_confirmation', e.target.value)}
-                            disabled={processing}
-                            placeholder={t('settings.password.confirm')}
-                        />
-                        <InputError message={errors.password_confirmation} />
-                    </div>
-
-                    <Button type="submit" className="mt-2 w-full" tabIndex={5} disabled={processing}>
+                    <Button type="submit" className="mt-2 w-full" tabIndex={3} disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                        {t('accounting.accounts.create')}
+                        {t('auth.register.enviar_solicitud')}
                     </Button>
                 </div>
 
                 <div className="text-muted-foreground text-center text-sm">
                     {t('auth.register.have_account')}{' '}
-                    <TextLink href={route('login')} tabIndex={6}>
+                    <TextLink href={route('login')} tabIndex={4}>
                         {t('common.log_in')}
                     </TextLink>
                 </div>
