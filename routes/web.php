@@ -770,3 +770,4 @@ require __DIR__.'/purchasing.php';
 require __DIR__.'/inventory.php';
 require __DIR__.'/installments.php';
 require __DIR__.'/taxonomies.php';
+require __DIR__.'/numeration.php';

@@ -393,7 +393,14 @@ class PermissionSeeder extends Seeder
                 // criterio con el que el plan de cuentas y el catalogo de
                 // productos se mantienen.
                 Permission::TaxonomyRead,
-                // Y LA TIENDA ACTIVA: el contador vigila todas las tiendas y
+                // Y LA NUMERACION: ver las tres listas, anadir una moneda de
+                // mas, cambiar el estado de un medio de pago en una tienda, y
+                // CONFIRMAR una tasa (que es certificar un hecho contable, y
+                // por eso tiene su propio permiso).
+                Permission::NumerationRead,
+                Permission::NumerationCreate,
+                Permission::NumerationUpdate,
+                Permission::NumerationConfirm,                // Y LA TIENDA ACTIVA: el contador vigila todas las tiendas y
                 // escribe en ellas (un gasto, un ingreso, un asiento), asi
                 // que tiene que poder elegir en cual esta operando.
                 Permission::StoreSelect,
