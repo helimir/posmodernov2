@@ -29,27 +29,61 @@ beforeEach(function () {
 });
 
 /**
- * EL ACUSE ES UNA FILA POR DOCUMENTO Y CANAL: abrirlo dos veces no hace dos.
+ * EL ACUSE ES UNA FILA POR DOCUMENTO, CANAL Y MENSAJE: abrirlo dos veces no
+ * hace dos.
  *
- * REGLA que fija: *un acuse por (documento, canal)*. Un segundo acuse del
- * mismo documento y del mismo canal seria una segunda verdad sobre la misma
- * entrega, y dos verdades no se pueden defender.
+ * REGLA que fija: *un acuse por (documento, canal, mensaje)*. Un segundo
+ * acuse del mismo documento, del mismo canal y del mismo mensaje seria una
+ * segunda verdad sobre la misma entrega, y dos verdades no se pueden defender.
+ *
+ * Y EL MENSAJE ENTRA EN LA CLAVE: un documento puede tener VARIOS mensajes
+ * por el mismo canal (el aviso del alta y el aviso de su caducidad), y el
+ * acuse tiene que decir CUAL de ellos se entrego: si no, el segundo mensaje
+ * no tendria fila donde escribir su resultado.
  */
-test('test_el_acuse_es_una_fila_por_documento_y_canal', function () {
-    $acuse = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'ana@example.com');
+test('test_el_acuse_es_una_fila_por_documento_canal_y_mensaje', function () {
+    $acuse = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'registration', 'ana@example.com');
 
     expect($acuse)->not->toBeNull()
         ->and((int) $acuse->id)->toBeGreaterThan(0)
         ->and((string) $acuse->status)->toBe('pending')
         ->and((string) $acuse->document_type)->toBe('enrollment_request')
         ->and((int) $acuse->document_id)->toBe(7)
+        ->and((string) $acuse->message_type)->toBe('registration')
         ->and((string) $acuse->address)->toBe('ana@example.com');
 
     // Y ABRIRLO OTRA VEZ no crea otra fila: el mismo acuse.
-    $otro = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'ana@example.com');
+    $otro = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'registration', 'ana@example.com');
 
     expect((int) $otro->id)->toBe((int) $acuse->id)
         ->and(DB::table('document_deliveries')->count())->toBe(1);
+});
+
+/**
+ * DOS MENSAJES DEL MISMO DOCUMENTO POR EL MISMO CANAL SON DOS ACUSES.
+ *
+ * REGLA que fija: *el acuse lleva el TIPO DE MENSAJE*. El aviso del alta y el
+ * aviso de la caducidad son dos mensajes del mismo documento y por el mismo
+ * canal, y cada uno tiene que tener su fila: si compartieran la fila, el
+ * segundo aviso no tendria donde escribir si llego, y el primero perderia su
+ * resultado.
+ *
+ * Y EL CANAL NO SE INVENTA: los dos mensajes van por el CORREO, y el canal
+ * dice el TRANSPORTE, no el mensaje.
+ */
+test('test_dos_mensajes_del_mismo_documento_por_el_mismo_canal_son_dos_acuses', function () {
+    $registro = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'registration', 'ana@example.com');
+    $caducidad = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'expiry', 'ana@example.com');
+
+    // 1. Y CADA ACUSE DICE QUE MENSAJE ES.
+    expect((string) $registro->message_type)->toBe('registration')
+        ->and((string) $caducidad->message_type)->toBe('expiry');
+
+    // 2. Y SON DOS FILAS, con su direccion y su estado.
+    expect((int) $registro->id)->not->toBe((int) $caducidad->id)
+        ->and(DB::table('document_deliveries')->count())->toBe(2)
+        ->and((string) $caducidad->address)->toBe('ana@example.com')
+        ->and((string) $caducidad->status)->toBe('pending');
 });
 
 /**
@@ -60,7 +94,7 @@ test('test_el_acuse_es_una_fila_por_documento_y_canal', function () {
  * regla que solo vive en el codigo la Puede saltar el codigo que la escribe.
  */
 test('test_un_acuse_resuelto_no_se_edita_ni_se_borra', function () {
-    $acuse = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'ana@example.com');
+    $acuse = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'registration', 'ana@example.com');
 
     $this->delivery->reclamar((int) $acuse->id);
     $this->delivery->marcarEnviado((int) $acuse->id);
@@ -97,7 +131,7 @@ test('test_un_acuse_resuelto_no_se_edita_ni_se_borra', function () {
  * pueden mandar el mismo correo dos veces.
  */
 test('test_el_reclamo_del_acuse_es_atomico', function () {
-    $acuse = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'ana@example.com');
+    $acuse = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'registration', 'ana@example.com');
 
     $primero = $this->delivery->reclamar((int) $acuse->id);
     $segundo = $this->delivery->reclamar((int) $acuse->id);
@@ -120,6 +154,7 @@ test('test_el_acuse_con_el_lease_caducado_se_vuelve_a_reclamar', function () {
         'document_type' => 'enrollment_request',
         'document_id' => 7,
         'channel' => DocumentDelivery::CANAL_CORREO,
+        'message_type' => 'registration',
         'address' => 'ana@example.com',
         'status' => 'sending',
         'attempts' => 1,
@@ -147,6 +182,7 @@ test('test_el_acuse_que_agota_los_intentos_queda_muerto_y_no_se_rearma', functio
         'document_type' => 'enrollment_request',
         'document_id' => 7,
         'channel' => DocumentDelivery::CANAL_CORREO,
+        'message_type' => 'registration',
         'address' => 'ana@example.com',
         'status' => 'sending',
         'attempts' => DocumentDelivery::MAX_INTENTOS,
@@ -164,7 +200,7 @@ test('test_el_acuse_que_agota_los_intentos_queda_muerto_y_no_se_rearma', functio
         ->and($muerto->failed_at)->not->toBeNull();
 
     // Y ABRIRLO NO LO REARMA: un acuse muerto no se reintenta solo.
-    $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'ana@example.com');
+    $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'registration', 'ana@example.com');
 
     expect((string) DB::table('document_deliveries')->where('id', $acuseId)->value('status'))->toBe('dead')
         ->and((int) DB::table('document_deliveries')->where('id', $acuseId)->value('attempts'))->toBe(DocumentDelivery::MAX_INTENTOS);
@@ -179,16 +215,19 @@ test('test_el_acuse_que_agota_los_intentos_queda_muerto_y_no_se_rearma', functio
  * es una mentira.
  */
 test('test_el_acuse_solo_dice_que_llego_cuando_el_transporte_lo_acepto', function () {
-    $acuse = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'ana@example.com');
+    $acuse = $this->delivery->abrir('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'registration', 'ana@example.com');
 
     // 1. Antes del envio, NO llego.
-    expect($this->delivery->llego('enrollment_request', 7, DocumentDelivery::CANAL_CORREO))->toBeFalse();
+    expect($this->delivery->llego('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'registration'))->toBeFalse();
 
     // 2. Y cuando el transporte lo acepta, SI.
     $this->delivery->reclamar((int) $acuse->id);
     $this->delivery->marcarEnviado((int) $acuse->id);
 
-    expect($this->delivery->llego('enrollment_request', 7, DocumentDelivery::CANAL_CORREO))->toBeTrue();
+    expect($this->delivery->llego('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'registration'))->toBeTrue();
+
+    // Y EL OTRO MENSAJE NO LLEGO: el acuse dice QUE mensaje llego.
+    expect($this->delivery->llego('enrollment_request', 7, DocumentDelivery::CANAL_CORREO, 'expiry'))->toBeFalse();
 
     $enviado = DB::table('document_deliveries')->where('id', (int) $acuse->id)->first();
 

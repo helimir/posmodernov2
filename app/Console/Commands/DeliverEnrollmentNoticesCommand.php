@@ -100,6 +100,9 @@ class DeliverEnrollmentNoticesCommand extends Command
     /**
      * La CONSULTA de lo pendiente: UN solo criterio, para que el comando no
      * pueda divergir de si mismo.
+     *
+     * Y EL MENSAJE ENTRA EN EL CRITERIO: este comando reproduce el aviso del
+     * ALTA, y el aviso de la caducidad es otro mensaje con su propio acuse.
      */
     private function consultaPendientes(Connection $connection): Builder
     {
@@ -107,7 +110,8 @@ class DeliverEnrollmentNoticesCommand extends Command
             ->leftJoin('document_deliveries', function ($consulta): void {
                 $consulta->on('document_deliveries.document_id', '=', 'enrollment_requests.id')
                     ->where('document_deliveries.document_type', '=', EnrollmentNotice::TIPO_DOCUMENTO)
-                    ->where('document_deliveries.channel', '=', DocumentDelivery::CANAL_CORREO);
+                    ->where('document_deliveries.channel', '=', DocumentDelivery::CANAL_CORREO)
+                    ->where('document_deliveries.message_type', '=', EnrollmentNotice::TIPO_MENSAJE);
             })
             ->where('enrollment_requests.status', 'pending')
             ->where(function (Builder $consulta): void {
@@ -138,6 +142,7 @@ class DeliverEnrollmentNoticesCommand extends Command
         $muertos = $connection->table('document_deliveries')
             ->where('document_type', EnrollmentNotice::TIPO_DOCUMENTO)
             ->where('channel', DocumentDelivery::CANAL_CORREO)
+            ->where('message_type', EnrollmentNotice::TIPO_MENSAJE)
             ->where('status', DocumentDelivery::ESTADO_MUERTO)
             ->orderBy('id')
             ->get(['document_id', 'address', 'attempts', 'failure_reason']);

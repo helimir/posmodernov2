@@ -156,7 +156,71 @@ test('test_el_correo_de_una_persona_que_ya_existe_no_se_solicita', function () {
 });
 
 /**
- * Una solicitud NO se aprueba dos veces.
+ * UNA SOLICITUD DECIDIDA LIBERA EL CORREO.
+ *
+ * Y LA REGLA es la que dice el propio dominio: *el correo es la identidad de
+ * la persona, y no se pide dos veces entre solicitudes PENDIENTES ni contra
+ * una persona que ya existe*. Una solicitud ya DECIDIDA (rechazada o
+ * caducada) es un hecho cerrado: la persona pidio el alta, se le respondio, y
+ * puede volver a pedirlo cuando quiera.
+ *
+ * Y POR QUE ESTO IMPORTA: sin esto, el correo de una persona que pidio el
+ * alta una vez queda BLOQUEADO PARA SIEMPRE, y esa persona no puede volver a
+ * pedir el alta nunca mas. Y el aviso de la caducidad (que le dice que su
+ * solicitud caduco) no podria prometerle que puede volver a pedirlo, porque
+ * no podria.
+ */
+test('test_una_solicitud_decidida_libera_el_correo', function () {
+    $correo = 'liberado.'.uniqid().'@example.com';
+
+    $id = solicitudDeAlta($correo);
+
+    // LA PERSONA QUE LA RECHAZO.
+    $persona = User::factory()->create();
+
+    dominioDeSolicitudes()->reject($id, 'No es del negocio', (int) $persona->id);
+
+    // Y EL CORREO VUELVE A ESTAR LIBRE: la solicitud esta decidida, no
+    // pendiente.
+    $otra = solicitudDeAlta($correo);
+
+    expect($otra)->not->toBe($id)
+        ->and(DB::table('enrollment_requests')->where('email', $correo)->count())->toBe(2);
+
+    $filas = DB::table('enrollment_requests')->where('email', $correo)->orderBy('id')->get();
+
+    expect((string) $filas[0]->status)->toBe('rejected')
+        ->and((string) $filas[1]->status)->toBe('pending');
+});
+
+/**
+ * UNA SOLICITUD CADUCADA TAMBIEN LIBERA EL CORREO.
+ *
+ * Y LA CADUCIDAD NO ES UN RECHAZO: la cerro el tiempo, no una persona. Y una
+ * solicitud caducada es una solicitud DECIDIDA (cerrada), asi que el correo
+ * vuelve a estar libre igual que con un rechazo.
+ */
+test('test_una_solicitud_caducada_libera_el_correo', function () {
+    $correo = 'caducado.'.uniqid().'@example.com';
+
+    $id = solicitudDeAlta($correo);
+
+    // EL RELOJ se adelanta: la solicitud caduca, y el planificador la cierra.
+    DB::table('enrollment_requests')->where('id', $id)->update([
+        'expires_at' => now()->subDay(),
+    ]);
+
+    dominioDeSolicitudes()->expire($id);
+
+    // Y EL CORREO VUELVE A ESTAR LIBRE: puede volver a pedir el alta.
+    $otra = solicitudDeAlta($correo);
+
+    expect($otra)->not->toBe($id)
+        ->and(DB::table('enrollment_requests')->where('email', $correo)->count())->toBe(2);
+});
+
+/**
+ * UNA SOLICITUD NO SE APROBA DOS VECES.
  *
  * Y LA REGLA es la de todo hecho cerrado: una aprobacion es un HECHO, y un
  * hecho repetido no es una segunda opinion. Ademas, aprobar dos veces seria
