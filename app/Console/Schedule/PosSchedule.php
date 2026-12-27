@@ -84,6 +84,16 @@ final class PosSchedule
             ->everyFiveMinutes()
             ->withoutOverlapping();
 
+        // La REPRODUCCION del AVISO del alta, cada cinco minutos.
+        //
+        // Y ES SEGURA: solo trabaja con las solicitudes PENDIENTES cuyo aviso
+        // no ha llegado, y un aviso ya enviado NO se vuelve a enviar. Es el
+        // mismo patron que el de la entrega de los comprobantes: un solo
+        // reproductor para un solo trabajo.
+        $schedule->command('ops:deliver-enrollment-notices')
+            ->everyFiveMinutes()
+            ->withoutOverlapping();
+
         // El BACKUP, cada noche.
         $schedule->command('ops:backup')
             ->dailyAt('02:00')
