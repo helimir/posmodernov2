@@ -84,6 +84,17 @@ final class PosSchedule
             ->everyFiveMinutes()
             ->withoutOverlapping();
 
+        // La REPRODUCCION del CORREO de la cotizacion, cada cinco minutos.
+        //
+        // Y ES SEGURA: solo trabaja con los acuses del correo de la
+        // cotizacion que NO han salido (los que fallaron y los que quedaron
+        // en curso con el lease caducado), y un correo ya enviado NO se vuelve
+        // a enviar. Es el mismo patron que el de la entrega de los
+        // comprobantes: un solo reproductor para un solo trabajo.
+        $schedule->command('ops:deliver-quotations')
+            ->everyFiveMinutes()
+            ->withoutOverlapping();
+
         // La REPRODUCCION del AVISO del alta, cada cinco minutos.
         //
         // Y ES SEGURA: solo trabaja con las solicitudes PENDIENTES cuyo aviso

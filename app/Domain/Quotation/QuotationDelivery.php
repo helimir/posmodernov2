@@ -118,6 +118,102 @@ final readonly class QuotationDelivery
     }
 
     /**
+     * REPRODUCE el correo de una cotizacion que no salio.
+     *
+     * Y LOS TRES CASOS QUE SON TRABAJO PENDIENTE:
+     *
+     *  - NO HAY ACUSE PENDIENTE: no hay nada que reintentar (o el proceso
+     *    murio antes de abrir el acuse, y no se fabrica uno: un `sent`
+     *    inventado seria una mentira);
+     *  - el acuse esta FALLIDO: el transporte no lo acepto;
+     *  - el acuse esta EN CURSO con el LEASE CADUCADO: el proceso murio en
+     *    pleno envio, y el lease es lo que evita que ese acuse sea un callejon
+     *    sin salida.
+     *
+     * Y LO QUE NO SE TOCA: un acuse `sent` (el correo ya salio, y la segunda
+     * pasada NO vuelve a enviar) ni uno `dead` (sus intentos se agotaron).
+     *
+     * Y EL TOPE DE INTENTOS ES EL TOPE: un acuse que ya los agoto no se
+     * reintenta, y queda MUERTO, a la vista. El reenvio es un acto de quien
+     * esta en el mostrador.
+     *
+     * Y UNA CAIDA DE LA COLA NO ES UN INTENTO: el contador lo sube el
+     * RECLAMO (que solo hace el trabajo que va a enviar), asi que una cola
+     * caida no quema intentos y el correo sale en la pasada siguiente.
+     *
+     * @return int|null El identificador del acuse reencolado, o `null` si no
+     *                  hay nada que reintentar (o si la cola esta caida: el
+     *                  fallo queda escrito en el acuse).
+     */
+    public function reproducir(int $quotationId): ?int
+    {
+        $acuse = $this->delivery->acusePendiente(
+            self::TIPO_DOCUMENTO,
+            $quotationId,
+            DocumentDelivery::CANAL_CORREO
+        );
+
+        if ($acuse === null) {
+            return null;
+        }
+
+        if ((int) $acuse->attempts >= DocumentDelivery::MAX_INTENTOS) {
+            // EL TOPE DE INTENTOS ES EL TOPE: el acuse no se reintenta, y
+            // queda muerto con su motivo, a la vista.
+            $this->delivery->marcarFallido(
+                (int) $acuse->id,
+                $this->motivoDelIntento((int) $acuse->id)
+            );
+
+            return null;
+        }
+
+        $rearmado = $this->delivery->rearmar((int) $acuse->id, (string) $acuse->address);
+
+        if (! $rearmado) {
+            // OTRO TRABAJO LO TIENE: el lease esta en vigor, y el reclamo es
+            // atomico. No se roba el acuse: si se robara, el mismo correo
+            // podria salir dos veces.
+            return null;
+        }
+
+        try {
+            $this->bus->dispatch(new DeliverQuotationMail((int) $acuse->id));
+        } catch (DomainException $fallo) {
+            // EL FALLO TIPADO NO SE TRAGA: su codigo se pierde si se mezcla
+            // con el generico (F3-24).
+            throw $fallo;
+        } catch (Throwable $fallo) {
+            // LA COLA ESTA CAIDA: el correo no sale. La cotizacion sigue
+            // existiendo (el correo es un efecto, no el documento), y el
+            // fallo queda en el acuse.
+            $this->delivery->marcarFallido((int) $acuse->id, $fallo->getMessage());
+
+            return null;
+        }
+
+        return (int) $acuse->id;
+    }
+
+    /**
+     * EL MOTIVO del intento que se agoto: el que dejo el acuse, o el del
+     * proceso que murio en pleno envio.
+     *
+     * Y ES UN DIAGNOSTICO DE OPERADOR: lo lee quien esta en la consola, no
+     * una pantalla.
+     */
+    private function motivoDelIntento(int $deliveryId): string
+    {
+        $motivo = $this->delivery->acuseDe($deliveryId)?->failure_reason;
+
+        if (! is_string($motivo) || trim($motivo) === '') {
+            return 'El proceso termino en pleno envio: no se sabe si el correo salio.';
+        }
+
+        return $motivo;
+    }
+
+    /**
      * El TIPO DE MENSAJE del acuse: el del PRIMER envio, o el del REENVIO.
      *
      * Y EL PRIMER ENVIO mientras no este RESUELTO: un acuse pendiente o

@@ -189,6 +189,7 @@ return [
         'ops:print-pump',
         'ops:emit-fiscal',
         'ops:deliver-receipts',
+        'ops:deliver-quotations',
         'ops:deliver-enrollment-notices',
         'ops:expire-enrollment-requests',
         'ops:backup',

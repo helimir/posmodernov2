@@ -104,6 +104,16 @@ describe('el planificador', function () {
             ->and($evento->expression)->toBe('*/5 * * * *');
     });
 
+    it('programa la reproduccion del correo de la cotizacion cada cinco minutos', function () {
+        // Y ESTA TAMBIEN: sin ella, un correo de cotizacion que fallo se
+        // queda en `failed` PARA SIEMPRE, a la vista y sin que nadie lo
+        // reintente: el correo se pierde en silencio.
+        $evento = evento(plan(), 'ops:deliver-quotations');
+
+        expect($evento)->not->toBeNull()
+            ->and($evento->expression)->toBe('*/5 * * * *');
+    });
+
     it('programa la reproduccion del aviso del alta cada cinco minutos', function () {
         // Y ESTA TAMBIEN: un comando que nadie programa es un comando que no
         // existe, y el aviso del alta es un trabajo en cola: sin su
@@ -149,6 +159,7 @@ describe('el planificador', function () {
             'ops:print-pump',
             'ops:emit-fiscal',
             'ops:deliver-receipts',
+            'ops:deliver-quotations',
             'ops:deliver-enrollment-notices',
             'ops:expire-enrollment-requests',
             'ops:backup',
@@ -197,6 +208,7 @@ describe('el planificador', function () {
             ->and($texto)->toContain('ops:print-pump')
             ->and($texto)->toContain('ops:emit-fiscal')
             ->and($texto)->toContain('ops:deliver-receipts')
+            ->and($texto)->toContain('ops:deliver-quotations')
             ->and($texto)->toContain('ops:deliver-enrollment-notices')
             ->and($texto)->toContain('ops:expire-enrollment-requests')
             ->and($texto)->toContain('ops:backup')
