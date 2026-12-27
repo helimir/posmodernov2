@@ -39,6 +39,12 @@ use Illuminate\Support\Facades\Schema;
  *
  * Y LOS ACUSES QUE YA EXISTEN son todos del aviso del alta: es el unico que
  * hay, y por eso su tipo de mensaje es `registration`.
+ *
+ * Y LA VUELTA ATRAS TIENE UNA GUARDIA (F3-76): si hay dos mensajes del mismo
+ * documento por el mismo canal, la clave de tres columnas no los puede
+ * guardar, y la fila de mas es un hecho escrito (no se borra). Asi que la
+ * vuelta atras RECHAZA y dice que fila lo impide y que hay que archivarla
+ * antes, en vez de dejar que PostgreSQL falle con un error de clave.
  */
 return new class extends Migration
 {
@@ -68,6 +74,42 @@ return new class extends Migration
 
     public function down(): void
     {
+        // LA GUARDIA (F3-76): dos mensajes del mismo documento por el mismo
+        // canal NO caben en la clave de tres columnas, y la fila de mas es un
+        // HECHO escrito: no se borra. Asi que la vuelta atras dice QUE lo
+        // impide y QUE hay que hacer antes (archivarla), en vez de dejar que
+        // PostgreSQL falle con un error de clave que no dice nada.
+        //
+        // Y LA GUARDIA VA ANTES de tocar nada: una vuelta atras rechazada
+        // deja la base como estaba.
+        $repetidos = DB::select(<<<'SQL'
+            SELECT document_type, document_id, channel, count(*) AS mensajes
+            FROM document_deliveries
+            GROUP BY document_type, document_id, channel
+            HAVING count(*) > 1
+            ORDER BY document_type, document_id, channel
+            SQL);
+
+        if ($repetidos !== []) {
+            $filas = [];
+
+            foreach ($repetidos as $repetido) {
+                $filas[] = sprintf(
+                    '%s #%d por %s (%d mensajes)',
+                    (string) $repetido->document_type,
+                    (int) $repetido->document_id,
+                    (string) $repetido->channel,
+                    (int) $repetido->mensajes,
+                );
+            }
+
+            throw new RuntimeException(
+                'El acuse no se puede volver atras: hay dos mensajes del mismo documento por el mismo canal ('
+                .implode(', ', $filas).'). La fila de mas es un HECHO escrito y no se borra: la vuelta atras '
+                .'necesita que la fila repetida este archivada antes.'
+            );
+        }
+
         DB::statement('ALTER TABLE document_deliveries DROP CONSTRAINT IF EXISTS document_deliveries_document_type_document_id_channel_message_type_unique');
 
         Schema::table('document_deliveries', function (Blueprint $table): void {
