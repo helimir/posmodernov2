@@ -1033,6 +1033,23 @@ final class DomainErrorCode
     public const ENROLLMENT_REJECTION_WITHOUT_REASON = 'domain.enrollment.rechazo_sin_motivo';
 
     // -----------------------------------------------------------------------
+    // `domain.personas.*`: el ALTA de una PERSONA (F3-71 y F3-72-c). Lo que
+    // instala a una persona: su rol, su ambito y sus credenciales.
+    //
+    // Y SON COPY, NO DIAGNOSTICOS: los ve quien administra las personas, en la
+    // pantalla de las personas, y le dicen que hacer.
+    // -----------------------------------------------------------------------
+
+    /** El ROL de la persona no existe: sin rol, la persona no puede hacer nada. */
+    public const PERSONAS_ROL_NO_EXISTE = 'domain.personas.rol_no_existe';
+
+    /** La TIENDA no es una tienda del NEGOCIO: la tienda de demostracion no es una tienda del negocio. */
+    public const PERSONAS_TIENDA_NO_DISPONIBLE = 'domain.personas.tienda_no_disponible';
+
+    /** La TIENDA queda FUERA del ambito del ROL: el ambito del rol es la frontera. */
+    public const PERSONAS_TIENDA_FUERA_DEL_AMBITO = 'domain.personas.tienda_fuera_del_ambito';
+
+    // -----------------------------------------------------------------------
     // `domain.cutover.diagnostico.*`: el CORTE con el legacy (F3-36). Los
     // fallos de la carga del catalogo.
     //
@@ -1522,6 +1539,10 @@ final class DomainErrorCode
             self::ENROLLMENT_WITHOUT_ROLE => true,
             self::ENROLLMENT_WITHOUT_SCOPE => true,
             self::ENROLLMENT_REJECTION_WITHOUT_REASON => true,
+
+            self::PERSONAS_ROL_NO_EXISTE => true,
+            self::PERSONAS_TIENDA_NO_DISPONIBLE => true,
+            self::PERSONAS_TIENDA_FUERA_DEL_AMBITO => true,
 
             // Los DIAGNOSTICOS del CORTE con el legacy (F3-36): la carga del
             // catalogo la hace el mantenedor, desde la consola.

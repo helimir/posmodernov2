@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Auth\PersonEnrollment;
+use App\Domain\Enrollment\EnrollmentRequests;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Stores\BusinessStores;
 use App\Models\Role;
 use App\Models\User;
@@ -30,6 +34,15 @@ use Inertia\Response;
  * el vinculo por tienda (`user_stores`) dentro de la frontera del rol
  * (`role_store_scopes`), y las credenciales son el usuario, el correo y la
  * clave.
+ *
+ * Y LAS REGLAS DEL ALTA son del DOMINIO (`PersonEnrollment`), no de este
+ * controlador: las lee la clase que instala a la persona, y las dos puertas
+ * que instalan a una persona (esta y la que aprueba una solicitud) la leen
+ * alla. Una segunda copia de la regla es una regla que se queda atras.
+ *
+ * Y LA COLA DE LAS SOLICITUDES DE ALTA (F3-72-c) se ve aqui: la pantalla de
+ * las personas es la mesa de trabajo de quien puede instalar, y la cola
+ * viaja en sus props.
  *
  * Y LA COMPROBACION ESTA EN EL SERVIDOR: el permiso de la ruta
  * (`user.read` para ver, `user.update` para cambiar el rol, `user.create` para
@@ -61,6 +74,8 @@ class UserAdministrationController extends Controller
     public function __construct(
         private readonly Connection $connection,
         private readonly AuditWriter $audit,
+        private readonly PersonEnrollment $personas,
+        private readonly EnrollmentRequests $solicitudes,
     ) {}
 
     /**
@@ -75,6 +90,9 @@ class UserAdministrationController extends Controller
      *  - `roles`: los roles del sistema, para el selector.
      *  - `stores`: las tiendas donde se puede dar de alta a una persona, para
      *    el selector del ambito.
+     *  - `requests`: la COLA de las solicitudes de alta PENDIENTES, con
+     *    `{ id, name, email, status, requested_at, expires_at }`. Y solo las
+     *    pendientes: una solicitud vencida ya no se puede aprobar.
      *
      * @return array<string, mixed>
      */
@@ -84,6 +102,7 @@ class UserAdministrationController extends Controller
             'users' => $this->usuarios(),
             'roles' => $this->roles(),
             'stores' => $this->tiendasDeAlta(),
+            'requests' => $this->solicitudes->pending(),
         ]);
     }
 
@@ -97,135 +116,99 @@ class UserAdministrationController extends Controller
      * credenciales son el usuario, el correo y la clave (con hash, nunca en
      * claro como en el legacy).
      *
-     * Y EL ALTA ES DE TODO O DE NADA: la persona, su vinculo y la anotacion
-     * se escriben juntas. Una persona sin vinculo no puede cobrar en ninguna
-     * parte, y una sin anotar es un cambio que nadie puede defender.
+     * Y LAS REGLAS las pone el DOMINIO (`PersonEnrollment`): este controlador
+     * solo valida el cuerpo y traduce el fallo.
      */
     public function store(Request $request): JsonResponse
     {
         try {
-            $datos = $request->validate([
-                'username' => ['required', 'string', 'max:255', Rule::unique('users', 'username')],
-                'name' => ['required', 'string', 'max:255'],
-                'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
-                'mobile' => ['nullable', 'string', 'max:20'],
-                'password' => ['required', 'string', 'min:8', 'confirmed'],
-                'role_id' => ['required', 'integer', Rule::exists('roles', 'id')],
-                'stores' => ['required', 'array', 'min:1'],
-                'stores.*' => ['integer', Rule::exists('stores', 'id')],
-            ]);
+            $datos = $request->validate(self::reglasDeAlta());
         } catch (ValidationException $fallo) {
             // EL CONTRATO DE ERROR de la API es un 422 con su `errorMsg`, y el
             // motivo sale del CATALOGO: un texto escrito en el controlador es
             // un mensaje que nadie traduce y nadie revisa.
             return response()->json([
-                'errorMsg' => $this->mensajeDeValidacion($fallo),
+                'errorMsg' => self::mensajeDeValidacion($fallo),
             ], 422);
+        }
+
+        try {
+            $personaId = $this->personas->enroll(
+                username: (string) $datos['username'],
+                name: (string) $datos['name'],
+                email: (string) $datos['email'],
+                mobile: isset($datos['mobile']) ? (string) $datos['mobile'] : null,
+                password: (string) $datos['password'],
+                roleId: (int) $datos['role_id'],
+                storeIds: $datos['stores'],
+            );
+        } catch (DomainException $fallo) {
+            // EL DOMINIO HABLA CODIGOS, y la frase vive en el catalogo: el
+            // codigo se resuelve con `translateCode`, que es la misma tabla y
+            // la misma cadena de respaldo.
+            return $this->falloDelDominio($fallo);
         }
 
         $rol = Role::query()->find((int) $datos['role_id']);
-
-        if ($rol === null) {
-            return response()->json([
-                'errorMsg' => app(TranslationCatalog::class)->trans('user.rol_no_existe', [
-                    'role' => (int) $datos['role_id'],
-                ]),
-            ], 422);
-        }
 
         $tiendas = $this->tiendasDeAlta();
 
         $ids = array_values(array_unique(array_map('intval', $datos['stores'])));
 
-        $nombres = array_column($tiendas, 'name', 'id');
-
-        // LA TIENDA DE DEMOSTRACION NO ES UNA TIENDA DEL NEGOCIO: el alta no
-        // mete a nadie en una tienda de mentira. La regla es la de
-        // `BusinessStores`, la misma que leen la puerta del arranque y el
-        // selector del mostrador.
-        foreach ($ids as $tiendaId) {
-            if (! array_key_exists($tiendaId, $nombres)) {
-                return response()->json([
-                    'errorMsg' => app(TranslationCatalog::class)->trans('user.alta_tienda_no_disponible'),
-                ], 422);
-            }
-        }
-
-        // EL AMBITO DEL ROL es la FRONTIERA: una persona no puede operar donde
-        // su rol no llega, y el alta no deja a nadie en esa situacion. Un
-        // ambito VACIO significa "todas": es la regla del ambito.
-        $ambito = $this->connection->table('role_store_scopes')
-            ->where('role_id', (int) $rol->id)
-            ->pluck('store_id')
-            ->map(static fn ($id): int => (int) $id)
-            ->all();
-
-        foreach ($ids as $tiendaId) {
-            if ($ambito !== [] && ! in_array($tiendaId, $ambito, true)) {
-                return response()->json([
-                    'errorMsg' => app(TranslationCatalog::class)->trans('user.alta_tienda_fuera_del_ambito', [
-                        'role' => (string) $rol->name,
-                        'store' => (string) $nombres[$tiendaId],
-                    ]),
-                ], 422);
-            }
-        }
-
-        $persona = $this->connection->transaction(function () use ($datos, $rol, $ids): User {
-            $persona = User::query()->create([
-                'username' => trim((string) $datos['username']),
-                'name' => trim((string) $datos['name']),
-                'email' => trim((string) $datos['email']),
-                'mobile' => isset($datos['mobile']) ? trim((string) $datos['mobile']) : null,
-                'password' => (string) $datos['password'],
-                'group_id' => (int) $rol->id,
-            ]);
-
-            $orden = 0;
-
-            foreach ($ids as $tiendaId) {
-                $this->connection->table('user_stores')->insert([
-                    'user_id' => $persona->id,
-                    'store_id' => $tiendaId,
-                    'status' => 'active',
-                    'sort_order' => $orden,
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ]);
-
-                $orden++;
-            }
-
-            return $persona;
-        });
-
         $this->audit->recordFor(
             $request,
             self::ACCION_ALTA,
             self::ENTIDAD,
-            (int) $persona->id,
+            $personaId,
             [
-                'role_id' => (int) $rol->id,
-                'role_slug' => (string) $rol->slug,
+                'role_id' => (int) $datos['role_id'],
+                'role_slug' => (string) ($rol?->slug ?? ''),
                 'stores' => $ids,
             ],
         );
 
         return response()->json([
-            'id' => (int) $persona->id,
-            'username' => (string) $persona->username,
-            'name' => (string) $persona->name,
-            'email' => (string) $persona->email,
+            'id' => $personaId,
+            'username' => trim((string) $datos['username']),
+            'name' => trim((string) $datos['name']),
+            'email' => trim((string) $datos['email']),
             'role' => [
-                'id' => (int) $rol->id,
-                'name' => (string) $rol->name,
-                'slug' => (string) $rol->slug,
+                'id' => (int) $datos['role_id'],
+                'name' => (string) ($rol?->name ?? ''),
+                'slug' => (string) ($rol?->slug ?? ''),
             ],
             'stores' => array_values(array_filter(
                 $tiendas,
                 static fn (array $tienda): bool => in_array((int) $tienda['id'], $ids, true),
             )),
         ], 201);
+    }
+
+    /**
+     * LAS REGLAS DEL ALTA: las que valida el cuerpo de una persona.
+     *
+     * Y SON LAS MISMAS PARA LAS DOS PUERTAS que instalan a una persona (esta y
+     * la que aprueba una solicitud): una persona se instala con las mismas
+     * piezas, la pida quien la pida. Una regla del alta en dos sitios es una
+     * regla que se queda atras.
+     *
+     * Y EL CORREO y el USUARIO son UNICOS: son las dos identidades de la
+     * persona, y el motivo tiene que nombrarlos.
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function reglasDeAlta(): array
+    {
+        return [
+            'username' => ['required', 'string', 'max:255', Rule::unique('users', 'username')],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
+            'mobile' => ['nullable', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')],
+            'stores' => ['required', 'array', 'min:1'],
+            'stores.*' => ['integer', Rule::exists('stores', 'id')],
+        ];
     }
 
     /**
@@ -247,11 +230,12 @@ class UserAdministrationController extends Controller
             : Role::query()->find((int) $roleId);
 
         if ($roleId !== null && $rol === null) {
-            return response()->json([
-                'errorMsg' => app(TranslationCatalog::class)->trans('user.rol_no_existe', [
-                    'role' => $roleId,
-                ]),
-            ], 422);
+            // EL ROL QUE NO EXISTE lo dice el DOMINIO: una sola verdad para
+            // "el rol no existe" (la que tambien usa el alta de una persona).
+            return $this->falloDelDominio(new DomainException(
+                DomainErrorCode::PERSONAS_ROL_NO_EXISTE,
+                ['role' => $roleId],
+            ));
         }
 
         $anterior = $user->group_id === null ? null : (int) $user->group_id;
@@ -427,8 +411,12 @@ class UserAdministrationController extends Controller
      *
      * Y EL CORREO Y EL USUARIO SON LOS QUE MAS SE REPITEN: son las dos
      * unicidades de la persona, y el motivo tiene que nombrarlos.
+     *
+     * Y ES PUBLICO Y ESTATICO porque las dos puertas que instalan a una
+     * persona (esta y la que aprueba una solicitud) DICEN lo mismo: un motivo
+     * en dos sitios es un motivo que se queda atras.
      */
-    private function mensajeDeValidacion(ValidationException $fallo): string
+    public static function mensajeDeValidacion(ValidationException $fallo): string
     {
         $campos = array_keys($fallo->errors());
 
