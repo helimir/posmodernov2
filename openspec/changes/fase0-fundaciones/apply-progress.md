@@ -3386,6 +3386,25 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🔴 **EL REGISTRO PUBLICO DICE QUE EL CORREO YA ESTA EN USO**: es el comportamiento del dominio (el codigo `domain.enrollment.correo_ya_usado` y su copy), y una puerta que lo dice es un archivo de los correos de cualquier persona. Decision pendiente: si la respuesta ha de ser la misma en los dos casos.
 - 🟡 **EL AVISO DE CADUCIDAD**: el dominio cierra las vencidas (`expired()`), pero el **planificador** que las cierra no existe todavia.
 
+### F3-72-c — El lado del administrador: la cola de las solicitudes de alta y su decision (PR #336, #337 y #338)
+
+**EL CIRULO SE CIERRA**: quien pide el alta espera a que un administrador la decida, y ese administrador tiene una **cola** en la pantalla de las personas.
+
+**Y LAS TRES REGLAS QUE EL ADMINISTRADOR NO PUEDE SALTARSE**: no se aprueba **sin rol** (una persona sin rol no puede hacer nada) ni **sin ambito** (una persona sin ambito no puede cobrar en ninguna parte), y el ambito del rol es la **frontera** (la tienda de demostracion no es una tienda del negocio, y `BusinessStores` lo decide).
+
+**Y AL APROBAR HAY DOS HECHOS**: `user.created` (la persona, con su rastro) y `enrollment.approved` (la solicitud, con **quien** decidio). Y al rechazar, `enrollment.rejected`.
+
+**Y EL ALTA SE MUDO AL DOMINIO** (`domain.personas.*`): las reglas del alta vivian en un controlador, y la puerta que aprueba las reutiliza **literalmente** (mismas reglas, mismo mensaje de validacion), para que no haya dos verdades sobre como se inscribe a una persona.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL AVISO POR CORREO A QUIEN PIDIO EL ALTA**: hoy la solicitud se ve en la cola y **nadie se entera**: no hay ni un aviso ni un acuse de que la peticio quedo registrada.
+- 🔴 **EL PLANIFICADOR QUE CADUCA LAS SOLICITUDES VENCIDAS**: `expired()` y `expire()` existen en el dominio, pero **nadie las cierra**, y no hay aviso de caducidad.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **EL CAMPO `mobile` DEL ALTA**: al aprobar se queda en `null` (la pantalla no lo pide), asi que un correo con `mobile` se ve **ignorado en silencio**.
+- 🟡 **LAS REGLAS DEL ALTA VIVEN EN UN CONTROLADOR** (no en un sitio neutro): es la decision que menos gusta, y la apertura del refactor pendiente cuando haya un sitio propio para las reglas compartidas.
+- 🟡 **EL REGISTRO PUBLICO DICE QUE EL CORREO YA ESTA EN USO**: es el comportamiento del dominio (`domain.enrollment.correo_ya_usado` y su copy), y una puerta que lo dice es un archivo de los correos de cualquier persona.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

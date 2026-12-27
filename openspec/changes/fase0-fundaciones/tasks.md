@@ -1,3 +1,12 @@
+- [x] **F3-72-c** **El lado del administrador: la cola de las solicitudes de alta y su decision.** Dep: F3-72-a, F3-72-b
+    - **F3-72-c1 (PR #336, fusionada)**: el ALTA de una persona se muda al **dominio** (`domain.personas.*`) con los
+      mismos textos: el rol tiene que existir, las tiendas son del negocio y estan dentro del ambito del rol.
+    - **F3-72-c2 (PR #337, fusionada)**: la **puerta** de la cola (aprobar y rechazar) con el permiso `user.create`
+      (aprobar una solicitud ES dar de alta a una persona) y **dos auditorias** al aprobar (`user.created` y
+      `enrollment.approved`).
+    - **F3-72-c3 (PR #338, fusionada)**: la **pantalla** con la seccion "Solicitudes pendientes" y sus dos acciones
+      (aprobar con usuario, contrasena, rol y tiendas; rechazar con su motivo), y su **E2E**.
+
 - [x] **F3-72** **El registro publico: una SOLICITUD con aprobacion, no una persona.** Dep: F3-71-a
     - **F3-72-a (PR #330, fusionada)**: el DOMINIO de las solicitudes (pedir, la cola, aprobar, rechazar y
       caducar) · **once codigos** en el catalogo · la fila es una **FILA y no tres columnas** (se aprueba o se
