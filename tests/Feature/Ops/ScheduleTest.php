@@ -53,6 +53,22 @@ describe('el planificador', function () {
         return null;
     }
 
+    /**
+     * El NOMBRE del comando de una declaracion del plan.
+     *
+     * Y LA DECLARACION NO ES EL NOMBRE A SECAS: Laravel compone la linea
+     * que se ejecuta (`"php" "artisan" ops:algo --opcion=1`), con el binario
+     * delante y los parametros detras.
+     */
+    function nombreDelComando(string $declaracion): string
+    {
+        if (preg_match('/artisan"?\s+"?([^\s"]+)/', $declaracion, $encontrado) === 1) {
+            return $encontrado[1];
+        }
+
+        return $declaracion;
+    }
+
     it('programa el barrido de leases cada minuto', function () {
         $evento = evento(plan(), 'ops:print-lease-sweep');
 
@@ -131,6 +147,28 @@ describe('el planificador', function () {
             expect($evento)->not->toBeNull()
                 ->and($evento->withoutOverlapping)->toBeTrue();
         }
+    });
+
+    it('la puerta de despliegue conoce TODAS las tareas del plan', function () {
+        // Y LAS DOS LISTAS TIENEN QUE DECIR LO MISMO: el plan dice lo que se
+        // ejecuta, y la lista de `deployment.scheduled_commands` dice lo que
+        // la puerta de despliegue (`ops:check-deployment`) comprueba. Una
+        // tarea que solo esta en UNA de las dos se escapa: el operador no la
+        // ve en la guia y la puerta no la comprueba. Y ESO PASÓ: al aviso
+        // del alta se le olvido en las dos, y nadie se entero.
+        $esperadas = array_values((array) config('deployment.scheduled_commands'));
+
+        $delPlan = [];
+
+        foreach (plan()->events() as $evento) {
+            $delPlan[] = nombreDelComando((string) $evento->command);
+        }
+
+        // 1. Y EL PLAN NO TIENE TAREAS QUE LA PUERTA DESCONOZCA.
+        expect($delPlan)->each->toBeIn($esperadas);
+
+        // 2. Y LA PUERTA NO COMPRUEBA TAREAS QUE EL PLAN NO TIENE.
+        expect($esperadas)->each->toBeIn($delPlan);
     });
 
     it('el plan REAL de la aplicacion tiene las tareas', function () {

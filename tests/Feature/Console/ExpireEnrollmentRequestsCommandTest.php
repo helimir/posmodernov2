@@ -19,7 +19,7 @@ use Tests\Fixtures\PermissionFixture;
  * Y UNA PETICION QUE SE PIERDE ES UNA PETICION QUE NADIE PUEDE DEFENDER
  * DESPUES: el cierre por caducidad es un HECHO, y un hecho va escrito.
  *
- * Y LAS CUATRO REGLAS DEL PLANIFICADOR, una por test:
+ * Y LAS SIETE REGLAS DEL PLANIFICADOR, una por test:
  *
  *  - CIERRA LAS VENCIDAS: las pendientes cuyo plazo se vencio, y las cierra
  *    SIN AUTOR (la cerro el tiempo, no una persona);
@@ -28,7 +28,11 @@ use Tests\Fixtures\PermissionFixture;
  *    se reescribe;
  *  - ES IDEMPOTENTE: el plan corre cada cinco minutos y dos ejecuciones
  *    pueden solaparse, asi que cerrar una solicitud ya cerrada no puede ser
- *    un fallo.
+ *    un fallo;
+ *  - NO FALLA CUANDO NO HAY NADA QUE CERRAR: la mayor parte de las veces no
+ *    hay nada que cerrar;
+ *  - DEJA CONSTANCIA: el cierre va escrito, con su accion y SIN actor;
+ *  - AVISA POR EL LOG: un operador tiene que ver que la cola se vacia.
  */
 
 /**
