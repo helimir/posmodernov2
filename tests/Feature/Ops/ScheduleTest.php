@@ -86,6 +86,17 @@ describe('el planificador', function () {
             ->and($evento->expression)->toBe('*/5 * * * *');
     });
 
+    it('programa el cierre de las solicitudes de alta vencidas cada cinco minutos', function () {
+        // Y ESTA TAMBIEN: sin ella, una solicitud vencida se queda en la base
+        // de datos PARA SIEMPRE, y la cola del administrador la esconde sin
+        // cerrarla. Una peticion que se pierde es una peticion que nadie
+        // puede defender despues.
+        $evento = evento(plan(), 'ops:expire-enrollment-requests');
+
+        expect($evento)->not->toBeNull()
+            ->and($evento->expression)->toBe('*/5 * * * *');
+    });
+
     it('programa el backup cada noche a las 02:00', function () {
         $evento = evento(plan(), 'ops:backup');
 
@@ -111,6 +122,7 @@ describe('el planificador', function () {
             'ops:emit-fiscal',
             'ops:deliver-receipts',
             'ops:deliver-enrollment-notices',
+            'ops:expire-enrollment-requests',
             'ops:backup',
             'ops:audit-purge',
         ] as $comando) {
@@ -136,6 +148,7 @@ describe('el planificador', function () {
             ->and($texto)->toContain('ops:emit-fiscal')
             ->and($texto)->toContain('ops:deliver-receipts')
             ->and($texto)->toContain('ops:deliver-enrollment-notices')
+            ->and($texto)->toContain('ops:expire-enrollment-requests')
             ->and($texto)->toContain('ops:backup')
             ->and($texto)->toContain('ops:audit-purge')
             ->and($texto)->toContain('--dias=365');
