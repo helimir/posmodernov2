@@ -3501,14 +3501,6 @@ class LanguageCatalogSeeder extends Seeder
                 'The provider lacks the credential it needs.',
                 'Al proveedor le falta la credencial que necesita.',
             ],
-            'domain.fiscal.diagnostico.acuse_inexistente' => [
-                'The delivery receipt does not exist.',
-                'El acuse de entrega no existe.',
-            ],
-            'domain.fiscal.diagnostico.acuse_no_escrito' => [
-                'The delivery receipt of the receipt could not be written.',
-                'El acuse de entrega del comprobante no se pudo escribir.',
-            ],
             'domain.fiscal.diagnostico.documento_inexistente' => [
                 'The fiscal document does not exist.',
                 'El documento fiscal no existe.',

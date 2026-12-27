@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Delivery\DocumentDelivery;
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
 use App\Domain\Fiscal\FiscalIssuanceCoordinator;
@@ -267,7 +268,7 @@ function servicioEmision(FakeInvoiceProvider $provider): FiscalIssuanceCoordinat
         // La ENTREGA del comprobante al cliente (F3-12): se dispara cuando
         // el documento se emite. En este escenario el cliente no tiene
         // correo, asi que no hay entrega que hacer.
-        new ReceiptDelivery($connection, app(Dispatcher::class)),
+        new ReceiptDelivery($connection, new DocumentDelivery($connection), app(Dispatcher::class)),
         new PublicReceiptToken($connection),
     );
 }

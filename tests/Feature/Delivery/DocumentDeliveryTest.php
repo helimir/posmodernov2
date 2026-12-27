@@ -4,6 +4,7 @@ use App\Domain\Delivery\DocumentDelivery;
 use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * F3-73a — EL ACUSE: una fila por (documento, canal) que dice si llego.
@@ -166,6 +167,29 @@ test('test_el_acuse_fallido_vuelve_a_la_cola_y_el_resuelto_no_se_toca', function
 
     expect((string) $intacto->status)->toBe('sent')
         ->and($intacto->sent_at)->not->toBeNull();
+});
+
+/**
+ * EL COMPROBANTE FISCAL ES UN DOCUMENTO MAS, Y SU ACUSE ESTA EN ESTA TABLA.
+ *
+ * REGLA que fija: *el acuse no tiene una tabla propia por cada cosa que se
+ * entrega*. El comprobante fiscal, el aviso del alta y el correo de la
+ * cotizacion son DOCUMENTOS, y los tres tienen su fila en la MISMA tabla,
+ * con su tipo de documento y su tipo de mensaje. Antes habia dos tablas
+ * (`fiscal_document_deliveries` y `document_deliveries`), y dos verdades.
+ */
+test('test_el_comprobante_fiscal_tiene_su_acuse_en_la_tabla_general', function () {
+    $acuse = $this->delivery->abrir('fiscal_document', 12, DocumentDelivery::CANAL_CORREO, 'receipt', 'cliente@comprobante.test');
+
+    expect((string) $acuse->document_type)->toBe('fiscal_document')
+        ->and((int) $acuse->document_id)->toBe(12)
+        ->and((string) $acuse->channel)->toBe('email')
+        ->and((string) $acuse->message_type)->toBe('receipt')
+        ->and((string) $acuse->status)->toBe('pending');
+
+    // Y LA TABLA DEL ACUSE FISCAL YA NO EXISTE: un acuse es una cosa, y una
+    // cosa vive en una tabla.
+    expect(Schema::hasTable('fiscal_document_deliveries'))->toBeFalse();
 });
 
 /**

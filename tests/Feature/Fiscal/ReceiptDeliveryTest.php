@@ -1,10 +1,12 @@
 <?php
 
+use App\Domain\Delivery\DocumentDelivery;
 use App\Domain\Fiscal\ReceiptDelivery;
 use App\Mail\ReceiptDeliveryMail;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Tests\Fixtures\PosFixture;
 use Tests\Fixtures\ReceiptFixture;
 
@@ -21,6 +23,11 @@ use Tests\Fixtures\ReceiptFixture;
  * Y EL ACUSE DICE LO QUE SABE: `sent` (el transporte lo acepto) y NUNCA
  * `delivered`, porque no hay confirmacion de entrega: el transportador por
  * defecto es el registro, y un `delivered` sin confirmacion es una mentira.
+ *
+ * Y EL ACUSE ES EL DE TODOS (F3-76): el comprobante se entrega con el acuse
+ * GENERAL (`document_deliveries`), con su tipo de documento
+ * (`fiscal_document`) y su tipo de mensaje (`receipt`). No hay una segunda
+ * tabla de acuse.
  */
 beforeEach(function () {
     Mail::fake();
@@ -31,6 +38,20 @@ beforeEach(function () {
     $this->cliente = ReceiptFixture::clienteConCorreo($this->escenario['store_id']);
     $this->usuario = PosFixture::usuario($this->escenario['store_id']);
 });
+
+/**
+ * El ACUSE del comprobante: el de la tabla GENERAL, con sus cuatro ejes.
+ *
+ * @param  string  $messageType  El tipo de mensaje (`receipt` o un reenvio).
+ */
+function acuse_del_comprobante(int $documentId, string $messageType = 'receipt'): ?object
+{
+    return DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $documentId)
+        ->where('message_type', $messageType)
+        ->first();
+}
 
 /**
  * El pedido de una venta de dos unidades a 25, con su pago y su cliente.
@@ -79,11 +100,8 @@ test('test_la_entrega_se_dispara_cuando_el_comprobante_se_emite', function () {
 
     expect((string) $documento->public_token)->not->toBe('');
 
-    // 2. Y la ENTREGA quedo ACUSADA.
-    $acuse = DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $documentId)
-        ->where('channel', 'email')
-        ->first();
+    // 2. Y la ENTREGA quedo ACUSADA, en la tabla GENERAL del acuse.
+    $acuse = acuse_del_comprobante($documentId);
 
     expect($acuse)->not->toBeNull()
         ->and((string) $acuse->status)->toBe('sent')
@@ -96,6 +114,9 @@ test('test_la_entrega_se_dispara_cuando_el_comprobante_se_emite', function () {
 
     // 4. Y el CORREO salio.
     Mail::assertSent(ReceiptDeliveryMail::class, 1);
+
+    // 5. Y NO HAY DOS TABLAS DE ACUSE: la del comprobante ya no existe.
+    expect(Schema::hasTable('fiscal_document_deliveries'))->toBeFalse();
 });
 
 /**
@@ -120,8 +141,9 @@ test('test_sin_correo_no_se_intenta_la_entrega_y_el_resultado_lo_dice', function
         ->and($resultado->message)->not->toBeNull();
 
     // 2. Y no hay ACUSE: no hubo entrega.
-    expect(DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $documentId)
+    expect(DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $documentId)
         ->count())->toBe(0);
 
     // 3. Y no se ha enviado ningun correo.
@@ -141,8 +163,9 @@ test('test_un_borrador_no_se_entrega', function () {
     $resultado = app(ReceiptDelivery::class)->schedule($documentId);
 
     expect($resultado->status)->toBe('not_issued')
-        ->and(DB::table('fiscal_document_deliveries')
-            ->where('fiscal_document_id', $documentId)
+        ->and(DB::table('document_deliveries')
+            ->where('document_type', 'fiscal_document')
+            ->where('document_id', $documentId)
             ->count())->toBe(0);
 
     Mail::assertNothingSent();
@@ -212,9 +235,7 @@ test('test_un_fallo_de_la_entrega_no_falla_la_emision', function () {
 
     // 2. Y la entrega quedo PENDIENTE: sin acuse, que es lo que el
     //    reproductor recoge.
-    $acuse = DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $documentId)
-        ->first();
+    $acuse = acuse_del_comprobante($documentId);
 
     expect($acuse)->not->toBeNull()
         ->and((string) $acuse->status)->toBe('pending');
@@ -232,9 +253,11 @@ test('test_un_acuse_en_curso_no_se_re_arma_y_no_se_despacha', function () {
     $documentId = ReceiptFixture::documento($this->escenario['store_id'], (int) $this->cliente->id);
 
     // El acuse esta EN CURSO: un trabajo lo tiene, con su lease en vigor.
-    $acuseId = DB::table('fiscal_document_deliveries')->insertGetId([
-        'fiscal_document_id' => $documentId,
+    $acuseId = DB::table('document_deliveries')->insertGetId([
+        'document_type' => 'fiscal_document',
+        'document_id' => $documentId,
         'channel' => 'email',
+        'message_type' => 'receipt',
         'address' => 'cliente@comprobante.test',
         'status' => 'sending',
         'attempts' => 1,
@@ -251,7 +274,7 @@ test('test_un_acuse_en_curso_no_se_re_arma_y_no_se_despacha', function () {
         ->and($resultado->message)->not->toBe('');
 
     // 2. Y el acuse NO se ha re-armado: sigue en curso, con su lease.
-    $acuse = DB::table('fiscal_document_deliveries')->where('id', $acuseId)->first();
+    $acuse = DB::table('document_deliveries')->where('id', $acuseId)->first();
 
     expect((string) $acuse->status)->toBe('sending')
         ->and((int) $acuse->attempts)->toBe(1);
@@ -272,9 +295,11 @@ test('test_un_acuse_con_el_lease_caducado_se_vuelve_a_entregar', function () {
 
     // El proceso murio EN PLENO ENVIO: el acuse quedo en `sending` y su lease
     // caduco.
-    $acuseId = DB::table('fiscal_document_deliveries')->insertGetId([
-        'fiscal_document_id' => $documentId,
+    $acuseId = DB::table('document_deliveries')->insertGetId([
+        'document_type' => 'fiscal_document',
+        'document_id' => $documentId,
         'channel' => 'email',
+        'message_type' => 'receipt',
         'address' => 'cliente@comprobante.test',
         'status' => 'sending',
         'attempts' => 1,
@@ -289,7 +314,7 @@ test('test_un_acuse_con_el_lease_caducado_se_vuelve_a_entregar', function () {
     // 2. Y el correo sale: el acuse queda enviado.
     Mail::assertSent(ReceiptDeliveryMail::class, 1);
 
-    $acuse = DB::table('fiscal_document_deliveries')->where('id', $acuseId)->first();
+    $acuse = DB::table('document_deliveries')->where('id', $acuseId)->first();
 
     expect((string) $acuse->status)->toBe('sent')
         ->and((int) $acuse->attempts)->toBe(2);
@@ -307,23 +332,23 @@ test('test_un_acuse_que_agota_los_intentos_queda_muerto_y_el_reproductor_no_lo_r
     $documentId = ReceiptFixture::documento($this->escenario['store_id'], (int) $this->cliente->id);
 
     // El acuse ha llegado al TOPE de intentos.
-    $acuseId = DB::table('fiscal_document_deliveries')->insertGetId([
-        'fiscal_document_id' => $documentId,
+    $acuseId = DB::table('document_deliveries')->insertGetId([
+        'document_type' => 'fiscal_document',
+        'document_id' => $documentId,
         'channel' => 'email',
+        'message_type' => 'receipt',
         'address' => 'cliente@comprobante.test',
         'status' => 'sending',
-        'attempts' => ReceiptDelivery::MAX_INTENTOS,
+        'attempts' => DocumentDelivery::MAX_INTENTOS,
         'lease_expires_at' => now()->addMinutes(5),
         'created_at' => now(),
         'updated_at' => now(),
     ]);
 
-    $delivery = app(ReceiptDelivery::class);
-
     // 1. El fallo, con los intentos al tope, deja el acuse MUERTO.
-    $delivery->markFailed($acuseId, 'El transporte no acepto el envio.');
+    app(DocumentDelivery::class)->marcarFallido($acuseId, 'El transporte no acepto el envio.');
 
-    $acuse = DB::table('fiscal_document_deliveries')->where('id', $acuseId)->first();
+    $acuse = DB::table('document_deliveries')->where('id', $acuseId)->first();
 
     expect((string) $acuse->status)->toBe('dead')
         ->and((string) $acuse->failure_reason)->toContain('intentos')
@@ -332,10 +357,10 @@ test('test_un_acuse_que_agota_los_intentos_queda_muerto_y_el_reproductor_no_lo_r
     // 2. Y el reproductor NO lo reintenta: un acuse muerto no se toca.
     $this->artisan('ops:deliver-receipts')->assertSuccessful();
 
-    $acuse = DB::table('fiscal_document_deliveries')->where('id', $acuseId)->first();
+    $acuse = DB::table('document_deliveries')->where('id', $acuseId)->first();
 
     expect((string) $acuse->status)->toBe('dead')
-        ->and((int) $acuse->attempts)->toBe(ReceiptDelivery::MAX_INTENTOS);
+        ->and((int) $acuse->attempts)->toBe(DocumentDelivery::MAX_INTENTOS);
 
     // 3. Y no se ha enviado ningun correo.
     Mail::assertNothingSent();

@@ -43,15 +43,18 @@ test('test_el_reproductor_entrega_el_comprobante_emitido_sin_entrega', function 
     $documentId = ReceiptFixture::documento($this->escenario['store_id'], (int) $this->cliente->id);
 
     // 1. El comprobante esta EMITIDO y NO hay acuse: el proceso murio.
-    expect(DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $documentId)
+    expect(DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $documentId)
         ->count())->toBe(0);
 
     $this->artisan('ops:deliver-receipts')->assertSuccessful();
 
-    // 2. Y ahora esta ENTREGADO, con su acuse.
-    $acuse = DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $documentId)
+    // 2. Y ahora esta ENTREGADO, con su acuse (el de la tabla general).
+    $acuse = DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $documentId)
+        ->where('message_type', 'receipt')
         ->first();
 
     expect($acuse)->not->toBeNull()
@@ -80,8 +83,10 @@ test('test_la_segunda_pasada_del_reproductor_no_vuelve_a_enviar', function () {
 
     Mail::assertSent(ReceiptDeliveryMail::class, 1);
 
-    $acuse = DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $documentId)
+    $acuse = DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $documentId)
+        ->where('message_type', 'receipt')
         ->first();
 
     expect((int) $acuse->attempts)->toBe(1);
@@ -120,8 +125,9 @@ test('test_un_comprobante_sin_destinatario_no_se_entrega', function () {
 
     $this->artisan('ops:deliver-receipts')->assertSuccessful();
 
-    expect(DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $documentId)
+    expect(DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $documentId)
         ->count())->toBe(0);
 
     Mail::assertNothingSent();

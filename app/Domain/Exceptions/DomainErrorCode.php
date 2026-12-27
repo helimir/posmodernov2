@@ -595,10 +595,6 @@ final class DomainErrorCode
 
     public const FISCAL_DIAGNOSTICO_CREDENCIAL_AUSENTE = 'domain.fiscal.diagnostico.credencial_ausente';
 
-    public const FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE = 'domain.fiscal.diagnostico.acuse_inexistente';
-
-    public const FISCAL_DIAGNOSTICO_ACUSE_NO_ESCRITO = 'domain.fiscal.diagnostico.acuse_no_escrito';
-
     public const FISCAL_DIAGNOSTICO_DOCUMENTO_INEXISTENTE = 'domain.fiscal.diagnostico.documento_inexistente';
 
     public const FISCAL_DIAGNOSTICO_SIN_EMISION_EN_CURSO = 'domain.fiscal.diagnostico.sin_emision_en_curso';
@@ -1118,8 +1114,6 @@ final class DomainErrorCode
             self::FISCAL_DIAGNOSTICO_PROVEEDOR_LOCAL => true,
             self::FISCAL_DIAGNOSTICO_PROVEEDOR_SIN_PREFIJO => true,
             self::FISCAL_DIAGNOSTICO_CREDENCIAL_AUSENTE => true,
-            self::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE => true,
-            self::FISCAL_DIAGNOSTICO_ACUSE_NO_ESCRITO => true,
             self::FISCAL_DIAGNOSTICO_DOCUMENTO_INEXISTENTE => true,
             self::FISCAL_DIAGNOSTICO_SIN_EMISION_EN_CURSO => true,
 
@@ -1394,8 +1388,6 @@ final class DomainErrorCode
             self::FISCAL_DIAGNOSTICO_PROVEEDOR_LOCAL => true,
             self::FISCAL_DIAGNOSTICO_PROVEEDOR_SIN_PREFIJO => true,
             self::FISCAL_DIAGNOSTICO_CREDENCIAL_AUSENTE => true,
-            self::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE => true,
-            self::FISCAL_DIAGNOSTICO_ACUSE_NO_ESCRITO => true,
             self::FISCAL_DIAGNOSTICO_DOCUMENTO_INEXISTENTE => true,
             self::FISCAL_DIAGNOSTICO_SIN_EMISION_EN_CURSO => true,
 

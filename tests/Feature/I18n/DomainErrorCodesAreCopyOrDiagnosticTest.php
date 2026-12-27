@@ -35,23 +35,23 @@ test('test_el_copy_de_pantalla_sale_del_catalogo_en_los_dos_idiomas_y_el_diagnos
 
     // 2. EL DIAGNOSTICO: el codigo es propio, y su frase viaja en el
     //    `detail` (texto libre, que no se traduce).
-    $diagnostico = new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE, [
+    $diagnostico = new DomainException(DomainErrorCode::DELIVERY_DIAGNOSTICO_ACUSE_INEXISTENTE, [
         'detail' => 'El acuse de entrega 12 no existe.',
     ]);
 
-    expect($diagnostico->errorCode())->toBe('domain.fiscal.diagnostico.acuse_inexistente')
+    expect($diagnostico->errorCode())->toBe('domain.delivery.diagnostico.acuse_inexistente')
         ->and($diagnostico->parameters()['detail'])->toBe('El acuse de entrega 12 no existe.')
-        ->and($diagnostico->getMessage())->toContain('domain.fiscal.diagnostico.acuse_inexistente')
+        ->and($diagnostico->getMessage())->toContain('domain.delivery.diagnostico.acuse_inexistente')
         ->and($diagnostico->getMessage())->toContain('El acuse de entrega 12 no existe.');
 
     // 3. Y LOS DOS CODIGOS estan DECLARADOS, y el catalogo los tiene: un
     //    codigo sin fila ensena la clave en vez de la frase.
     expect(in_array(DomainErrorCode::FISCAL_CONTINGENCIA_NO_EXISTE, DomainErrorCode::all(), true))->toBeTrue()
-        ->and(in_array(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE, DomainErrorCode::all(), true))->toBeTrue()
+        ->and(in_array(DomainErrorCode::DELIVERY_DIAGNOSTICO_ACUSE_INEXISTENTE, DomainErrorCode::all(), true))->toBeTrue()
         ->and($catalogo->translateCode(DomainErrorCode::FISCAL_CONTINGENCIA_NO_EXISTE, ['form' => 7], 'en'))
         ->not->toBe(DomainErrorCode::FISCAL_CONTINGENCIA_NO_EXISTE)
-        ->and($catalogo->translateCode(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE, [], 'en'))
-        ->not->toBe(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE);
+        ->and($catalogo->translateCode(DomainErrorCode::DELIVERY_DIAGNOSTICO_ACUSE_INEXISTENTE, [], 'en'))
+        ->not->toBe(DomainErrorCode::DELIVERY_DIAGNOSTICO_ACUSE_INEXISTENTE);
 });
 
 /**
@@ -66,13 +66,13 @@ test('test_el_copy_de_pantalla_sale_del_catalogo_en_los_dos_idiomas_y_el_diagnos
 test('test_un_diagnostico_se_ve_como_el_codigo_y_su_detail_y_no_como_una_frase_traducida', function () {
     $resolver = app(DomainErrorResolver::class);
 
-    $diagnostico = new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE, [
+    $diagnostico = new DomainException(DomainErrorCode::DELIVERY_DIAGNOSTICO_ACUSE_INEXISTENTE, [
         'detail' => 'El acuse de entrega 12 no existe.',
     ]);
 
     $texto = $resolver->resolve($diagnostico);
 
-    expect($texto)->toContain('domain.fiscal.diagnostico.acuse_inexistente')
+    expect($texto)->toContain('domain.delivery.diagnostico.acuse_inexistente')
         ->and($texto)->toContain('El acuse de entrega 12 no existe.');
 
     // Y el COPY, en cambio, sale del CATALOGO: es el texto de una pantalla.

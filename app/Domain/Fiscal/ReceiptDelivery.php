@@ -2,12 +2,9 @@
 
 namespace App\Domain\Fiscal;
 
-use App\Domain\Exceptions\DomainErrorCode;
-use App\Domain\Exceptions\DomainException;
+use App\Domain\Delivery\DocumentDelivery;
 use App\Domain\Fiscal\ValueObjects\DeliveryOutcome;
-use App\Domain\Fiscal\ValueObjects\DeliveryReceipt;
 use App\Domain\Fiscal\ValueObjects\DeliveryRecipient;
-use App\Domain\Fiscal\ValueObjects\ProviderStatus;
 use App\Jobs\DeliverReceipt;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\Connection;
@@ -27,9 +24,17 @@ use Illuminate\Database\Connection;
  * NO se escribe acuse, porque un acuse que no describe ninguna entrega es
  * peor que un error.
  *
- * Y EL ACUSE ES UNA FILA POR DOCUMENTO Y CANAL: el estado de la entrega de
- * ese comprobante por ese canal, con sus intentos dentro. El reenvio es un
- * intento MAS del mismo acuse, no un acuse nuevo.
+ * Y EL ACUSE ES EL DE TODOS (F3-76): esta clase NO tiene tabla propia. El
+ * comprobante es un documento mas que se entrega, y su acuse vive en la tabla
+ * general (`document_deliveries`), con su tipo de documento
+ * (`fiscal_document`) y su tipo de mensaje (`receipt`). Un acuse es una cosa,
+ * y una cosa vive en una tabla.
+ *
+ * Y EL REENVIO ES UN SEGUNDO MENSAJE: un acuse resuelto (`sent` o `dead`) es
+ * un HECHO, y la base de datos prohibe editarlo. Por eso el reenvio de un
+ * comprobante ya entregado NO re-arma su acuse: abre otro, con su propio tipo
+ * de mensaje (`receipt_resend_N`), y el anterior se queda como esta. Asi el
+ * historico dice las DOS cosas: que salio, y que se volvio a mandar.
  *
  * Y LA ENTREGA SE DECIDE CUANDO EL DOCUMENTO SE EMITE, no en el cobro: un
  * borrador no es un comprobante, y un borrador no se entrega. La costura es
@@ -61,62 +66,31 @@ use Illuminate\Database\Connection;
 final readonly class ReceiptDelivery
 {
     /**
-     * El CANAL de la entrega: el correo.
+     * El TIPO DE DOCUMENTO del acuse: el COMPROBANTE FISCAL.
      *
-     * Y ES GENERICO POR DISEÑO: el acuse lo dice, y asi el sistema no tiene
-     * que adivinar por donde se entrego. Hoy solo hay un canal (el correo);
-     * el SMS y el Whatsapp son otra cosa, y no se inventan aqui.
+     * Y ES EL NOMBRE DE LA TABLA, como el del aviso del alta
+     * (`enrollment_request`): el tipo dice de que fila del negocio habla el
+     * acuse, no que clase de comprobante es.
      */
-    public const CANAL_CORREO = 'email';
+    public const TIPO_DOCUMENTO = 'fiscal_document';
 
     /**
-     * La entrega esta DECIDIDA y todavia no se ha enviado.
-     */
-    public const ESTADO_PENDIENTE = 'pending';
-
-    /**
-     * Un trabajo ha RECLAMADO el acuse y esta enviando.
-     */
-    public const ESTADO_SENDING = 'sending';
-
-    /**
-     * El TRANSPORTE acepto el envio.
-     */
-    public const ESTADO_SENT = 'sent';
-
-    /**
-     * El TRANSPORTE rechazo el envio, y el motivo quedo escrito.
-     */
-    public const ESTADO_FAILED = 'failed';
-
-    /**
-     * Se AGOTARON los intentos: el acuse no se reintenta y no se pierde en
-     * silencio.
-     */
-    public const ESTADO_MUERTO = 'dead';
-
-    /**
-     * El TOPE de intentos AUTOMATICOS de una entrega.
+     * El TIPO DE MENSAJE del acuse: el CORREO DEL COMPROBANTE.
      *
-     * Y ES UN TOPE, NO UN INFINITO: sin el, un transporte caido reintentaria
-     * cada cinco minutos, para siempre. Al tope el acuse queda `dead`, con su
-     * motivo, y el reenvio es un ACTO HUMANO (el que decide si el cliente lo
-     * recibe otra vez).
+     * Y EL MENSAJE ENTRA EN LA CLAVE del acuse: un documento puede tener
+     * VARIOS mensajes por el mismo canal (este y sus reenvios), y cada uno
+     * necesita su fila para decir SI LLEGO.
      */
-    public const MAX_INTENTOS = 5;
+    public const TIPO_MENSAJE = 'receipt';
 
     /**
-     * El PLAZO del lease: mientras expira, un trabajo tiene el acuse.
-     *
-     * Y SON CINCO MINUTOS: es lo que tarda un envio de correo, y es lo que
-     * tarda el reproductor en volver a mirar. Un lease mas corto haria que un
-     * envio lento se duplicara; uno mas largo dejaria un acuse `sending` mas
-     * tiempo sin poder reintentarse.
+     * El TIPO DE MENSAJE del REENVIO: el mismo correo, otra vez.
      */
-    public const LEASE_SEGUNDOS = 300;
+    public const TIPO_MENSAJE_REENVIO = 'receipt_resend';
 
     public function __construct(
         private Connection $connection,
+        private DocumentDelivery $delivery,
         private Dispatcher $bus,
     ) {}
 
@@ -154,9 +128,9 @@ final readonly class ReceiptDelivery
             );
         }
 
-        $acuse = $this->acuse($documento, $recipient);
+        $acuse = $this->acuse($documento, $recipient, false);
 
-        if ((string) $acuse->status === self::ESTADO_SENT) {
+        if ((string) $acuse->status === DocumentDelivery::ESTADO_SENT) {
             return DeliveryOutcome::yaEnviado(
                 $recipient->channel,
                 $recipient->address,
@@ -174,7 +148,7 @@ final readonly class ReceiptDelivery
      * Y ES DISTINTO DE LA ENTREGA AUTOMATICA: el reenvio vuelve a mandar un
      * comprobante que YA se entrego, porque el cliente dice que no le
      * llego. Es una decision de quien esta en el mostrador, y queda en el
-     * acuse como un intento mas.
+     * acuse como un mensaje mas.
      */
     public function resend(int $documentId): DeliveryOutcome
     {
@@ -203,150 +177,47 @@ final readonly class ReceiptDelivery
             );
         }
 
-        $acuse = $this->acuse($documento, $recipient);
+        $acuse = $this->acuse($documento, $recipient, true);
 
         return $this->encola($acuse, $recipient, true);
     }
 
     /**
-     * RECLAMA el acuse para enviarlo.
+     * REPRODUCE la entrega que quedo sin enviar.
      *
-     * Y EL RECLAMO ES ATOMICO: el estado pasa a `sending` en una sola
-     * sentencia, y solo la que lo cambia envia. Dos trabajos del mismo acuse
-     * (el automatico y el reenvio, o dos pasadas del reproductor) no pueden
-     * mandar el mismo correo dos veces.
-     *
-     * Y RECLAMA TAMBIEN EL ACUSE CUYO LEASE CADUCO: si el proceso murio en
-     * pleno envio, el acuse se queda en `sending` con el lease vencido, y
-     * sin este reclamo seria un callejon sin salida.
-     *
-     * Y DEVUELVE `null` cuando el acuse no se puede reclamar: ya se envio, o
-     * ya lo tiene otro trabajo con su lease en vigor.
+     * Y EL ACUSE QUE HAY ES EL QUE SE REARMA: si el reenvio quedo a medias y
+     * el primer envio ya salio, el que hay que repetir es el reenvio. Y si no
+     * hay acuse, el proceso murio entre la emision y el acuse: se abre el del
+     * primer envio.
      */
-    public function claim(int $deliveryId): ?object
+    public function reproducir(int $documentId): DeliveryOutcome
     {
-        $reclamado = $this->connection->table('fiscal_document_deliveries')
-            ->where('id', $deliveryId)
-            ->where(function ($consulta): void {
-                $consulta->where('status', self::ESTADO_PENDIENTE)
-                    ->orWhere(function ($consulta): void {
-                        $consulta->where('status', self::ESTADO_SENDING)
-                            ->whereNotNull('lease_expires_at')
-                            ->where('lease_expires_at', '<', now());
-                    });
-            })
-            ->update([
-                'status' => self::ESTADO_SENDING,
-                'attempts' => $this->connection->raw('attempts + 1'),
-                // El LEASE: mientras expira, este trabajo tiene el acuse.
-                'lease_expires_at' => now()->addSeconds(self::LEASE_SEGUNDOS),
-                'updated_at' => now(),
-            ]);
-
-        if ($reclamado === 0) {
-            return null;
-        }
-
-        return $this->connection->table('fiscal_document_deliveries')
-            ->where('id', $deliveryId)
-            ->first();
-    }
-
-    /**
-     * El ACUSE del envio: el transporte lo acepto.
-     *
-     * Y EL ESTADO ES `sent`, NUNCA `delivered`: no hay confirmacion de
-     * entrega, asi que `delivered_at` queda en `null` y el `CHECK` del esquema
-     * lo prohibe.
-     */
-    public function markSent(int $deliveryId): DeliveryReceipt
-    {
-        $acuse = $this->connection->table('fiscal_document_deliveries')
-            ->where('id', $deliveryId)
-            ->first();
-
-        if ($acuse === null) {
-            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE, [
-                'detail' => "El acuse de entrega {$deliveryId} no existe.",
-            ]);
-        }
-
-        $instante = now()->toDateTimeImmutable();
-
-        $this->connection->table('fiscal_document_deliveries')
-            ->where('id', $deliveryId)
-            ->update([
-                'status' => self::ESTADO_SENT,
-                'sent_at' => $instante,
-                'failed_at' => null,
-                'failure_reason' => null,
-                // El lease se cae: el acuse ya no lo tiene nadie.
-                'lease_expires_at' => null,
-                'updated_at' => now(),
-            ]);
-
-        return new DeliveryReceipt(
-            channel: (string) $acuse->channel,
-            address: (string) $acuse->address,
-            status: new ProviderStatus(self::ESTADO_SENT, null, false),
-            sentAt: $instante,
-            // Y LA ENTREDA REAL NO SE CONFIRMA: no hay quien la confirme, asi
-            // que el instante de la entrega es `null` y no se inventa.
-            deliveredAt: null,
+        $acuse = $this->delivery->acusePendiente(
+            self::TIPO_DOCUMENTO,
+            $documentId,
+            DocumentDelivery::CANAL_CORREO
         );
-    }
-
-    /**
-     * El ACUSE del fallo: el transporte no lo acepto, y el motivo queda.
-     *
-     * Y AL TOPE DE INTENTOS EL ACUSE QUEDA MUERTO: no se reintenta mas (el
-     * reproductor lo saltaria) y no se pierde en silencio, queda escrito con
-     * su motivo. El reenvio a mano es la unica salida, y es un acto de quien
-     * esta en el mostrador.
-     */
-    public function markFailed(int $deliveryId, string $reason): void
-    {
-        $acuse = $this->connection->table('fiscal_document_deliveries')
-            ->where('id', $deliveryId)
-            ->first();
 
         if ($acuse === null) {
-            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_INEXISTENTE, [
-                'detail' => "El acuse de entrega {$deliveryId} no existe.",
-            ]);
+            return $this->schedule($documentId);
         }
 
-        $motivo = $reason === ''
-            ? 'El transporte no acepto el envio y no dijo por que.'
-            : $reason;
+        $rearmado = $this->delivery->rearmar((int) $acuse->id, (string) $acuse->address);
 
-        $intentos = (int) $acuse->attempts;
-
-        if ($intentos >= self::MAX_INTENTOS) {
-            $this->connection->table('fiscal_document_deliveries')
-                ->where('id', $deliveryId)
-                ->update([
-                    'status' => self::ESTADO_MUERTO,
-                    'failed_at' => now(),
-                    'failure_reason' => 'Se agotaron los '.$intentos.' intentos de entrega. '
-                        .'Ultimo motivo: '.rtrim($motivo, '.')
-                        .'. El comprobante no llego al cliente: reenvialo a mano.',
-                    'lease_expires_at' => null,
-                    'updated_at' => now(),
-                ]);
-
-            return;
+        if (! $rearmado) {
+            return $this->enCurso($acuse, new DeliveryRecipient(
+                channel: (string) $acuse->channel,
+                address: (string) $acuse->address,
+            ));
         }
 
-        $this->connection->table('fiscal_document_deliveries')
-            ->where('id', $deliveryId)
-            ->update([
-                'status' => self::ESTADO_FAILED,
-                'failed_at' => now(),
-                'failure_reason' => $motivo,
-                'lease_expires_at' => null,
-                'updated_at' => now(),
-            ]);
+        $this->bus->dispatch(new DeliverReceipt((int) $acuse->id));
+
+        return DeliveryOutcome::encolado(
+            (string) $acuse->channel,
+            (string) $acuse->address,
+            (int) $acuse->id
+        );
     }
 
     /**
@@ -371,7 +242,7 @@ final readonly class ReceiptDelivery
         }
 
         return new DeliveryRecipient(
-            channel: self::CANAL_CORREO,
+            channel: DocumentDelivery::CANAL_CORREO,
             address: trim($correo),
         );
     }
@@ -386,9 +257,7 @@ final readonly class ReceiptDelivery
      */
     public function acuseDe(int $deliveryId): ?object
     {
-        return $this->connection->table('fiscal_document_deliveries')
-            ->where('id', $deliveryId)
-            ->first();
+        return $this->delivery->acuseDe($deliveryId);
     }
 
     /**
@@ -410,107 +279,37 @@ final readonly class ReceiptDelivery
     /**
      * El ACUSE del documento y el canal, CREANDO el que no existe.
      *
-     * Y LA CREACION ES ATOMICA: el `ON CONFLICT` de PostgreSQL no deja dos
-     * acuses del mismo documento y canal, que seria una segunda verdad sobre
-     * la misma entrega.
+     * Y EL TIPO DE MENSAJE es el del primer envio, o el del REENVIO: un
+     * acuse resuelto es un hecho y no se re-arma, asi que el reenvio abre su
+     * propia fila (con su tipo de mensaje), y el anterior se queda como esta.
      */
-    private function acuse(object $documento, DeliveryRecipient $recipient): object
+    private function acuse(object $documento, DeliveryRecipient $recipient, bool $reenvio): object
     {
-        $this->connection->statement(
-            <<<'SQL'
-                INSERT INTO fiscal_document_deliveries
-                    (fiscal_document_id, channel, address, status, attempts, created_at, updated_at)
-                VALUES (?, ?, ?, ?, 0, ?, ?)
-                ON CONFLICT (fiscal_document_id, channel) DO NOTHING
-            SQL,
-            [
-                (int) $documento->id,
-                $recipient->channel,
-                $recipient->address,
-                self::ESTADO_PENDIENTE,
-                now(),
-                now(),
-            ]
+        $mensajeDelReenvio = $reenvio
+            ? $this->tipoDelReenvio((int) $documento->id)
+            : null;
+
+        return $this->delivery->abrir(
+            self::TIPO_DOCUMENTO,
+            (int) $documento->id,
+            DocumentDelivery::CANAL_CORREO,
+            $mensajeDelReenvio ?? self::TIPO_MENSAJE,
+            $recipient->address
         );
-
-        $acuse = $this->connection->table('fiscal_document_deliveries')
-            ->where('fiscal_document_id', (int) $documento->id)
-            ->where('channel', $recipient->channel)
-            ->first();
-
-        if ($acuse === null) {
-            throw new DomainException(DomainErrorCode::FISCAL_DIAGNOSTICO_ACUSE_NO_ESCRITO, [
-                'detail' => "El acuse de entrega del comprobante {$documento->id} no se pudo escribir.",
-            ]);
-        }
-
-        return $acuse;
     }
 
     /**
      * Pone el acuse EN ESPERA y encola el trabajo que lo envia.
      *
-     * Y EL `UPDATE` ESTA GUARDADO POR EL ESTADO DE ORIGEN: un acuse ya
-     * entregado o ya en curso NO se re-arma, y en ese caso NO se despacha
-     * nada. Sin la guarda, un `UPDATE` a pelo re-armaba un acuse `sent` y
-     * mandaba el mismo correo dos veces.
-     *
-     * Y LA GUARDA TIENE DOS PUERTAS, porque las dos decisiones son distintas:
-     *
-     *  - la entrega AUTOMATICA solo re-arma lo que esta PENDIENTE o lo que
-     *    FALLO (o lo que tiene el lease CADUCADO): lo que ya se entrego no se
-     *    vuelve a enviar solo;
-     *  - el REENVIO re-arma tambien lo que ya se entrego (el cliente dice que
-     *    no le llego) y lo que quedo MUERTO (el reenvio es la salida del
-     *    tope de intentos). Pero NO lo que esta EN CURSO: ese ya se esta
-     *    mandando.
-     *
-     * @param  bool  $reenvio  `true` cuando es el ACTO EXPLICITO de quien lo
-     *                         pide, y `false` cuando es la entrega
-     *                         automatica.
+     * Y EL RE-ARMO ESTA GUARDADO POR EL ESTADO DEL ACUSE: un acuse ya
+     * entregado o ya muerto NO se re-arma (es un hecho), y el que esta en
+     * curso con su lease EN VIGOR tampoco (ese trabajo lo tiene).
      */
     private function encola(object $acuse, DeliveryRecipient $recipient, bool $reenvio): DeliveryOutcome
     {
-        $origenes = $reenvio
-            ? [
-                self::ESTADO_PENDIENTE,
-                self::ESTADO_FAILED,
-                self::ESTADO_MUERTO,
-                self::ESTADO_SENT,
-            ]
-            : [
-                self::ESTADO_PENDIENTE,
-                self::ESTADO_FAILED,
-            ];
+        $rearmado = $this->delivery->rearmar((int) $acuse->id, $recipient->address);
 
-        $actualizadas = $this->connection->table('fiscal_document_deliveries')
-            ->where('id', (int) $acuse->id)
-            ->where(function ($consulta) use ($origenes): void {
-                $consulta->whereIn('status', $origenes)
-                    ->orWhere(function ($consulta): void {
-                        // El acuse EN CURSO cuyo LEASE CADUCO: el proceso
-                        // murio en pleno envio y lo vuelve a recoger el
-                        // reproductor.
-                        $consulta->where('status', self::ESTADO_SENDING)
-                            ->whereNotNull('lease_expires_at')
-                            ->where('lease_expires_at', '<', now());
-                    });
-            })
-            ->update([
-                'status' => self::ESTADO_PENDIENTE,
-                'address' => $recipient->address,
-                'sent_at' => null,
-                'failed_at' => null,
-                'failure_reason' => null,
-                'lease_expires_at' => null,
-                'updated_at' => now(),
-            ]);
-
-        if ($actualizadas === 0) {
-            // El acuse cambio de estado entre la lectura y el `UPDATE`: otro
-            // proceso lo tiene, o ya se entrego. NO se re-arma y NO se
-            // despacha: el cliente no puede recibir el mismo correo dos
-            // veces.
+        if (! $rearmado) {
             return $this->enCurso($acuse, $recipient);
         }
 
@@ -532,11 +331,9 @@ final readonly class ReceiptDelivery
      */
     private function enCurso(object $acuse, DeliveryRecipient $recipient): DeliveryOutcome
     {
-        $estado = (string) $this->connection->table('fiscal_document_deliveries')
-            ->where('id', (int) $acuse->id)
-            ->value('status');
+        $estado = (string) $this->delivery->acuseDe((int) $acuse->id)?->status;
 
-        if ($estado === self::ESTADO_SENT) {
+        if ($estado === DocumentDelivery::ESTADO_SENT) {
             return DeliveryOutcome::yaEnviado(
                 $recipient->channel,
                 $recipient->address,
@@ -545,7 +342,7 @@ final readonly class ReceiptDelivery
             );
         }
 
-        if ($estado === self::ESTADO_MUERTO) {
+        if ($estado === DocumentDelivery::ESTADO_MUERTO) {
             return DeliveryOutcome::sinEntrega(
                 DeliveryOutcome::MUERTO,
                 'Se agotaron los intentos de entrega de este comprobante: no se reintenta solo. '
@@ -559,6 +356,45 @@ final readonly class ReceiptDelivery
             (int) $acuse->id,
             'La entrega ya esta en curso: el correo se esta enviando ahora mismo.'
         );
+    }
+
+    /**
+     * El TIPO DE MENSAJE del reenvio: el numero del reenvio, o `null` si el
+     * acuse del primer envio NO esta resuelto.
+     *
+     * Y `null` ES EL RE-ARMO: un acuse pendiente o fallido no es un hecho, y
+     * el reenvio es un intento mas del MISMO acuse.
+     *
+     * Y NUMERADO, porque el acuse entregado es un hecho y no se re-arma: cada
+     * reenvio es un mensaje MAS, con su fila. El numero dice cuantos han
+     * salido, y asi el historico se lee entero.
+     */
+    private function tipoDelReenvio(int $documentId): ?string
+    {
+        $acuse = $this->delivery->acuseDelDocumento(
+            self::TIPO_DOCUMENTO,
+            $documentId,
+            DocumentDelivery::CANAL_CORREO,
+            self::TIPO_MENSAJE
+        );
+
+        if ($acuse === null || ! in_array(
+            (string) $acuse->status,
+            [DocumentDelivery::ESTADO_SENT, DocumentDelivery::ESTADO_MUERTO],
+            true
+        )) {
+            return null;
+        }
+
+        $previos = $this->connection->table('document_deliveries')
+            ->where('document_type', self::TIPO_DOCUMENTO)
+            ->where('document_id', $documentId)
+            ->where('channel', DocumentDelivery::CANAL_CORREO)
+            ->pluck('message_type')
+            ->filter(static fn (string $tipo): bool => str_starts_with($tipo, self::TIPO_MENSAJE_REENVIO))
+            ->count();
+
+        return self::TIPO_MENSAJE_REENVIO.'_'.($previos + 1);
     }
 
     /**
