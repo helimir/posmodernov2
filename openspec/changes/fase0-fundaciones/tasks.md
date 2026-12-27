@@ -1,3 +1,12 @@
+- [x] **F3-76** **Los dos acuses son uno: el acuse fiscal y el general, en la misma tabla.** Dep: F3-73, F3-75
+    - **F3-76-a (PR #353, fusionada)**: la **migracion** que **mueve** las filas del acuse fiscal a la tabla general
+      (`document_type='fiscal_document'`, `message_type='receipt'` ✗, sin `ON CONFLICT` ✗: un choque debe fallar la
+      migracion y no perder un acuse ✗) y **elimina** `fiscal_document_deliveries` ✗ · y su `down()` **dice que
+      no se puede deshacer** ✗ (nombra el documento y el canal ✗).
+    - **F3-76-b (PR #354, fusionada)**: el dominio fiscal usa el acuse general ✗ (una sola verdad ✗) · el
+      **reenvio** es un **segundo mensaje** ✗ (`receipt_resend_N` ✗: un acuse resuelto es un hecho ✗) · y los
+      codigos fiscales del acuse se retiran ✗ (el inventario del dominio baja de 286 a **283** ✗).
+
 - [x] **F3-75** **El aviso de la caducidad: quien pidio el alta se entera de que su solicitud se cerro.** Dep: F3-73, F3-74
     - **F3-75a (PR #346, fusionada)**: la **clave del acuse** pasa a ser **(documento, canal, mensaje)** (columna
       `message_type` sin valor por defecto) · y se **libera el correo** de una solicitud ya decidida (solo bloquean

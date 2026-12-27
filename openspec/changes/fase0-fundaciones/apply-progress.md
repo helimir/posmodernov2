@@ -3466,6 +3466,27 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🟡 **EL AVISO PROMETE VOLVER A PEDIRLO, Y SI LA PERSONA SE DIO DE ALTA POR OTRO CAMINO MIENTRAS TANTO, LA PUERTA LE DICE QUE EL CORREO YA ESTA EN USO** ✗: es el comportamiento preexistente de la puerta ✗ (la deuda del "registro publico como archivo de correos" ✗), no lo introduce esta unidad ✗.
 - 🟡 **EL TRABAJO Y EL REPRODUCTOR SIGUEN SIN SER GENERALES** ✗: el aviso de la caducidad vive dentro del comando que cierra ✗ (a proposito ✗: cerrar y avisar son el mismo trabajo ✗) y no tiene comando propio ✗.
 
+### F3-76 — Los dos acuses son uno: el acuse fiscal y el general, en la misma tabla (PR #353 y PR #354)
+
+**EL ACUSE ERA DOS COSAS**: `fiscal_document_deliveries` ✗ (tres ejes ✗) y `document_deliveries` ✗ (cuatro ejes ✗). Dos tablas son dos verdades ✗, dos append-only ✗ y el correo de la cotizacion (que sigue sin acuse ✗) tiene que elegir una ✗.
+
+**Y AHORA HAY UNA SOLA** ✗: `document_deliveries` ✗, con sus cuatro ejes ✗ (`document_type` ✗, `document_id` ✗, `channel` ✗, `message_type` ✗), y las filas fiscales **se mueven** ✗ (INSERT...SELECT ✗, **sin `ON CONFLICT`** ✗: un choque debe fallar la migracion, no perder un acuse ✗). Un `sent` fiscal sigue siendo un `sent` ✗.
+
+**Y EL DOMINIO FISCAL USA EL ACUSE GENERAL** ✗: una sola verdad ✗ para los estados ✗, el tope de intentos ✗ y el lease ✗. Los **value objects** fiscales ✗ (`DeliveryRecipient` ✗, `DeliveryReceipt` ✗, `DeliveryOutcome` ✗) **se quedan** ✗: son el vocabulario del **contrato del proveedor fiscal** ✗ (`ElectronicInvoiceProvider::deliver()` ✗) y de la **decision fiscal** ✗, no del acuse ✗.
+
+**Y EL REENVIO ES UN SEGUNDO MENSAJE** ✗ (`receipt_resend_N` ✗): un acuse resuelto es un hecho ✗ y el trigger prohibe editarlo ✗, asi que el reenvio **abre su fila** ✗ y el anterior se queda como estaba ✗.
+
+**Y LA DEUDA DE LA F3-75a QUEDA CERRADA CON UNA GUARDIA** ✗: el `down()` de la `message_type` **rechaza y nombra** el documento y el canal ✗, y dice que la fila de mas hay que archivarla antes ✗ (un `down()` que finge deshacer algo que no puede ✗ es peor que uno que lo dice ✗).
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL CORREO DE LA COTIZACION SIGUE SIN ACUSE** ✗ (la machinery ya esta lista ✗, incluido el tipo de mensaje ✗): es la siguiente unidad ✗.
+- 🔴 **LA FILA REPETIDA HAY QUE ARCHIVARLA ANTES** de rehacer la clave de tres columnas ✗ (el archivo de un acuse es otro trabajo ✗).
+- 🔴 **LOS TRABAJOS Y LOS REPRODUCTORES NO SON GENERALES** ✗: cada tipo de documento tiene el suyo ✗; lo general es el acuse ✗.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **#354 LLEVO EXCEPCION DE TAMAÑO** (995 lineas ✗, +714/-281 ✗, con el grueso en el **borrado** de la maquinaria duplicada ✗): el par **migracion + dominio es atomico** ✗, porque si la migracion entra sin el dominio ✗, el reproductor fiscal deja de ver los acuses historicos ✗ y **re-manda comprobantes ya entregados** ✗ (reemitir un comprobante fiscal es un daño real ✗).
+- 🟡 (preexistente) **LA BASE DE DESARROLLO ESTA TRAS MIGRACIONES** ✗.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
