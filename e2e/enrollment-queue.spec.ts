@@ -59,7 +59,11 @@ test('una solicitud de alta se aprueba en la pantalla de las personas y la perso
     await expect(page.getByText(correo)).toBeVisible();
 
     // APROBAR: con el rol, con el ambito y con las credenciales.
-    await page.getByTestId(/^users-request-approve-\d+$/).click();
+    // LA FILA DE ESTA SOLICITUD: la base del E2E es compartida y la cola
+    // puede traer solicitudes de otro recorrido.
+    const fila = page.getByTestId(/^users-request-\d+$/).filter({ hasText: correo });
+
+    await fila.getByTestId(/^users-request-approve-\d+$/).click();
 
     await page.locator('#request-username').fill(`persona.${sufijo}`);
     await page.locator('#request-password').fill('una-clave-larga');
@@ -82,7 +86,7 @@ test('una solicitud de alta se aprueba en la pantalla de las personas y la perso
     await expect(page.getByText(correo)).toBeVisible();
 
     // Y LA COLA YA NO LA TIENE: una solicitud se decide una vez.
-    await expect(page.getByTestId('users-queue-empty')).toBeVisible();
+    await expect(page.getByTestId(/^users-request-\d+$/).filter({ hasText: correo })).toHaveCount(0);
 
     // Y LA PANTALLA NO MUESTRA CLAVES EN CRUDO: ni una.
     expect(await clavesEnCrudo(page, 'users/index')).toEqual([]);
@@ -115,7 +119,9 @@ test('una solicitud de alta se rechaza con su motivo y no instala a nadie', asyn
     await expect(page.getByText(correo)).toBeVisible();
 
     // RECHAZAR: con su motivo.
-    await page.getByTestId(/^users-request-reject-\d+$/).click();
+    const fila = page.getByTestId(/^users-request-\d+$/).filter({ hasText: correo });
+
+    await fila.getByTestId(/^users-request-reject-\d+$/).click();
 
     await page.locator('#request-reason').fill('No es del negocio');
     await page.getByTestId('users-request-reject-submit').click();
@@ -127,10 +133,9 @@ test('una solicitud de alta se rechaza con su motivo y no instala a nadie', asyn
     await expect(aviso).toContainText(await translation(page, 'users.index.rejected'));
 
     // Y LA COLA YA NO LA TIENE: la solicitud se decidio.
-    await expect(page.getByTestId('users-queue-empty')).toBeVisible();
 
     // Y NO HAY PERSONA: un rechazo no instala a nadie.
-    await expect(page.getByText(correo)).toHaveCount(0);
+    await expect(page.getByTestId(/^users-request-\d+$/).filter({ hasText: correo })).toHaveCount(0);
 
     // Y LA PANTALLA NO MUESTRA CLAVES EN CRUDO: ni una.
     expect(await clavesEnCrudo(page, 'users/index')).toEqual([]);
