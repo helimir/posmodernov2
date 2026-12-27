@@ -94,8 +94,10 @@ final class QuotationDocumentController extends Controller
      * una oferta cerrada no se entrega.
      *
      * Y EL CORREO SE ENCOLA (F3-53): no se envia en la peticion. Un fallo del
-     * correo no pierde la entrega (la cola reintenta y el fallo queda
-     * visible), y la respuesta dice lo que paso: ENCOLADO, no enviado.
+     * correo no pierde la entrega (el fallo queda escrito en el acuse), y la
+     * respuesta dice lo que paso: ENCOLADO, no enviado. EL REINTENTO de un
+     * fallo del transporte es del REPRODUCTOR, y el de la cotizacion todavia
+     * no existe: el acuse queda `failed`, con su motivo, a la vista.
      *
      * Y EL ACUSE LO DEJA EL DOMINIO (F3-77): el correo de la cotizacion
      * adopta el acuse GENERAL (`document_deliveries`), el mismo que el del

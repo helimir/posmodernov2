@@ -32,8 +32,8 @@ use Throwable;
  *
  * Y UN FALLO NO SE PROPAGA: el motivo queda escrito en el acuse, que es donde
  * queda todo. Un fallo que se relanza cinco veces no arregla un transporte
- * caido, y ademas deja el acuse en `sending`, que ya no es un estado que
- * nadie sepa reintentar.
+ * caido, y ademas deja el acuse en `sending`, que solo se puede reintentar
+ * cuando su lease caduca.
  *
  * Y EL TRABAJO VA A LA COLA POR DEFECTO, como el de la entrega del
  * comprobante y el del aviso del alta: el trabajador documentado
