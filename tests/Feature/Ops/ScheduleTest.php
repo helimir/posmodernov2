@@ -57,13 +57,25 @@ describe('el planificador', function () {
      * El NOMBRE del comando de una declaracion del plan.
      *
      * Y LA DECLARACION NO ES EL NOMBRE A SECAS: Laravel compone la linea
-     * que se ejecuta (`"php" "artisan" ops:algo --opcion=1`), con el binario
-     * delante y los parametros detras.
+     * que se ejecuta, con el binario delante y los parametros detras. Y LAS
+     * COMILLAS SON DE LA MAQUINA: en Linux es `'php' 'artisan' ops:algo` y en
+     * Windows es `"php" "artisan" ops:algo`, asi que la declaracion se parte
+     * por los espacios y las comillas (de las dos clases) en vez de con un
+     * patron que solo funcione en una.
      */
     function nombreDelComando(string $declaracion): string
     {
-        if (preg_match('/artisan"?\s+"?([^\s"]+)/', $declaracion, $encontrado) === 1) {
-            return $encontrado[1];
+        $partes = array_values(array_filter(
+            preg_split('/[\s\'"]+/', trim($declaracion)),
+            static fn (string $parte): bool => $parte !== '',
+        ));
+
+        foreach ($partes as $indice => $parte) {
+            if ($parte !== 'artisan') {
+                continue;
+            }
+
+            return $partes[$indice + 1] ?? $declaracion;
         }
 
         return $declaracion;
