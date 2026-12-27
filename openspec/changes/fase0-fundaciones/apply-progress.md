@@ -3446,6 +3446,26 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🟡 **`expire()` CONFIA EN SU LLAMADOR**: un llamador futuro que pase un id fresco cerraria la solicitud antes de tiempo ✗.
 - 🟡 **LA BASE DE DESARROLLO ESTA TRES MIGRACIONES ATRAS** ✗ (preexistente ✗): para probar a mano hay que apuntar `DB_DATABASE=pos_moderno_v2_test` ✗.
 
+### F3-75 — El aviso de la caducidad: quien pidio el alta se entera de que su solicitud se cerro (PR #346, #349 y #350)
+
+**QUIEN PIDIO EL ALTA SE QUEDABA CON SILENCIO**: recibio el aviso de "su solicitud esta registrada" y luego nada ✗. Ahora, cuando el planificador cierra la solicitud vencida, **la persona recibe un correo** ✗.
+
+**Y LA CADUCIDAD NO ES UN RECHAZO**: el aviso lo dice asi ✗ — "la cerro el tiempo y **no fue decision de nadie**" ✗ — y la palabra "rechaz" **no aparece** en el copy ✗ (ni en espanol ni en ingles ✗).
+
+**Y LA CLAVE DEL ACUSE AHORA ES (DOCUMENTO, CANAL, MENSAJE)** ✗: el acuse es una fila por documento y canal ✗, y la caducidad es un **segundo mensaje** por el mismo canal ✗ -> hace falta el **tipo de mensaje** ✗ (`message_type` ✗, **sin valor por defecto** ✗: PostgreSQL prohibe escribir un acuse que no diga que mensaje es ✗). No se eligio "otro canal" ✗ porque el canal es el **transporte** ✗ (los dos mensajes van por correo ✗) y un canal `email_expiry` seria ficcion en la base ✗.
+
+**Y EL CORREO VUELVE A ESTAR LIBRE CUANDO LA SOLICITUD SE DECIDE** ✗: `correoEnUso()` comprobaba **cualquier** solicitud ✗, asi que una solicitud rechazada o caducada bloqueaba el correo **para siempre** ✗ y esa persona no podia volver a pedir el alta nunca mas ✗. El codigo contradecía **dos reglas ya escritas** ✗: el docblock de su propia clase ✗ ("ni entre solicitudes **pendientes** ni contra una persona que ya existe" ✗) y el **indice unico parcial** ✗ de la base ✗ (`WHERE status = 'pending'` ✗), que ya permitia la solicitud nueva ✗. Con el arreglo, el aviso **puede** prometer "puedes volver a enviar la solicitud" ✗.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA MIGRACION DEL `message_type` NO SE DESHACE SOLA**: si hay dos mensajes del mismo documento por el mismo canal ✗, el `down()` no puede reconstruir la clave de tres columnas ✗ (la fila de mas es un hecho escrito ✗): la vuelta atras necesita una migracion que quite la fila repetida antes ✗.
+- 🔴 **LA COLA DE LAS CADUCIDADES NO SE PURGA**: las solicitudes cerradas se acumulan para siempre ✗ y el plan las lee cada cinco minutos ✗.
+- 🔴 **EL ACUSE ESTA PARTIDO** ✗ (y ahora con una dimension mas ✗): `fiscal_document_deliveries` es de tres ejes ✗ y `document_deliveries` de cuatro ✗.
+- 🔴 **EL CORREO DE LA COTIZACION SIGUE SIN ACUSE** ✗ (la machinery ya esta lista ✗, incluido el tipo de mensaje ✗).
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **EL AVISO PROMETE VOLVER A PEDIRLO, Y SI LA PERSONA SE DIO DE ALTA POR OTRO CAMINO MIENTRAS TANTO, LA PUERTA LE DICE QUE EL CORREO YA ESTA EN USO** ✗: es el comportamiento preexistente de la puerta ✗ (la deuda del "registro publico como archivo de correos" ✗), no lo introduce esta unidad ✗.
+- 🟡 **EL TRABAJO Y EL REPRODUCTOR SIGUEN SIN SER GENERALES** ✗: el aviso de la caducidad vive dentro del comando que cierra ✗ (a proposito ✗: cerrar y avisar son el mismo trabajo ✗) y no tiene comando propio ✗.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

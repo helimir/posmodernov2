@@ -1,3 +1,12 @@
+- [x] **F3-75** **El aviso de la caducidad: quien pidio el alta se entera de que su solicitud se cerro.** Dep: F3-73, F3-74
+    - **F3-75a (PR #346, fusionada)**: la **clave del acuse** pasa a ser **(documento, canal, mensaje)** (columna
+      `message_type` sin valor por defecto) · y se **libera el correo** de una solicitud ya decidida (solo bloquean
+      las **pendientes** y los usuarios existentes).
+    - **F3-75b (PR #349, fusionada)**: el **aviso** de la caducidad (el mismo transporte, otro mensaje) con su
+      acuse y su copy en los dos idiomas.
+    - **F3-75c (PR #350, fusionada)**: el **cableado** en el planificador (cerrar y avisar son el mismo trabajo) y
+      que el aviso salga **una sola vez**.
+
 - [x] **F3-74** **El planificador que cierra las solicitudes de alta vencidas.** Dep: F3-72-a
     - **F3-74 (PR #344, fusionada)**: el plan cierra cada cinco minutos las solicitudes **vencidas**
       (`ops:expire-enrollment-requests`), **sin autor** (la cerro el tiempo) y **dejando constancia**
