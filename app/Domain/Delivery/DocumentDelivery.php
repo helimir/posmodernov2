@@ -209,6 +209,35 @@ final readonly class DocumentDelivery
     }
 
     /**
+     * EL ACUSE PENDIENTE de un documento y un canal: el que no ha salido.
+     *
+     * Y EL QUE sea, de cualquier mensaje: el del primer envio o el de un
+     * reenvio. El reproductor tiene que encontrar el que esta SIN ENVIAR, no
+     * el primero que se abrio: si el reenvio quedo a medias y el primero ya
+     * salio, el que hay que repetir es el reenvio.
+     *
+     * Y `null` cuando no hay nada pendiente: el acuse no existe (el proceso
+     * murio antes de abrirlo) o el que hay ya esta resuelto.
+     */
+    public function acusePendiente(string $documentType, int $documentId, string $channel): ?object
+    {
+        return $this->connection->table('document_deliveries')
+            ->where('document_type', $documentType)
+            ->where('document_id', $documentId)
+            ->where('channel', $channel)
+            ->where(function ($consulta): void {
+                $consulta->whereIn('status', [self::ESTADO_PENDIENTE, self::ESTADO_FAILED])
+                    ->orWhere(function ($consulta): void {
+                        $consulta->where('status', self::ESTADO_SENDING)
+                            ->whereNotNull('lease_expires_at')
+                            ->where('lease_expires_at', '<', now());
+                    });
+            })
+            ->orderBy('id')
+            ->first();
+    }
+
+    /**
      * RECLAMA el acuse para enviarlo.
      *
      * Y EL RECLAMO ES ATOMICO: el estado pasa a `sending` en una sola

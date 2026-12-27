@@ -9,6 +9,7 @@ use App\Domain\Auth\Enums\Permission;
 use App\Domain\Checkout\CheckoutService;
 use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Credit\CustomerPaymentService;
+use App\Domain\Delivery\DocumentDelivery;
 use App\Domain\Fiscal\Contracts\ElectronicInvoiceProvider;
 use App\Domain\Fiscal\ControlNumberGenerator;
 use App\Domain\Fiscal\FiscalDocumentOutbox;
@@ -139,8 +140,14 @@ class AppServiceProvider extends ServiceProvider
                 new FiscalIssuanceService($connection, $app->make(ElectronicInvoiceProvider::class)),
                 new SalePaymentStatus($connection),
                 // La ENTREGA del comprobante al cliente: se dispara aqui, que
-                // es donde el documento pasa a existir como comprobante.
-                new ReceiptDelivery($connection, $app->make(Dispatcher::class)),
+                // es donde el documento pasa a existir como comprobante. Y su
+                // acuse es el GENERAL (`document_deliveries`): un acuse es
+                // una cosa, y una cosa vive en una tabla.
+                new ReceiptDelivery(
+                    $connection,
+                    $app->make(DocumentDelivery::class),
+                    $app->make(Dispatcher::class),
+                ),
                 new PublicReceiptToken($connection),
             );
         });

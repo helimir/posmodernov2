@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Delivery\DocumentDelivery;
 use App\Domain\Fiscal\ReceiptDelivery;
 use App\Domain\Fiscal\ValueObjects\DeliveryOutcome;
 use Illuminate\Console\Command;
@@ -85,7 +86,7 @@ class DeliverReceiptsCommand extends Command
         $fallos = 0;
 
         foreach ($documentos as $id) {
-            $outcome = $delivery->schedule($id);
+            $outcome = $delivery->reproducir($id);
 
             if ($outcome->status === DeliveryOutcome::ENCOLADO) {
                 // DICE LO QUE PASO: ENCOLADO, no entregado. El transporte
@@ -157,13 +158,18 @@ class DeliverReceiptsCommand extends Command
     }
 
     /**
-     * La CONSULTA de lo pendiente: UN solo criterio, para que los dos caminos
+     * LA CONSULTA de lo pendiente: UN solo criterio, para que los dos caminos
      * (en lote y de un comprobante) no puedan divergir.
      *
      * Y LOS CUATRO CASOS SON LOS MISMOS QUE EN EL DOCTORBLOCK: no hay acuse, el
      * acuse esta pendiente, el acuse fallo o el acuse esta en curso con el
      * lease caducado. Un acuse `sent` no se repite, y un acuse `dead` no se
      * toca (sus intentos se agotaron).
+     *
+     * Y EL TIPO DE MENSAJO NO FILTRA: el acuse del comprobante y el de sus
+     * reenvios son mensajes del mismo documento por el mismo canal, y el que
+     * quedo SIN ENVIAR es el que hay que repetir (sea el primero o el
+     * ultimo).
      *
      * Y EL DESTINATARIO: sin correo no hay entrega, y un comprobante sin
      * destinatario no es trabajo pendiente de nadie.
@@ -172,27 +178,29 @@ class DeliverReceiptsCommand extends Command
     {
         return $connection->table('fiscal_documents')
             ->join('customers', 'customers.id', '=', 'fiscal_documents.customer_id')
-            ->leftJoin('fiscal_document_deliveries', function ($consulta): void {
-                $consulta->on('fiscal_document_deliveries.fiscal_document_id', '=', 'fiscal_documents.id')
-                    ->where('fiscal_document_deliveries.channel', ReceiptDelivery::CANAL_CORREO);
+            ->leftJoin('document_deliveries', function ($consulta): void {
+                $consulta->on('document_deliveries.document_id', '=', 'fiscal_documents.id')
+                    ->where('document_deliveries.document_type', ReceiptDelivery::TIPO_DOCUMENTO)
+                    ->where('document_deliveries.channel', DocumentDelivery::CANAL_CORREO);
             })
             ->where('fiscal_documents.status', 'issued')
             ->whereNotNull('customers.email')
             ->whereRaw("btrim(customers.email) <> ''")
             ->where(function (Builder $consulta): void {
-                $consulta->whereNull('fiscal_document_deliveries.id')
-                    ->orWhereIn('fiscal_document_deliveries.status', [
-                        ReceiptDelivery::ESTADO_PENDIENTE,
-                        ReceiptDelivery::ESTADO_FAILED,
+                $consulta->whereNull('document_deliveries.id')
+                    ->orWhereIn('document_deliveries.status', [
+                        DocumentDelivery::ESTADO_PENDIENTE,
+                        DocumentDelivery::ESTADO_FAILED,
                     ])
                     ->orWhere(function (Builder $consulta): void {
                         // El acuse EN CURSO cuyo LEASE CADUCO: el proceso
                         // murio en pleno envio.
-                        $consulta->where('fiscal_document_deliveries.status', ReceiptDelivery::ESTADO_SENDING)
-                            ->whereNotNull('fiscal_document_deliveries.lease_expires_at')
-                            ->where('fiscal_document_deliveries.lease_expires_at', '<', now());
+                        $consulta->where('document_deliveries.status', DocumentDelivery::ESTADO_SENDING)
+                            ->whereNotNull('document_deliveries.lease_expires_at')
+                            ->where('document_deliveries.lease_expires_at', '<', now());
                     });
-            });
+            })
+            ->distinct();
     }
 
     /**
@@ -204,11 +212,12 @@ class DeliverReceiptsCommand extends Command
      */
     private function diceLosMuertos(Connection $connection): void
     {
-        $muertos = $connection->table('fiscal_document_deliveries')
-            ->where('channel', ReceiptDelivery::CANAL_CORREO)
-            ->where('status', ReceiptDelivery::ESTADO_MUERTO)
+        $muertos = $connection->table('document_deliveries')
+            ->where('document_type', ReceiptDelivery::TIPO_DOCUMENTO)
+            ->where('channel', DocumentDelivery::CANAL_CORREO)
+            ->where('status', DocumentDelivery::ESTADO_MUERTO)
             ->orderBy('id')
-            ->get(['fiscal_document_id', 'address', 'attempts', 'failure_reason']);
+            ->get(['document_id', 'address', 'attempts', 'failure_reason']);
 
         if ($muertos->isEmpty()) {
             return;
@@ -219,7 +228,7 @@ class DeliverReceiptsCommand extends Command
         foreach ($muertos as $muerto) {
             $this->warn(sprintf(
                 '  Comprobante #%d a %s: %s',
-                (int) $muerto->fiscal_document_id,
+                (int) $muerto->document_id,
                 (string) $muerto->address,
                 (string) $muerto->failure_reason
             ));

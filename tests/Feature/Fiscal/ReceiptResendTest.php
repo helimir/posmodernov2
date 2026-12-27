@@ -81,17 +81,20 @@ test('test_reenviar_el_comprobante_necesita_el_permiso_de_entrega', function () 
     // Y no se ha enviado ningun correo.
     Mail::assertNothingSent();
 
-    expect(DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $venta['document_id'])
+    expect(DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $venta['document_id'])
         ->count())->toBe(0);
 });
 
 /**
  * F3-12 — con el permiso, el comprobante se vuelve a enviar.
  *
- * REGLA que fija: *el reenvio es un intento mas, y queda en el acuse*. El
- * correo sale otra vez, y el acuse cuenta los intentos: un reenvio que no se
- * ve en el acuse es un reenvio que nadie puede defender despues.
+ * REGLA que fija: *el reenvio es un mensaje MAS, con su propio acuse*. El
+ * acuse que ya salio es un HECHO, y la base de datos prohibe editarlo: por
+ * eso el reenvio abre otro acuse (con su tipo de mensaje), y el anterior se
+ * queda como esta. Asi el historico dice las dos cosas: que salio, y que se
+ * volvio a mandar.
  */
 test('test_reenviar_el_comprobante_con_el_permiso_lo_vuelve_a_enviar', function () {
     $rol = PermissionFixture::rol('entregador-de-comprobantes', ['sales.read', 'receipt.read', 'receipt.deliver']);
@@ -105,14 +108,16 @@ test('test_reenviar_el_comprobante_con_el_permiso_lo_vuelve_a_enviar', function 
 
     Mail::assertSent(ReceiptDeliveryMail::class, 1);
 
-    $acuse = DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $venta['document_id'])
+    $acuse = DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $venta['document_id'])
+        ->where('message_type', 'receipt')
         ->first();
 
     expect((string) $acuse->status)->toBe('sent')
         ->and((int) $acuse->attempts)->toBe(1);
 
-    // 2. Y el REENVIO: vuelve a salir, y el acuse cuenta el intento.
+    // 2. Y el REENVIO: vuelve a salir.
     $respuesta = $this->actingAs($entregador)
         ->postJson('/ventas/'.$venta['sale_id'].'/comprobante/entrega', []);
 
@@ -121,12 +126,27 @@ test('test_reenviar_el_comprobante_con_el_permiso_lo_vuelve_a_enviar', function 
 
     Mail::assertSent(ReceiptDeliveryMail::class, 2);
 
-    $acuse = DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $venta['document_id'])
+    // 3. Y el acuse del PRIMER envio sigue como estaba: es un hecho.
+    $primero = DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $venta['document_id'])
+        ->where('message_type', 'receipt')
         ->first();
 
-    expect((int) $acuse->attempts)->toBe(2)
-        ->and((string) $acuse->status)->toBe('sent');
+    expect((string) $primero->status)->toBe('sent')
+        ->and((int) $primero->attempts)->toBe(1);
+
+    // 4. Y el reenvio tiene SU acuse, con su propio tipo de mensaje.
+    $reenvio = DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $venta['document_id'])
+        ->where('message_type', 'receipt_resend_1')
+        ->first();
+
+    expect($reenvio)->not->toBeNull()
+        ->and((string) $reenvio->status)->toBe('sent')
+        ->and((int) $reenvio->attempts)->toBe(1)
+        ->and((string) $reenvio->address)->toBe('cliente@comprobante.test');
 });
 
 /**
@@ -145,9 +165,11 @@ test('test_reenviar_mientras_la_entrega_esta_en_curso_falla_con_el_motivo_real',
     $venta = venta_con_comprobante($this->escenario['store_id'], (int) $this->cliente->id);
 
     // El acuse esta EN CURSO: un trabajo lo tiene, con su lease en vigor.
-    DB::table('fiscal_document_deliveries')->insert([
-        'fiscal_document_id' => $venta['document_id'],
+    DB::table('document_deliveries')->insert([
+        'document_type' => 'fiscal_document',
+        'document_id' => $venta['document_id'],
         'channel' => 'email',
+        'message_type' => 'receipt',
         'address' => 'cliente@comprobante.test',
         'status' => 'sending',
         'attempts' => 1,
@@ -167,8 +189,9 @@ test('test_reenviar_mientras_la_entrega_esta_en_curso_falla_con_el_motivo_real',
     // 2. Y no se ha enviado nada: el correo ya esta saliendo.
     Mail::assertNothingSent();
 
-    expect(DB::table('fiscal_document_deliveries')
-        ->where('fiscal_document_id', $venta['document_id'])
+    expect(DB::table('document_deliveries')
+        ->where('document_type', 'fiscal_document')
+        ->where('document_id', $venta['document_id'])
         ->value('status'))->toBe('sending');
 });
 

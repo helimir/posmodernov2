@@ -2,8 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Domain\Delivery\DocumentDelivery;
 use App\Domain\Fiscal\PublicReceiptToken;
-use App\Domain\Fiscal\ReceiptDelivery;
 use App\Domain\Fiscal\ReceiptTemplate;
 use App\Mail\ReceiptDeliveryMail;
 use Illuminate\Bus\Queueable;
@@ -53,11 +53,11 @@ use Throwable;
      * Envia el comprobante y deja el acuse.
      */
     public function handle(
-        ReceiptDelivery $delivery,
+        DocumentDelivery $delivery,
         Connection $connection,
         PublicReceiptToken $tokens,
     ): void {
-        $acuse = $delivery->claim($this->deliveryId);
+        $acuse = $delivery->reclamar($this->deliveryId);
 
         if ($acuse === null) {
             // El acuse ya se envio, o otro trabajo lo tiene: no se envia dos
@@ -65,7 +65,7 @@ use Throwable;
             return;
         }
 
-        $documentId = (int) $acuse->fiscal_document_id;
+        $documentId = (int) $acuse->document_id;
 
         try {
             $documento = $connection->table('fiscal_documents')->where('id', $documentId)->first();
@@ -90,12 +90,12 @@ use Throwable;
                 consultationUrl: $tokens->url($token),
             ));
 
-            // El ACUSE va DENTRO del `try`: si el `markSent` fallara, el
+            // El ACUSE va DENTRO del `try`: si el `marcarEnviado` fallara, el
             // `catch` lo dejaria en `failed` (y el reproductor lo volveria a
             // intentar) en vez de dejarlo en `sending` para siempre.
-            $delivery->markSent($this->deliveryId);
+            $delivery->marcarEnviado($this->deliveryId);
         } catch (Throwable $fallo) {
-            $delivery->markFailed($this->deliveryId, $fallo->getMessage());
+            $delivery->marcarFallido($this->deliveryId, $fallo->getMessage());
         }
     }
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Delivery\DocumentDelivery;
 use App\Domain\Fiscal\FiscalIssuanceCoordinator;
 use App\Domain\Fiscal\FiscalIssuanceService;
 use App\Domain\Fiscal\PublicReceiptToken;
@@ -284,8 +285,9 @@ function servicioComprobante(FakeInvoiceProvider $provider): FiscalIssuanceCoord
         new SalePaymentStatus($connection),
         // La ENTREGA del comprobante al cliente (F3-12): se dispara cuando
         // el documento se emite. En este escenario el cliente no tiene
-        // correo, asi que no hay entrega que hacer.
-        new ReceiptDelivery($connection, app(Dispatcher::class)),
+        // correo, asi que no hay entrega que hacer. Y su acuse es el GENERAL
+        // (F3-76): un acuse es una cosa, y una cosa vive en una tabla.
+        new ReceiptDelivery($connection, new DocumentDelivery($connection), app(Dispatcher::class)),
         new PublicReceiptToken($connection),
     );
 }
