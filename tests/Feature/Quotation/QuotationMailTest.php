@@ -26,6 +26,12 @@ use Tests\Fixtures\PosFixture;
  *  - SIN CORREO DEL CLIENTE NO SE ENVIA, y quien no puede imprimir tampoco
  *    envia: la puerta es `quotation.print`, la que ya saca la cotizacion de la
  *    tienda. No se inventa un permiso nuevo.
+ *
+ * Y LA F3-77 CAMBIO EL COMO SE ENVIA, NO SI SE ENVIA: el correo ya no lo
+ * encola Laravel (su `Mail::queue()`), sino un TRABAJO PROPIO que reclama el
+ * acuse y lo deja escrito. Por eso aqui el correo sale ENVIADO (el trabajo
+ * corre en la cola sincrona de la suite) y no ENCOLADO: lo que se comprueba
+ * es el mismo correo, con el mismo enlace, para el mismo cliente.
  */
 
 /**
@@ -104,14 +110,14 @@ test('test_la_cotizacion_se_envia_por_correo_con_el_enlace_a_su_papel_y_el_enlac
         ->assertJsonPath('recipient', 'cliente@ejemplo.test');
 
     // EL CORREO: al cliente, con el numero, el total del papel y el enlace.
-    Mail::assertQueued(QuotationMail::class, function (QuotationMail $correo): bool {
+    Mail::assertSent(QuotationMail::class, function (QuotationMail $correo): bool {
         return $correo->hasTo('cliente@ejemplo.test')
             && $correo->referenceNo === 'COT-000001'
             && $correo->total === '58.0000'
             && str_contains($correo->documentUrl, '/cotizaciones/');
     });
 
-    $enviado = Mail::queued(QuotationMail::class)->first();
+    $enviado = Mail::sent(QuotationMail::class)->first();
 
     // Y EL ENLACE ABRE EL PAPEL SIN SESION: el cliente no tiene usuario.
     $this->get($enviado->documentUrl)
@@ -146,7 +152,7 @@ test('test_sin_correo_del_cliente_la_cotizacion_no_se_envia', function () {
         ->assertStatus(422)
         ->assertJsonStructure(['errorMsg']);
 
-    Mail::assertNothingQueued();
+    Mail::assertNothingSent();
 });
 
 /**
@@ -178,7 +184,7 @@ test('test_quien_no_puede_imprimir_no_envia_la_cotizacion_por_correo', function 
         ->postJson('/cotizaciones/'.$quotationId.'/correo')
         ->assertForbidden();
 
-    Mail::assertNothingQueued();
+    Mail::assertNothingSent();
 });
 
 /**
@@ -213,5 +219,5 @@ test('test_una_cotizacion_cancelada_no_se_envia_por_correo', function () {
         ->assertStatus(422)
         ->assertJsonStructure(['errorMsg']);
 
-    Mail::assertNothingQueued();
+    Mail::assertNothingSent();
 });
