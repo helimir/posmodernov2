@@ -180,22 +180,24 @@ class ExpireEnrollmentRequestsCommand extends Command
 
         // LAS QUE YA LLEGARON (o que se quedaron sin reintento): no se
         // repiten. Una solicitud cerrada no se reavisa.
+        //
+        // Y LA CONSULTA NO LLEVA LA LISTA DENTRO: las cerradas por el tiempo
+        // se acumulan (nada las purga), y una lista de ids dentro del `IN`
+        // creceria sin limite. La consulta va por los acuses, que tienen
+        // indice, y la resta se hace en memoria.
         $yaAvisadas = $connection->table('document_deliveries')
             ->where('document_type', EnrollmentExpiryNotice::TIPO_DOCUMENTO)
             ->where('channel', DocumentDelivery::CANAL_CORREO)
             ->where('message_type', EnrollmentExpiryNotice::TIPO_MENSAJE)
             ->whereIn('status', [DocumentDelivery::ESTADO_SENT, DocumentDelivery::ESTADO_MUERTO])
-            ->whereIn('document_id', $ids)
             ->pluck('document_id')
             ->all();
 
+        $pendientes = array_diff($ids, array_map('intval', $yaAvisadas));
+
         $fallos = 0;
 
-        foreach ($ids as $id) {
-            if (in_array($id, $yaAvisadas, true)) {
-                continue;
-            }
-
+        foreach ($pendientes as $id) {
             $acuse = $avisos->schedule($id);
 
             if ($acuse === null) {
