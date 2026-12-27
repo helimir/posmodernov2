@@ -94,6 +94,25 @@ final class PosSchedule
             ->everyFiveMinutes()
             ->withoutOverlapping();
 
+        // El CIERRE de las solicitudes de alta VENCIDAS, cada cinco minutos.
+        //
+        // Y ESTA NO ERA OPCIONAL: el dominio dice que una solicitud espera
+        // treinta dias y que despues de ese plazo ya no espera a nadie, pero
+        // sin esta tarea NADIE la cerraba: la solicitud se quedaba en la
+        // base de datos para siempre, y la cola del administrador la
+        // ESCONDIA (una vencida no se puede aprobar) sin cerrarla. Una
+        // peticion que se pierde es una peticion que nadie puede defender
+        // despues.
+        //
+        // Y CADA CINCO MINUTOS, como los otros reproductores: el plazo se
+        // mide en DIAS, asi que cinco minutos de retardo no le cambian nada a
+        // quien pidio el alta, y la ventana en la que una solicitud vencida
+        // esta cerrada pero todavia abierta (la que la esconde de la cola)
+        // es de cinco minutos, no de un dia.
+        $schedule->command('ops:expire-enrollment-requests')
+            ->everyFiveMinutes()
+            ->withoutOverlapping();
+
         // El BACKUP, cada noche.
         $schedule->command('ops:backup')
             ->dailyAt('02:00')

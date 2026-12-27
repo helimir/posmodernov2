@@ -53,6 +53,34 @@ describe('el planificador', function () {
         return null;
     }
 
+    /**
+     * El NOMBRE del comando de una declaracion del plan.
+     *
+     * Y LA DECLARACION NO ES EL NOMBRE A SECAS: Laravel compone la linea
+     * que se ejecuta, con el binario delante y los parametros detras. Y LAS
+     * COMILLAS SON DE LA MAQUINA: en Linux es `'php' 'artisan' ops:algo` y en
+     * Windows es `"php" "artisan" ops:algo`, asi que la declaracion se parte
+     * por los espacios y las comillas (de las dos clases) en vez de con un
+     * patron que solo funcione en una.
+     */
+    function nombreDelComando(string $declaracion): string
+    {
+        $partes = array_values(array_filter(
+            preg_split('/[\s\'"]+/', trim($declaracion)),
+            static fn (string $parte): bool => $parte !== '',
+        ));
+
+        foreach ($partes as $indice => $parte) {
+            if ($parte !== 'artisan') {
+                continue;
+            }
+
+            return $partes[$indice + 1] ?? $declaracion;
+        }
+
+        return $declaracion;
+    }
+
     it('programa el barrido de leases cada minuto', function () {
         $evento = evento(plan(), 'ops:print-lease-sweep');
 
@@ -86,6 +114,17 @@ describe('el planificador', function () {
             ->and($evento->expression)->toBe('*/5 * * * *');
     });
 
+    it('programa el cierre de las solicitudes de alta vencidas cada cinco minutos', function () {
+        // Y ESTA TAMBIEN: sin ella, una solicitud vencida se queda en la base
+        // de datos PARA SIEMPRE, y la cola del administrador la esconde sin
+        // cerrarla. Una peticion que se pierde es una peticion que nadie
+        // puede defender despues.
+        $evento = evento(plan(), 'ops:expire-enrollment-requests');
+
+        expect($evento)->not->toBeNull()
+            ->and($evento->expression)->toBe('*/5 * * * *');
+    });
+
     it('programa el backup cada noche a las 02:00', function () {
         $evento = evento(plan(), 'ops:backup');
 
@@ -111,6 +150,7 @@ describe('el planificador', function () {
             'ops:emit-fiscal',
             'ops:deliver-receipts',
             'ops:deliver-enrollment-notices',
+            'ops:expire-enrollment-requests',
             'ops:backup',
             'ops:audit-purge',
         ] as $comando) {
@@ -119,6 +159,28 @@ describe('el planificador', function () {
             expect($evento)->not->toBeNull()
                 ->and($evento->withoutOverlapping)->toBeTrue();
         }
+    });
+
+    it('la puerta de despliegue conoce TODAS las tareas del plan', function () {
+        // Y LAS DOS LISTAS TIENEN QUE DECIR LO MISMO: el plan dice lo que se
+        // ejecuta, y la lista de `deployment.scheduled_commands` dice lo que
+        // la puerta de despliegue (`ops:check-deployment`) comprueba. Una
+        // tarea que solo esta en UNA de las dos se escapa: el operador no la
+        // ve en la guia y la puerta no la comprueba. Y ESO PASÓ: al aviso
+        // del alta se le olvido en las dos, y nadie se entero.
+        $esperadas = array_values((array) config('deployment.scheduled_commands'));
+
+        $delPlan = [];
+
+        foreach (plan()->events() as $evento) {
+            $delPlan[] = nombreDelComando((string) $evento->command);
+        }
+
+        // 1. Y EL PLAN NO TIENE TAREAS QUE LA PUERTA DESCONOZCA.
+        expect($delPlan)->each->toBeIn($esperadas);
+
+        // 2. Y LA PUERTA NO COMPRUEBA TAREAS QUE EL PLAN NO TIENE.
+        expect($esperadas)->each->toBeIn($delPlan);
     });
 
     it('el plan REAL de la aplicacion tiene las tareas', function () {
@@ -136,6 +198,7 @@ describe('el planificador', function () {
             ->and($texto)->toContain('ops:emit-fiscal')
             ->and($texto)->toContain('ops:deliver-receipts')
             ->and($texto)->toContain('ops:deliver-enrollment-notices')
+            ->and($texto)->toContain('ops:expire-enrollment-requests')
             ->and($texto)->toContain('ops:backup')
             ->and($texto)->toContain('ops:audit-purge')
             ->and($texto)->toContain('--dias=365');

@@ -312,6 +312,61 @@ test('test_una_solicitud_caducada_no_se_aprueba', function () {
 });
 
 /**
+ * Una solicitud CADUCADA se CIERRA, y la cierra el TIEMPO.
+ *
+ * Y LA CIERRA SIN AUTOR: su `decided_by` queda en `null` y su motivo en
+ * `null`, porque no fue una persona quien la rechazo: la cerro el tiempo. Un
+ * motivo inventado es una mentira con fecha.
+ *
+ * Y ESTA ES LA PIEZA QUE EL PLANIFICADOR USA: el trabajo programado cierra
+ * las vencidas, y para eso el dominio tiene que saber cerrarlas.
+ */
+test('test_una_solicitud_caducada_se_cierra_sin_autor', function () {
+    $correo = 'vencida.'.uniqid().'@example.com';
+
+    $id = solicitudDeAlta($correo);
+
+    // EL RELOJ se adelanta: la solicitud caduca.
+    DB::table('enrollment_requests')->where('id', $id)->update([
+        'expires_at' => now()->subDay(),
+    ]);
+
+    dominioDeSolicitudes()->expire($id);
+
+    $fila = DB::table('enrollment_requests')->where('id', $id)->first();
+
+    expect((string) $fila->status)->toBe('rejected')
+        ->and($fila->decided_by)->toBeNull('La caducidad no la decidio nadie.')
+        ->and($fila->rejection_reason)->toBeNull('La caducidad no tiene motivo: la cerro el tiempo.')
+        ->and($fila->decided_at)->not->toBeNull();
+});
+
+/**
+ * Una solicitud vencida NO se cierra DOS VECES.
+ *
+ * Y LA REGLA es la de todo hecho cerrado: cerrar una solicitud ya cerrada es
+ * un hecho repetido, y el planificador puede solaparse con otra ejecucion
+ * (el plan corre cada cinco minutos). Un cierre repetido no puede ser un
+ * fallo: la solicitud ya esta cerrada.
+ */
+test('test_una_solicitud_caducada_no_se_cierra_dos_veces', function () {
+    $correo = 'vencida2.'.uniqid().'@example.com';
+
+    $id = solicitudDeAlta($correo);
+
+    DB::table('enrollment_requests')->where('id', $id)->update([
+        'expires_at' => now()->subDay(),
+    ]);
+
+    dominioDeSolicitudes()->expire($id);
+
+    $fallo = falloDelDominio(fn () => dominioDeSolicitudes()->expire($id));
+
+    expect($fallo)->not->toBeNull('La solicitud vencida se cerro dos veces.')
+        ->and($fallo->errorCode())->toBe(DomainErrorCode::ENROLLMENT_ALREADY_DECIDED);
+});
+
+/**
  * La COLA de solicitudes solo muestra las PENDIENTES.
  *
  * Y LAS CADUCADAS NO ESPERAN: una solicitud vencida no esta en la mesa de

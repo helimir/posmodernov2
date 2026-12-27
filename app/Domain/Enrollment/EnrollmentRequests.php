@@ -34,6 +34,8 @@ use Illuminate\Support\Carbon;
  *
  * Y LA CADUCIDAD la declara el DOMINIO, no el borde: una solicitud que nadie
  * atiende en un plazo no espera nada, y una solicitud vencida no se aprueba.
+ * Y LA CIERRA EL TIEMPO: el trabajo programado la cierra, y la cierra SIN
+ * AUTOR, porque no fue una persona quien la rechazo.
  *
  * @frases copy
  */
@@ -249,11 +251,18 @@ final readonly class EnrollmentRequests
      * el sistema no tiene un motivo que dar, y un motivo inventado es una
      * mentira con fecha.
      *
+     * Y NO PASA POR LA PUERTA DE LAS DECISIONES: una solicitud vencida ya
+     * no espera a nadie, asi que el filtro de "todavia se puede decidir" (que
+     * es el que la veta) no se le aplica: el plazo vencido ES la decision.
+     *
+     * Y EL QUE LLAMA ELIGE: la caducidad la declara `expired()` (las
+     * pendientes cuyo plazo se vencio) y este metodo cierra la que le pasan.
+     *
      * @throws DomainException Cuando la solicitud no existe o ya se decidio.
      */
     public function expire(int $id): void
     {
-        $fila = $this->decisionable($id);
+        $this->pendienteDeDecision($id);
 
         $afectadas = $this->connection->table('enrollment_requests')
             ->where('id', $id)
@@ -290,6 +299,32 @@ final readonly class EnrollmentRequests
     }
 
     /**
+     * La fila de una solicitud que aun NO esta decidida.
+     *
+     * Y LOS DOS MOTIVOS por los que no se puede: no existe, o ya se decidio
+     * (una aprobacion o un rechazo son hechos, y un hecho no se repite).
+     *
+     * Y ESTA PUERTA NO MIRA EL PLAZO: el plazo decide quien puede decidir
+     * (una persona), y la caducidad decide quien CIERRA (el tiempo).
+     *
+     * @throws DomainException Cuando la solicitud no existe o ya se decidio.
+     */
+    private function pendienteDeDecision(int $id): object
+    {
+        $fila = $this->connection->table('enrollment_requests')->where('id', $id)->first();
+
+        if ($fila === null) {
+            throw new DomainException(DomainErrorCode::ENROLLMENT_REQUEST_NOT_FOUND, ['id' => $id]);
+        }
+
+        if ((string) $fila->status !== EnrollmentRequestStatus::Pending->value) {
+            throw new DomainException(DomainErrorCode::ENROLLMENT_ALREADY_DECIDED, ['id' => $id]);
+        }
+
+        return $fila;
+    }
+
+    /**
      * La fila de una solicitud que aun se puede DECIDIR.
      *
      * Y LOS TRES MOTIVOS por los que no se puede: no existe, ya se decidio
@@ -301,15 +336,7 @@ final readonly class EnrollmentRequests
      */
     private function decisionable(int $id): object
     {
-        $fila = $this->connection->table('enrollment_requests')->where('id', $id)->first();
-
-        if ($fila === null) {
-            throw new DomainException(DomainErrorCode::ENROLLMENT_REQUEST_NOT_FOUND, ['id' => $id]);
-        }
-
-        if ((string) $fila->status !== EnrollmentRequestStatus::Pending->value) {
-            throw new DomainException(DomainErrorCode::ENROLLMENT_ALREADY_DECIDED, ['id' => $id]);
-        }
+        $fila = $this->pendienteDeDecision($id);
 
         $caduca = Carbon::parse((string) $fila->expires_at);
 
