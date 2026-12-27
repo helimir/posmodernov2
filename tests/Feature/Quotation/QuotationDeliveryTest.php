@@ -37,6 +37,23 @@ use Tests\Fixtures\PosFixture;
  */
 
 /**
+ * Los PERMISOS que hacen falta para sacar la cotizacion por correo.
+ *
+ * Y SON LOS DE LA F3-51: la puerta es `quotation.print`, la que ya saca la
+ * cotizacion de la tienda. No se inventa un permiso nuevo.
+ *
+ * @return list<string>
+ */
+function acuse_permisos(): array
+{
+    return [
+        Permission::QuotationCreate->value,
+        Permission::QuotationRead->value,
+        Permission::QuotationPrint->value,
+    ];
+}
+
+/**
  * Una PERSONA con un ROL que tiene los permisos que se le pasan.
  *
  * @param  list<string>  $permisos
@@ -108,11 +125,7 @@ test('test_el_correo_de_la_cotizacion_deja_una_fila_de_acuse_que_dice_que_el_tra
 
     $escenario = PosFixture::escenario();
 
-    $usuario = acuse_usuario($escenario, [
-        Permission::QuotationCreate->value,
-        Permission::QuotationRead->value,
-        Permission::QuotationPrint->value,
-    ]);
+    $usuario = acuse_usuario($escenario, acuse_permisos());
 
     $cotizacion = acuse_cotizacion($this, $usuario, $escenario, 'cliente@acuse.test');
 
@@ -146,11 +159,7 @@ test('test_el_tipo_de_documento_del_acuse_apunta_a_la_fila_de_la_cotizacion', fu
 
     $escenario = PosFixture::escenario();
 
-    $usuario = acuse_usuario($escenario, [
-        Permission::QuotationCreate->value,
-        Permission::QuotationRead->value,
-        Permission::QuotationPrint->value,
-    ]);
+    $usuario = acuse_usuario($escenario, acuse_permisos());
 
     $cotizacion = acuse_cotizacion($this, $usuario, $escenario, 'puntero@acuse.test');
 
@@ -183,11 +192,7 @@ test('test_el_correo_de_la_cotizacion_es_un_trabajo_en_cola_y_no_un_envio_en_la_
 
     $escenario = PosFixture::escenario();
 
-    $usuario = acuse_usuario($escenario, [
-        Permission::QuotationCreate->value,
-        Permission::QuotationRead->value,
-        Permission::QuotationPrint->value,
-    ]);
+    $usuario = acuse_usuario($escenario, acuse_permisos());
 
     $cotizacion = acuse_cotizacion($this, $usuario, $escenario, 'cola@acuse.test');
 
@@ -224,11 +229,7 @@ test('test_el_correo_de_la_cotizacion_es_un_trabajo_en_cola_y_no_un_envio_en_la_
 test('test_si_el_transporte_rechaza_el_correo_la_cotizacion_sigue_existiendo_y_el_fallo_queda_en_el_acuse', function () {
     $escenario = PosFixture::escenario();
 
-    $usuario = acuse_usuario($escenario, [
-        Permission::QuotationCreate->value,
-        Permission::QuotationRead->value,
-        Permission::QuotationPrint->value,
-    ]);
+    $usuario = acuse_usuario($escenario, acuse_permisos());
 
     $cotizacion = acuse_cotizacion($this, $usuario, $escenario, 'caido@acuse.test');
 
@@ -267,11 +268,7 @@ test('test_el_reenvio_del_correo_de_la_cotizacion_es_un_segundo_mensaje_con_su_p
 
     $escenario = PosFixture::escenario();
 
-    $usuario = acuse_usuario($escenario, [
-        Permission::QuotationCreate->value,
-        Permission::QuotationRead->value,
-        Permission::QuotationPrint->value,
-    ]);
+    $usuario = acuse_usuario($escenario, acuse_permisos());
 
     $cotizacion = acuse_cotizacion($this, $usuario, $escenario, 'reenvio@acuse.test');
 
