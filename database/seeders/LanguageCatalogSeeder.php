@@ -4214,6 +4214,37 @@ class LanguageCatalogSeeder extends Seeder
                 'The team',
                 'El equipo',
             ],
+            // ---------------------------------------------------------------
+            // `mail.enrollment_expiry.*`: el AVISO DE LA CADUCIDAD. Le dice a
+            // quien pidio el alta que su solicitud CADUCO.
+            //
+            // Y LA CADUCIDAD NO ES UN RECHAZO: lo dice asi, sin la palabra
+            // "rechazo" en ninguna parte. La cerro el TIEMPO, no una persona,
+            // y el aviso lo cuenta.
+            //
+            // Y DICE QUE PUEDE VOLVER A PEDIRLO: porque el dominio libera el
+            // correo cuando la solicitud se decide, y sin esa regla el aviso
+            // prometeria algo que no podria cumplir.
+            //
+            // Y NO REVELA NADA: no dice si ese correo ya existia en el
+            // sistema. El aviso habla de la solicitud, no del sistema.
+            // ---------------------------------------------------------------
+            'mail.enrollment_expiry.asunto' => [
+                'Your enrollment request has expired',
+                'Tu solicitud de alta ha caducado',
+            ],
+            'mail.enrollment_expiry.saludo' => [
+                'Hello {name}:',
+                'Hola {name}:',
+            ],
+            'mail.enrollment_expiry.cuerpo' => [
+                'Your enrollment request has expired: it waited thirty days for an administrator to decide it and nobody attended it, so the time closed it and it was nobody\'s decision. If you still want to enter the system, you can send the request again.',
+                'Tu solicitud de alta ha caducado: esperaba treinta días a que un administrador la decidiera y nadie la atendió, así que la cerró el tiempo y no fue decisión de nadie. Si todavía quieres entrar en el sistema, puedes volver a enviar la solicitud.',
+            ],
+            'mail.enrollment_expiry.firma' => [
+                'The team',
+                'El equipo',
+            ],
         ];
     }
 }

@@ -1,0 +1,71 @@
+<?php
+
+namespace App\Mail;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Queue\SerializesModels;
+
+/**
+ * El CORREO que avisa a quien pidio el alta de que su solicitud CADUCO.
+ *
+ * REGLA que fija este mailable: *el aviso dice que la solicitud CADUCO, que
+ * la cerro EL TIEMPO y que puede volver a pedirla*. Nunca dice que la
+ * rechazaron: la caducidad no es un rechazo, y un correo que dijera eso
+ * seria una mentira con fecha.
+ *
+ * Y NO REVELA NADA: el aviso no dice si ese correo ya existia en el sistema.
+ * Solo dice lo que le pasa a la solicitud.
+ *
+ * Y EL COPY VIENE DEL CATALOGO: el mailable recibe los textos ya resueltos
+ * (los pide el trabajo, en el servidor), y la vista no escribe ni una frase.
+ */
+final class EnrollmentExpiryMail extends Mailable
+{
+    use Queueable;
+    use SerializesModels;
+
+    public function __construct(
+        public readonly string $greeting,
+        public readonly string $body,
+        public readonly string $signature,
+        string $subject,
+        string $locale,
+    ) {
+        // El ASUNTO y el IDIOMA los pone el marco: asi el transporte respeta
+        // el idioma del mensaje. El idioma es el de la instalacion (quien
+        // pide el alta no tiene sesion).
+        $this->subject = $subject;
+        $this->locale = $locale;
+    }
+
+    /**
+     * El ASUNTO: lo que le pasa a la solicitud.
+     */
+    public function envelope(): Envelope
+    {
+        return new Envelope(
+            subject: (string) $this->subject,
+        );
+    }
+
+    /**
+     * El CUERPO: el saludo, el aviso y la firma. Los tres textos del
+     * catalogo.
+     */
+    public function content(): Content
+    {
+        return new Content(
+            view: 'mail.enrollment-expiry',
+            with: [
+                'subject' => (string) $this->subject,
+                'greeting' => $this->greeting,
+                'body' => $this->body,
+                'signature' => $this->signature,
+                'locale' => (string) $this->locale,
+            ],
+        );
+    }
+}
