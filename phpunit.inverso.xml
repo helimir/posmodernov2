@@ -64,6 +64,7 @@
             <directory>tests/Feature/Fiscal</directory>
             <directory>tests/Feature/Enrollment</directory>
             <directory>tests/Feature/Domain</directory>
+            <directory>tests/Feature/Delivery</directory>
             <directory>tests/Feature/Database</directory>
             <directory>tests/Feature/Customers</directory>
             <directory>tests/Feature/Dashboard</directory>

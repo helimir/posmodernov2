@@ -1033,6 +1033,20 @@ final class DomainErrorCode
     public const ENROLLMENT_REJECTION_WITHOUT_REASON = 'domain.enrollment.rechazo_sin_motivo';
 
     // -----------------------------------------------------------------------
+    // `domain.delivery.diagnostico.*`: el ACUSE de la entrega de un documento
+    // por un canal (F3-73). La entrega ocurre EN SEGUNDO PLANO (el trabajador
+    // de la cola y el comando que la reprise), asi que su fallo NO lo ve
+    // ninguna pantalla: lo ve el operador en la consola o en el log, y su
+    // frase viaja en el `detail` del codigo.
+    // -----------------------------------------------------------------------
+
+    /** El ACUSE no existe: no se puede marcar una entrega que no esta escrita. */
+    public const DELIVERY_DIAGNOSTICO_ACUSE_INEXISTENTE = 'domain.delivery.diagnostico.acuse_inexistente';
+
+    /** El ACUSE no se pudo escribir: la entrega se decidio y no queda rastro. */
+    public const DELIVERY_DIAGNOSTICO_ACUSE_NO_ESCRITO = 'domain.delivery.diagnostico.acuse_no_escrito';
+
+    // -----------------------------------------------------------------------
     // `domain.personas.*`: el ALTA de una PERSONA (F3-71 y F3-72-c). Lo que
     // instala a una persona: su rol, su ambito y sus credenciales.
     //
@@ -1144,6 +1158,13 @@ final class DomainErrorCode
             // TRANSFERENCIA ya no es un diagnostico: tiene pantalla (F3-39).
             self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_CANTIDAD_NO_POSITIVA => true,
             self::INVENTORY_DIAGNOSTICO_LOTE_APERTURA_VALOR_NEGATIVO => true,
+
+            // Los DIAGNOSTICOS del ACUSE (F3-73): la entrega ocurre en segundo
+            // plano (el trabajador de la cola y el comando que la reprise), y
+            // su fallo no lo ve ninguna pantalla: lo ve el operador en la
+            // consola o en el log, y su frase viaja en el `detail`.
+            self::DELIVERY_DIAGNOSTICO_ACUSE_INEXISTENTE => true,
+            self::DELIVERY_DIAGNOSTICO_ACUSE_NO_ESCRITO => true,
 
             // Los DIAGNOSTICOS del CORTE con el legacy (F3-36): la carga del
             // catalogo la hace el mantenedor, desde la consola, el dia del
@@ -1539,6 +1560,9 @@ final class DomainErrorCode
             self::ENROLLMENT_WITHOUT_ROLE => true,
             self::ENROLLMENT_WITHOUT_SCOPE => true,
             self::ENROLLMENT_REJECTION_WITHOUT_REASON => true,
+
+            self::DELIVERY_DIAGNOSTICO_ACUSE_INEXISTENTE => true,
+            self::DELIVERY_DIAGNOSTICO_ACUSE_NO_ESCRITO => true,
 
             self::PERSONAS_ROL_NO_EXISTE => true,
             self::PERSONAS_TIENDA_NO_DISPONIBLE => true,

@@ -4081,6 +4081,16 @@ class LanguageCatalogSeeder extends Seeder
                 'The rejection of the request {id} needs a reason.',
                 'El rechazo de la solicitud {id} necesita un motivo.',
             ],
+            // EL ACUSE de la entrega: sus fallos son de OPERADOR (la entrega
+            // ocurre en segundo plano y no la ve ninguna pantalla).
+            'domain.delivery.diagnostico.acuse_inexistente' => [
+                'The delivery acknowledgement {delivery} does not exist.',
+                'El acuse de entrega {delivery} no existe.',
+            ],
+            'domain.delivery.diagnostico.acuse_no_escrito' => [
+                'The delivery acknowledgement of the document {document} could not be written.',
+                'El acuse de entrega del documento {document} no se pudo escribir.',
+            ],
             // El ALTA de una PERSONA: los motivos por los que se rechaza.
             'domain.personas.rol_no_existe' => [
                 'The role {role} does not exist.',
