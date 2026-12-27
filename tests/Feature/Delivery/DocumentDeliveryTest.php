@@ -124,6 +124,51 @@ test('test_un_acuse_resuelto_no_se_edita_ni_se_borra', function () {
 });
 
 /**
+ * EL ACUSE FALLIDO VUELVE A LA COLA, Y EL RESUELTO NO SE TOCA.
+ *
+ * REGLA que fija: *un acuse resuelto es un hecho, y no se re-arma*. El
+ * trigger de la base de datos prohibe editarlo, y el re-arma no lo busca:
+ * solo re-arman lo que esta PENDIENTE, lo que FALLO y lo que esta en curso
+ * con el lease CADUCADO (el proceso murio en pleno envio).
+ */
+test('test_el_acuse_fallido_vuelve_a_la_cola_y_el_resuelto_no_se_toca', function () {
+    $fallidoId = DB::table('document_deliveries')->insertGetId([
+        'document_type' => 'enrollment_request',
+        'document_id' => 7,
+        'channel' => DocumentDelivery::CANAL_CORREO,
+        'message_type' => 'registration',
+        'address' => 'ana@example.com',
+        'status' => 'failed',
+        'attempts' => 2,
+        'failed_at' => now(),
+        'failure_reason' => 'El transporte no acepto el envio.',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    // 1. EL QUE FALLO vuelve a la cola.
+    expect($this->delivery->rearmar($fallidoId, 'ana@example.com'))->toBeTrue();
+
+    $fallido = DB::table('document_deliveries')->where('id', $fallidoId)->first();
+
+    expect((string) $fallido->status)->toBe('pending')
+        ->and($fallido->failed_at)->toBeNull()
+        ->and($fallido->failure_reason)->toBeNull();
+
+    // 2. Y EL QUE YA SALIO no se toca: es un hecho.
+    $enviado = $this->delivery->abrir('enrollment_request', 8, DocumentDelivery::CANAL_CORREO, 'registration', 'ana@example.com');
+    $this->delivery->reclamar((int) $enviado->id);
+    $this->delivery->marcarEnviado((int) $enviado->id);
+
+    expect($this->delivery->rearmar((int) $enviado->id, 'ana@example.com'))->toBeFalse();
+
+    $intacto = DB::table('document_deliveries')->where('id', (int) $enviado->id)->first();
+
+    expect((string) $intacto->status)->toBe('sent')
+        ->and($intacto->sent_at)->not->toBeNull();
+});
+
+/**
  * EL RECLAMO DEL ACUSE ES ATOMICO: solo un trabajo envia.
  *
  * REGLA que fija: *el reclamo es una sola sentencia*. Dos trabajos del mismo

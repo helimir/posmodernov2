@@ -151,13 +151,50 @@ final readonly class DocumentDelivery
             ]
         );
 
-        // EL RE-ARMO: solo lo que FALLO. Lo demas se queda como esta.
-        $this->connection->table('document_deliveries')
-            ->where('document_type', $documentType)
-            ->where('document_id', $documentId)
-            ->where('channel', $channel)
-            ->where('message_type', $messageType)
-            ->where('status', self::ESTADO_FAILED)
+        $acuse = $this->acuseDelDocumento($documentType, $documentId, $channel, $messageType);
+
+        if ($acuse === null) {
+            throw new DomainException(DomainErrorCode::DELIVERY_DIAGNOSTICO_ACUSE_NO_ESCRITO, [
+                'document' => $documentId,
+                'detail' => "El acuse de entrega del documento {$documentId} no se pudo escribir.",
+            ]);
+        }
+
+        // EL RE-ARMO: lo que FALLO (y lo que esta en curso con el lease
+        // caducado) vuelve a la cola. Lo demas se queda como esta.
+        $this->rearmar((int) $acuse->id, $address);
+
+        return $this->acuseDelDocumento($documentType, $documentId, $channel, $messageType) ?? $acuse;
+    }
+
+    /**
+     * RE-ARMA un acuse para otro intento, y DICE SI LO HIZO.
+     *
+     * Y SOLO LO QUE NO ESTA RESUELTO: un acuse `sent` o `dead` es un HECHO, y
+     * la base de datos prohibe editarlo (su trigger). Por eso el re-arma no
+     * lo toca: un `sent` que se re-arma seria un correo enviado dos veces.
+     *
+     * Y LO QUE ESTA EN CURSO CON EL LEASE CADUCADO SI se re-arma: el proceso
+     * murio en pleno envio, y sin esto ese acuse seria un callejon sin
+     * salida. En cambio, el que lo tiene CON SU LEASE EN VIGOR no se toca:
+     * ese trabajo lo tiene.
+     *
+     * @return bool `true` cuando el acuse quedo en espera otra vez.
+     */
+    public function rearmar(int $deliveryId, string $address): bool
+    {
+        $actualizadas = $this->connection->table('document_deliveries')
+            ->where('id', $deliveryId)
+            ->where(function ($consulta): void {
+                $consulta->whereIn('status', [self::ESTADO_PENDIENTE, self::ESTADO_FAILED])
+                    ->orWhere(function ($consulta): void {
+                        // El acuse EN CURSO cuyo LEASE CADUCO: el proceso
+                        // murio en pleno envio.
+                        $consulta->where('status', self::ESTADO_SENDING)
+                            ->whereNotNull('lease_expires_at')
+                            ->where('lease_expires_at', '<', now());
+                    });
+            })
             ->update([
                 'status' => self::ESTADO_PENDIENTE,
                 'address' => $address,
@@ -168,16 +205,7 @@ final readonly class DocumentDelivery
                 'updated_at' => now(),
             ]);
 
-        $acuse = $this->acuseDelDocumento($documentType, $documentId, $channel, $messageType);
-
-        if ($acuse === null) {
-            throw new DomainException(DomainErrorCode::DELIVERY_DIAGNOSTICO_ACUSE_NO_ESCRITO, [
-                'document' => $documentId,
-                'detail' => "El acuse de entrega del documento {$documentId} no se pudo escribir.",
-            ]);
-        }
-
-        return $acuse;
+        return $actualizadas > 0;
     }
 
     /**
