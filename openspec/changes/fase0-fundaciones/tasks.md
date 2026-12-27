@@ -1,3 +1,12 @@
+- [x] **F3-73** **El aviso del alta: el correo a quien la pide y el ACUSE de la entrega.** Dep: F3-72-b, F3-51, F3-53
+    - **F3-73a (PR #340, fusionada)**: el **acuse** como tabla GENERAL (`document_deliveries`, con `document_type`,
+      `document_id` y `channel`) y su dominio (`App\Domain\Delivery\DocumentDelivery`): **una fila por documento y
+      canal** que dice si llego. La fila se puede editar **mientras no esta resuelta**; un `sent` o un `dead` es un
+      hecho y **la base de datos** prohibe editarlo o borrarlo (append-only de verdad).
+    - **F3-73b (PR #342, fusionada)**: el **aviso**: un correo al correo de quien pidio el alta, en cola (no en la
+      peticion), que dice que su solicitud **esta esperando**; con su trabajo (`DeliverEnrollmentNotice`), su
+      **reproductor** (`ops:deliver-enrollment-notices`) y su **acuse**.
+
 - [x] **F3-72-c** **El lado del administrador: la cola de las solicitudes de alta y su decision.** Dep: F3-72-a, F3-72-b
     - **F3-72-c1 (PR #336, fusionada)**: el ALTA de una persona se muda al **dominio** (`domain.personas.*`) con los
       mismos textos: el rol tiene que existir, las tiendas son del negocio y estan dentro del ambito del rol.

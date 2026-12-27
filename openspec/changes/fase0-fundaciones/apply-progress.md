@@ -3405,6 +3405,28 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🟡 **LAS REGLAS DEL ALTA VIVEN EN UN CONTROLADOR** (no en un sitio neutro): es la decision que menos gusta, y la apertura del refactor pendiente cuando haya un sitio propio para las reglas compartidas.
 - 🟡 **EL REGISTRO PUBLICO DICE QUE EL CORREO YA ESTA EN USO**: es el comportamiento del dominio (`domain.enrollment.correo_ya_usado` y su copy), y una puerta que lo dice es un archivo de los correos de cualquier persona.
 
+### F3-73 — El aviso del alta: el correo a quien la pide y el ACUSE de la entrega (PR #340 y PR #342)
+
+**QUIEN PIDIO EL ALTA NO SE ENTERABA DE NADA**: su solicitud quedaba en una tabla y ya. Ahora recibe un correo que le dice que su solicitud **esta registrada y espera** a que un administrador la apruebe.
+
+**Y EL AVISO NO ES EL APROBADO**: no dice que la persona ya puede entrar, **no lleva contrasena** (la credencial la pone el administrador al aprobar) y **no dice si ese correo ya existia** en el sistema. Solo va a su propio correo.
+
+**Y EL CORREO NO ES LA PUERTA**: si el aviso falla, **la solicitud ya esta registrada** (el dominio no se deshace) y el fallo queda en el **acuse**, no en un 500. Un aviso que se pierde no puede tirar la solicitud.
+
+**Y EL ACUSE HABLA DE UN DOCUMENTO Y UN CANAL, NO DE UN TIPO**: la tabla `document_deliveries` lleva `document_type`, `document_id` y `channel`, para que el correo de la cotizacion pueda adoptarla sin tocar una linea. Y es **append-only de verdad**: la fila se puede editar mientras no esta resuelta, pero un `sent` o un `dead` es un hecho, y **la base de datos** (no el codigo) prohibe editarlo o borrarlo.
+
+**Y LOS REINTENTOS LOS CUENTA EL RECLAMO**: cinco intentos y un reproductor cada cinco minutos (`ops:deliver-enrollment-notices`, el patron de `ops:deliver-receipts`). Una caida de la **cola** no es un intento de envio: se reencola en la siguiente pasada y el operador lo ve en el log.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL CORREO DE LA COTIZACION SIGUE SIN ACUSE**: ya puede adoptarlo (la machinery es general), pero nadie lo ha hecho.
+- 🔴 **EL ACUSE ESTA PARTIDO**: `fiscal_document_deliveries` (los documentos fiscales) y `document_deliveries` (el general) son dos tablas. La fusion toca cuatro ficheros de produccion y dos de pruebas.
+- 🔴 **EL TRABAJO Y EL REPRODUCTOR NO SON GENERALES**: cada tipo de documento tiene los suyos; lo general es el acuse.
+- 🔴 **EL AVISO DE LA CADUCIDAD NO EXISTE**: las solicitudes vencidas no se avisan, y ademas falta decidir la clave del acuse (el acuse es una fila por documento y canal, y un segundo mensaje por el mismo canal necesita una segunda fila: hay que decidir si el acuse lleva el TIPO DE MENSAJE o si la caducidad es otro canal).
+- 🔴 **EL PLANIFICADOR QUE CADUCA LAS SOLICITUDES VENCIDAS**: `expired()` y `expire()` existen en el dominio, pero **nadie las cierra**.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **EL REGISTRO PUBLICO DICE QUE EL CORREO YA ESTA EN USO**: es el comportamiento del dominio (`domain.enrollment.correo_ya_usado` y su copy), y una puerta que lo dice es un archivo de los correos de cualquier persona.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
