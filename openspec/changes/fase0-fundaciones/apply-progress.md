@@ -3427,6 +3427,25 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
 - 🟡 **EL REGISTRO PUBLICO DICE QUE EL CORREO YA ESTA EN USO**: es el comportamiento del dominio (`domain.enrollment.correo_ya_usado` y su copy), y una puerta que lo dice es un archivo de los correos de cualquier persona.
 
+### F3-74 — El planificador que cierra las solicitudes de alta vencidas (PR #344)
+
+**UNA SOLICITUD CADUCADA SE QUEDABA PARA SIEMPRE**: el dominio sabia cerrarla ✗ (`expired()` y `expire()` ✗), pero **nadie la llamaba** ✗. Y como `pending()` (la cola del administrador) esconde las vencidas sin cerrarlas, una peticion se perdia sin dejar rastro ✗.
+
+**Y EL CIERRE NO TIENE AUTOR**: la cerro el tiempo, no una persona ✗ (`decided_by` en `null` ✗, el motivo en `null` ✗: un motivo inventado es una mentira con fecha ✗). Y **queda escrito** ✗ (`enrollment.expired` ✗, con el actor en `null` ✗ y el `expires_at` del plazo en el contexto ✗: es el hecho que explica el cierre ✗).
+
+**Y CADA CINCO MINUTOS** ✗: el plazo se mide en dias ✗, y lo decisivo es que una solicitud vencida esta *cerrada pero abierta* ✗ (invisible para la cola ✗): con cinco minutos esa ventana es de cinco minutos ✗, con un diario seria de un dia ✗.
+
+**Y ARREGLA UN DEFECTO REAL DEL DOMINIO** ✗: `expire()` pasaba por el guard que **veta** las solicitudes vencidas ✗, asi que fallaba con el codigo que significa lo contrario ✗ (`domain.enrollment.caducada` ✗) y **no podia cerrar NUNCA** ✗. La puerta del dominio se partio en dos ✗: `pendienteDeDecision()` (existe y esta pendiente ✗) y `decisionable()` (que anade el veto de caducidad ✗, solo para las decisiones de una persona ✗). El defecto no lo habia visto ningun test ✗: el `expire()` **no estaba probado** ✗, y lo delato el rojo del planificador ✗.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL AVISO DE LA CADUCIDAD**: hoy no se avisa a quien pidio el alta de que su solicitud caduco, y decidirlo exige decidir la **clave del acuse** (una fila por documento y canal ✗: un segundo mensaje al mismo canal necesita una segunda fila ✗ -> ¿el acuse lleva el **tipo de mensaje** o la caducidad es **otro canal**? ✗).
+- 🔴 **EL CORREO DE LA COTIZACION SIGUE SIN ACUSE** y la fusion de las dos tablas de acuse (`fiscal_document_deliveries` y `document_deliveries`).
+- 🔴 **EL PLAN VIVE EN TRES LISTAS** (`PosSchedule`, `deployment.scheduled_commands` y la guia de despliegue) y la F3-73-b se habia olvidado de dos ✗: ahora un **test las ata** ✗, pero la **puerta de despliegue** (`DeploymentReadiness::scheduler()`) solo las comprueba en **una direccion** ✗.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **`expire()` CONFIA EN SU LLAMADOR**: un llamador futuro que pase un id fresco cerraria la solicitud antes de tiempo ✗.
+- 🟡 **LA BASE DE DESARROLLO ESTA TRES MIGRACIONES ATRAS** ✗ (preexistente ✗): para probar a mano hay que apuntar `DB_DATABASE=pos_moderno_v2_test` ✗.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

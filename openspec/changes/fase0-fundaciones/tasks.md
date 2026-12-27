@@ -1,3 +1,9 @@
+- [x] **F3-74** **El planificador que cierra las solicitudes de alta vencidas.** Dep: F3-72-a
+    - **F3-74 (PR #344, fusionada)**: el plan cierra cada cinco minutos las solicitudes **vencidas**
+      (`ops:expire-enrollment-requests`), **sin autor** (la cerro el tiempo) y **dejando constancia**
+      (`enrollment.expired`) · y de paso **arregla un defecto del dominio**: `expire()` pasaba por el guard
+      que veta las vencidas, asi que **no podia cerrar nunca**.
+
 - [x] **F3-73** **El aviso del alta: el correo a quien la pide y el ACUSE de la entrega.** Dep: F3-72-b, F3-51, F3-53
     - **F3-73a (PR #340, fusionada)**: el **acuse** como tabla GENERAL (`document_deliveries`, con `document_type`,
       `document_id` y `channel`) y su dominio (`App\Domain\Delivery\DocumentDelivery`): **una fila por documento y
