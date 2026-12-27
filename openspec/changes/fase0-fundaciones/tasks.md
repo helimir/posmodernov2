@@ -1,3 +1,9 @@
+- [x] **F3-77** **El correo de la cotizacion tambien deja acuse.** Dep: F3-51, F3-53, F3-73, F3-76
+    - **F3-77 (PR #356, fusionada)**: el correo de la cotizacion abre su **fila en la tabla general** ✗
+      (`document_type='quotation'` ✗, `channel='email'` ✗, `message_type='quotation_email'` ✗) · el acuse se
+      escribe **antes** de encolar ✗ · el trabajo **reclama** el acuse en una sola sentencia ✗ y deja `sent` solo
+      si el **transporte** lo acepto ✗ · y la cotizacion **no se deshace nunca** ✗.
+
 - [x] **F3-76** **Los dos acuses son uno: el acuse fiscal y el general, en la misma tabla.** Dep: F3-73, F3-75
     - **F3-76-a (PR #353, fusionada)**: la **migracion** que **mueve** las filas del acuse fiscal a la tabla general
       (`document_type='fiscal_document'`, `message_type='receipt'` ✗, sin `ON CONFLICT` ✗: un choque debe fallar la

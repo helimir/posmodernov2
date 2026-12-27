@@ -3487,6 +3487,28 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🟡 **#354 LLEVO EXCEPCION DE TAMAÑO** (995 lineas ✗, +714/-281 ✗, con el grueso en el **borrado** de la maquinaria duplicada ✗): el par **migracion + dominio es atomico** ✗, porque si la migracion entra sin el dominio ✗, el reproductor fiscal deja de ver los acuses historicos ✗ y **re-manda comprobantes ya entregados** ✗ (reemitir un comprobante fiscal es un daño real ✗).
 - 🟡 (preexistente) **LA BASE DE DESARROLLO ESTA TRAS MIGRACIONES** ✗.
 
+### F3-77 — El correo de la cotizacion tambien deja acuse (PR #356)
+
+**ERA EL ULTIMO MENSAJE SIN ACUSE**: de los tres que salen del sistema ✗, solo el correo de la cotizacion ✗ no decia si habia salido ✗. Ahora **los tres dejan fila** ✗, y las tres filas estan en la **misma tabla** ✗.
+
+**Y EL ACUSE DICE LO QUE EL TRANSPORTE DICE** ✗: `sent` es lo unico que se sabe ✗ (el transporte lo acepto ✗) ✗. `delivered_at` **es siempre `null`** ✗: no hay confirmacion de entrega ✗ y **no se afirma que el cliente leyera el correo** ✗.
+
+**Y EL ORDEN IMPORTA** ✗: el acuse se escribe **antes** de encolar el trabajo ✗, asi que si el proceso muere entre las dos cosas ✗, la fila queda y dice que el correo no salio ✗.
+
+**Y EL CORREO NO ES LA PUERTA** ✗: si el transporte falla ✗, la **cotizacion sigue existiendo** ✗ (el correo es un efecto ✗, no el documento ✗) y el fallo queda en la fila ✗, no en un 500 ✗. Y la puerta responde **422 si la cola esta caida** ✗ (no `202 queued` ✗): decir "encolado" cuando no se encolo es mentirle al mostrador ✗.
+
+**Y EL CORREO NECESITA UN TRABAJO PROPIO** ✗, no reusa el `Mail::queue()` de Laravel ✗: el acuse solo puede decir `sent` cuando **el transporte acepto** el correo ✗, y eso solo se sabe dentro del trabajo que hace el envio ✗. Marcar `sent` al encolar seria una mentira ✗ ✗.
+
+**Y NO HAY BACKFILL** ✗: las cotizaciones ya enviadas antes de esta unidad **no tienen acuse historico** ✗, porque un `sent` fabricado seria una mentira ✗ y la base de datos prohibe escribir hechos inventados ✗. Su primer reenvio abre `quotation_email_resend_1` ✗, que si es verdad ✗.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL CORREO DE LA COTIZACION NO TIENE REPRODUCTOR**: no hay `ops:deliver-quotations` ✗ que re-arme un acuse `failed` ✗ (el comprobante tiene `ops:deliver-receipts` ✗, el alta `ops:deliver-enrollment-notices` ✗). El acuse queda `failed` con su motivo ✗, a la vista ✗, pero **nadie lo reintenta solo** ✗, y el `lease` ✗ y el tope de intentos ✗ no tienen todavia quien los use ✗. Necesita su unidad ✗ (y exige extraer el `plantilla()` del controlador al dominio ✗ ✗).
+- 🔴 **LA FILA REPETIDA HAY QUE ARCHIVARLA ANTES** de rehacer la clave de tres columnas ✗.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🟡 **LA PANTALLA DE LA COTIZACION NO DICE SI EL CORREO SALIO** ✗: el acuse existe ✗, pero el mostrador no lo enseña ✗ (la respuesta ya trae `delivery_id` ✗: falta el prop y el copy ✗).
+- 🟡 **LAS COTIZACIONES YA ENVIADAS NO TIENEN ACUSE HISTORICO** ✗ (por decision ✗, no por olvido ✗).
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
