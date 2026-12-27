@@ -4188,6 +4188,32 @@ class LanguageCatalogSeeder extends Seeder
                 'An administrator has to give you a role, the stores where you work and your credentials. You will be able to enter when that is done.',
                 'Un administrador tiene que darte un rol, las tiendas donde trabajas y tus credenciales. Podras entrar cuando eso este hecho.',
             ],
+            // ---------------------------------------------------------------
+            // `mail.*`: el CORREO TRANSACCIONAL. El copy de los correos que
+            // MANDA el servidor, que no lo ve ninguna pantalla y por eso
+            // viaja en su propia area (el navegador no lo pide nunca).
+            //
+            // Y EL AVISO DEL ALTA: le dice a quien pidio el alta que su
+            // solicitud esta registrada y ESPERA. No dice que la persona ya
+            // puede entrar (el que aprueba es el administrador) ni lleva
+            // ninguna contrasena (la pone el administrador al aprobar).
+            // ---------------------------------------------------------------
+            'mail.enrollment.asunto' => [
+                'Your enrollment request is registered',
+                'Tu solicitud de alta está registrada',
+            ],
+            'mail.enrollment.saludo' => [
+                'Hello {name}:',
+                'Hola {name}:',
+            ],
+            'mail.enrollment.cuerpo' => [
+                'We have registered your enrollment request. It is waiting for an administrator to approve it. When it is approved, that administrator will give you your role, the stores where you will work and your credentials; until then you cannot sign in.',
+                'Hemos registrado tu solicitud de alta. Está esperando a que un administrador la apruebe. Cuando la apruebe, ese administrador te dará tu rol, las tiendas donde vas a trabajar y tus credenciales; hasta entonces no puedes entrar.',
+            ],
+            'mail.enrollment.firma' => [
+                'The team',
+                'El equipo',
+            ],
         ];
     }
 }

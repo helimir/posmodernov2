@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Domain\Enrollment\EnrollmentNotice;
 use App\Domain\Enrollment\EnrollmentRequests;
 use App\Domain\Exceptions\DomainException;
 use App\Http\Controllers\Controller;
@@ -44,6 +45,7 @@ class RegisteredUserController extends Controller
 
     public function __construct(
         private readonly EnrollmentRequests $solicitudes,
+        private readonly EnrollmentNotice $avisos,
         private readonly AuditWriter $audit,
     ) {}
 
@@ -86,6 +88,13 @@ class RegisteredUserController extends Controller
             'name' => (string) $datos['name'],
             'email' => (string) $datos['email'],
         ]);
+
+        // EL AVISO: la persona que pidio el alta se entera de que su
+        // solicitud esta registrada y espera. Y ES UN TRABAJO EN COLA: una
+        // peticion publica no puede depender de un servidor de correo. Si el
+        // correo falla, la solicitud NO se deshace (ya esta registrada) y el
+        // fallo queda en el acuse.
+        $this->avisos->schedule($id);
 
         return to_route('register.pending');
     }

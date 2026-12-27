@@ -76,6 +76,16 @@ describe('el planificador', function () {
             ->and($evento->expression)->toBe('*/5 * * * *');
     });
 
+    it('programa la reproduccion del aviso del alta cada cinco minutos', function () {
+        // Y ESTA TAMBIEN: un comando que nadie programa es un comando que no
+        // existe, y el aviso del alta es un trabajo en cola: sin su
+        // reproductor, un aviso que fallo se pierde en silencio.
+        $evento = evento(plan(), 'ops:deliver-enrollment-notices');
+
+        expect($evento)->not->toBeNull()
+            ->and($evento->expression)->toBe('*/5 * * * *');
+    });
+
     it('programa el backup cada noche a las 02:00', function () {
         $evento = evento(plan(), 'ops:backup');
 
@@ -99,6 +109,8 @@ describe('el planificador', function () {
             'ops:print-lease-sweep',
             'ops:print-pump',
             'ops:emit-fiscal',
+            'ops:deliver-receipts',
+            'ops:deliver-enrollment-notices',
             'ops:backup',
             'ops:audit-purge',
         ] as $comando) {
@@ -122,6 +134,8 @@ describe('el planificador', function () {
         expect($texto)->toContain('ops:print-lease-sweep')
             ->and($texto)->toContain('ops:print-pump')
             ->and($texto)->toContain('ops:emit-fiscal')
+            ->and($texto)->toContain('ops:deliver-receipts')
+            ->and($texto)->toContain('ops:deliver-enrollment-notices')
             ->and($texto)->toContain('ops:backup')
             ->and($texto)->toContain('ops:audit-purge')
             ->and($texto)->toContain('--dias=365');
