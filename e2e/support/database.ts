@@ -403,3 +403,70 @@ export function restaurarMedioDePago(id: number, storeId: number, status: string
             ->update(['status' => '${status}']);
     `);
 }
+
+/**
+ * EL ACUSE de una cotizacion: lo que dice la fila.
+ *
+ * Y QUE ES EL ACUSE: la fila de `document_deliveries` que dice SI EL
+ * TRANSPORTE acepto el correo de la cotizacion, y con que resultado. El
+ * E2E lo mira porque es la verdad del envio: la pantalla dice que el correo
+ * "va camino", y el acuse dice lo que el transporte respondio.
+ */
+export interface DeliveryAck {
+    /** El estado del acuse: `sent` (lo acepto el transporte) o `failed`. */
+    status: string;
+    /** Que mensaje es: el correo de la cotizacion, o un reenvio suyo. */
+    message_type: string;
+    /** A quien se le mando. */
+    address: string;
+    /** Cuantos intentos llevo. */
+    attempts: number;
+}
+
+/**
+ * LA MARCA del acuse: lo que separa la salida de `tinker` del JSON.
+ */
+const MARCA_ACK = 'E2E_ACK:';
+
+/**
+ * EL ACUSE de una cotizacion, como lo ve la base.
+ *
+ * REGLA que fija esta funcion: *el E2E mira el ACUSE por la MISMA base que
+ * usa el servidor*, y con la MISMA comprobacion del nombre (una base que no
+ * se llama `..._e2e` no se toca). Y EL ID SE COMPRUEBA: un id que no es un
+ * id no se mira, y no se escribe nada.
+ */
+export function acuseDeLaCotizacion(quotationId: number): DeliveryAck | null {
+    if (!Number.isInteger(quotationId) || quotationId <= 0) {
+        throw new Error(`El id de la cotizacion '${quotationId}' no es un id: no se mira nada.`);
+    }
+
+    const salida = php(`${GUARD}
+        $fila = \\Illuminate\\Support\\Facades\\DB::table('document_deliveries')
+            ->where('document_type', 'quotation')
+            ->where('document_id', ${quotationId})
+            ->orderBy('id')
+            ->first();
+
+        echo 'E2E_ACK:' . json_encode($fila === null ? null : [
+            'status' => (string) $fila->status,
+            'message_type' => (string) $fila->message_type,
+            'address' => (string) $fila->address,
+            'attempts' => (int) $fila->attempts,
+        ]);
+    `).trim();
+
+    const posicion = salida.lastIndexOf(MARCA_ACK);
+
+    if (posicion === -1) {
+        return null;
+    }
+
+    const json = salida.slice(posicion + MARCA_ACK.length).split('\n')[0].trim();
+
+    if (json === '') {
+        return null;
+    }
+
+    return JSON.parse(json) as DeliveryAck | null;
+}

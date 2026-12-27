@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Exceptions\DomainException;
+use App\Domain\Quotation\QuotationDelivery;
 use App\Domain\Quotation\QuotationExpiry;
 use App\Domain\Quotation\QuotationRenderer;
 use App\Domain\Quotation\QuotationTemplate;
-use App\Mail\QuotationMail;
 use App\Models\PrintJob;
 use App\Models\PrintTarget;
 use App\Models\Quotation;
@@ -23,7 +23,6 @@ use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use RuntimeException;
 
@@ -55,6 +54,7 @@ final class QuotationDocumentController extends Controller
         private readonly Connection $connection,
         private readonly QuotationRenderer $renderer,
         private readonly QuotationExpiry $expiry,
+        private readonly QuotationDelivery $delivery,
         private readonly PosBudget $budget,
         private readonly PosCurrency $currency,
         private readonly PrintJobDispatcher $dispatcher,
@@ -94,10 +94,18 @@ final class QuotationDocumentController extends Controller
      * una oferta cerrada no se entrega.
      *
      * Y EL CORREO SE ENCOLA (F3-53): no se envia en la peticion. Un fallo del
-     * correo no pierde la entrega (la cola reintenta y el fallo queda
-     * visible), y la respuesta dice lo que paso: ENCOLADO, no enviado. El
-     * ACUSE con lease y reintentos es de los documentos fiscales (F3-12): la
-     * cotizacion no es un documento fiscal.
+     * correo no pierde la entrega (el fallo queda escrito en el acuse), y la
+     * respuesta dice lo que paso: ENCOLADO, no enviado. EL REINTENTO de un
+     * fallo del transporte es del REPRODUCTOR, y el de la cotizacion todavia
+     * no existe: el acuse queda `failed`, con su motivo, a la vista.
+     *
+     * Y EL ACUSE LO DEJA EL DOMINIO (F3-77): el correo de la cotizacion
+     * adopta el acuse GENERAL (`document_deliveries`), el mismo que el del
+     * comprobante y el del aviso del alta. Una fila por (documento, canal,
+     * mensaje) que dice si el TRANSPORTE lo acepto. Y EL CORREO NO ES LA
+     * PUERTA: si el transporte lo rechaza, la cotizacion sigue existiendo (el
+     * correo es un efecto, no el documento) y el fallo queda en el acuse, no
+     * en un 500.
      */
     public function enviarPorCorreo(Request $request, int $quotation): JsonResponse
     {
@@ -130,19 +138,22 @@ final class QuotationDocumentController extends Controller
                 ['quotation' => $quotation],
             );
 
-            Mail::to($correo)->queue(new QuotationMail(
-                recipientName: (string) ($modelo->customer?->name ?? ''),
-                referenceNo: $plantilla->referenceNo,
-                total: $plantilla->grandTotal,
-                currencyCode: $plantilla->currencyCode,
-                validUntil: $plantilla->validUntil,
-                storeName: $plantilla->storeName,
-                documentUrl: $url,
-            ));
+            // EL DOMINIO encola el correo y deja el acuse: la puerta no sabe
+            // de filas de acuse, solo de un correo que sale.
+            $acuse = $this->delivery->send($quotation, $correo, $plantilla, $url);
         } catch (DomainException $fallo) {
             return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
             return response()->json(['errorMsg' => $this->mensajeDelFallo($fallo)], 422);
+        }
+
+        if ($acuse === null) {
+            // LA COLA ESTA CAIDA: el correo no salio. La cotizacion sigue
+            // existiendo (el correo es un efecto, no el documento), y el
+            // fallo queda en el acuse.
+            return response()->json([
+                'errorMsg' => app(TranslationCatalog::class)->trans('quotations.mail.error'),
+            ], 422);
         }
 
         // LA CONSTANCIA: la cotizacion salio de la tienda, y a quien.
@@ -164,6 +175,8 @@ final class QuotationDocumentController extends Controller
             // ENCOLADO, no enviado: el correo sale por la cola, y la respuesta
             // dice lo que paso de verdad.
             'queued' => true,
+            // Y EL ACUSE: la fila que dira si el transporte lo acepto.
+            'delivery_id' => $acuse,
         ], 202);
     }
 
