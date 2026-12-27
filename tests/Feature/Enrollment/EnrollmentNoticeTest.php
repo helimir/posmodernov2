@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Delivery\DocumentDelivery;
+use App\Domain\Enrollment\EnrollmentNotice;
 use App\Jobs\DeliverEnrollmentNotice;
 use App\Mail\EnrollmentNoticeMail;
 use App\Support\I18n\TranslationCatalog;
@@ -133,7 +134,11 @@ test('test_el_acuse_del_aviso_dice_que_llego', function () {
         ->and((string) $acuse->address)->toBe('ana@example.com')
         ->and($acuse->sent_at)->not->toBeNull();
 
-    // 2. Y NUNCA dice `delivered`: no hay confirmacion de entrega.
+    // 2. Y DICE QUE MENSAJE ES: el aviso del alta y el aviso de la caducidad
+    //    son dos mensajes del mismo documento, y cada uno tiene su fila.
+    expect((string) $acuse->message_type)->toBe(EnrollmentNotice::TIPO_MENSAJE);
+
+    // 3. Y NUNCA dice `delivered`: no hay confirmacion de entrega.
     expect($acuse->delivered_at)->toBeNull()
         ->and((string) $acuse->status)->not->toBe('delivered');
 });
@@ -178,6 +183,7 @@ test('test_el_reproductor_reenvia_el_aviso_que_no_llego', function () {
         'document_type' => 'enrollment_request',
         'document_id' => 1,
         'channel' => DocumentDelivery::CANAL_CORREO,
+        'message_type' => EnrollmentNotice::TIPO_MENSAJE,
         'address' => 'ana@example.com',
         'status' => 'failed',
         'attempts' => 1,

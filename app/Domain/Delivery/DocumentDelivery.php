@@ -9,8 +9,8 @@ use Illuminate\Database\Connection;
 /**
  * EL ACUSE de la entrega de un documento por un canal.
  *
- * REGLA que fija esta clase: *el ACUSE es una fila por (documento, canal), y
- * dice SI LLEGO y con que resultado*.
+ * REGLA que fija esta clase: *el ACUSE es una fila por (documento, canal,
+ * mensaje), y dice SI LLEGO y con que resultado*.
  *
  * Y POR QUE HACE FALTA: la DEUDA con nombre ("EL CORREO DE LA COTIZACION NO
  * TIENE ACUSE") no es que el correo no se envie: es que nadie sabe si llego.
@@ -18,8 +18,15 @@ use Illuminate\Database\Connection;
  * un correo que llego no se puede distinguir de uno que no.
  *
  * Y LA MAQUINARIA ES GENERAL: el acuse habla de un `document_type` y un
- * `document_id`, no de una tabla concreta. Hoy lo usa el aviso del alta;
- * mañana lo adoptara el correo de la cotizacion, sin cambiar una sola linea.
+ * `document_id`, no de una tabla concreta. Hoy lo usa el aviso del alta; manana
+ * lo adoptara el correo de la cotizacion, sin cambiar una sola linea.
+ *
+ * Y EL MENSAJE ENTRA EN LA CLAVE: un documento puede tener VARIOS mensajes
+ * por el mismo canal (el aviso del alta y el aviso de su caducidad), y cada
+ * uno necesita su fila: si compartieran la fila, el segundo mensaje no
+ * tendria donde escribir si llego, y el primero perderia su resultado. Por
+ * eso la clave es (documento, canal, mensaje), y el CANAL NO SE INVENTA: el
+ * canal es el TRANSPORTE, y los dos mensajes van por el correo.
  *
  * Y EL ESTADO DEL ACUSE DICE SOLO LO QUE EL TRANSPORTE SABE: `sent` (lo
  * acepto) y NUNCA `delivered`, porque no hay confirmacion de entrega. La
@@ -107,11 +114,14 @@ final readonly class DocumentDelivery
     public function __construct(private Connection $connection) {}
 
     /**
-     * ABRE el acuse de un documento y un canal, y lo deja EN ESPERA.
+     * ABRE el acuse de un documento, un canal y un mensaje, y lo deja EN
+     * ESPERA.
      *
      * Y NO HACE OTRO ACUSE DEL MISMO PAR: el `ON CONFLICT` de PostgreSQL no
-     * deja dos acuses del mismo documento y canal, que seria una segunda
-     * verdad sobre la misma entrega.
+     * deja dos acuses del mismo documento, canal y mensaje, que seria una
+     * segunda verdad sobre la misma entrega. Y OTRO MENSAJE SI ES OTRO
+     * ACUSE: el aviso del alta y el aviso de la caducidad son dos mensajes
+     * del mismo documento por el mismo canal, y cada uno tiene su fila.
      *
      * Y UN ACUSE FALLIDO VUELVE A LA COLA: es lo que hace el reproductor
      * con lo que el transporte no acepto. Uno YA ENTREGADO (`sent`) NO se
@@ -120,19 +130,20 @@ final readonly class DocumentDelivery
      *
      * @throws DomainException Cuando el acuse no se puede escribir.
      */
-    public function abrir(string $documentType, int $documentId, string $channel, string $address): object
+    public function abrir(string $documentType, int $documentId, string $channel, string $messageType, string $address): object
     {
         $this->connection->statement(
             <<<'SQL'
                 INSERT INTO document_deliveries
-                    (document_type, document_id, channel, address, status, attempts, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, 0, ?, ?)
-                ON CONFLICT (document_type, document_id, channel) DO NOTHING
+                    (document_type, document_id, channel, message_type, address, status, attempts, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+                ON CONFLICT (document_type, document_id, channel, message_type) DO NOTHING
             SQL,
             [
                 $documentType,
                 $documentId,
                 $channel,
+                $messageType,
                 $address,
                 self::ESTADO_PENDIENTE,
                 now(),
@@ -145,6 +156,7 @@ final readonly class DocumentDelivery
             ->where('document_type', $documentType)
             ->where('document_id', $documentId)
             ->where('channel', $channel)
+            ->where('message_type', $messageType)
             ->where('status', self::ESTADO_FAILED)
             ->update([
                 'status' => self::ESTADO_PENDIENTE,
@@ -156,7 +168,7 @@ final readonly class DocumentDelivery
                 'updated_at' => now(),
             ]);
 
-        $acuse = $this->acuseDelDocumento($documentType, $documentId, $channel);
+        $acuse = $this->acuseDelDocumento($documentType, $documentId, $channel, $messageType);
 
         if ($acuse === null) {
             throw new DomainException(DomainErrorCode::DELIVERY_DIAGNOSTICO_ACUSE_NO_ESCRITO, [
@@ -305,18 +317,23 @@ final readonly class DocumentDelivery
     }
 
     /**
-     * ¿LLEGO la entrega de ese documento por ese canal?
+     * ¿LLEGO la entrega de ese mensaje por ese canal?
      *
      * Y SOLO EL TRANSPORTE LO DICE: `sent` es lo unico que se sabe. No hay
      * confirmacion de entrega, asi que la pregunta es "lo acepto el
      * transporte", no "llego a destino".
+     *
+     * Y EL MENSAJE ENTRA EN LA PREGUNTA: el aviso del alta y el aviso de la
+     * caducidad son dos mensajes del mismo documento, y la pregunta es de
+     * CUAL de ellos.
      */
-    public function llego(string $documentType, int $documentId, string $channel): bool
+    public function llego(string $documentType, int $documentId, string $channel, string $messageType): bool
     {
         return $this->connection->table('document_deliveries')
             ->where('document_type', $documentType)
             ->where('document_id', $documentId)
             ->where('channel', $channel)
+            ->where('message_type', $messageType)
             ->where('status', self::ESTADO_SENT)
             ->exists();
     }
@@ -330,14 +347,15 @@ final readonly class DocumentDelivery
     }
 
     /**
-     * El ACUSE de un documento y un canal.
+     * El ACUSE de un documento, un canal y un mensaje.
      */
-    public function acuseDelDocumento(string $documentType, int $documentId, string $channel): ?object
+    public function acuseDelDocumento(string $documentType, int $documentId, string $channel, string $messageType): ?object
     {
         return $this->connection->table('document_deliveries')
             ->where('document_type', $documentType)
             ->where('document_id', $documentId)
             ->where('channel', $channel)
+            ->where('message_type', $messageType)
             ->first();
     }
 }

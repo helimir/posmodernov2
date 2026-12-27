@@ -27,6 +27,9 @@ use Illuminate\Support\Carbon;
  * solicitudes pendientes ni contra una persona que ya existe), y se compara
  * SIN DISTINGUIR MAYUSCULAS, porque `Juan@X.com` y `juan@x.com` son el mismo
  * correo y dos solicitudes de el serian la misma persona pidiendo dos veces.
+ * Y UNA SOLICITUD YA DECIDIDA LIBERA EL CORREO: lo que se bloquea es la
+ * peticion que AUN ESPERA y la persona que YA ESTA DENTRO, no la persona que
+ * una vez pregunto.
  *
  * Y UNA APROBACION ES UN HECHO QUE SE ESCRIBE UNA VEZ: la escritura lleva el
  * estado, asi que dos aprobaciones a la vez no pueden pasar las dos, y una
@@ -70,7 +73,9 @@ final readonly class EnrollmentRequests
      * porque esta tabla la escribe una puerta SIN SESION.
      *
      * @throws DomainException Cuando el nombre esta vacio, el correo no es un
-     *                         correo, o el correo ya esta en uso.
+     *                         correo, o el correo ya esta en uso (por una
+     *                         solicitud PENDIENTE o por una persona que ya
+     *                         existe).
      */
     public function create(string $name, string $email): int
     {
@@ -350,14 +355,24 @@ final readonly class EnrollmentRequests
     /**
      * ¿Este CORREO ya esta en uso?
      *
-     * Y LOS DOS LUGARES: una solicitud pendiente con ese correo, y una
+     * Y LOS DOS LUGARES: una solicitud PENDIENTE con ese correo, y una
      * persona que ya existe con ese correo. Y SIN DISTINGUIR MAYUSCULAS: el
      * correo es la identidad de la persona, y `Juan@X.com` y `juan@x.com` son
      * el mismo correo.
+     *
+     * Y SOLO LAS PENDIENTES, Y NO POR CASUALIDAD: lo que se bloquea es la
+     * persona que YA ESTA DENTRO (una persona que existe) y la peticion que
+     * AÚN ESPERA (una solicitud pendiente). Una solicitud YA DECIDIDA (rechazada
+     * o caducada) es un hecho cerrado: la persona pidio el alta, se le
+     * respondio, y puede volver a pedirlo cuando quiera. Bloquearla seria una
+     * condena sin fin, y no es lo que dice el dominio (la clase dice "ni entre
+     * solicitudes PENDIENTES"), ni lo que dice la base de datos (su indice unico
+     * es PARCIAL: solo mira las pendientes).
      */
     private function correoEnUso(string $correo): bool
     {
         $enSolicitudes = $this->connection->table('enrollment_requests')
+            ->where('status', EnrollmentRequestStatus::Pending->value)
             ->whereRaw('lower(email) = ?', [$correo])
             ->exists();
 

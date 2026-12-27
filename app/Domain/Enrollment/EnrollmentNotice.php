@@ -28,9 +28,9 @@ use Throwable;
  * existia en el sistema: el aviso habla de la solicitud, no del sistema.
  *
  * Y EL ACUSE lo dice la tabla general (`document_deliveries`): una fila por
- * (documento, canal). El tipo de documento es `enrollment_request`, y por eso
- * el correo de la cotizacion puede adoptar la misma machinery sin tocar una
- * linea.
+ * (documento, canal, mensaje). El tipo de documento es `enrollment_request`
+ * y el tipo de mensaje es `registration`, y por eso el correo de la
+ * cotizacion puede adoptar la misma machinery sin tocar una linea.
  */
 final readonly class EnrollmentNotice
 {
@@ -38,6 +38,15 @@ final readonly class EnrollmentNotice
      * El TIPO de documento del acuse: la solicitud de alta.
      */
     public const TIPO_DOCUMENTO = 'enrollment_request';
+
+    /**
+     * El TIPO de MENSAJE del acuse: el aviso del ALTA.
+     *
+     * Y POR QUE EL MENSAJE TAMBIEN ENTRA EN LA CLAVE: un documento puede
+     * tener varios mensajes por el mismo canal (este y el aviso de la
+     * caducidad), y cada uno necesita su fila para decir si llego.
+     */
+    public const TIPO_MENSAJE = 'registration';
 
     public function __construct(
         private Connection $connection,
@@ -83,6 +92,7 @@ final readonly class EnrollmentNotice
             self::TIPO_DOCUMENTO,
             $requestId,
             DocumentDelivery::CANAL_CORREO,
+            self::TIPO_MENSAJE,
             $correo
         );
 
