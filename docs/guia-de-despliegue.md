@@ -371,7 +371,7 @@ y son ocho tareas:
 | `ops:emit-fiscal` | cada cinco minutos | Reproduce la emisión de lo pendiente (sin quemar el correlativo) |
 | `ops:deliver-receipts` | cada cinco minutos | Reproduce la entrega de los comprobantes sin acuse |
 | `ops:deliver-enrollment-notices` | cada cinco minutos | Reproduce el aviso del alta a quien la pidió |
-| `ops:expire-enrollment-requests` | cada cinco minutos | Cierra las solicitudes de alta vencidas: las cierra el tiempo, sin autor |
+| `ops:expire-enrollment-requests` | cada cinco minutos | Cierra las solicitudes de alta vencidas: las cierra el tiempo, sin autor, y avisa a quien las pidió de que caducaron |
 | `ops:backup` | cada noche, a las 02:00 | Respalda la base y purga los respaldos viejos |
 | `ops:audit-purge` | cada noche, a las 03:00 | Purga la auditoría que pasa de un año |
 
