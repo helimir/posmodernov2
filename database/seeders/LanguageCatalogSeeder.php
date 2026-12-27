@@ -2574,6 +2574,37 @@ class LanguageCatalogSeeder extends Seeder
             'users.index.create_error' => ['The person could not be created.', 'No se pudo crear la persona.'],
             'users.index.created' => ['The person has been created.', 'La persona se ha creado.'],
 
+            // La COLA de las solicitudes de alta (F3-72-c): las que esperan
+            // una DECISION.
+            'users.index.queue_title' => ['Pending requests', 'Solicitudes pendientes'],
+            'users.index.queue_body' => [
+                'The requests that are waiting for a decision. Approving one installs the person with the role, the stores and the credentials you write; rejecting one leaves its reason.',
+                'Las solicitudes que esperan una decisión. Aprobar una instala a la persona con el rol, las tiendas y las credenciales que escribas; rechazarla deja su motivo.',
+            ],
+            'users.index.queue_empty' => ['There are no pending requests.', 'No hay solicitudes pendientes.'],
+            'users.index.requested_at' => ['Requested on', 'Pedida el'],
+            'users.index.expires_at' => ['Expires on', 'Caduca el'],
+            'users.index.approve' => ['Approve', 'Aprobar'],
+            'users.index.reject' => ['Reject', 'Rechazar'],
+            'users.index.approve_title' => ['Approve the request', 'Aprobar la solicitud'],
+            'users.index.approve_body' => [
+                'The person is installed with the role, the stores and the password you write here: the request only brought a name and an email.',
+                'La persona se instala con el rol, las tiendas y la contraseña que escribas: la solicitud solo trajo un nombre y un correo.',
+            ],
+            'users.index.approve_stores_hint' => [
+                'At least one store: a person without a store cannot charge.',
+                'Al menos una tienda: una persona sin tienda no puede cobrar.',
+            ],
+            'users.index.approve_error' => ['The request could not be approved.', 'No se pudo aprobar la solicitud.'],
+            'users.index.approved' => ['The request has been approved.', 'La solicitud se ha aprobado.'],
+            'users.index.reject_title' => ['Reject the request', 'Rechazar la solicitud'],
+            'users.index.reject_body' => [
+                'A rejection without a reason says nothing to whoever asked for the access.',
+                'Un rechazo sin motivo no le dice nada a quien pidió el acceso.',
+            ],
+            'users.index.reject_error' => ['The request could not be rejected.', 'No se pudo rechazar la solicitud.'],
+            'users.index.rejected' => ['The request has been rejected.', 'La solicitud se ha rechazado.'],
+
             // ---------------------------------------------------------------
             // `stores.*`: el copy de esta area (F3-71-b3).
             // ---------------------------------------------------------------
