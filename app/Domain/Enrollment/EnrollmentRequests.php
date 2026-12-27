@@ -5,6 +5,7 @@ namespace App\Domain\Enrollment;
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
 use Illuminate\Database\Connection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -350,6 +351,59 @@ final readonly class EnrollmentRequests
         }
 
         return $fila;
+    }
+
+    /**
+     * LAS SOLICITUDES QUE CERRO EL TIEMPO: las cerradas por el paso del
+     * plazo, sin autor y sin motivo.
+     *
+     * Y SON LAS QUE AVISA EL AVISO DE LA CADUCIDAD: a quien la cerro el
+     * tiempo hay que decirle que caduco, porque el aviso del alta (F3-73-b)
+     * le dijo que esperaba y nadie le dijo despues que ya no esperaba nada.
+     *
+     * Y EL CRITERIO esta en un solo sitio (`criterioDeCaducidad()`), para que
+     * la lista y la pregunta no puedan divergir.
+     *
+     * @return list<int>
+     */
+    public function cerradasPorCaducidad(): array
+    {
+        $ids = $this->criterioDeCaducidad($this->connection->table('enrollment_requests'))
+            ->orderBy('id')
+            ->pluck('id');
+
+        return array_map(static fn ($id): int => (int) $id, $ids->all());
+    }
+
+    /**
+     * ¿LA CERRO EL TIEMPO esa solicitud?
+     *
+     * Y EL MISMO CRITERIO que `cerradasPorCaducidad()`: cerrada, sin autor y
+     * sin motivo. Un rechazo SIEMPRE lleva motivo (el dominio lo exige) y un
+     * cierre por caducidad NUNCA lo lleva: la cerro el tiempo, y un motivo
+     * inventado es una mentira con fecha.
+     */
+    public function laCerroElTiempo(int $id): bool
+    {
+        return $this->criterioDeCaducidad($this->connection->table('enrollment_requests'))
+            ->where('id', $id)
+            ->exists();
+    }
+
+    /**
+     * EL CRITERIO DE "LA CERRO EL TIEMPO", en una sola forma.
+     *
+     * Y SON TRES CONDICIONES: cerrada, SIN AUTOR y SIN MOTIVO. Y POR QUE
+     * TRES: un rechazo lleva siempre un motivo y (casi) siempre un autor, y
+     * un cierre por caducidad no lleva ninguno de los dos: no fue una
+     * persona quien la rechazo.
+     */
+    private function criterioDeCaducidad(Builder $consulta): Builder
+    {
+        return $consulta
+            ->where('status', EnrollmentRequestStatus::Rejected->value)
+            ->whereNull('decided_by')
+            ->whereNull('rejection_reason');
     }
 
     /**
