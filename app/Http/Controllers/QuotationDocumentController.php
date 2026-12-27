@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Exceptions\DomainException;
 use App\Domain\Quotation\QuotationDelivery;
-use App\Domain\Quotation\QuotationExpiry;
+use App\Domain\Quotation\QuotationDocument;
 use App\Domain\Quotation\QuotationRenderer;
 use App\Domain\Quotation\QuotationTemplate;
 use App\Models\PrintJob;
@@ -14,16 +14,10 @@ use App\Print\PrintJobDispatcher;
 use App\Print\QuotationPrintPayload;
 use App\Support\Audit\AuditWriter;
 use App\Support\I18n\TranslationCatalog;
-use App\Support\Pos\PosBudget;
-use App\Support\Pos\PosContext;
-use App\Support\Pos\PosCurrency;
-use App\Support\Pos\PosQuotationLines;
-use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\URL;
 use RuntimeException;
 
 /**
@@ -53,10 +47,8 @@ final class QuotationDocumentController extends Controller
     public function __construct(
         private readonly Connection $connection,
         private readonly QuotationRenderer $renderer,
-        private readonly QuotationExpiry $expiry,
+        private readonly QuotationDocument $document,
         private readonly QuotationDelivery $delivery,
-        private readonly PosBudget $budget,
-        private readonly PosCurrency $currency,
         private readonly PrintJobDispatcher $dispatcher,
     ) {}
 
@@ -130,17 +122,13 @@ final class QuotationDocumentController extends Controller
         }
 
         try {
-            $plantilla = $this->plantilla($quotation);
-
-            $url = URL::temporarySignedRoute(
-                'cotizaciones.publico',
-                now()->addDays(30),
-                ['quotation' => $quotation],
-            );
-
             // EL DOMINIO encola el correo y deja el acuse: la puerta no sabe
-            // de filas de acuse, solo de un correo que sale.
-            $acuse = $this->delivery->send($quotation, $correo, $plantilla, $url);
+            // de filas de acuse, solo de un correo que sale. Y EL CORREO SE
+            // COMPOSE AL ENVIAR: el trabajo lleva solo el acuse, y el modelo
+            // (y el enlace firmado) se leen cuando el correo sale. Asi el
+            // reproductor puede volver a mandarlo sin llevar el modelo en su
+            // carga util.
+            $acuse = $this->delivery->send($quotation, $correo);
         } catch (DomainException $fallo) {
             return response()->json(['errorMsg' => $this->mensajeDelDominio($fallo)], 422);
         } catch (RuntimeException $fallo) {
@@ -163,7 +151,7 @@ final class QuotationDocumentController extends Controller
             'quotation',
             $quotation,
             [
-                'reference_no' => $plantilla->referenceNo,
+                'reference_no' => (string) $modelo->reference_no,
                 'recipient' => $correo,
             ],
             (int) $modelo->store_id
@@ -277,61 +265,20 @@ final class QuotationDocumentController extends Controller
 
     /**
      * EL MODELO del documento: la cotizacion con el desglose del motor.
+     *
+     * Y LO COMPOSE EL DOMINIO: el papel, el correo y el REPRODUCTOR toman
+     * todos el mismo modelo, y un correo rehecho con otro modelo seria un
+     * correo que no es el papel.
+     *
+     * Y EL ALCANCE ES EL DE LA TIENDA, Y LO DICE LA PUERTA: una cotizacion
+     * de otra tienda no existe para quien pregunta. Un 404, no un 403: no se
+     * le dice que existe. Y el 404 lo dice la puerta, no el dominio: el
+     * dominio habla codigos.
      */
     private function plantilla(int $quotation): QuotationTemplate
     {
-        $modelo = Quotation::query()
-            ->with(['customer:id,name,tax_id'])
-            ->with('store:id,name')
-            ->with('items.product:id,code,name')
-            ->find($quotation);
+        abort_if(Quotation::query()->find($quotation) === null, 404);
 
-        abort_if($modelo === null, 404);
-
-        $storeId = (int) $modelo->store_id;
-
-        $zona = (new PosContext($this->connection))->timezoneOf($storeId);
-
-        $emitido = $modelo->issued_at;
-
-        $instante = $emitido === null
-            ? new DateTimeImmutable('now', $zona)
-            : $emitido->copy()->setTimezone($zona)->toDateTimeImmutable();
-
-        $lineas = [];
-
-        foreach ($modelo->items as $item) {
-            $lineas[] = [
-                'product_id' => (int) $item->product_id,
-                'quantity' => (string) $item->quantity,
-                'unit_price' => (string) $item->unit_price,
-                'discount' => (string) $item->discount,
-            ];
-        }
-
-        $totales = $this->budget->quoteDetallada(
-            $storeId,
-            (int) $modelo->series_id,
-            $instante,
-            PosQuotationLines::deCobro($lineas),
-        );
-
-        $moneda = $this->currency->forSeries((int) $modelo->series_id);
-
-        $caducada = $this->expiry->isExpired(
-            $modelo->valid_until === null ? '' : $modelo->valid_until->format('Y-m-d'),
-            // EL RELOJ DE LA TIENDA, LEIDO AHORA: el papel dice si la oferta
-            // caducó con el dia de la tienda de ESTA peticion.
-            $this->expiry->businessDateOf($storeId),
-        );
-
-        return QuotationTemplate::fromQuotation(
-            $this->connection,
-            (int) $modelo->id,
-            $totales,
-            (string) ($modelo->store?->name ?? ''),
-            (string) $moneda['code'],
-            $caducada,
-        );
+        return $this->document->model($quotation);
     }
 }

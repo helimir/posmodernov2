@@ -78,9 +78,11 @@ final readonly class QuotationDelivery
     /**
      * Encola el correo de una cotizacion, y deja su acuse.
      *
-     * Y EL CONTENIDO DEL CORREO son los DATOS del papel (el mismo motor, la
-     * misma cifra) y el ENLACE FIRMADO: el correo no lleva la cotizacion
-     * adjunta, la apunta.
+     * Y EL CORREO NO VIAJA EN LA CARGA UTIL: el trabajo lleva solo el acuse, y
+     * compone el correo al enviarlo (con el modelo del documento, que se lee
+     * de la base). Asi el REPRODUCTOR puede volver a encolar el correo de una
+     * cotizacion sin necesitar el modelo, y el correo sale con la cifra que se
+     * compone al enviar y no con una foto del momento del encolado.
      *
      * Y SI LA COLA ESTA CAIDA, NO SE PROPAGA: la cotizacion ya existe y no se
      * deshace. El fallo queda en el acuse, que es donde queda todo.
@@ -88,12 +90,8 @@ final readonly class QuotationDelivery
      * @return int|null El identificador del acuse, o `null` si la cola esta
      *                  caida (el fallo queda escrito en el acuse).
      */
-    public function send(
-        int $quotationId,
-        string $address,
-        QuotationTemplate $plantilla,
-        string $documentUrl,
-    ): ?int {
+    public function send(int $quotationId, string $address): ?int
+    {
         $acuse = $this->delivery->abrir(
             self::TIPO_DOCUMENTO,
             $quotationId,
@@ -103,11 +101,7 @@ final readonly class QuotationDelivery
         );
 
         try {
-            $this->bus->dispatch(new DeliverQuotationMail(
-                (int) $acuse->id,
-                $plantilla,
-                $documentUrl,
-            ));
+            $this->bus->dispatch(new DeliverQuotationMail((int) $acuse->id));
         } catch (DomainException $fallo) {
             // EL FALLO TIPADO NO SE TRAGA: su codigo se pierde si se mezcla
             // con el generico (F3-24).
