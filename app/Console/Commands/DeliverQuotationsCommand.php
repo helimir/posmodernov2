@@ -154,13 +154,13 @@ class DeliverQuotationsCommand extends Command
                     DocumentDelivery::ESTADO_PENDIENTE,
                     DocumentDelivery::ESTADO_FAILED,
                 ])
-                ->orWhere(function (Builder $consulta): void {
-                    // El acuse EN CURSO cuyo LEASE CADUCO: el proceso
-                    // murio en pleno envio.
-                    $consulta->where('document_deliveries.status', DocumentDelivery::ESTADO_SENDING)
-                        ->whereNotNull('document_deliveries.lease_expires_at')
-                        ->where('document_deliveries.lease_expires_at', '<', now());
-                });
+                    ->orWhere(function (Builder $consulta): void {
+                        // El acuse EN CURSO cuyo LEASE CADUCO: el proceso
+                        // murio en pleno envio.
+                        $consulta->where('document_deliveries.status', DocumentDelivery::ESTADO_SENDING)
+                            ->whereNotNull('document_deliveries.lease_expires_at')
+                            ->where('document_deliveries.lease_expires_at', '<', now());
+                    });
             })
             ->distinct();
     }
