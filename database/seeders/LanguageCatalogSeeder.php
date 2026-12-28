@@ -2915,6 +2915,20 @@ class LanguageCatalogSeeder extends Seeder
                 'The order {order} cannot be charged: it is {status}.',
                 'El pedido {order} no se puede cobrar: está {status}.',
             ],
+            // ------------------------------------------------------------------
+            // `orders.*`: la PANTALLA del pedido (F3-67-e). El backoffice del
+            // compromiso comercial del cliente.
+            // ------------------------------------------------------------------
+            'orders.index.title' => ['Orders', 'Pedidos'],
+            'orders.index.count_one' => ['order', 'pedido'],
+            'orders.index.count_many' => ['orders', 'pedidos'],
+            'orders.index.empty' => ['There are no orders to show.', 'No hay pedidos que mostrar.'],
+            'orders.index.filter_status' => ['Status', 'Estado'],
+            'orders.index.all_statuses' => ['All statuses', 'Todos los estados'],
+            'orders.status.placed' => ['Received', 'Recibido'],
+            'orders.status.confirmed' => ['Confirmed', 'Confirmado'],
+            'orders.status.converted' => ['Charged', 'Cobrado'],
+            'orders.status.cancelled' => ['Cancelled', 'Cancelado'],
             'domain.gift_card.inexistente' => [
                 'The gift card {card} does not exist in this store.',
                 'La tarjeta de regalo {card} no existe en esta tienda.',

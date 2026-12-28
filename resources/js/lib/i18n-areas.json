@@ -125,6 +125,10 @@
         "common",
         "numeration"
     ],
+    "orders/index": [
+        "common",
+        "orders"
+    ],
     "pos/index": [
         "common",
         "pos"

@@ -7,6 +7,7 @@ use App\Domain\Order\OrderInput;
 use App\Domain\Order\OrderLineInput;
 use App\Domain\Order\OrderService;
 use App\Domain\Order\OrderStatus;
+use App\Models\Order;
 use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosCartValidator;
@@ -14,6 +15,8 @@ use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
+use Inertia\Response;
 use RuntimeException;
 
 /**
@@ -40,11 +43,87 @@ use RuntimeException;
  */
 class OrderController extends StoreContextController
 {
+    /**
+     * Cuantos pedidos trae cada pagina.
+     */
+    private const POR_PAGINA = 25;
+
     public function __construct(
         Connection $connection,
         private readonly OrderService $orders,
     ) {
         parent::__construct($connection);
+    }
+
+    /**
+     * LA LISTA de los pedidos: el compromiso comercial del cliente y lo que
+     * fue de el.
+     *
+     * Y LA LISTA TRAE TODOS, tambien los cancelados: un pedido cancelado es
+     * un hecho, y un hecho que no se puede consultar no se puede defender. Lo
+     * que acota es el filtro por estado.
+     *
+     * El CONTRATO de los props es el de `resources/js/pages/orders/index.tsx`:
+     *
+     *  - `orders`: lista de `{ id, reference_no, status, business_date,
+     *    placed_at, customer, items }`.
+     *  - `filters`: `{ status, customer_id }`, tal y como se aplican.
+     *  - `pagination`: `{ page, per_page, total, last_page }`.
+     */
+    public function index(Request $request): Response
+    {
+        $filtroEstado = $this->filtroDeEstado($request);
+        $filtroCliente = $this->filtroDeCliente($request);
+        $pagina = $this->pagina($request);
+
+        $consulta = Order::query()->with(['customer:id,name']);
+
+        if ($filtroEstado !== '') {
+            $consulta->where('status', $filtroEstado);
+        }
+
+        if ($filtroCliente !== null) {
+            $consulta->where('customer_id', $filtroCliente);
+        }
+
+        $total = (clone $consulta)->count();
+
+        $pedidos = $consulta
+            ->orderByDesc('business_date')
+            ->orderByDesc('id')
+            ->forPage($pagina, self::POR_PAGINA)
+            ->get();
+
+        $filas = [];
+
+        foreach ($pedidos as $pedido) {
+            $filas[] = [
+                'id' => (int) $pedido->id,
+                'reference_no' => (string) $pedido->reference_no,
+                'status' => (string) $pedido->status,
+                'business_date' => $pedido->business_date?->format('Y-m-d'),
+                'placed_at' => $pedido->placed_at?->format('Y-m-d H:i:s'),
+                'customer' => [
+                    'id' => (int) $pedido->customer_id,
+                    'name' => (string) ($pedido->customer?->name ?? ''),
+                ],
+                'items' => $pedido->items()->count(),
+            ];
+        }
+
+        return Inertia::render('orders/index', [
+            'orders' => $filas,
+            'filters' => [
+                'status' => $filtroEstado,
+                'customer_id' => $filtroCliente,
+            ],
+            'pagination' => [
+                'page' => $pagina,
+                'per_page' => self::POR_PAGINA,
+                'total' => $total,
+                'last_page' => max(1, (int) ceil($total / self::POR_PAGINA)),
+            ],
+        ]);
     }
 
     /**
@@ -247,5 +326,43 @@ class OrderController extends StoreContextController
         }
 
         return mb_substr($nota, 0, 2000);
+    }
+
+    /**
+     * El FILTRO de estado: uno que existe, o ninguno.
+     */
+    private function filtroDeEstado(Request $request): string
+    {
+        $estado = $request->query('status');
+
+        if (! is_string($estado)) {
+            return '';
+        }
+
+        return in_array($estado, OrderStatus::filtros(), true) ? $estado : '';
+    }
+
+    /**
+     * El FILTRO de cliente.
+     */
+    private function filtroDeCliente(Request $request): ?int
+    {
+        $cliente = $request->query('customer_id');
+
+        if (! is_numeric($cliente)) {
+            return null;
+        }
+
+        return max(1, (int) $cliente);
+    }
+
+    /**
+     * La PAGINA de la peticion.
+     */
+    private function pagina(Request $request): int
+    {
+        $pagina = $request->query('page');
+
+        return is_numeric($pagina) ? max(1, (int) $pagina) : 1;
     }
 }

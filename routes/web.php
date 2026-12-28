@@ -335,6 +335,14 @@ Route::middleware(['auth'])->group(function () {
     //
     // Y FACTURARLO NO ES UN PERMISO DEL PEDIDO: es COBRAR, y por eso exige
     // `sales.create` (la caja, `caja/cobrar` con `order_id`).
+    // LA LISTA DEL PEDIDO: el backoffice del compromiso comercial.
+    //
+    // ES UNA PANTALLA DE GESTION, y por eso tiene SU permiso (`order.read`).
+    // Y EL ALCANCE lo pone el propio modelo (`StoreScope`): un pedido de otra
+    // tienda es un 404, no se le dice que existe.
+    Route::get('pedidos', [OrderController::class, 'index'])
+        ->middleware('permission:order.read')
+        ->name('pedidos.index');
     Route::post('pedidos', [OrderController::class, 'store'])
         ->middleware('permission:order.create')
         ->name('pedidos.store');
