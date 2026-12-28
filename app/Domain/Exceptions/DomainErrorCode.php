@@ -178,6 +178,9 @@ final class DomainErrorCode
     // invariante del codigo).
     // -----------------------------------------------------------------------
 
+    /** El prestamo NO EXISTE (o es de otra tienda). */
+    public const LOAN_INEXISTENTE = 'domain.loan.inexistente';
+
     /** El prestamo NO TIENE CLIENTE: un credito sin destinatario no es un credito. */
     public const LOAN_SIN_CLIENTE = 'domain.loan.sin_cliente';
 
@@ -198,6 +201,15 @@ final class DomainErrorCode
 
     /** El prestamo NO TIENE CUOTAS: un numero de cuotas que no vale no es un plan de cobro. */
     public const LOAN_SIN_CUOTAS = 'domain.loan.sin_cuotas';
+
+    /** El prestamo YA ESTA ACTIVO: el dinero ya salio de la caja. */
+    public const LOAN_YA_ACTIVO = 'domain.loan.ya_activo';
+
+    /** El prestamo NO SE PUEDE ACTIVAR: ya esta saldado o ya esta cerrado. */
+    public const LOAN_NO_ACTIVABLE = 'domain.loan.no_activable';
+
+    /** El PLAN DE CUENTAS de la tienda no declara la cuenta que el prestamo necesita. */
+    public const LOAN_SIN_CUENTA_ROL = 'domain.loan.sin_cuenta_rol';
 
     /**
      * El DIAGNOSTICO del prestamo: el importe que llega como `float` (un
@@ -1317,6 +1329,7 @@ final class DomainErrorCode
             self::ORDER_YA_CONVERTIDO => true,
             self::ORDER_NO_CONVERTIBLE => true,
 
+            self::LOAN_INEXISTENTE => true,
             self::LOAN_SIN_CLIENTE => true,
             self::LOAN_CLIENTE_INEXISTENTE => true,
             self::LOAN_PRINCIPAL_NO_POSITIVO => true,
@@ -1324,6 +1337,9 @@ final class DomainErrorCode
             self::LOAN_INTERES_NEGATIVO => true,
             self::LOAN_IMPORTE_NO_NUMERO => true,
             self::LOAN_SIN_CUOTAS => true,
+            self::LOAN_YA_ACTIVO => true,
+            self::LOAN_NO_ACTIVABLE => true,
+            self::LOAN_SIN_CUENTA_ROL => true,
             self::LOAN_DIAGNOSTICO_IMPORTE_NO_TEXTO => true,
 
             self::GIFT_CARD_INEXISTENTE => true,

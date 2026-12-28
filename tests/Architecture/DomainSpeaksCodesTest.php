@@ -149,6 +149,12 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * no es un numero y el que no tiene cuotas) y una de DIAGNOSTICO (el importe
  * que llega como float). Siete son de COPY (las ve alguien en la pantalla del
  * prestamo) y una es de DIAGNOSTICO (solo la ve el operador en la consola).
+ *
+ * Y LA F3-68-d (EL DINERO DEL PRESTAMO SALE) SUMO CINCO: el prestamo que no
+ * existe, el que ya esta activo (dos veces: la que lo dice antes de dar el
+ * dinero y la que lo dice cuando otra caja lo dio primero), el que no se puede
+ * activar y el plan de cuentas que no declara la cuenta que el prestamo
+ * necesita. Todas son de COPY: las ve alguien en la pantalla del prestamo.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
@@ -172,9 +178,12 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
     //    sumo las OCHO del PRESTAMO (el que no tiene cliente, el cliente que no
     //    es de la tienda, el principal que no es positivo, el interes que no es
     //    un numero, el interes que es negativo, el importe que no es un numero
-    //    y el que no tiene cuotas, mas el diagnostico del importe float).
-    expect($inventario['total'])->toBe(310)
-        ->and($inventario['copy'])->toBe(268)
+    //    y el que no tiene cuotas, mas el diagnostico del importe float); y la
+    //    F3-68-d sumo las CINCO del DINERO QUE SALE (el que no existe, el que
+    //    ya esta activo dos veces, el que no se puede activar y el plan de
+    //    cuentas sin la cuenta).
+    expect($inventario['total'])->toBe(315)
+        ->and($inventario['copy'])->toBe(273)
         ->and($inventario['diagnostico'])->toBe(42)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 

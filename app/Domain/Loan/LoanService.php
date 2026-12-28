@@ -2,12 +2,16 @@
 
 namespace App\Domain\Loan;
 
+use App\Domain\Accounting\CashRegisterService;
+use App\Domain\Accounting\LedgerWriter;
+use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Credit\QuotaSchedule;
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
+use DateTimeImmutable;
 use Illuminate\Database\Connection;
 
 /**
@@ -34,9 +38,10 @@ use Illuminate\Database\Connection;
  *
  * Y LO QUE NO HACE, Y POR QUE:
  *
- *  - NO MUEVE EL DINERO: el alta es el PACTO, y el dinero sale cuando el
- *    prestamo se ACTIVA (un acto aparte, con su permiso y su asiento).
- *  - NO ESCRIBE ASIENTOS: un acuerdo no es un hecho contable.
+ *  - NO COBRA EN EL ALTA: el alta es el PACTO. El dinero sale de la caja
+ *    cuando el prestamo se ACTIVA (un acto aparte, con su permiso y su
+ *    asiento), y hasta entonces no hay caja que mover.
+ *  - NO ESCRIBE ASIENTOS AL CONCEDER: un acuerdo no es un hecho contable.
  *  - NO BORRA: un prestamo se cancela, con su motivo.
  *
  * Los importes viajan como TEXTO decimal (`'120.0000'`), nunca como float.
@@ -56,7 +61,11 @@ final readonly class LoanService
     /** La escala de las columnas: `numeric(25,4)`. */
     private const SCALE = 4;
 
-    public function __construct(private Connection $connection) {}
+    public function __construct(
+        private Connection $connection,
+        private CustomerBalanceService $balances,
+        private LedgerWriter $ledger,
+    ) {}
 
     /**
      * CONCEDE el prestamo: el pacto, con su numero de cuotas y su calendario.
@@ -171,6 +180,20 @@ final readonly class LoanService
 
             $this->connection->table('loan_schedules')->insert($filas);
 
+            // LA REFERENCIA: la que se le da, o una que la tienda puede
+            // CITAR. Un prestamo sin referencia no se puede nombrar en una
+            // traza, y una traza sin nombre no se puede defender.
+            $referencia = $input->referenceNo === null || trim($input->referenceNo) === ''
+                ? 'PREST-'.$loanId
+                : trim($input->referenceNo);
+
+            if ($referencia !== ($input->referenceNo ?? '')) {
+                $this->connection->table('loans')->where('id', $loanId)->update([
+                    'reference_no' => $referencia,
+                    'updated_at' => now(),
+                ]);
+            }
+
             return new LoanOutcome(
                 loanId: $loanId,
                 status: LoanStatus::Draft->value,
@@ -181,9 +204,224 @@ final readonly class LoanService
                 total: $calculo->total(),
                 installmentCount: $calculo->count(),
                 quota: $calculo->quota(),
-                referenceNo: $input->referenceNo,
+                referenceNo: $referencia,
             );
         });
+    }
+
+    /**
+     * ACTIVA el prestamo: el dinero SALE de la caja.
+     *
+     * REGLAS que fija este metodo:
+     *
+     *  1. Solo se ACTIVA un prestamo en BORRADOR: el activo ya tiene el
+     *     dinero fuera, el pagado ya esta saldado y el cancelado ya esta
+     *     cerrado. El estado dice lo que se puede hacer (`LoanStatus`).
+     *  2. LA CAJA DEL DIA tiene que estar ABIERTA: el dinero sale de ella, y
+     *     un movimiento de una caja que no existe mueve un saldo que no hay.
+     *  3. LA DEUDA DEL CLIENTE SUBE el total: el prestamo es una deuda que
+     *     nace, y el libro del cliente lo registra con su propio tipo (`loan`).
+     *  4. EL ASIENTO es de tipo `loan`: la cartera debita el total (la deuda
+     *     es real), la caja acredita el principal (el dinero sale) y los
+     *     ingresos acreditan el interes (lo que la tienda gana). Los tres
+     *     importes van en POSITIVO: el signo lo lleva la cuenta.
+     *  5. El prestamo, el movimiento del cliente y el asiento se escriben en
+     *     la MISMA transaccion: un prestamo sin su deuda, o una deuda sin su
+     *     prestamo, son dos hechos a medias.
+     *
+     * @param  int  $loanId  El prestamo que se activa.
+     * @param  int  $storeId  La TIENDA del prestamo.
+     * @param  DateTimeImmutable  $businessDate  La FECHA DE NEGOCIO del movimiento.
+     * @param  DateTimeImmutable  $occurredAt  El instante del movimiento.
+     * @param  array<string, string>  $accounts  El plan de cuentas: rol => codigo.
+     * @param  int|null  $actorId  Quien da el dinero.
+     *
+     * @throws DomainException Cuando el prestamo no se puede activar.
+     */
+    public function activate(
+        int $loanId,
+        int $storeId,
+        DateTimeImmutable $businessDate,
+        DateTimeImmutable $occurredAt,
+        array $accounts,
+        ?int $actorId = null,
+    ): LoanOutcome {
+        $prestamo = $this->prestamoDeLaTienda($loanId, $storeId);
+
+        $estado = LoanStatus::tryFrom((string) $prestamo->status);
+
+        if ($estado === LoanStatus::Active) {
+            throw new DomainException(DomainErrorCode::LOAN_YA_ACTIVO, [
+                'loan' => $loanId,
+            ]);
+        }
+
+        if ($estado === null || ! $estado->esActivable()) {
+            throw new DomainException(DomainErrorCode::LOAN_NO_ACTIVABLE, [
+                'loan' => $loanId,
+                'status' => (string) $prestamo->status,
+            ]);
+        }
+
+        $caja = $this->cuenta($storeId, $accounts, 'cash');
+        $cartera = $this->cuenta($storeId, $accounts, 'receivable');
+
+        $calculo = QuotaSchedule::of(
+            (string) $prestamo->principal,
+            (string) $prestamo->interest_percentage,
+            (int) $prestamo->installment_count,
+        );
+
+        // EL INTERES es ingreso SOLO si lo hay: una linea a cero no es una
+        // linea contable, y el libro no admite lineas a cero. Asi que la
+        // cuenta de ingresos solo se pide cuando hay interes que reconocer.
+        $lineas = [
+            ['account' => $cartera, 'debit' => $calculo->total(), 'credit' => '0'],
+            ['account' => $caja, 'debit' => '0', 'credit' => $calculo->principal()],
+        ];
+
+        if ($calculo->interest() !== '0.0000') {
+            $lineas[] = [
+                'account' => $this->cuenta($storeId, $accounts, 'revenue'),
+                'debit' => '0',
+                'credit' => $calculo->interest(),
+            ];
+        }
+
+        // EL DINERO SALE DE LA CAJA: la caja del dia tiene que estar ABIERTA.
+        (new CashRegisterService($this->connection))->registerFor($storeId, $businessDate);
+
+        return $this->connection->transaction(function () use (
+            $prestamo,
+            $loanId,
+            $storeId,
+            $calculo,
+            $businessDate,
+            $occurredAt,
+            $lineas,
+            $actorId
+        ): LoanOutcome {
+            // 1. EL PRESTAMO pasa a ACTIVO. Y LA ESCRITURA ES CONDICIONAL: la
+            //    UPDATE solo afecta a un prestamo que sigue en borrador. Dos
+            //    personas que activen el mismo prestamo NO pueden dar el
+            //    dinero dos veces: la segunda espera al bloqueo de la primera,
+            //    ve que ya esta activo y falla.
+            $afectadas = $this->connection->table('loans')
+                ->where('id', $loanId)
+                ->where('store_id', $storeId)
+                ->where('status', LoanStatus::Draft->value)
+                ->update([
+                    'status' => LoanStatus::Active->value,
+                    'activated_at' => $occurredAt,
+                    'activated_by' => $actorId,
+                    'updated_at' => now(),
+                ]);
+
+            if ($afectadas === 0) {
+                throw new DomainException(DomainErrorCode::LOAN_YA_ACTIVO, [
+                    'loan' => $loanId,
+                ]);
+            }
+
+            // 2. LA DEUDA DEL CLIENTE: el prestamo sube lo que el cliente debe,
+            //    y el libro del cliente lo registra con su propio tipo.
+            $this->balances->registerLoan(
+                customerId: (int) $prestamo->customer_id,
+                storeId: $storeId,
+                amount: $calculo->total(),
+                referenceNo: (string) $prestamo->reference_no,
+                entryDate: $businessDate,
+            );
+
+            // 3. EL ASIENTO: la cartera debita el total (la deuda es real), la
+            //    caja acredita el principal (el dinero sale) y los ingresos
+            //    acreditan el interes (lo que la tienda gana).
+            $this->ledger->write(
+                entryType: 'loan',
+                storeId: $storeId,
+                occurredAt: $occurredAt,
+                businessDate: $businessDate,
+                lines: $lineas,
+                referenceType: 'loan',
+                referenceId: $loanId,
+                actorId: $actorId,
+                description: 'Prestamo '.(string) $prestamo->reference_no,
+            );
+
+            return new LoanOutcome(
+                loanId: $loanId,
+                status: LoanStatus::Active->value,
+                customerId: (int) $prestamo->customer_id,
+                businessDate: $businessDate->format('Y-m-d'),
+                principal: $calculo->principal(),
+                interest: $calculo->interest(),
+                total: $calculo->total(),
+                installmentCount: $calculo->count(),
+                quota: $calculo->quota(),
+                referenceNo: (string) $prestamo->reference_no,
+            );
+        });
+    }
+
+    /**
+     * El PRESTAMO de la TIENDA: el que se busca es el de la tienda ACTIVA.
+     *
+     * Y POR QUE LA TIENDA ENTRA EN LA BUSQUEDA: un prestamo es de una tienda,
+     * y el cajero de otra no lo ve ni lo puede cobrar. Para el que pregunta,
+     * un prestamo de otra tienda NO EXISTE.
+     *
+     * @throws DomainException Cuando el prestamo no existe.
+     */
+    private function prestamoDeLaTienda(int $loanId, int $storeId): object
+    {
+        $prestamo = $this->connection->table('loans')
+            ->where('id', $loanId)
+            ->where('store_id', $storeId)
+            ->first([
+                'loans.id as id',
+                'loans.store_id as store_id',
+                'loans.customer_id as customer_id',
+                'loans.reference_no as reference_no',
+                'loans.principal as principal',
+                'loans.interest_percentage as interest_percentage',
+                'loans.installment_count as installment_count',
+                'loans.date as date',
+                'loans.status as status',
+            ]);
+
+        if ($prestamo === null) {
+            throw new DomainException(DomainErrorCode::LOAN_INEXISTENTE, [
+                'loan' => $loanId,
+                'store' => $storeId,
+            ]);
+        }
+
+        return $prestamo;
+    }
+
+    /**
+     * La cuenta contable de un rol del plan de cuentas.
+     *
+     * Sin ella el prestamo NO se activa: un prestamo sin su asiento deja al
+     * cliente con una deuda que el libro de la tienda no conoce, y eso es
+     * PEOR que un prestamo que no se puede activar.
+     *
+     * @param  array<string, string>  $accounts
+     *
+     * @throws DomainException Cuando el plan de cuentas no declara la cuenta.
+     */
+    private function cuenta(int $storeId, array $accounts, string $role): string
+    {
+        $codigo = $accounts[$role] ?? null;
+
+        if ($codigo === null || trim($codigo) === '') {
+            throw new DomainException(DomainErrorCode::LOAN_SIN_CUENTA_ROL, [
+                'store' => $storeId,
+                'role' => $role,
+            ]);
+        }
+
+        return trim($codigo);
     }
 
     /**
