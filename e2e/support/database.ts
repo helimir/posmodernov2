@@ -489,9 +489,98 @@ export interface DeliveryAck {
 }
 
 /**
- * LA MARCA del acuse: lo que separa la salida de `tinker` del JSON.
+ * La MARCA del acuse: lo que separa la salida de `tinker` del JSON.
  */
 const MARCA_ACK = 'E2E_ACK:';
+
+/**
+ * EL PEDIDO RECIBIDO: la fila que el mostrador deja cuando el cliente pide.
+ *
+ * Y POR QUE SE ESCRIBE A MANO: la pantalla del pedido todavia no tiene el
+ * formulario de alta (el pedido se recibe por la API, y el formulario es otro
+ * trabajo), y el E2E tiene que poder mirar la LISTA y la FICHA de un pedido. La
+ * fila se pone con la MISMA forma que deja el dominio: con su numero, su
+ * cliente, su serie y su linea con su precio.
+ */
+export function pedidoRecebido(): { id: number; reference_no: string } {
+    const salida = php(`${GUARD}
+        $tienda = \\Illuminate\\Support\\Facades\\DB::table('stores')->where('code_name', 'DEMO')->first();
+
+        if ($tienda === null) {
+            fwrite(STDERR, "La tienda de demostracion no esta sembrada.\\n");
+
+            exit(2);
+        }
+
+        $serie = \\Illuminate\\Support\\Facades\\DB::table('fiscal_series')
+            ->where('store_id', $tienda->id)
+            ->where('series_role', 'order')
+            ->first();
+
+        if ($serie === null) {
+            fwrite(STDERR, "La tienda no tiene serie de pedidos.\\n");
+
+            exit(2);
+        }
+
+        $cliente = \\Illuminate\\Support\\Facades\\DB::table('customers')->first();
+
+        if ($cliente === null) {
+            fwrite(STDERR, "La base no tiene clientes.\\n");
+
+            exit(2);
+        }
+
+        $producto = \\Illuminate\\Support\\Facades\\DB::table('product_stores')
+            ->where('store_id', $tienda->id)
+            ->where('status', 'active')
+            ->first();
+
+        if ($producto === null) {
+            fwrite(STDERR, "La tienda no tiene productos.\\n");
+
+            exit(2);
+        }
+
+        $numero = (int) \\Illuminate\\Support\\Facades\\DB::table('orders')->count() + 1;
+        $referencia = 'PED-E2E-' . str_pad((string) $numero, 4, '0', STR_PAD_LEFT);
+
+        $id = \\Illuminate\\Support\\Facades\\DB::table('orders')->insertGetId([
+            'store_id' => $tienda->id,
+            'customer_id' => $cliente->id,
+            'series_id' => $serie->id,
+            'number' => $numero,
+            'reference_no' => $referencia,
+            'status' => 'placed',
+            'business_date' => now()->format('Y-m-d'),
+            'placed_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        \\Illuminate\\Support\\Facades\\DB::table('order_items')->insert([
+            'order_id' => $id,
+            'product_id' => $producto->product_id,
+            'quantity' => '2.0000',
+            'unit_price' => '25.0000',
+            'discount' => '0.0000',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        echo 'E2E_ACK:' . json_encode(['id' => (int) $id, 'reference_no' => $referencia]);
+    `).trim();
+
+    const posicion = salida.lastIndexOf(MARCA_ACK);
+
+    if (posicion === -1) {
+        throw new Error('El pedido no se pudo escribir.');
+    }
+
+    const json = salida.slice(posicion + MARCA_ACK.length).split('\n')[0].trim();
+
+    return JSON.parse(json) as { id: number; reference_no: string };
+}
 
 /**
  * EL ACUSE de una cotizacion, como lo ve la base.

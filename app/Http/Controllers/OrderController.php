@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Auth\Enums\Permission;
 use App\Domain\Exceptions\DomainException;
 use App\Domain\Order\OrderInput;
 use App\Domain\Order\OrderLineInput;
 use App\Domain\Order\OrderService;
 use App\Domain\Order\OrderStatus;
 use App\Models\Order;
+use App\Models\Sale;
 use App\Support\I18n\TranslationCatalog;
 use App\Support\Pos\PosAmount;
+use App\Support\Pos\PosBudget;
 use App\Support\Pos\PosCartValidator;
+use App\Support\Pos\PosContext;
+use App\Support\Pos\PosDocumentLines;
+use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -51,6 +57,7 @@ class OrderController extends StoreContextController
     public function __construct(
         Connection $connection,
         private readonly OrderService $orders,
+        private readonly PosBudget $budget,
     ) {
         parent::__construct($connection);
     }
@@ -66,7 +73,7 @@ class OrderController extends StoreContextController
      * El CONTRATO de los props es el de `resources/js/pages/orders/index.tsx`:
      *
      *  - `orders`: lista de `{ id, reference_no, status, business_date,
-     *    placed_at, customer, items }`.
+     *    placed_at, customer, store, items }`.
      *  - `filters`: `{ status, customer_id }`, tal y como se aplican.
      *  - `pagination`: `{ page, per_page, total, last_page }`.
      */
@@ -76,7 +83,9 @@ class OrderController extends StoreContextController
         $filtroCliente = $this->filtroDeCliente($request);
         $pagina = $this->pagina($request);
 
-        $consulta = Order::query()->with(['customer:id,name']);
+        $consulta = Order::query()
+            ->with(['customer:id,name'])
+            ->with('store:id,name');
 
         if ($filtroEstado !== '') {
             $consulta->where('status', $filtroEstado);
@@ -107,6 +116,10 @@ class OrderController extends StoreContextController
                     'id' => (int) $pedido->customer_id,
                     'name' => (string) ($pedido->customer?->name ?? ''),
                 ],
+                'store' => [
+                    'id' => (int) $pedido->store_id,
+                    'name' => (string) ($pedido->store?->name ?? ''),
+                ],
                 'items' => $pedido->items()->count(),
             ];
         }
@@ -123,6 +136,90 @@ class OrderController extends StoreContextController
                 'total' => $total,
                 'last_page' => max(1, (int) ceil($total / self::POR_PAGINA)),
             ],
+        ]);
+    }
+
+    /**
+     * La FICHA de un pedido: sus lineas, su total, su estado y su venta.
+     *
+     * Un pedido que no existe (o que es de otra tienda) es un 404: no se le
+     * dice a quien pregunta que existe.
+     *
+     * El CONTRATO de los props es el de `resources/js/pages/orders/show.tsx`:
+     *
+     *  - `order`: `{ id, reference_no, number, status, business_date,
+     *    placed_at, confirmed_at, cancelled_at, cancel_reason, converted_at,
+     *    notes, customer, store, lines, totals, sale_id, sale_reference_no,
+     *    can_confirm, can_cancel }`.
+     */
+    public function show(Request $request, int $order): Response
+    {
+        $modelo = Order::query()
+            ->with(['customer:id,name,tax_id'])
+            ->with('store:id,name')
+            ->with('items.product:id,code,name')
+            ->find($order);
+
+        abort_if($modelo === null, 404);
+
+        $storeId = (int) $modelo->store_id;
+        $estado = OrderStatus::tryFrom((string) $modelo->status);
+
+        $totales = $this->budget->quote(
+            $storeId,
+            (int) $modelo->series_id,
+            $this->instanteDeEmision($modelo),
+            PosDocumentLines::deCobro($this->lineasDeCobro($modelo)),
+        );
+
+        $venta = $modelo->sale_id === null ? null : Sale::query()->find((int) $modelo->sale_id);
+
+        return Inertia::render('orders/show', [
+            'order' => [
+                'id' => (int) $modelo->id,
+                'reference_no' => (string) $modelo->reference_no,
+                'number' => (int) $modelo->number,
+                'status' => (string) $modelo->status,
+                'business_date' => $modelo->business_date?->format('Y-m-d'),
+                'placed_at' => $modelo->placed_at?->format('Y-m-d H:i:s'),
+                'confirmed_at' => $modelo->confirmed_at?->format('Y-m-d H:i:s'),
+                'cancelled_at' => $modelo->cancelled_at?->format('Y-m-d H:i:s'),
+                'cancel_reason' => $modelo->cancel_reason,
+                'converted_at' => $modelo->converted_at?->format('Y-m-d H:i:s'),
+                'notes' => $modelo->notes,
+                'customer' => [
+                    'id' => (int) $modelo->customer_id,
+                    'name' => (string) ($modelo->customer?->name ?? ''),
+                    'tax_id' => $modelo->customer?->tax_id,
+                ],
+                'store' => [
+                    'id' => $storeId,
+                    'name' => (string) ($modelo->store?->name ?? ''),
+                ],
+                'lines' => $this->lineas($modelo, $totales),
+                'totals' => [
+                    'subtotal' => (string) $totales['subtotal'],
+                    'discount' => (string) $totales['discount'],
+                    'tax_total' => (string) $totales['tax_total'],
+                    'rounding_adjustment' => (string) $totales['rounding_adjustment'],
+                    'grand_total' => (string) $totales['grand_total'],
+                ],
+                // LA VENTA que salio de el: sin ese enlace, "este pedido" y
+                // "esta venta" serian dos hechos que nadie puede juntar.
+                'sale_id' => $modelo->sale_id === null ? null : (int) $modelo->sale_id,
+                'sale_reference_no' => $venta?->invoice_no,
+                // LOS BOTONES: solo donde TIENEN SENTIDO, y solo si el
+                // permiso lo permite. El permiso es la ley: el boton es una
+                // cortesia.
+                'can_confirm' => $estado !== null
+                    && $estado->esConfirmable()
+                    && ($request->user()?->can(Permission::OrderConfirm->value) ?? false),
+                'can_cancel' => $estado !== null
+                    && $estado->esCancelable()
+                    && ($request->user()?->can(Permission::OrderCancel->value) ?? false),
+            ],
+            'currency' => $this->contexto($request)->currency(),
+            'business_date' => $this->contexto($request)->businessDate()->format('Y-m-d'),
         ]);
     }
 
@@ -159,7 +256,7 @@ class OrderController extends StoreContextController
                 storeId: (int) $tienda->id,
                 customerId: (int) $datos['customer_id'],
                 seriesId: $seriesId,
-                lines: $this->lineas($datos),
+                lines: $this->lineasDeLaEntrada($datos),
                 businessDate: $contexto->businessDate()->format('Y-m-d'),
                 placedAt: $contexto->issuedAt(),
                 actorId: $request->user()?->id,
@@ -298,7 +395,7 @@ class OrderController extends StoreContextController
      *
      * @return list<OrderLineInput>
      */
-    private function lineas(array $datos): array
+    private function lineasDeLaEntrada(array $datos): array
     {
         $lineas = [];
 
@@ -326,6 +423,80 @@ class OrderController extends StoreContextController
         }
 
         return mb_substr($nota, 0, 2000);
+    }
+
+    /**
+     * LAS LINEAS del pedido, tal como las entiende el motor de impuestos.
+     *
+     * @return list<array{product_id: int, quantity: string, unit_price: string, discount: string}>
+     */
+    private function lineasDeCobro(Order $pedido): array
+    {
+        $lineas = [];
+
+        foreach ($pedido->items as $item) {
+            $lineas[] = [
+                'product_id' => (int) $item->product_id,
+                'quantity' => (string) $item->quantity,
+                // El PRECIO PEDIDO: el comprometido, no el de catalogo.
+                'unit_price' => (string) $item->unit_price,
+                'discount' => (string) $item->discount,
+            ];
+        }
+
+        return $lineas;
+    }
+
+    /**
+     * LAS LINEAS de la ficha, con el desglose del impuesto del motor.
+     *
+     * @param  array<string, mixed>  $totales
+     * @return list<array<string, mixed>>
+     */
+    private function lineas(Order $pedido, array $totales): array
+    {
+        $desglose = $totales['lines'] ?? [];
+
+        $lineas = [];
+
+        foreach ($pedido->items->values() as $indice => $item) {
+            $producto = $item->product;
+            $impuesto = $desglose[$indice] ?? [];
+
+            $lineas[] = [
+                'product_id' => (int) $item->product_id,
+                'code' => (string) ($producto?->code ?? ''),
+                'name' => (string) ($producto?->name ?? ''),
+                'quantity' => (string) $item->quantity,
+                'unit_price' => (string) $item->unit_price,
+                'discount' => (string) $item->discount,
+                'base_amount' => (string) ($impuesto['base_amount'] ?? '0.0000'),
+                'tax_amount' => (string) ($impuesto['tax_amount'] ?? '0.0000'),
+                'line_total' => (string) ($impuesto['line_total'] ?? '0.0000'),
+            ];
+        }
+
+        return $lineas;
+    }
+
+    /**
+     * El INSTANTE de emision del pedido, en la ZONA de su tienda.
+     *
+     * Y POR QUE LA ZONA: la tasa vigente se resuelve por la FECHA, y la fecha
+     * del documento es la de la TIENDA que lo recibio, no la del servidor. La
+     * misma regla que el reloj de la caja.
+     */
+    private function instanteDeEmision(Order $pedido): DateTimeImmutable
+    {
+        $zona = (new PosContext($this->connection))->timezoneOf((int) $pedido->store_id);
+
+        $recibido = $pedido->placed_at;
+
+        if ($recibido === null) {
+            return new DateTimeImmutable('now', $zona);
+        }
+
+        return $recibido->copy()->setTimezone($zona)->toDateTimeImmutable();
     }
 
     /**
