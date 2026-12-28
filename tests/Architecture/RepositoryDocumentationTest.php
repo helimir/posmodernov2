@@ -12,14 +12,15 @@
  *
  * Y EL RECUENTO ESTA ESCRITO, Y NO ES UN "HAY VARIOS": el septimo ADR es el
  * del pedido (ADR-0007, F3-67), que lo reimplanta como entidad de primera
- * clase. Un ADR que se cuelga sin que nadie lo account es una decision
- * estructural sin documentar.
+ * clase, y el octavo es el del PRESTAMO (ADR-0008, F3-68), que lo implanta
+ * como un credito de primera clase. Un ADR que se cuelga sin que nadie lo
+ * account es una decision estructural sin documentar.
  */
-test('test_el_repositorio_contiene_los_siete_adr_y_el_readme_de_arranque', function () {
-    // 1. Los SIETE ADR, uno por cada decisión estructural de la fase.
+test('test_el_repositorio_contiene_los_ocho_adr_y_el_readme_de_arranque', function () {
+    // 1. Los OCHO ADR, uno por cada decisión estructural de la fase.
     $adrs = glob(base_path('docs/adr/*.md')) ?: [];
 
-    expect($adrs)->toHaveCount(7);
+    expect($adrs)->toHaveCount(8);
 
     foreach ($adrs as $adr) {
         $contenido = (string) file_get_contents($adr);

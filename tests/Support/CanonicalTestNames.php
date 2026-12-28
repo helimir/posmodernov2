@@ -68,7 +68,7 @@ final class CanonicalTestNames
             'test_la_puerta_de_calidad_declara_typecheck_y_build_como_etapas_del_gate',
             'test_la_suite_del_dominio_cubre_checkout_fifo_impuestos_reserva_fiscal_cuotas_caja_y_devolucion',
             'test_cada_test_de_la_suite_declara_la_regla_de_negocio_que_fija',
-            'test_el_repositorio_contiene_los_siete_adr_y_el_readme_de_arranque',
+            'test_el_repositorio_contiene_los_ocho_adr_y_el_readme_de_arranque',
             'test_la_suite_no_deja_fallos_preexistentes_sin_aislar',
         ];
     }
