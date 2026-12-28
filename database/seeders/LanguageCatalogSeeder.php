@@ -1629,6 +1629,16 @@ class LanguageCatalogSeeder extends Seeder
             // lleva el enlace a su papel, y el enlace es una URL firmada.
             'quotations.mail.action' => ['Send by e-mail', 'Enviar por correo'],
             'quotations.mail.cancelada' => ['The quotation was CANCELLED: a closed offer is not delivered.', 'La cotización fue CANCELADA: una oferta cerrada no se entrega.'],
+            // EL CORREO DE LA FICHA (F3-78c): lo que el TRANSPORTE dijo del
+            // ultimo envio. Y EL ESTADO ES UN DATO (el acuse lo dice), no una
+            // frase: la pantalla lo traduce con estas claves.
+            'quotations.mail.delivery_address' => ['Sent to', 'Enviado a'],
+            'quotations.mail.delivery_dead' => ['The e-mail did not go out: the attempts ran out.', 'El correo no salió: se agotaron los intentos.'],
+            'quotations.mail.delivery_failed' => ['The transport did not accept the e-mail: {reason}', 'El transporte no aceptó el correo: {reason}'],
+            'quotations.mail.delivery_none' => ['This quotation has not been sent by e-mail yet.', 'Esta cotización todavía no se ha enviado por correo.'],
+            'quotations.mail.delivery_pending' => ['The e-mail is on its way: the transport has not answered yet.', 'El correo va camino: el transporte todavía no ha dicho nada.'],
+            'quotations.mail.delivery_sent' => ['The transport accepted the e-mail.', 'El transporte aceptó el correo.'],
+            'quotations.mail.delivery_title' => ['The e-mail', 'El correo'],
             'quotations.mail.error' => ['The quotation could not be sent by e-mail.', 'No se pudo enviar la cotización por correo.'],
             'quotations.mail.queued' => ['The quotation is on its way to {email}.', 'La cotización va camino de {email}.'],
             'quotations.mail.sin_correo' => ['The customer has no e-mail address: the quotation cannot be sent.', 'El cliente no tiene correo electrónico: no se puede enviar la cotización.'],

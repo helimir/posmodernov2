@@ -405,6 +405,71 @@ export function restaurarMedioDePago(id: number, storeId: number, status: string
 }
 
 /**
+ * EL ACUSE FALLIDO de una cotizacion: la fila que deja el TRANSPORTE cuando
+ * rechaza el correo.
+ *
+ * Y POR QUE SE ESCRIBE A MANO: el E2E no puede hacer fallar al transporte
+ * (el correo del E2E sale al log, y el log no rechaza nada). Lo que el
+ * reproductor encuentra es ESTA fila, y la fila se pone a mano para poder
+ * mirar lo que el comando hace con ella.
+ *
+ * Y ES EL ACUSE DEL PRIMER CORREO (`quotation_email`): el transporte rechazo
+ * el correo y la fila se quedo asi. Un acuse resuelto (`sent`) es un hecho
+ * que la base de datos prohibe editar, asi que el E2E no puede "desenviar"
+ * uno que ya salio: pone el que fallo.
+ */
+export function acuseFallido(quotationId: number): number {
+    if (!Number.isInteger(quotationId) || quotationId <= 0) {
+        throw new Error(`El id de la cotizacion '${quotationId}' no es un id: no se toca nada.`);
+    }
+
+    const salida = php(`${GUARD}
+        $id = \\Illuminate\\Support\\Facades\\DB::table('document_deliveries')->insertGetId([
+            'document_type' => 'quotation',
+            'document_id' => ${quotationId},
+            'channel' => 'email',
+            'message_type' => 'quotation_email',
+            'address' => 'cliente@demostracion.test',
+            'status' => 'failed',
+            'attempts' => 1,
+            'failed_at' => now(),
+            'failure_reason' => 'El transporte no acepto el envio.',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        echo 'E2E_ACK:' . json_encode(['id' => (int) $id]);
+    `).trim();
+
+    const posicion = salida.lastIndexOf(MARCA_ACK);
+
+    if (posicion === -1) {
+        throw new Error('El acuse fallido no se pudo escribir.');
+    }
+
+    const json = salida.slice(posicion + MARCA_ACK.length).split('\n')[0].trim();
+
+    return Number(JSON.parse(json).id);
+}
+
+/**
+ * EL REPRODUCTOR: el comando que re-arma los acuses que el transporte no
+ * acepto.
+ *
+ * Y SE CORRE DE VERDAD, con el mismo entorno del E2E (la misma base y el
+ * mismo servidor): un reproductor probado con una copia de la logica no
+ * prueba el reproductor.
+ */
+export function reproducirCorreos(): void {
+    execFileSync('php', ['artisan', 'ops:deliver-quotations'], {
+        cwd: process.cwd(),
+        env: e2eEnvironment(),
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+    });
+}
+
+/**
  * EL ACUSE de una cotizacion: lo que dice la fila.
  *
  * Y QUE ES EL ACUSE: la fila de `document_deliveries` que dice SI EL

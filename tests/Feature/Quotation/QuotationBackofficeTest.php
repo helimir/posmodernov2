@@ -710,3 +710,61 @@ test('test_la_lista_de_cotizaciones_dice_la_tienda_de_cada_una', function () {
             ->where('quotations.0.store.name', $nombre)
             ->etc());
 });
+
+/**
+ * LA FICHA DICE QUE HIZO EL TRANSPORTE CON EL CORREO.
+ *
+ * REGLA que fija: *el mostrador ensena el ACUSE*. El acuse existe (F3-77) y
+ * dice si el transporte acepto el correo: sin que la pantalla lo ensene, el
+ * correo se perdio en silencio y nadie lo nota. Y lo que dice es lo que el
+ * TRANSPORTE sabe (`sent` es que lo acepto), nunca que el cliente lo leyo.
+ */
+test('test_la_ficha_de_una_cotizacion_dice_que_hizo_el_transporte_con_el_correo', function () {
+    $escenario = PosFixture::escenario();
+    $usuario = backoffice_usuario($escenario, [
+        Permission::QuotationCreate->value,
+        Permission::QuotationRead->value,
+        Permission::QuotationPrint->value,
+    ]);
+
+    $clienteId = CreditFixture::customer($escenario['store_id'], 'Cliente del correo');
+
+    $quotationId = backoffice_emite($this, $usuario, $escenario, $clienteId, backoffice_validez($escenario));
+
+    // 1. UNA COTIZACION A LA QUE NO SE LE MANDO UN CORREO: no hay acuse, y la
+    //    pantalla no inventa uno.
+    $this->actingAs($usuario)
+        ->get('/cotizaciones/'.$quotationId)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->component('quotations/show')
+            ->where('delivery', null)
+            ->etc());
+
+    // 2. Y EL TRANSPORTE LO RECHAZO: el acuse lo dice, con su motivo.
+    DB::table('document_deliveries')->insert([
+        'document_type' => 'quotation',
+        'document_id' => $quotationId,
+        'channel' => 'email',
+        'message_type' => 'quotation_email',
+        'address' => 'cliente@correo.test',
+        'status' => 'failed',
+        'attempts' => 1,
+        'failed_at' => now(),
+        'failure_reason' => 'El transporte no acepto el envio.',
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+
+    $this->actingAs($usuario)
+        ->get('/cotizaciones/'.$quotationId)
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->component('quotations/show')
+            ->where('delivery.status', 'failed')
+            ->where('delivery.attempts', 1)
+            ->where('delivery.address', 'cliente@correo.test')
+            ->where('delivery.failure_reason', 'El transporte no acepto el envio.')
+            ->where('delivery.sent_at', null)
+            ->etc());
+});

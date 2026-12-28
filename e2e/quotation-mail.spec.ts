@@ -21,9 +21,10 @@ import { addProductToCart, firstProductCode, login, searchProduct } from './supp
  * dice si el transporte lo acepto. Sin ella, un correo que se perdio se
  * pierde en silencio.
  *
- * Y LA PANTALLA NO DICE QUE SE ENvio: dice que VA CAMINO. El transporte
- * todavia no ha dicho nada cuando la puerta responde, y un "enviado" ahi
- * seria una mentira.
+ * Y LA PANTALLA NO DICE QUE SE ENvio al encolar: dice que VA CAMINO. El
+ * transporte todavia no ha dicho nada cuando la puerta responde, y un
+ * "enviado" ahi seria una mentira. Lo que el transporte dijo despues lo dice
+ * la FICHA (F3-78c), y lo que dice es el acuse.
  */
 
 /**
@@ -110,4 +111,12 @@ test('una cotizacion sale por correo y el acuse dice que el transporte la acepto
     expect(acuse?.message_type).toBe('quotation_email');
     expect(acuse?.address).toBe('cliente@demostracion.test');
     expect(acuse?.attempts).toBe(1);
+
+    // Y LA FICHA DICE QUE HIZO EL TRANSPORTE (F3-78c): el acuse esta `sent`,
+    // y la pantalla ensena lo que el transporte respondio.
+    await page.reload();
+
+    const aceptado = await translation(page, 'quotations.mail.delivery_sent');
+
+    await expect(page.getByTestId('quotation-delivery')).toContainText(aceptado);
 });
