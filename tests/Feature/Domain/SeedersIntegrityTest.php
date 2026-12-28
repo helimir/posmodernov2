@@ -149,14 +149,18 @@ test('test_los_cinco_paises_tienen_su_perfil_con_su_moneda_y_sus_series', functi
 
         expect($perfil)->not->toBeNull("El pais {$iso} no tiene el perfil {$esperado['perfil']}.");
 
-        // 4. LAS SERIES: la del documento, la del control y la de las
-        //    cotizaciones, cada una con su rango, su autoridad y su
-        //    identificador.
+        // 4. LAS SERIES: la del documento, la del control, la de las
+        //    cotizaciones y la del PEDIDO, cada una con su rango, su
+        //    autoridad y su identificador.
         $series = DB::table('fiscal_series')->where('fiscal_profile_id', $perfil->id)->get();
 
-        expect($series)->toHaveCount(3, "El perfil {$esperado['perfil']} no tiene sus tres series.");
+        // Y LAS TRES FISCALES SON LAS QUE SE CUENTAN: el pedido tiene la suya
+        //    (un papel que no es un documento fiscal), asi que el perfil tiene
+        //    mas de tres series y el conteo de todas no diria nada.
+        expect($series->whereIn('series_role', ['document', 'control', 'quotation']))
+            ->toHaveCount(3, "El perfil {$esperado['perfil']} no tiene sus tres series.");
 
-        foreach (['document', 'control', 'quotation'] as $rol) {
+        foreach (['document', 'control', 'quotation', 'order'] as $rol) {
             $serie = $series->firstWhere('series_role', $rol);
 
             expect($serie)->not->toBeNull("El perfil {$esperado['perfil']} no tiene la serie {$rol}.")
