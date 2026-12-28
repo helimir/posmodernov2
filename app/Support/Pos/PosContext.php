@@ -79,6 +79,9 @@ final class PosContext
     /** El id de la serie de las cotizaciones. */
     private ?int $quotationSeriesId = null;
 
+    /** El id de la serie de los pedidos. */
+    private ?int $orderSeriesId = null;
+
     /** El canal fiscal ya resuelto. */
     private ?ProviderKind $providerKind = null;
 
@@ -208,6 +211,24 @@ final class PosContext
         $this->resolveSeries();
 
         return $this->quotationSeriesId;
+    }
+
+    /**
+     * La serie que reparte el numero de los PEDIDOS de la tienda.
+     *
+     * Y POR QUE ES OTRA SERIE, Y NO LA DEL DOCUMENTO: el pedido es un
+     * documento COMERCIAL, no fiscal (ADR-0007). Su numero va en su propia
+     * serie (el papel `order`), y un pedido que nadie convierte no puede
+     * quemar un correlativo fiscal (ADR-0001: el numero emitido no vuelve).
+     *
+     * Es `null` cuando la tienda no tiene serie de pedidos: no todas las
+     * tiendas los toman, y su ausencia no es un error.
+     */
+    public function orderSeriesId(): ?int
+    {
+        $this->resolveSeries();
+
+        return $this->orderSeriesId;
     }
 
     /**
@@ -817,10 +838,12 @@ final class PosContext
             $this->documentSeriesId = $this->firstSeriesIdOfRole($storeId, 'document');
             $this->controlSeriesId = $this->firstSeriesIdOfRole($storeId, 'control');
             $this->quotationSeriesId = $this->firstSeriesIdOfRole($storeId, 'quotation');
+            $this->orderSeriesId = $this->firstSeriesIdOfRole($storeId, 'order');
         } else {
             $this->documentSeriesId = $this->seriesIdOfRole($storeId, $profileId, 'document');
             $this->controlSeriesId = $this->seriesIdOfRole($storeId, $profileId, 'control');
             $this->quotationSeriesId = $this->seriesIdOfRole($storeId, $profileId, 'quotation');
+            $this->orderSeriesId = $this->seriesIdOfRole($storeId, $profileId, 'order');
         }
 
         $this->seriesResolved = true;

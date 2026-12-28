@@ -18,6 +18,12 @@ namespace App\Fiscal\Enums;
  * el motor de la numeracion (`NumberSeries`) es UNO: dos motores de
  * correlativo son dos verdades, y solo uno es atomico.
  *
+ * Y EL PAPEL DE LOS PEDIDOS (ADR-0007): el pedido es un documento COMERCIAL,
+ * como la cotizacion, y por eso su numero va en SU PROPIA serie (el papel
+ * `order`) y NO consume el correlativo fiscal: un pedido que nadie convierte
+ * no puede quemar un numero fiscal. El motor de la numeracion (`NumberSeries`)
+ * sigue siendo UNO.
+ *
  * Y EL ESQUEMA ES LA VERDAD: el `enum` de PostgreSQL es una restriccion
  * CHECK, y este enum es su ESPEJO. El espejo no puede apartarse, asi que hay
  * un test que lo compara con la restriccion (`FiscalCatalogTest`): un enum
@@ -34,6 +40,7 @@ enum SeriesRole: string
     case Control = 'control';
     case RetentionReceipt = 'retention_receipt';
     case Quotation = 'quotation';
+    case Order = 'order';
 
     /**
      * La ETIQUETA del papel: el texto que ve la persona.
@@ -47,6 +54,7 @@ enum SeriesRole: string
             self::Control => 'Control numbers',
             self::RetentionReceipt => 'Retention receipt numbers',
             self::Quotation => 'Quotation numbers',
+            self::Order => 'Order numbers',
         };
     }
 }

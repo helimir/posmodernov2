@@ -431,12 +431,16 @@ class FiscalProfileSeeder extends Seeder
      * numeracion COMERCIAL y no fiscal: una cotizacion que nadie acepta no
      * puede quemar un correlativo fiscal.
      *
+     * Y LA DE LOS PEDIDOS, por el MISMO motivo (ADR-0007): un pedido que
+     * nadie convierte no puede quemar un correlativo fiscal.
+     *
      * @param  array<string, mixed>  $pais
      * @param  Carbon  $now
      */
     private function series(int $perfilId, int $tienda, array $pais, $now): void
     {
         $this->aseguraLaSerieDeCotizaciones($perfilId, $tienda, $now);
+        $this->aseguraLaSerieDePedidos($perfilId, $tienda, $now);
 
         $proveedor = $pais['proveedor'] === null
             ? null
@@ -541,7 +545,48 @@ class FiscalProfileSeeder extends Seeder
     }
 
     /**
-     * Los CINCO PERFILES, con sus satelites.
+     * LA SERIE DE LOS PEDIDOS de la tienda, dentro de un perfil.
+     *
+     * Y POR QUE ES UNA SERIE Y NO UN CONTADOR EN LA TABLA DE LOS PEDIDOS: el
+     * motor de la numeracion es UNO (`NumberSeries`, con `UPDATE ...
+     * RETURNING`), y dos motores de correlativo son dos verdades: uno atomico
+     * y el otro no. La serie vive en `fiscal_series`, con su papel `order`, y
+     * su numero NO sale de la serie fiscal (ADR-0007).
+     */
+    private function aseguraLaSerieDePedidos(int $perfilId, int $tienda, Carbon $now): void
+    {
+        $existente = DB::table('fiscal_series')
+            ->where('fiscal_profile_id', $perfilId)
+            ->where('store_id', $tienda)
+            ->where('series_role', 'order')
+            ->value('id');
+
+        if ($existente !== null) {
+            return;
+        }
+
+        DB::table('fiscal_series')->insert([
+            'fiscal_profile_id' => $perfilId,
+            'store_id' => $tienda,
+            'provider_id' => null,
+            'series_role' => 'order',
+            'assigned_by' => 'issuer',
+            'prefix' => 'PED-',
+            'next_number' => 1,
+            'from_number' => 1,
+            'to_number' => 999999,
+            'valid_from' => null,
+            'valid_to' => null,
+            'credential_ref' => 'Numeracion COMERCIAL de los pedidos de la tienda (NO es numeracion fiscal); rango de DEMOSTRACION',
+            'control_identifier' => null,
+            'sequence_length' => null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }
+
+    /**
+     * LOS CINCO PERFILES, con sus satelites.
      *
      * @return list<array<string, mixed>>
      */

@@ -97,6 +97,7 @@ final class PosFixture
      *     document_series_id: int,
      *     control_series_id: int,
      *     quotation_series_id: int,
+     *     order_series_id: int,
      *     tax_category_id: int,
      *     exempt_tax_category_id: int,
      *     product_id: int,
@@ -171,6 +172,13 @@ final class PosFixture
                 ->where('store_id', $storeId)
                 ->where('fiscal_profile_id', $profileId)
                 ->where('series_role', 'quotation')
+                ->value('id'),
+            // LA SERIE DE LOS PEDIDOS: su numero no sale de la serie fiscal
+            // (ADR-0007), asi que la tienda necesita la suya.
+            'order_series_id' => (int) DB::table('fiscal_series')
+                ->where('store_id', $storeId)
+                ->where('fiscal_profile_id', $profileId)
+                ->where('series_role', 'order')
                 ->value('id'),
             'tax_category_id' => $categoryId,
             'exempt_tax_category_id' => $exemptCategoryId,
