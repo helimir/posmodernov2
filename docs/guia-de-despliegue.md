@@ -362,7 +362,7 @@ Una línea de **cron**, cada minuto:
 ```
 
 El plan está en `App\Console\Schedule\PosSchedule` (`app/Console/Schedule/PosSchedule.php`)
-y son ocho tareas:
+y son nueve tareas:
 
 | Tarea | Cada cuanto | Qué hace |
 |---|---|---|
@@ -370,6 +370,7 @@ y son ocho tareas:
 | `ops:print-pump` | cada minuto | Escribe en las impresoras de red que escribe el servidor |
 | `ops:emit-fiscal` | cada cinco minutos | Reproduce la emisión de lo pendiente (sin quemar el correlativo) |
 | `ops:deliver-receipts` | cada cinco minutos | Reproduce la entrega de los comprobantes sin acuse |
+| `ops:deliver-quotations` | cada cinco minutos | Reproduce el correo de la cotización cuyo acuse no está acusado: los que fallaron y los que quedaron en curso con el lease caducado. Un correo ya enviado no se vuelve a enviar |
 | `ops:deliver-enrollment-notices` | cada cinco minutos | Reproduce el aviso del alta a quien la pidió |
 | `ops:expire-enrollment-requests` | cada cinco minutos | Cierra las solicitudes de alta vencidas: las cierra el tiempo, sin autor, y avisa a quien las pidió de que caducaron |
 | `ops:backup` | cada noche, a las 02:00 | Respalda la base y purga los respaldos viejos |
