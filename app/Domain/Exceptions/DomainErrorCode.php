@@ -147,6 +147,27 @@ final class DomainErrorCode
     /** La TIENDA no tiene serie de pedidos: sin serie no hay numero. */
     public const ORDER_SIN_SERIE = 'domain.order.sin_serie';
 
+    /** El pedido YA ESTA CONFIRMADO: no se confirma dos veces. */
+    public const ORDER_YA_CONFIRMADO = 'domain.order.ya_confirmado';
+
+    /** El pedido NO SE PUEDE CONFIRMAR: ya esta cerrado o ya es una venta. */
+    public const ORDER_NO_CONFIRMABLE = 'domain.order.no_confirmable';
+
+    /** El pedido esta CANCELADO: un compromiso cerrado no se cobra. */
+    public const ORDER_CANCELADA = 'domain.order.cancelada';
+
+    /** La CANCELACION no tiene MOTIVO: nadie sabria por que se cerro el compromiso. */
+    public const ORDER_CANCELACION_SIN_MOTIVO = 'domain.order.cancelacion_sin_motivo';
+
+    /** El pedido NO SE PUEDE CANCELAR: ya es una venta, o ya esta cancelado. */
+    public const ORDER_NO_CANCELABLE = 'domain.order.no_cancelable';
+
+    /** El pedido YA SE FACTURO: una venta no se factura dos veces. */
+    public const ORDER_YA_CONVERTIDO = 'domain.order.ya_convertido';
+
+    /** El pedido NO SE PUEDE FACTURAR: sin confirmar es una intencion, no una venta. */
+    public const ORDER_NO_CONVERTIBLE = 'domain.order.no_convertible';
+
     // -----------------------------------------------------------------------
     // `domain.gift_card.*`: las TARJETAS DE REGALO.
     //
@@ -1248,6 +1269,13 @@ final class DomainErrorCode
             self::ORDER_CLIENTE_INEXISTENTE => true,
             self::ORDER_PRODUCTO_INEXISTENTE => true,
             self::ORDER_SIN_SERIE => true,
+            self::ORDER_YA_CONFIRMADO => true,
+            self::ORDER_NO_CONFIRMABLE => true,
+            self::ORDER_CANCELADA => true,
+            self::ORDER_CANCELACION_SIN_MOTIVO => true,
+            self::ORDER_NO_CANCELABLE => true,
+            self::ORDER_YA_CONVERTIDO => true,
+            self::ORDER_NO_CONVERTIBLE => true,
 
             self::GIFT_CARD_INEXISTENTE => true,
             self::GIFT_CARD_CANCELADA => true,

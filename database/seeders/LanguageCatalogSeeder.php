@@ -2887,6 +2887,34 @@ class LanguageCatalogSeeder extends Seeder
                 'The store has no series for orders: without a series there is no number.',
                 'La tienda no tiene serie de pedidos: sin serie no hay número.',
             ],
+            'domain.order.ya_confirmado' => [
+                'The order {order} was already confirmed.',
+                'El pedido {order} ya estaba confirmado.',
+            ],
+            'domain.order.no_confirmable' => [
+                'The order {order} cannot be confirmed: it is {status}.',
+                'El pedido {order} no se puede confirmar: está {status}.',
+            ],
+            'domain.order.cancelada' => [
+                'The order {order} is cancelled: a closed commitment cannot be charged.',
+                'El pedido {order} está cancelado: un compromiso cerrado no se cobra.',
+            ],
+            'domain.order.cancelacion_sin_motivo' => [
+                'Cancelling an order needs a reason: nobody would know why the commitment was closed.',
+                'Cancelar un pedido exige un motivo: nadie sabría por qué se cerró el compromiso.',
+            ],
+            'domain.order.no_cancelable' => [
+                'The order {order} cannot be cancelled: it is {status}.',
+                'El pedido {order} no se puede cancelar: está {status}.',
+            ],
+            'domain.order.ya_convertido' => [
+                'The order {order} was already charged.',
+                'El pedido {order} ya se cobró.',
+            ],
+            'domain.order.no_convertible' => [
+                'The order {order} cannot be charged: it is {status}.',
+                'El pedido {order} no se puede cobrar: está {status}.',
+            ],
             'domain.gift_card.inexistente' => [
                 'The gift card {card} does not exist in this store.',
                 'La tarjeta de regalo {card} no existe en esta tienda.',
