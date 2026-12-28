@@ -2964,6 +2964,26 @@ class LanguageCatalogSeeder extends Seeder
                 'The chart of accounts of the store {store} does not declare the {role} account that the loan needs.',
                 'El plan de cuentas de la tienda {store} no declara la cuenta {role} que el préstamo necesita.',
             ],
+            'domain.loan.ya_pagado' => [
+                'The loan {loan} was already paid.',
+                'El préstamo {loan} ya estaba pagado.',
+            ],
+            'domain.loan.cancelado' => [
+                'The loan {loan} is cancelled: it was closed before the money left the till.',
+                'El préstamo {loan} está cancelado: se cerró antes de que el dinero saliera de la caja.',
+            ],
+            'domain.loan.no_cobrable' => [
+                'The loan {loan} cannot be collected: it is {status}.',
+                'El préstamo {loan} no se puede cobrar: está {status}.',
+            ],
+            'domain.loan.pago_no_positivo' => [
+                'The payment of a loan has to be a positive amount.',
+                'El pago de un préstamo tiene que ser un importe positivo.',
+            ],
+            'domain.loan.pago_excede_el_saldo' => [
+                'The payment {amount} is more than the {due} that the loan {loan} still owes.',
+                'El pago {amount} es más que lo que el préstamo {loan} todavía debe ({due}).',
+            ],
             'domain.loan.diagnostico.importe_no_texto' => [
                 'The amount of the loan must be a decimal text, never a float.',
                 'El importe del préstamo debe ser un texto decimal, nunca un float.',

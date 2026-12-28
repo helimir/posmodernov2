@@ -5,6 +5,7 @@ namespace App\Domain\Loan;
 use App\Domain\Accounting\CashRegisterService;
 use App\Domain\Accounting\LedgerWriter;
 use App\Domain\Credit\CustomerBalanceService;
+use App\Domain\Credit\CustomerPaymentService;
 use App\Domain\Credit\QuotaSchedule;
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
@@ -64,6 +65,7 @@ final readonly class LoanService
     public function __construct(
         private Connection $connection,
         private CustomerBalanceService $balances,
+        private CustomerPaymentService $payments,
         private LedgerWriter $ledger,
     ) {}
 
@@ -361,6 +363,257 @@ final readonly class LoanService
                 referenceNo: (string) $prestamo->reference_no,
             );
         });
+    }
+
+    /**
+     * COBRA el prestamo: el dinero ENTRA en la caja.
+     *
+     * REGLAS que fija este metodo:
+     *
+     *  1. Solo se COBRA un prestamo ACTIVO: un borrador no ha dado el dinero
+     *     (cobrarlo seria inventarse una deuda), un pagado ya esta saldado y
+     *     un cancelado se cerro antes de que el dinero saliera.
+     *  2. EL PAGO NO PUEDE SER MAS que lo que el prestamo debe: el legacy lo
+     *     cobraba de mas porque comparaba contra un saldo leido antes y sin
+     *     transaccion (su P0 #19). Aqui el prestamo se BLOQUEA y el pendiente
+     *     se lee DENTRO de la transaccion del cobro.
+     *  3. EL DINERO ENTRA A LA CAJA: el cobro exige la caja del dia ABIERTA,
+     *     con el mismo criterio que el gasto en efectivo.
+     *  4. EL COBRO es el camino de siempre (`CustomerPaymentService`): el
+     *     movimiento del libro del cliente y el asiento `sale_payment`, en la
+     *     MISMA transaccion que el cobro del prestamo.
+     *  5. EL PAGO SE APLICA A LAS CUOTAS MAS ANTIGUAS PRIMERO, y el prestamo
+     *     queda SALDADO cuando no queda nada pendiente.
+     *
+     * @param  int  $loanId  El prestamo que se cobra.
+     * @param  int  $storeId  La TIENDA del prestamo.
+     * @param  string  $amount  El importe cobrado, como texto decimal.
+     * @param  DateTimeImmutable  $businessDate  La FECHA DE NEGOCIO del cobro.
+     * @param  DateTimeImmutable  $occurredAt  El instante del cobro.
+     * @param  array<string, string>  $accounts  El plan de cuentas: rol => codigo.
+     * @param  int|null  $actorId  Quien cobra.
+     *
+     * @throws DomainException Cuando el prestamo no se puede cobrar.
+     */
+    public function collect(
+        int $loanId,
+        int $storeId,
+        string $amount,
+        DateTimeImmutable $businessDate,
+        DateTimeImmutable $occurredAt,
+        array $accounts,
+        ?int $actorId = null,
+    ): LoanPaymentOutcome {
+        $prestamo = $this->prestamoDeLaTienda($loanId, $storeId);
+
+        $estado = LoanStatus::tryFrom((string) $prestamo->status);
+
+        if ($estado === LoanStatus::Paid) {
+            throw new DomainException(DomainErrorCode::LOAN_YA_PAGADO, [
+                'loan' => $loanId,
+            ]);
+        }
+
+        if ($estado === LoanStatus::Cancelled) {
+            throw new DomainException(DomainErrorCode::LOAN_CANCELADO, [
+                'loan' => $loanId,
+            ]);
+        }
+
+        if ($estado === null || ! $estado->esCobrable()) {
+            throw new DomainException(DomainErrorCode::LOAN_NO_COBRABLE, [
+                'loan' => $loanId,
+                'status' => (string) $prestamo->status,
+            ]);
+        }
+
+        $importe = $this->decimal($amount);
+
+        if ($importe === null) {
+            throw new DomainException(DomainErrorCode::LOAN_IMPORTE_NO_NUMERO, [
+                'amount' => $amount,
+            ]);
+        }
+
+        if ($importe->isLessThanOrEqualTo(BigDecimal::zero())) {
+            throw new DomainException(DomainErrorCode::LOAN_PAGO_NO_POSITIVO, [
+                'amount' => $amount,
+            ]);
+        }
+
+        // EL DINERO ENTRA A LA CAJA: la caja del dia tiene que estar ABIERTA.
+        // Se comprueba ANTES de escribir nada, como el gasto en efectivo.
+        (new CashRegisterService($this->connection))->registerFor($storeId, $businessDate);
+
+        return $this->connection->transaction(function () use (
+            $prestamo,
+            $loanId,
+            $storeId,
+            $importe,
+            $businessDate,
+            $occurredAt,
+            $accounts,
+            $actorId
+        ): LoanPaymentOutcome {
+            // 1. EL PRESTAMO, BLOQUEADO: dos cajas que cobren el mismo
+            //    prestamo tienen que serializarse, o las dos leen el mismo
+            //    pendiente y las dos lo cobran.
+            $this->prestamoBloqueado($loanId, $storeId);
+
+            // 2. EL PAGO NO PUEDE SER MAS que lo que el prestamo debe.
+            $pendiente = $this->pendienteDelPrestamo($loanId);
+
+            if ($importe->isGreaterThan($pendiente)) {
+                throw new DomainException(DomainErrorCode::LOAN_PAGO_EXCEDE_EL_SALDO, [
+                    'amount' => (string) $importe,
+                    'due' => (string) $pendiente,
+                    'loan' => $loanId,
+                ]);
+            }
+
+            // 3. EL COBRO: el camino de siempre (el libro del cliente y el
+            //    asiento `sale_payment`), en la MISMA transaccion.
+            $entryId = $this->payments->collect(
+                customerId: (int) $prestamo->customer_id,
+                storeId: $storeId,
+                amount: (string) $importe,
+                referenceNo: (string) $prestamo->reference_no,
+                entryDate: $businessDate,
+                accounts: $accounts,
+                actorId: $actorId,
+                occurredAt: $occurredAt,
+            );
+
+            // 4. EL COBRO DEL PRESTAMO: la fila del pago, con quien lo recogio.
+            $paymentId = (int) $this->connection->table('loan_payments')->insertGetId([
+                'loan_id' => $loanId,
+                'store_id' => $storeId,
+                'amount' => (string) $importe,
+                'date' => $businessDate->format('Y-m-d'),
+                'reference_no' => (string) $prestamo->reference_no,
+                'created_by' => $actorId,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            // 5. LAS CUOTAS: el pago se aplica a las MAS ANTIGUAS primero.
+            $this->aplicaElPagoALasCuotas($loanId, $importe);
+
+            // 6. EL ESTADO: si no queda pendiente, el prestamo esta SALDADO.
+            $saldado = $this->pendienteDelPrestamo($loanId)->isLessThanOrEqualTo(BigDecimal::zero());
+
+            $this->connection->table('loans')
+                ->where('id', $loanId)
+                ->where('store_id', $storeId)
+                ->update([
+                    'status' => $saldado ? LoanStatus::Paid->value : LoanStatus::Active->value,
+                    'paid_at' => $saldado ? $occurredAt : null,
+                    'updated_at' => now(),
+                ]);
+
+            return new LoanPaymentOutcome(
+                loanId: $loanId,
+                paymentId: $paymentId,
+                amount: (string) $importe,
+                status: $saldado ? LoanStatus::Paid->value : LoanStatus::Active->value,
+                balance: $this->balances->balance((int) $prestamo->customer_id, $storeId),
+                due: $this->balances->due((int) $prestamo->customer_id, $storeId),
+            );
+        });
+    }
+
+    /**
+     * EL PRESTAMO, BLOQUEADO para escribir.
+     *
+     * Y POR SE BLOQUEA: el pendiente del prestamo se gasta a la vez, y dos cajas
+     * que cobren el mismo prestamo tienen que serializarse. Sin el bloqueo,
+     * las dos leen el mismo pendiente y las dos lo cobran (el P0 #19 del
+     * legacy).
+     *
+     * @throws DomainException Cuando el prestamo no existe.
+     */
+    private function prestamoBloqueado(int $loanId, int $storeId): object
+    {
+        $prestamo = $this->connection->table('loans')
+            ->where('id', $loanId)
+            ->where('store_id', $storeId)
+            ->lockForUpdate()
+            ->first();
+
+        if ($prestamo === null) {
+            throw new DomainException(DomainErrorCode::LOAN_INEXISTENTE, [
+                'loan' => $loanId,
+                'store' => $storeId,
+            ]);
+        }
+
+        return $prestamo;
+    }
+
+    /**
+     * LO QUE EL PRESTAMO DEBE: el total de sus cuotas menos lo cobrado.
+     *
+     * Y SE DERIVA: no hay un contador guardado, y el pendiente sale de las
+     * cuotas (las mismas que se repartieron al conceder el prestamo).
+     */
+    private function pendienteDelPrestamo(int $loanId): BigDecimal
+    {
+        $total = BigDecimal::zero();
+        $cobrado = BigDecimal::zero();
+
+        foreach ($this->connection->table('loan_schedules')->where('loan_id', $loanId)->get() as $cuota) {
+            $total = $total->plus(BigDecimal::of((string) $cuota->amount));
+            $cobrado = $cobrado->plus(BigDecimal::of((string) $cuota->paid_amount));
+        }
+
+        return $total->minus($cobrado)->toScale(self::SCALE, RoundingMode::HALF_UP);
+    }
+
+    /**
+     * APLICA el pago a las CUOTAS mas antiguas primero.
+     *
+     * Y UNA CUOTA PARCIALmente cobrada sigue pendiente: la cuota esta cobrada
+     * cuando lo cobrado de ella es todo lo que debia.
+     */
+    private function aplicaElPagoALasCuotas(int $loanId, BigDecimal $importe): void
+    {
+        $restante = $importe;
+
+        $cuotas = $this->connection->table('loan_schedules')
+            ->where('loan_id', $loanId)
+            ->where('status', '!=', 'paid')
+            ->orderBy('number')
+            ->get();
+
+        foreach ($cuotas as $cuota) {
+            if ($restante->isLessThanOrEqualTo(BigDecimal::zero())) {
+                return;
+            }
+
+            $debe = BigDecimal::of((string) $cuota->amount);
+            $cobrado = BigDecimal::of((string) $cuota->paid_amount);
+
+            $pendiente = $debe->minus($cobrado);
+
+            if ($pendiente->isLessThan($restante)) {
+                $aplicado = $pendiente;
+            } else {
+                $aplicado = $restante;
+            }
+
+            $nuevo = $cobrado->plus($aplicado);
+
+            $this->connection->table('loan_schedules')
+                ->where('id', $cuota->id)
+                ->where('loan_id', $loanId)
+                ->update([
+                    'paid_amount' => (string) $nuevo->toScale(self::SCALE, RoundingMode::HALF_UP),
+                    'status' => $nuevo->compareTo($debe) === 0 ? 'paid' : 'pending',
+                    'updated_at' => now(),
+                ]);
+
+            $restante = $restante->minus($aplicado);
+        }
     }
 
     /**

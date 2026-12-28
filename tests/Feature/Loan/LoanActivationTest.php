@@ -1,14 +1,12 @@
 <?php
 
 use App\Domain\Accounting\ChartOfAccounts;
-use App\Domain\Accounting\LedgerWriter;
-use App\Domain\Credit\CustomerBalanceService;
 use App\Domain\Exceptions\DomainException;
 use App\Domain\Loan\LoanInput;
-use App\Domain\Loan\LoanService;
 use App\Support\Pos\PosContext;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\CreditFixture;
+use Tests\Fixtures\LoanFixture;
 use Tests\Fixtures\PosFixture;
 
 /**
@@ -46,11 +44,7 @@ test('test_el_prestamo_activado_mueve_el_dinero_en_la_caja_y_en_el_libro_del_cli
 
     $clienteId = CreditFixture::customer($storeId, 'Cliente del prestamo');
 
-    $servicio = new LoanService(
-        DB::connection(),
-        new CustomerBalanceService(DB::connection()),
-        new LedgerWriter(DB::connection()),
-    );
+    $servicio = LoanFixture::servicio();
 
     $prestamo = $servicio->grant(new LoanInput(
         storeId: $storeId,
@@ -141,11 +135,7 @@ test('test_el_prestamo_no_se_activa_sin_caja_del_dia_abierta', function () {
 
     $clienteId = CreditFixture::customer($storeId, 'Cliente del prestamo');
 
-    $servicio = new LoanService(
-        DB::connection(),
-        new CustomerBalanceService(DB::connection()),
-        new LedgerWriter(DB::connection()),
-    );
+    $servicio = LoanFixture::servicio();
 
     $prestamo = $servicio->grant(new LoanInput(
         storeId: $storeId,
@@ -190,11 +180,7 @@ test('test_un_prestamo_solo_se_activa_una_vez_y_solo_desde_el_borrador', functio
 
     $clienteId = CreditFixture::customer($storeId, 'Cliente del prestamo');
 
-    $servicio = new LoanService(
-        DB::connection(),
-        new CustomerBalanceService(DB::connection()),
-        new LedgerWriter(DB::connection()),
-    );
+    $servicio = LoanFixture::servicio();
 
     $prestamo = $servicio->grant(new LoanInput(
         storeId: $storeId,
