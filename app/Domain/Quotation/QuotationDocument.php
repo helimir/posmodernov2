@@ -7,7 +7,7 @@ use App\Domain\Exceptions\DomainException;
 use App\Support\Pos\PosBudget;
 use App\Support\Pos\PosContext;
 use App\Support\Pos\PosCurrency;
-use App\Support\Pos\PosQuotationLines;
+use App\Support\Pos\PosDocumentLines;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
 
@@ -68,7 +68,7 @@ final readonly class QuotationDocument
             $storeId,
             $seriesId,
             $this->instanteDeEmision($quotation),
-            PosQuotationLines::deCobro($this->lineas($quotationId)),
+            PosDocumentLines::deCobro($this->lineas($quotationId)),
         );
 
         $moneda = $this->currency->forSeries($seriesId);
