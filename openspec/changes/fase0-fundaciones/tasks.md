@@ -1,3 +1,13 @@
+- [x] **F3-78** **El reproductor del correo de la cotizacion y la pantalla que dice si salio.** Dep: F3-77
+    - **F3-78a (PR #358, fusionada)**: el **modelo de la cotizacion lo compone el dominio** ✗ (no el controlador ✗),
+      porque un trabajo que lleva el modelo en su carga util **no se puede reencolar** ✗ sin el ✗, y el enlace
+      firmado caduca ✗: un enlace congelado en el encolado es un enlace que llega muerto ✗.
+    - **F3-78b (PR #361, fusionada)**: el **reproductor** `ops:deliver-quotations` ✗ (cada cinco minutos ✗) re-arma
+      los acuses `failed` ✗ y los `sending` con el **lease vencido** ✗ ✗, dentro del tope de intentos ✗ ✗, y **no toca**
+      los `sent` ✗ (un hecho ✗) ni los `dead` ✗ ✗.
+    - **F3-78c (PR #362, fusionada)**: la **pantalla** de la cotizacion dice **lo que respondio el transporte** ✗ del
+      ultimo envio ✗ (aceptado ✗, rechazado con su motivo ✗, intentos agotados ✗) y a quien se le mando ✗.
+
 - [x] **F3-77** **El correo de la cotizacion tambien deja acuse.** Dep: F3-51, F3-53, F3-73, F3-76
     - **F3-77 (PR #356, fusionada)**: el correo de la cotizacion abre su **fila en la tabla general** ✗
       (`document_type='quotation'` ✗, `channel='email'` ✗, `message_type='quotation_email'` ✗) · el acuse se

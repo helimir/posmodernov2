@@ -3509,6 +3509,27 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🟡 **LA PANTALLA DE LA COTIZACION NO DICE SI EL CORREO SALIO** ✗: el acuse existe ✗, pero el mostrador no lo enseña ✗ (la respuesta ya trae `delivery_id` ✗: falta el prop y el copy ✗).
 - 🟡 **LAS COTIZACIONES YA ENVIADAS NO TIENEN ACUSE HISTORICO** ✗ (por decision ✗, no por olvido ✗).
 
+### F3-78 — El reproductor del correo de la cotizacion y la pantalla que dice si salio (PR #358, #361 y #362)
+
+**EL ACUSE SIN REPRODUCTOR ERA UNA FILA QUE NADIE MIRA** ✗: el correo de la cotizacion fallaba ✗, el acuse quedaba `failed` ✗ a la vista ✗, y **nadie lo reintentaba solo** ✗ ✗. Ademas el `lease` ✗ y el tope de intentos ✗ no tenian todavia **quien los use** ✗ ✗.
+
+**Y EL MODELO DE LA COTIZACION LO COMPONE EL DOMINIO** ✗ (no el controlador ✗): un trabajo que lleva el modelo en su carga util **no se puede reencolar** ✗ sin el ✗ ✗, y el enlace firmado **caduca** ✗: un enlace congelado en el encolado es un enlace que llega muerto ✗ ✗. El modelo se lee de la fila ✗ con el mismo motor ✗, la misma moneda de serie ✗ y la misma caducidad ✗: el papel y el correo siguen diciendo exactamente lo mismo ✗.
+
+**Y EL REPRODUCTOR ES IDEMPOTENTE Y NO MUEVE HECHOS** ✗: re-arma los `failed` ✗ y los `sending` con el lease vencido ✗ ✗, dentro del tope ✗ ✗; **no toca** los `sent` ✗ (un hecho ✗, y la base de datos lo prohibe ✗) ✗ ni los `dead` ✗ ✗; y no roba el acuse que otro trabajo tiene con el lease en vigor ✗ ✗.
+
+**Y UN ACUSE MUERTO SE DICE** ✗: el comando avisa por **consola** ✗ (que es donde el cron guarda la salida ✗, como sus dos hermanos ✗): que reencolo ✗, y que acuses **muertos** ✗ con su motivo ✗ ✗. Su exit code es `FAILURE` solo cuando el acuse sigue sin resolver ✗ (la cola esta caida ✗): un acuse muerto ✗ o en curso ✗ **no** es un fallo ✗ ✗.
+
+**Y LA FICHA DICE LO QUE RESPONDIO EL TRANSPORTE** ✗: aceptado ✗, rechazado con su motivo ✗ o intentos agotados ✗ ✗. El estado es un **dato** ✗ (lo dice el acuse ✗) y el copy vive en el catalogo ✗ ✗.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos, los pedidos (con dos autoridades que se contradicen), el SMS, la bitacora de cobros, 9 informes, las cuentas del negocio, la configuracion editable, y el mostrador y la lista de ventas.
+- 🔴 **LA FILA REPETIDA HAY QUE ARCHIVARLA ANTES** de rehacer la clave de tres columnas ✗ ✗.
+- 🟡 **LA FICHA ENSEÑA SOLO EL ULTIMO ACUSE** ✗, no el historial de todos los envios ✗ (un reenvio abre su propia fila ✗ ✗): una pantalla con el historial es otro trabajo ✗.
+- 🟡 **EL REENVIO MANUAL SIGUE SALIENDO DEL BOTON "enviar por correo"** ✗, no de la ficha ✗ ✗.
+- 🟡 **LA LISTA DE COTIZACIONES NO DICE NADA DEL CORREO** ✗ (decision ✗: ahi el estado seria ruido ✗).
+- 🟡 **LAS COTIZACIONES YA ENVIADAS NO TIENEN ACUSE HISTORICO** ✗ (por decision de la F3-77 ✗, no por olvido ✗).
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
