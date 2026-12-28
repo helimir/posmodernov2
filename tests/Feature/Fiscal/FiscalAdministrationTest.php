@@ -984,12 +984,13 @@ test('test_la_pantalla_de_series_responde_con_su_contrato_de_props', function ()
             // Las TIENDAS donde se puede declarar una serie.
             ->has('stores')
             // Los CUATRO roles de serie, del dominio.
-            ->has('roles', 4)
+            ->has('roles', 5)
             ->where('roles', fn ($roles): bool => collect($roles)->pluck('value')->all() === [
                 'document',
                 'control',
                 'retention_receipt',
                 'quotation',
+                'order',
             ])
             // Y las CUATRO autoridades que asignan el numero.
             ->has('authorities', 4)
