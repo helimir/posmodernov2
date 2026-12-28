@@ -1,3 +1,16 @@
+- [x] **F3-67** **Los pedidos: se rehacen como entidad de primera clase.** Dep: la auditoria (U-4) y la decision del
+  mantenedor
+    - **F3-67-a (PR #364, fusionada)**: el **ADR-0007** ✗ (que cita el §9.1 del mapa ✗ y reconcilia las dos autoridades
+      que se contradecian ✗) + las tablas `orders`/`order_items` ✗ + la **serie propia** del pedido ✗ (papel `order` ✗: un
+      pedido que nadie convierte no puede quemar un correlativo fiscal ✗) ✗.
+    - **F3-67-b (PR #366, fusionada)**: el **dominio** del pedido ✗ (registrar y leer ✗) con sus seis codigos ✗.
+    - **F3-67-c (PR #376, fusionada)**: las **transiciones** ✗ (confirmar ✗, cancelar ✗, listar ✗ y facturar ✗) con sus ocho
+      codigos ✗ ✗.
+    - **F3-67-d (PR #369, fusionada)**: la **puerta** ✗ (cuatro permisos ✗, sus rutas ✗ y el controlador ✗) + la caja cobra
+      el pedido ✗ ✗.
+    - **F3-67-e (PR #371, fusionada)**: la **lista** del pedido ✗ ✗.
+    - **F3-67-f (PR #373, fusionada)**: la **ficha** del pedido ✗ y su **E2E** ✗ ✗.
+
 - [x] **F3-78** **El reproductor del correo de la cotizacion y la pantalla que dice si salio.** Dep: F3-77
     - **F3-78a (PR #358, fusionada)**: el **modelo de la cotizacion lo compone el dominio** ✗ (no el controlador ✗),
       porque un trabajo que lleva el modelo en su carga util **no se puede reencolar** ✗ sin el ✗, y el enlace

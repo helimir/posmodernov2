@@ -3530,6 +3530,28 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🟡 **LA LISTA DE COTIZACIONES NO DICE NADA DEL CORREO** ✗ (decision ✗: ahi el estado seria ruido ✗).
 - 🟡 **LAS COTIZACIONES YA ENVIADAS NO TIENEN ACUSE HISTORICO** ✗ (por decision de la F3-77 ✗, no por olvido ✗).
 
+### F3-67 — Los pedidos: se rehacen como entidad de primera clase (PR #364, #366, #376, #369, #371 y #373)
+
+**EL CONFLICTO ENTRE DOS AUTORIDADES, RESUELTO POR ESCRITO** ✗: el mapa del legacy ✗ (§3.6 y §9.1 ✗) decia que los pedidos **se rehacen** ✗; el v2 ✗ habia borrado el `is_order` ✗ **sin citar el mapa** ✗ ✗ y confundiendo el pedido con el carrito apartado ✗ ✗. El **ADR-0007** ✗ cita el mapa ✗ y deja escrito que el mapa manda ✗ ✗ ✗.
+
+**Y EL PEDIDO NO ES UNA COTIZACION, NI EL CARRITO APARTADO, NI UNA VENTA** ✗: son **tres cosas distintas** ✗ ✗ ✗ ✗. La cotizacion es la oferta que caduca ✗; el pedido es el compromiso ✗; el carrito apartado es `pos_holdings` ✗ ✗; y el pedido **no cobra, no consume stock, no mueve la caja y no escribe asiento** ✗ ✗ ✗.
+
+**Y TIENE SU PROPIA MAQUINA DE ESTADOS** ✗ (`placed` ✗, `confirmed` ✗, `converted` ✗, `cancelled` ✗ ✗) ✗: **no es una cotizacion con una bandera** ✗ ✗ (el legacy usaba `quotation_info` con `is_order` ✗ ✗) ✗ ✗. Cada transicion dice **quien puede hacerla** ✗ ✗: confirmar y cancelar son de quien **supervisa** ✗, facturar es de quien **cobra** ✗ ✗ ✗ (porque facturar **es** cobrar ✗ ✗) ✗ ✗. Y **no se borra**: se cancela, **con su motivo** ✗ ✗.
+
+**Y SU NUMERO ES SUYO** ✗ (papel `order` ✗ ✗): un pedido que nadie convierte no puede quemar un numero fiscal ✗ ✗ ✗.
+
+**Y LA CONVERSION A FACTURA FUNCIONA** ✗: la conversion la hace la **caja** ✗ (`caja/cobrar` con `order_id` ✗ ✗), no una puerta nueva ✗ ✗: reusa el camino de cobro de verdad ✗ y no duplica la caja del dia ✗ ni el ticket ✗ ni la emision fiscal ✗ ✗.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL FORMULARIO DE ALTA DEL PEDIDO** ✗: hoy se recibe por la API ✗ (`POST /pedidos` ✗) ✗; el E2E escribe la fila a mano ✗ ✗ ✗.
+- 🔴 **EL PAPEL DEL PEDIDO NO SE IMPRIME** ✗ (la cotizacion si tiene el suyo ✗ ✗) ✗.
+- 🔴 **EL ESTADO "EN PREPARACION"** ✗ del pedido ✗: no existe ✗ ✗ ✗.
+- 🔴 **LA DEVOLUCION DE UN PEDIDO** ✗: hoy solo se cancela ✗ ✗ ✗.
+- 🔴 **LAS 9 UNIDADES CANDIDATAS** que quedan del mapa funcional: los prestamos ✗, el SMS ✗, la bitacora de cobros ✗, 9 informes ✗, las cuentas del negocio ✗, la configuracion editable ✗, y el mostrador y la lista de ventas ✗ ✗ ✗ ✗.
+- 🟡 **LA FILA REPETIDA HAY QUE ARCHIVARLA ANTES** de rehacer la clave de tres columnas ✗ ✗.
+- 🟡 **EL `design.md` §E.5** sigue nombrando el test canonico como "los seis ADR" ✗; el espejo de codigo ya dice "siete" ✗ ✗ ✗.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
