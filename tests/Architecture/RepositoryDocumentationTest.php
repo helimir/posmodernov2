@@ -4,17 +4,22 @@
  * 0.9.9 — cada decisión estructural queda documentada.
  *
  * Regla que fija: *cada decisión estructural queda documentada*. El repositorio
- * expone los SEIS ADR de la fase (uno por decisión) y el README de arranque.
+ * expone los ADR de la fase (uno por decisión) y el README de arranque.
  *
  * El test comprueba la EXISTENCIA y la FORMA de cada ADR (estado, decisión,
  * contexto y consecuencias), no su redacción: un ADR que no dice por qué se
  * decidió lo que se decidió no documenta nada.
+ *
+ * Y EL RECUENTO ESTA ESCRITO, Y NO ES UN "HAY VARIOS": el septimo ADR es el
+ * del pedido (ADR-0007, F3-67), que lo reimplanta como entidad de primera
+ * clase. Un ADR que se cuelga sin que nadie lo account es una decision
+ * estructural sin documentar.
  */
-test('test_el_repositorio_contiene_los_seis_adr_y_el_readme_de_arranque', function () {
-    // 1. Los SEIS ADR, uno por cada decisión estructural de la fase.
+test('test_el_repositorio_contiene_los_siete_adr_y_el_readme_de_arranque', function () {
+    // 1. Los SIETE ADR, uno por cada decisión estructural de la fase.
     $adrs = glob(base_path('docs/adr/*.md')) ?: [];
 
-    expect($adrs)->toHaveCount(6);
+    expect($adrs)->toHaveCount(7);
 
     foreach ($adrs as $adr) {
         $contenido = (string) file_get_contents($adr);
