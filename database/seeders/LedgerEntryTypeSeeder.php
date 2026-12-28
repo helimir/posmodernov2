@@ -43,13 +43,20 @@ use Illuminate\Support\Facades\DB;
  * ninguno de los otros diez: no es una venta (el cliente no se lleva nada),
  * ni una compra (no hay deuda con el proveedor), ni un gasto, ni un ingreso.
  *
+ * Y EL TIPO DEL PRESTAMO (`loan`) es el DECIMO SEGUNDO, y es de la misma clase
+ * otra vez: el credito que la tienda concede a un cliente es un HECHO con su
+ * fecha y su traza (la cabecera del prestamo), y no es ninguno de los otros
+ * once: no es una venta (no hay mercaderia ni comprobante), ni un cobro de
+ * venta, ni un gasto, ni un ingreso, ni un ajuste (el prestamo no corrige un
+ * saldo: lo crea).
+ *
  * M18 tambien deja los siete base en la migracion, la M45 deja el de la
- * compra, la M52 el de la correccion, la M55 el de la tarjeta y la M59 el de la
- * transferencia, y el motivo es que hay pruebas que se apoyan en el catalogo
- * SIN sembrar (`RefreshDatabase` migra pero no siembra): el 0.7.1-T comprueba
- * que el catalogo esta sembrado despues de migrar. El seeder es la lista
- * AUTORITATIVA y hace `upsert` de los mismos once: siembra y migracion no
- * pueden discrepar, y volver a sembrar no duplica nada.
+ * compra, la M52 el de la correccion, la M55 el de la tarjeta, la M59 el de la
+ * transferencia y la M60 el del prestamo, y el motivo es que hay pruebas que se
+ * apoyan en el catalogo SIN sembrar (`RefreshDatabase` migra pero no siembra):
+ * el 0.7.1-T comprueba que el catalogo esta sembrado despues de migrar. El
+ * seeder es la lista AUTORITATIVA y hace `upsert` de los mismos doce: siembra
+ * y migracion no pueden discrepar, y volver a sembrar no duplica nada.
  */
 class LedgerEntryTypeSeeder extends Seeder
 {
@@ -101,6 +108,7 @@ class LedgerEntryTypeSeeder extends Seeder
             ['opening_balance_correction', 'Correccion de saldo de apertura'],
             ['gift_card', 'Tarjeta de regalo'],
             ['inventory_transfer', 'Transferencia de inventario'],
+            ['loan', 'Prestamo'],
         ];
     }
 }
