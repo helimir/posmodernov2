@@ -135,6 +135,13 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * (el que no existe, el que no tiene lineas, el que no tiene cliente, el
  * cliente que no es de la tienda, el producto que no se vende en ella y el que
  * no tiene serie). Todas son de COPY: las ve alguien en la pantalla del pedido.
+ *
+ * Y LA F3-67-c (LAS TRANSICIONES DEL PEDIDO) SUMO DOCE: las de confirmar (el
+ * que ya esta confirmado y el que no se puede confirmar), las de cancelar (el
+ * que se cancela sin motivo y el que no se puede cancelar) y las de facturar
+ * (el que ya se cobro, el que esta cancelado y el que no se puede cobrar), mas
+ * las cinco repeticiones del "no existe" (una por metodo que lo lanza). Todas
+ * son de COPY: las ve alguien en la pantalla del pedido.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
@@ -148,11 +155,15 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
     //    dieciseis de la solicitud de alta; y la F3-73-a sumo las tres del
     //    acuse; y la F3-76 RESTO las tres del acuse fiscal, porque el acuse es
     //    uno; y la F3-78 sumo la del documento de la cotizacion; y la F3-67-b
-    //    sumo las SEIS del PEDIDO: el que no existe, el que no tiene lineas, el
+    //    sumo las SEIS del PEDIDO (el que no existe, el que no tiene lineas, el
     //    que no tiene cliente, el cliente que no es de la tienda, el producto
-    //    que no se vende en ella y el que no tiene serie).
-    expect($inventario['total'])->toBe(290)
-        ->and($inventario['copy'])->toBe(249)
+    //    que no se vende en ella y el que no tiene serie); y la F3-67-c sumo
+    //    las DOCE de sus TRANSICIONES: el que ya esta confirmado, el que no se
+    //    puede confirmar, el que esta cancelado, el que se cancela sin motivo,
+    //    el que no se puede cancelar, el que ya se cobro y el que no se puede
+    //    cobrar, mas las cinco repeticiones del "no existe").
+    expect($inventario['total'])->toBe(302)
+        ->and($inventario['copy'])->toBe(261)
         ->and($inventario['diagnostico'])->toBe(41)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 

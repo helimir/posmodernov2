@@ -166,6 +166,233 @@ final readonly class OrderService
     }
 
     /**
+     * LOS PEDIDOS de la tienda: los que se ven en el backoffice.
+     *
+     * REGLA que fija este metodo: *los pedidos cancelados tambien se ven*. Un
+     * pedido cancelado es un hecho, y un hecho que no se puede consultar no se
+     * puede defender. La lista trae TODOS, y el filtro por estado es lo que
+     * acota.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function orders(int $storeId): array
+    {
+        // La cuenta de lineas va en la MISMA consulta (una subconsulta): el
+        // backoffice no puede pagar N+1 consultas para enseñar una lista.
+        $cuenta = $this->connection->table('order_items')
+            ->selectRaw('COUNT(*)')
+            ->whereColumn('order_items.order_id', 'orders.id');
+
+        $filas = $this->connection->table('orders')
+            ->leftJoin('customers', 'customers.id', '=', 'orders.customer_id')
+            ->where('orders.store_id', $storeId)
+            ->orderByDesc('orders.id')
+            ->select([
+                'orders.id as id',
+                'orders.reference_no as reference_no',
+                'orders.number as number',
+                'orders.status as status',
+                'orders.customer_id as customer_id',
+                'customers.name as customer_name',
+                'orders.series_id as series_id',
+                'orders.business_date as business_date',
+                'orders.placed_at as placed_at',
+                'orders.created_at as created_at',
+            ])
+            ->selectSub($cuenta, 'items')
+            ->get();
+
+        $pedidos = [];
+
+        foreach ($filas as $fila) {
+            $pedidos[] = $this->resumen($fila);
+        }
+
+        return $pedidos;
+    }
+
+    /**
+     * CONFIRMA el pedido: el negocio se compra el compromiso.
+     *
+     * REGLA que fija este metodo: *confirmar es un ACTO, y el que lo hace
+     * queda anotado*. Y LA ESCRITURA ES CONDICIONAL: la UPDATE solo afecta a
+     * un pedido que sigue `placed`. Dos personas que confirmen el mismo pedido
+     * a la vez NO pueden escribir dos confirmaciones: la segunda espera al
+     * bloqueo de la primera, ve que ya esta confirmado y falla.
+     *
+     * @throws DomainException Cuando el pedido no existe, ya esta confirmado o
+     *                         ya no se puede confirmar.
+     */
+    public function confirm(int $orderId, int $storeId, ?int $actorId): void
+    {
+        $pedido = $this->pedido($orderId, $storeId);
+
+        if ($pedido === null) {
+            throw new DomainException(DomainErrorCode::ORDER_INEXISTENTE, ['order' => $orderId]);
+        }
+
+        $afectadas = $this->connection->table('orders')
+            ->where('id', $orderId)
+            ->where('store_id', $storeId)
+            ->where('status', OrderStatus::Placed->value)
+            ->update([
+                'status' => OrderStatus::Confirmed->value,
+                'confirmed_at' => now(),
+                'confirmed_by' => $actorId,
+                'updated_at' => now(),
+            ]);
+
+        if ($afectadas === 0) {
+            $estado = OrderStatus::tryFrom((string) $pedido->status);
+
+            if ($estado === OrderStatus::Confirmed) {
+                throw new DomainException(DomainErrorCode::ORDER_YA_CONFIRMADO, ['order' => $orderId]);
+            }
+
+            throw new DomainException(DomainErrorCode::ORDER_NO_CONFIRMABLE, [
+                'order' => $orderId,
+                'status' => (string) $pedido->status,
+            ]);
+        }
+    }
+
+    /**
+     * CANCELA el pedido: el compromiso se cierra, con su motivo.
+     *
+     * REGLA que fija este metodo: *un pedido cancelado se MARCA, no se
+     * borra*. Y su numero NO vuelve: el numero emitido no vuelve (ADR-0001), y
+     * el de un pedido es el numero que el cliente vio.
+     *
+     * Y EL MOTIVO ES OBLIGATORIO: un compromiso cerrado sin motivo es un
+     * compromiso que nadie sabe por que se cerro.
+     *
+     * @throws DomainException Cuando el pedido no existe, no tiene motivo o
+     *                         ya no se puede cancelar.
+     */
+    public function cancel(int $orderId, int $storeId, string $reason, ?int $actorId): void
+    {
+        $motivo = trim($reason);
+
+        if ($motivo === '') {
+            throw new DomainException(DomainErrorCode::ORDER_CANCELACION_SIN_MOTIVO, ['order' => $orderId]);
+        }
+
+        $pedido = $this->pedido($orderId, $storeId);
+
+        if ($pedido === null) {
+            throw new DomainException(DomainErrorCode::ORDER_INEXISTENTE, ['order' => $orderId]);
+        }
+
+        $afectadas = $this->connection->table('orders')
+            ->where('id', $orderId)
+            ->where('store_id', $storeId)
+            ->whereIn('status', [
+                OrderStatus::Placed->value,
+                OrderStatus::Confirmed->value,
+            ])
+            ->update([
+                'status' => OrderStatus::Cancelled->value,
+                'cancelled_at' => now(),
+                'cancelled_by' => $actorId,
+                'cancel_reason' => mb_substr($motivo, 0, 2000),
+                'updated_at' => now(),
+            ]);
+
+        if ($afectadas === 0) {
+            throw new DomainException(DomainErrorCode::ORDER_NO_CANCELABLE, [
+                'order' => $orderId,
+                'status' => (string) $pedido->status,
+            ]);
+        }
+    }
+
+    /**
+     * LEE el pedido para COBRARLO: el que todavia se puede facturar.
+     *
+     * REGLA que fija este metodo: *solo el CONFIRMADO se cobra*. Un pedido
+     * recibido es una intencion, y una intencion no se cobra; y un pedido
+     * cancelado es un compromiso cerrado, que tampoco.
+     *
+     * Y LAS LINEAS SON LAS DEL PEDIDO, con su precio pedido: la caja cobra lo
+     * que el cliente pidio, no lo que diga el catalogo de hoy.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DomainException Cuando el pedido no existe, ya se facturo o ya
+     *                         no se puede facturar.
+     */
+    public function convertible(int $orderId, int $storeId): array
+    {
+        $pedido = $this->pedido($orderId, $storeId);
+
+        if ($pedido === null) {
+            throw new DomainException(DomainErrorCode::ORDER_INEXISTENTE, ['order' => $orderId]);
+        }
+
+        $estado = OrderStatus::tryFrom((string) $pedido->status);
+
+        if ($estado === OrderStatus::Converted) {
+            throw new DomainException(DomainErrorCode::ORDER_YA_CONVERTIDO, ['order' => $orderId]);
+        }
+
+        if ($estado === OrderStatus::Cancelled) {
+            throw new DomainException(DomainErrorCode::ORDER_CANCELADA, ['order' => $orderId]);
+        }
+
+        if ($estado === null || ! $estado->esConvertible()) {
+            throw new DomainException(DomainErrorCode::ORDER_NO_CONVERTIBLE, [
+                'order' => $orderId,
+                'status' => (string) $pedido->status,
+            ]);
+        }
+
+        return array_merge(
+            $this->resumen($pedido),
+            ['lines' => $this->lineas($orderId)],
+        );
+    }
+
+    /**
+     * FACTURA el pedido: la venta lo ha CONSUMIDO.
+     *
+     * REGLA que fija este metodo: *un pedido se cierra cuando se cobra*. La
+     * venta es lo que consume el pedido, y el pedido guarda con que venta se
+     * cobro: sin ese enlace, "este pedido" y "esta venta" serian dos hechos
+     * que nadie puede juntar.
+     *
+     * Y LA ESCRITURA ES CONDICIONAL: la UPDATE solo afecta a un pedido que
+     * sigue `confirmed`. Dos cajas que facturen el mismo pedido a la vez NO
+     * pueden escribir dos ventas: la segunda espera al bloqueo de la primera,
+     * ve que ya esta facturado y falla.
+     *
+     * @throws DomainException Cuando el pedido no existe o ya se facturo.
+     */
+    public function complete(int $orderId, int $storeId, int $saleId, ?int $actorId): void
+    {
+        $pedido = $this->pedido($orderId, $storeId);
+
+        if ($pedido === null) {
+            throw new DomainException(DomainErrorCode::ORDER_INEXISTENTE, ['order' => $orderId]);
+        }
+
+        $afectadas = $this->connection->table('orders')
+            ->where('id', $orderId)
+            ->where('store_id', $storeId)
+            ->where('status', OrderStatus::Confirmed->value)
+            ->update([
+                'status' => OrderStatus::Converted->value,
+                'converted_at' => now(),
+                'converted_by' => $actorId,
+                'sale_id' => $saleId,
+                'updated_at' => now(),
+            ]);
+
+        if ($afectadas === 0) {
+            throw new DomainException(DomainErrorCode::ORDER_YA_CONVERTIDO, ['order' => $orderId]);
+        }
+    }
+
+    /**
      * EL PEDIDO, con su tienda: el que se busca es el de la tienda ACTIVA.
      *
      * Y POR QUE LA TIENDA ENTRA EN LA BUSQUEDA: un pedido es de una tienda, y
