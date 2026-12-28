@@ -2863,6 +2863,30 @@ class LanguageCatalogSeeder extends Seeder
                 'The quotation {quotation} cannot be cancelled: it is already a sale, or it is already cancelled.',
                 'La cotización {quotation} no se puede cancelar: ya es una venta, o ya está cancelada.',
             ],
+            'domain.order.inexistente' => [
+                'The order {order} does not exist in this store.',
+                'El pedido {order} no existe en esta tienda.',
+            ],
+            'domain.order.sin_lineas' => [
+                'An order without lines is not an order: nothing was recorded.',
+                'Un pedido sin líneas no es un pedido: no se registró nada.',
+            ],
+            'domain.order.sin_cliente' => [
+                'The order has no customer: a commitment without a recipient is not a commitment.',
+                'El pedido no tiene cliente: un compromiso sin destinatario no es un compromiso.',
+            ],
+            'domain.order.cliente_inexistente' => [
+                'The customer {customer} of the order does not exist in this store.',
+                'El cliente {customer} del pedido no existe en esta tienda.',
+            ],
+            'domain.order.producto_inexistente' => [
+                'The product {product} does not exist, or it is not sold in this store.',
+                'El producto {product} no existe, o no se vende en esta tienda.',
+            ],
+            'domain.order.sin_serie' => [
+                'The store has no series for orders: without a series there is no number.',
+                'La tienda no tiene serie de pedidos: sin serie no hay número.',
+            ],
             'domain.gift_card.inexistente' => [
                 'The gift card {card} does not exist in this store.',
                 'La tarjeta de regalo {card} no existe en esta tienda.',
