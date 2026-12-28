@@ -169,6 +169,43 @@ final class DomainErrorCode
     public const ORDER_NO_CONVERTIBLE = 'domain.order.no_convertible';
 
     // -----------------------------------------------------------------------
+    // `domain.loan.*`: el PRESTAMO (F3-68).
+    //
+    // Y LA REGLA DE ESTE BLOQUE: el prestamo es un CREDITO que la tienda
+    // concede a un cliente. El dinero SALE de la caja al activarlo y ENTRA al
+    // cobrarlo, y sus fallos los ve alguien en la pantalla del prestamo: son
+    // COPY (la unica excepcion es el diagnostico del final, que es un
+    // invariante del codigo).
+    // -----------------------------------------------------------------------
+
+    /** El prestamo NO TIENE CLIENTE: un credito sin destinatario no es un credito. */
+    public const LOAN_SIN_CLIENTE = 'domain.loan.sin_cliente';
+
+    /** El CLIENTE del prestamo no existe, o no es de esta tienda. */
+    public const LOAN_CLIENTE_INEXISTENTE = 'domain.loan.cliente_inexistente';
+
+    /** El PRINCIPAL del prestamo no es POSITIVO: un prestamo de cero no es un prestamo. */
+    public const LOAN_PRINCIPAL_NO_POSITIVO = 'domain.loan.principal_no_positivo';
+
+    /** El INTERES del prestamo no es un numero decimal. */
+    public const LOAN_INTERES_NO_NUMERO = 'domain.loan.interes_no_numero';
+
+    /** El INTERES del prestamo es NEGATIVO: un recargo negativo es un descuento, y eso es otra cosa. */
+    public const LOAN_INTERES_NEGATIVO = 'domain.loan.interes_negativo';
+
+    /** El IMPORTE del prestamo no es un numero decimal. */
+    public const LOAN_IMPORTE_NO_NUMERO = 'domain.loan.importe_no_numero';
+
+    /** El prestamo NO TIENE CUOTAS: un numero de cuotas que no vale no es un plan de cobro. */
+    public const LOAN_SIN_CUOTAS = 'domain.loan.sin_cuotas';
+
+    /**
+     * El DIAGNOSTICO del prestamo: el importe que llega como `float` (un
+     * float es un numero con perdida: el dinero no admite perdidas).
+     */
+    public const LOAN_DIAGNOSTICO_IMPORTE_NO_TEXTO = 'domain.loan.diagnostico.importe_no_texto';
+
+    // -----------------------------------------------------------------------
     // `domain.gift_card.*`: las TARJETAS DE REGALO.
     //
     // Y LA REGLA DE ESTE BLOQUE: el saldo de una tarjeta es un PASIVO, no
@@ -1194,6 +1231,9 @@ final class DomainErrorCode
             self::CREDITO_DIAGNOSTICO_IMPORTE_COBRO_NO_TEXTO => true,
             self::CREDITO_DIAGNOSTICO_IMPORTE_CUOTA_NO_TEXTO => true,
 
+            // El DIAGNOSTICO del PRESTAMO: el importe que llega como float.
+            self::LOAN_DIAGNOSTICO_IMPORTE_NO_TEXTO => true,
+
             // Los DIAGNOSTICOS del INVENTARIO: el lote de apertura (que se
             // abre desde la consola, con el saldo de apertura). La
             // TRANSFERENCIA ya no es un diagnostico: tiene pantalla (F3-39).
@@ -1276,6 +1316,15 @@ final class DomainErrorCode
             self::ORDER_NO_CANCELABLE => true,
             self::ORDER_YA_CONVERTIDO => true,
             self::ORDER_NO_CONVERTIBLE => true,
+
+            self::LOAN_SIN_CLIENTE => true,
+            self::LOAN_CLIENTE_INEXISTENTE => true,
+            self::LOAN_PRINCIPAL_NO_POSITIVO => true,
+            self::LOAN_INTERES_NO_NUMERO => true,
+            self::LOAN_INTERES_NEGATIVO => true,
+            self::LOAN_IMPORTE_NO_NUMERO => true,
+            self::LOAN_SIN_CUOTAS => true,
+            self::LOAN_DIAGNOSTICO_IMPORTE_NO_TEXTO => true,
 
             self::GIFT_CARD_INEXISTENTE => true,
             self::GIFT_CARD_CANCELADA => true,

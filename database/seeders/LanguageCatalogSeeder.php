@@ -2916,6 +2916,43 @@ class LanguageCatalogSeeder extends Seeder
                 'El pedido {order} no se puede cobrar: está {status}.',
             ],
             // ------------------------------------------------------------------
+            // `domain.loan.*`: el PRESTAMO (F3-68). El credito que la tienda
+            // concede a un cliente: el dinero sale de la caja al activarlo y
+            // entra al cobrarlo.
+            // ------------------------------------------------------------------
+            'domain.loan.sin_cliente' => [
+                'A loan is a credit for a customer: it needs one.',
+                'Un préstamo es un crédito para un cliente: necesita uno.',
+            ],
+            'domain.loan.cliente_inexistente' => [
+                'The customer {customer} of the loan does not exist in this store.',
+                'El cliente {customer} del préstamo no existe en esta tienda.',
+            ],
+            'domain.loan.principal_no_positivo' => [
+                'The principal of a loan has to be a positive amount.',
+                'El principal de un préstamo tiene que ser un importe positivo.',
+            ],
+            'domain.loan.interes_no_numero' => [
+                'The interest {interest} of the loan is not a number.',
+                'El interés {interest} del préstamo no es un número.',
+            ],
+            'domain.loan.interes_negativo' => [
+                'The interest of a loan cannot be negative: a discount is another thing.',
+                'El interés de un préstamo no puede ser negativo: un descuento es otra cosa.',
+            ],
+            'domain.loan.importe_no_numero' => [
+                'The amount {amount} is not a decimal number.',
+                'El importe {amount} no es un número decimal.',
+            ],
+            'domain.loan.sin_cuotas' => [
+                'A loan without quotas is not a loan: {count} is not a number of quotas.',
+                'Un préstamo sin cuotas no es un préstamo: {count} no es un número de cuotas.',
+            ],
+            'domain.loan.diagnostico.importe_no_texto' => [
+                'The amount of the loan must be a decimal text, never a float.',
+                'El importe del préstamo debe ser un texto decimal, nunca un float.',
+            ],
+            // ------------------------------------------------------------------
             // `orders.*`: la PANTALLA del pedido (F3-67-e). El backoffice del
             // compromiso comercial del cliente.
             // ------------------------------------------------------------------
