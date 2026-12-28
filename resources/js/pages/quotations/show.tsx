@@ -61,10 +61,26 @@ export interface QuotationSheet {
     can_cancel: boolean;
 }
 
+/**
+ * EL ACUSE del correo: lo que el TRANSPORTE dijo del ultimo envio.
+ *
+ * AND THE STATE IS DATA: the acknowledgement says `sent` or `failed` (or
+ * `dead`, when the attempts ran out), and the SCREEN translates it with the
+ * catalogue. The screen does not decide what a state means.
+ */
+export interface QuotationDelivery {
+    status: 'pending' | 'sending' | 'sent' | 'failed' | 'dead';
+    attempts: number;
+    address: string;
+    sent_at: string | null;
+    failure_reason: string | null;
+}
+
 export interface QuotationShowProps {
     quotation: QuotationSheet;
     print_targets: { id: number; name: string; transport: string }[];
     currency: PosCurrency;
+    delivery: QuotationDelivery | null;
 }
 
 /**
@@ -80,13 +96,41 @@ export interface QuotationShowProps {
  * the customer takes away (printed from the browser, or saved as a PDF), and
  * the PRINTER is the same queue of jobs that prints the fiscal receipt.
  */
-export default function QuotationShow({ quotation, print_targets, currency }: QuotationShowProps) {
+export default function QuotationShow({ quotation, print_targets, currency, delivery }: QuotationShowProps) {
     const t = useTranslator();
     const { can } = usePermissions();
     const [destino, setDestino] = useState('');
     const [motivo, setMotivo] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [aviso, setAviso] = useState<string | null>(null);
+
+    /**
+     * EL CORREO: lo que el TRANSPORTE dijo del ultimo envio.
+     *
+     * AND IT SAYS WHAT IT KNOWS: `sent` is the transport accepting it (never
+     * "delivered": there is no delivery confirmation), `failed` is the
+     * transport rejecting it, and `dead` is the attempts running out. A
+     * quotation that was never sent by e-mail has nothing to say.
+     */
+    const estadoDelCorreo = (): string => {
+        if (!delivery) {
+            return t('quotations.mail.delivery_none');
+        }
+
+        if (delivery.status === 'sent') {
+            return t('quotations.mail.delivery_sent');
+        }
+
+        if (delivery.status === 'failed') {
+            return t('quotations.mail.delivery_failed', { reason: delivery.failure_reason ?? '—' });
+        }
+
+        if (delivery.status === 'dead') {
+            return t('quotations.mail.delivery_dead');
+        }
+
+        return t('quotations.mail.delivery_pending');
+    };
 
     const etiquetaEstado = (): string => {
         if (quotation.expired && quotation.status === 'issued') {
@@ -349,6 +393,30 @@ export default function QuotationShow({ quotation, print_targets, currency }: Qu
                                     {t('quotations.show.print')}
                                 </Button>
                             </>
+                        ) : null}
+                    </CardContent>
+                </Card>
+
+                {/*
+                  EL CORREO: lo que el TRANSPORTE dijo del ultimo envio.
+
+                  AND IT IS NOT THE CONTENT OF THE MAIL: it is what the
+                  transport answered, and the answer is a FACT. Without it the
+                  counter does not know whether the offer reached the customer.
+                */}
+                <Card>
+                    <CardHeader>
+                        <CardTitle className="text-base">{t('quotations.mail.delivery_title')}</CardTitle>
+                    </CardHeader>
+
+                    <CardContent className="grid gap-1 text-sm" data-testid="quotation-delivery">
+                        <div>{estadoDelCorreo()}</div>
+
+                        {delivery ? (
+                            <div>
+                                <span className="text-muted-foreground">{t('quotations.mail.delivery_address')}: </span>
+                                {delivery.address}
+                            </div>
                         ) : null}
                     </CardContent>
                 </Card>

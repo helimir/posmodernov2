@@ -214,6 +214,27 @@ final readonly class QuotationDelivery
     }
 
     /**
+     * EL ACUSE del correo de la cotizacion: el ULTIMO, que es el que dice
+     * como quedo el ultimo envio.
+     *
+     * Y EL ULTIMO, y no el primero: el reenvio abre su propia fila, y el
+     * historico se lee de mas nuevo a mas viejo. La pantalla quiere saber
+     * COMO QUEDO EL ULTIMO, no como quedo el primero.
+     *
+     * Y `null` cuando no hay ninguno: una cotizacion a la que nunca se le
+     * mando un correo no tiene nada que decir del correo.
+     */
+    public function acuseDelCorreo(int $quotationId): ?object
+    {
+        return $this->connection->table('document_deliveries')
+            ->where('document_type', self::TIPO_DOCUMENTO)
+            ->where('document_id', $quotationId)
+            ->where('channel', DocumentDelivery::CANAL_CORREO)
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    /**
      * El TIPO DE MENSAJE del acuse: el del PRIMER envio, o el del REENVIO.
      *
      * Y EL PRIMER ENVIO mientras no este RESUELTO: un acuse pendiente o

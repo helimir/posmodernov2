@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Domain\Auth\Enums\Permission;
 use App\Domain\Exceptions\DomainException;
+use App\Domain\Quotation\QuotationDelivery;
 use App\Domain\Quotation\QuotationExpiry;
 use App\Domain\Quotation\QuotationService;
 use App\Domain\Quotation\QuotationStatus;
@@ -61,6 +62,7 @@ class QuotationController extends Controller
         private readonly Connection $connection,
         private readonly QuotationService $quotations,
         private readonly QuotationExpiry $expiry,
+        private readonly QuotationDelivery $delivery,
         private readonly PosBudget $budget,
         private readonly PosCurrency $currency,
     ) {}
@@ -231,6 +233,10 @@ class QuotationController extends Controller
             ],
             'print_targets' => $this->destinosDeImpresion($storeId),
             'currency' => $moneda,
+            // EL CORREO: lo que el TRANSPORTE dijo del ultimo envio. Sin
+            // esto, el mostrador no sabe si la oferta llego al cliente: el
+            // acuse existe (F3-77) y nadie lo mira.
+            'delivery' => $this->entregaDelCorreo($quotation),
         ]);
     }
 
@@ -528,6 +534,32 @@ class QuotationController extends Controller
         }
 
         return $destinos;
+    }
+
+    /**
+     * LA ENTREGA DEL CORREO: lo que el acuse dice del ULTIMO envio.
+     *
+     * Y SON DATOS, NO COPY: el estado es un codigo (`sent`, `failed`...) y el
+     * motivo lo escribio el transporte. La pantalla los traduce con el
+     * catalogo.
+     *
+     * @return array{status: string, attempts: int, address: string, sent_at: string|null, failure_reason: string|null}|null
+     */
+    private function entregaDelCorreo(int $quotation): ?array
+    {
+        $acuse = $this->delivery->acuseDelCorreo($quotation);
+
+        if ($acuse === null) {
+            return null;
+        }
+
+        return [
+            'status' => (string) $acuse->status,
+            'attempts' => (int) $acuse->attempts,
+            'address' => (string) $acuse->address,
+            'sent_at' => $acuse->sent_at === null ? null : (string) $acuse->sent_at,
+            'failure_reason' => $acuse->failure_reason === null ? null : (string) $acuse->failure_reason,
+        ];
     }
 
     /**
