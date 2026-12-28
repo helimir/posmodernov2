@@ -2,7 +2,10 @@
 
 use App\Domain\Auth\Enums\Permission;
 use App\Domain\Delivery\DocumentDelivery;
+use App\Domain\Exceptions\DomainErrorCode;
+use App\Domain\Exceptions\DomainException;
 use App\Domain\Quotation\QuotationDelivery;
+use App\Domain\Quotation\QuotationDocument;
 use App\Jobs\DeliverQuotationMail;
 use App\Mail\QuotationMail;
 use App\Models\User;
@@ -300,4 +303,104 @@ test('test_el_reenvio_del_correo_de_la_cotizacion_es_un_segundo_mensaje_con_su_p
         ->and((string) $reenvio->status)->toBe('sent')
         ->and((int) $reenvio->attempts)->toBe(1)
         ->and((string) $reenvio->address)->toBe('reenvio@acuse.test');
+});
+
+/**
+ * EL MODELO DE LA COTIZACION LO COMPOSE EL DOMINIO.
+ *
+ * REGLA que fija: *el modelo del documento se compone DESDE LA FILA, y lo
+ * compone el DOMINIO*. El papel, el correo y el reproductor tienen que decir
+ * lo mismo, y solo hay una pieza que lo dice.
+ *
+ * Y POR QUE: el modelo vivia dentro del controlador que dibuja el papel, y un
+ * REPRODUCTOR no puede leer un controlador. Para poder volver a mandar el
+ * correo de una cotizacion, el modelo tiene que poder componerse sin la
+ * puerta.
+ */
+test('test_el_modelo_de_la_cotizacion_lo_compone_el_dominio_desde_la_fila', function () {
+    $escenario = PosFixture::escenario();
+
+    $usuario = acuse_usuario($escenario, acuse_permisos());
+
+    $cotizacion = acuse_cotizacion($this, $usuario, $escenario, 'modelo@acuse.test');
+
+    $modelo = app(QuotationDocument::class)->model($cotizacion['quotation_id']);
+
+    // 1. EL MODELO DICE LO QUE DICE LA FILA: su numero, su cliente y su
+    //    total (el del motor de impuestos).
+    expect($modelo->referenceNo)->toBe('COT-000001')
+        ->and($modelo->customerName)->toBe('Cliente del acuse')
+        ->and($modelo->grandTotal)->toBe('58.0000')
+        ->and($modelo->currencyCode)->not->toBe('')
+        ->and($modelo->storeName)->not->toBe('');
+});
+
+/**
+ * UNA COTIZACION QUE NO EXISTE NO TIENE MODELO, Y EL DOMINIO LO DICE CON UN
+ * CODIGO.
+ *
+ * REGLA que fija: *el dominio habla CODIGOS*. La frase vive en el catalogo y
+ * el borde la resuelve; el dominio no escribe frases.
+ */
+test('test_una_cotizacion_que_no_existe_no_tiene_modelo_y_el_fallo_lleva_el_codigo', function () {
+    $escenario = PosFixture::escenario();
+
+    $fallo = null;
+
+    try {
+        app(QuotationDocument::class)->model(999999);
+    } catch (DomainException $e) {
+        $fallo = $e;
+    }
+
+    expect($fallo)->toBeInstanceOf(DomainException::class)
+        ->and($fallo?->errorCode())->toBe(DomainErrorCode::QUOTATION_INEXISTENTE);
+});
+
+/**
+ * EL CORREO SE COMPOSE AL ENVIARLO, NO AL ENCOLARLO.
+ *
+ * REGLA que fija: *el trabajo lleva solo el ACUSE, y compone el correo al
+ * salir*. Y POR QUE: el reproductor tiene que poder volver a mandar el
+ * correo de una cotizacion, y un trabajo que exige el modelo en su carga
+ * util no se puede reencolar sin el. Y un modelo congelado en el momento del
+ * encolado es una foto: el correo sale con lo que se compone al enviar.
+ */
+test('test_el_correo_de_la_cotizacion_se_compone_al_enviarlo_y_no_al_encolarlo', function () {
+    Mail::fake();
+
+    Queue::fake();
+
+    $escenario = PosFixture::escenario();
+
+    $usuario = acuse_usuario($escenario, acuse_permisos());
+
+    $cotizacion = acuse_cotizacion($this, $usuario, $escenario, 'compuesto@acuse.test');
+
+    $this->actingAs($usuario)
+        ->postJson('/cotizaciones/'.$cotizacion['quotation_id'].'/correo')
+        ->assertStatus(202);
+
+    // EL CLIENTE CAMBIA entre el encolado y el envio: la oferta es la misma,
+    // el nombre del cliente no.
+    DB::table('customers')
+        ->where('id', (int) DB::table('quotations')->where('id', $cotizacion['quotation_id'])->value('customer_id'))
+        ->update(['name' => 'Cliente del correo nuevo']);
+
+    // Y EL TRABAJO SALE AHORA.
+    $trabajo = Queue::pushed(DeliverQuotationMail::class)->first();
+
+    $trabajo->handle(app(DocumentDelivery::class), app(QuotationDocument::class));
+
+    // 1. EL CORREO DICE EL NOMBRE NUEVO: se compuso al enviarlo.
+    Mail::assertSent(QuotationMail::class, 1);
+
+    Mail::assertSent(QuotationMail::class, function (QuotationMail $correo): bool {
+        return $correo->recipientName === 'Cliente del correo nuevo';
+    });
+
+    // 2. Y EL ACUSE LO DICE: el transporte lo acepto.
+    $acuse = acuse_de($cotizacion['quotation_id'], QuotationDelivery::TIPO_MENSAJE);
+
+    expect((string) $acuse->status)->toBe('sent');
 });
