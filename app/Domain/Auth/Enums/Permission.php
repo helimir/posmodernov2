@@ -103,6 +103,49 @@ enum Permission: string
      */
     case QuotationPrint = 'quotation.print';
 
+    /**
+     * VER los PEDIDOS: el compromiso comercial del cliente.
+     *
+     * Y EL PEDIDO NO ES UNA COTIZACION ni un pedido en espera: el pedido es un
+     * DOCUMENTO con su numero y su maquina de estados (ADR-0007), y por eso
+     * tiene su propio permiso.
+     */
+    case OrderRead = 'order.read';
+
+    /**
+     * RECIBIR un pedido: registrar lo que el cliente pidio.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `sales.create` A PROPOSITO: *pedir no es
+     * cobrar*. Un pedido no escribe una venta, no consume stock y no mueve la
+     * caja: es un ACTO DEL MOSTRADOR (el cliente pide esto, a este precio), y
+     * cobrar es un ACTO DE LA VENTA. El mismo criterio con el que se separo
+     * `pos.holding` de `sales.create`, y con el que se separo `quotation.create`
+     * de `sales.create`.
+     */
+    case OrderCreate = 'order.create';
+
+    /**
+     * CONFIRMAR un pedido: el negocio se compra el compromiso.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `order.create` A PROPOSITO: *recibir no es
+     * confirmar*. Quien recibe el pedido en el mostrador no es quien decide si
+     * el negocio se lo compra, y un compromiso sin confirmar es una intencion
+     * que no se cobra. Es el mismo criterio con el que la F3-71-a separo
+     * `user.create` de `user.update`.
+     */
+    case OrderConfirm = 'order.confirm';
+
+    /**
+     * CANCELAR un pedido: cerrar el compromiso, con su motivo.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `order.create` A PROPOSITO: *quien recibe
+     * el pedido NO lo cancela*. El pedido se marca, no se borra, y cancelar sin
+     * motivo de quien lo recibio seria una cancelacion que nadie puede
+     * defender despues. Es el mismo criterio con el que se separo
+     * `purchase.create` de `purchase.cancel`.
+     */
+    case OrderCancel = 'order.cancel';
+
     /** Ver las ventas y el detalle de una venta. */
     case SalesRead = 'sales.read';
 
@@ -591,6 +634,10 @@ enum Permission: string
             self::QuotationCreate => 'Quote a sale to the customer',
             self::QuotationCancel => 'Cancel a quotation',
             self::QuotationPrint => 'Print quotations',
+            self::OrderRead => 'View the orders',
+            self::OrderCreate => 'Record the orders of the customers',
+            self::OrderConfirm => 'Confirm the orders',
+            self::OrderCancel => 'Cancel the orders',
             self::SalesRead => 'View sales',
             self::SalesCreate => 'Charge a sale',
             self::SalesFiscalRetry => 'Retry the fiscal issuance',

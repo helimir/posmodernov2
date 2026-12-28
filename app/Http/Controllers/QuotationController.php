@@ -15,7 +15,7 @@ use App\Support\Audit\AuditWriter;
 use App\Support\Pos\PosBudget;
 use App\Support\Pos\PosContext;
 use App\Support\Pos\PosCurrency;
-use App\Support\Pos\PosQuotationLines;
+use App\Support\Pos\PosDocumentLines;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder;
@@ -344,7 +344,7 @@ class QuotationController extends Controller
             (int) $cotizacion->store_id,
             (int) $cotizacion->series_id,
             $this->instanteDeEmision($cotizacion),
-            PosQuotationLines::deCobro($this->lineasDeCobro($cotizacion)),
+            PosDocumentLines::deCobro($this->lineasDeCobro($cotizacion)),
         );
     }
 
@@ -357,7 +357,7 @@ class QuotationController extends Controller
             (int) $cotizacion->store_id,
             (int) $cotizacion->series_id,
             $this->instanteDeEmision($cotizacion),
-            PosQuotationLines::deCobro($this->lineasDeCobro($cotizacion)),
+            PosDocumentLines::deCobro($this->lineasDeCobro($cotizacion)),
         );
 
         return (string) $totales['grand_total'];

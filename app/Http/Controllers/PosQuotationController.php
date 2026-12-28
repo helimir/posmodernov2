@@ -12,7 +12,7 @@ use App\Support\Pos\PosAmount;
 use App\Support\Pos\PosBudget;
 use App\Support\Pos\PosCartValidator;
 use App\Support\Pos\PosContext;
-use App\Support\Pos\PosQuotationLines;
+use App\Support\Pos\PosDocumentLines;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -152,7 +152,7 @@ class PosQuotationController extends Controller
                 (int) $store->id,
                 (int) $cotizacion['series_id'],
                 $contexto->issuedAt(),
-                PosQuotationLines::deCobro($cotizacion['lines']),
+                PosDocumentLines::deCobro($cotizacion['lines']),
             );
         } catch (DomainException $fallo) {
             return $this->falloDelDominio($fallo);

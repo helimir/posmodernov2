@@ -15,6 +15,7 @@ use App\Http\Controllers\GiftCardCampaignController;
 use App\Http\Controllers\GiftCardController;
 use App\Http\Controllers\I18nBundleController;
 use App\Http\Controllers\IncomeController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PosHoldingController;
 use App\Http\Controllers\PosQuotationController;
@@ -323,6 +324,28 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('quotation')
         ->middleware('permission:quotation.cancel')
         ->name('cotizaciones.cancelar');
+
+    // EL PEDIDO: el compromiso COMERCIAL del cliente (ADR-0007).
+    //
+    // Y CADA ESCRITURA TIENE SU PERMISO, porque cada una es un ACTO
+    // distinto: RECEBNIRLO (quien esta en el mostrador), CONFIRMARLO (quien
+    // compra el compromiso del negocio) y CANCELARLO (quien cierra el
+    // compromiso, con su motivo). Quien recibe el pedido no es quien lo
+    // confirma, ni quien lo cancela.
+    //
+    // Y FACTURARLO NO ES UN PERMISO DEL PEDIDO: es COBRAR, y por eso exige
+    // `sales.create` (la caja, `caja/cobrar` con `order_id`).
+    Route::post('pedidos', [OrderController::class, 'store'])
+        ->middleware('permission:order.create')
+        ->name('pedidos.store');
+    Route::post('pedidos/{order}/confirmacion', [OrderController::class, 'confirmar'])
+        ->whereNumber('order')
+        ->middleware('permission:order.confirm')
+        ->name('pedidos.confirmar');
+    Route::post('pedidos/{order}/cancelacion', [OrderController::class, 'cancelar'])
+        ->whereNumber('order')
+        ->middleware('permission:order.cancel')
+        ->name('pedidos.cancelar');
 
     // LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
     //
