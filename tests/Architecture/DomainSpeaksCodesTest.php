@@ -130,11 +130,16 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * papel desde la fila y lanza `domain.quotation.inexistente` cuando la
  * cotizacion no existe. Es de COPY: lo ve quien pide el papel de una
  * cotizacion que no esta.
+ *
+ * Y LA F3-67-b (EL DOMINIO DEL PEDIDO) SUMO SEIS: las del servicio del pedido
+ * (el que no existe, el que no tiene lineas, el que no tiene cliente, el
+ * cliente que no es de la tienda, el producto que no se vende en ella y el que
+ * no tiene serie). Todas son de COPY: las ve alguien en la pantalla del pedido.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 284 frases, en los dos tipos (la F3-65-d1 sumo las
+    // 1. El INVENTARIO: 290 frases, en los dos tipos (la F3-65-d1 sumo las
     //    tres de las alicuotas: la que no existe, la que no tiene fuente y la
     //    que no cabe; la F3-65-d2 sumo las siete del medio de pago; y la
     //    F3-65-d3 sumo las siete de la moneda: el codigo vacio, el que no
@@ -142,15 +147,18 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
     //    decimales que no caben y el simbolo largo; y la F3-72 sumo las
     //    dieciseis de la solicitud de alta; y la F3-73-a sumo las tres del
     //    acuse; y la F3-76 RESTO las tres del acuse fiscal, porque el acuse es
-    //    uno; y la F3-78 sumo la del documento de la cotizacion).
-    expect($inventario['total'])->toBe(284)
-        ->and($inventario['copy'])->toBe(243)
+    //    uno; y la F3-78 sumo la del documento de la cotizacion; y la F3-67-b
+    //    sumo las SEIS del PEDIDO: el que no existe, el que no tiene lineas, el
+    //    que no tiene cliente, el cliente que no es de la tienda, el producto
+    //    que no se vende en ella y el que no tiene serie).
+    expect($inventario['total'])->toBe(290)
+        ->and($inventario['copy'])->toBe(249)
         ->and($inventario['diagnostico'])->toBe(41)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(52)
+    expect($inventario['clases'])->toHaveCount(53)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Cutover/LegacyCatalogueImporter.php',
             'app/Domain/Delivery/DocumentDelivery.php',
@@ -162,6 +170,7 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
             'app/Domain/GiftCard/GiftCardService.php',
             'app/Domain/Inventory/TransferNumber.php',
             'app/Domain/Inventory/TransferService.php',
+            'app/Domain/Order/OrderService.php',
             'app/Domain/Purchasing/PurchaseService.php',
             'app/Domain/Quotation/QuotationDocument.php',
             'app/Domain/Quotation/QuotationService.php',

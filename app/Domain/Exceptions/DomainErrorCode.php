@@ -122,6 +122,32 @@ final class DomainErrorCode
     public const QUOTATION_NO_CANCELABLE = 'domain.quotation.no_cancelable';
 
     // -----------------------------------------------------------------------
+    // `domain.order.*`: el PEDIDO (F3-67).
+    //
+    // Y LA REGLA DE ESTE BLOQUE: el pedido es un COMPROMISO comercial con su
+    // PROPIA maquina de estados (ADR-0007). No es una cotizacion con una
+    // bandera, y no es el carrito apartado del mostrador.
+    // -----------------------------------------------------------------------
+
+    /** El pedido NO EXISTE (o es de otra tienda). */
+    public const ORDER_INEXISTENTE = 'domain.order.inexistente';
+
+    /** Un pedido SIN LINEAS no es un pedido: no se registra. */
+    public const ORDER_SIN_LINEAS = 'domain.order.sin_lineas';
+
+    /** El pedido NO TIENE CLIENTE: un compromiso sin destinatario no es un compromiso. */
+    public const ORDER_SIN_CLIENTE = 'domain.order.sin_cliente';
+
+    /** El CLIENTE del pedido no existe, o no es de esta tienda. */
+    public const ORDER_CLIENTE_INEXISTENTE = 'domain.order.cliente_inexistente';
+
+    /** El PRODUCTO de la linea no existe, o no se vende en esta tienda. */
+    public const ORDER_PRODUCTO_INEXISTENTE = 'domain.order.producto_inexistente';
+
+    /** La TIENDA no tiene serie de pedidos: sin serie no hay numero. */
+    public const ORDER_SIN_SERIE = 'domain.order.sin_serie';
+
+    // -----------------------------------------------------------------------
     // `domain.gift_card.*`: las TARJETAS DE REGALO.
     //
     // Y LA REGLA DE ESTE BLOQUE: el saldo de una tarjeta es un PASIVO, no
@@ -1215,6 +1241,13 @@ final class DomainErrorCode
             self::QUOTATION_CANCELADA => true,
             self::QUOTATION_CANCELACION_SIN_MOTIVO => true,
             self::QUOTATION_NO_CANCELABLE => true,
+
+            self::ORDER_INEXISTENTE => true,
+            self::ORDER_SIN_LINEAS => true,
+            self::ORDER_SIN_CLIENTE => true,
+            self::ORDER_CLIENTE_INEXISTENTE => true,
+            self::ORDER_PRODUCTO_INEXISTENTE => true,
+            self::ORDER_SIN_SERIE => true,
 
             self::GIFT_CARD_INEXISTENTE => true,
             self::GIFT_CARD_CANCELADA => true,
