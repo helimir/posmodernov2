@@ -239,6 +239,17 @@ class PermissionSeeder extends Seeder
                 // ES una venta).
                 Permission::QuotationCreate,
                 Permission::QuotationRead,
+                // Y RECIBIR UN PEDIDO: el mostrador es quien recibe lo que el
+                // cliente pide. Es un acto del MOSTRADOR, DISTINTO de cobrar
+                // (un pedido no escribe una venta ni consume stock), asi que
+                // tiene su propio permiso: el mismo criterio con el que se
+                // separo `quotation.create` de `sales.create`.
+                //
+                // Y CONFIRMARLO NO lo lleva este permiso: confirmar el
+                // compromiso es una SUPERVISION (quien recibe el pedido no es
+                // quien decide si el negocio se lo compra).
+                Permission::OrderCreate,
+                Permission::OrderRead,
                 // Y SACAR LA COTIZACION EN PAPEL: el mostrador es quien se la
                 // lleva al cliente. NO es el contador: el contador no entrega
                 // nada, supervisa.
@@ -379,6 +390,17 @@ class PermissionSeeder extends Seeder
                 // mismo que con `sales.void` y con `expense.cancel`: quien
                 // registro el hecho no es quien lo deshace.
                 Permission::QuotationCancel,
+                // Y LOS PEDIDOS, EN LECTURA Y EN SUPERVISION: el contador ve
+                // los compromisos del cliente (es lo que tiene que
+                // supervisar) y es quien los CONFIRMA y los CANCELA.
+                //
+                // Y QUIEN RECIBE EL PEDIDO NO LO CONFIRMA NI LO CANCELA: el
+                // mismo criterio que con `sales.void` y con
+                // `expense.cancel`. Quien registro el hecho no es quien lo
+                // deshace.
+                Permission::OrderRead,
+                Permission::OrderConfirm,
+                Permission::OrderCancel,
                 // Y EXPORTA los reportes: el contador es quien responde de
                 // los ficheros que salen del sistema (la declaracion, el
                 // cierre del mes). El cajero no ve reportes ni los saca.

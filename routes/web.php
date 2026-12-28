@@ -343,6 +343,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('pedidos', [OrderController::class, 'index'])
         ->middleware('permission:order.read')
         ->name('pedidos.index');
+    Route::get('pedidos/{order}', [OrderController::class, 'show'])
+        ->whereNumber('order')
+        ->middleware('permission:order.read')
+        ->name('pedidos.show');
     Route::post('pedidos', [OrderController::class, 'store'])
         ->middleware('permission:order.create')
         ->name('pedidos.store');

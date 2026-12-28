@@ -129,6 +129,10 @@
         "common",
         "orders"
     ],
+    "orders/show": [
+        "common",
+        "orders"
+    ],
     "pos/index": [
         "common",
         "pos"
