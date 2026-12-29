@@ -387,6 +387,17 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:loan.cancel')
         ->name('prestamos.cancelar');
 
+    // EL BACKOFFICE DEL PRESTAMO: la lista y la ficha.
+    //
+    // ES UNA PANTALLA DE GESTION, y por eso tiene SU permiso (`loan.read`) y
+    // no el de la caja. Y LA LISTA trae TODOS los prestamos, tambien los
+    // cancelados: un prestamo cancelado es un hecho, y un hecho que no se
+    // puede consultar no se puede defender. Lo que acota es el filtro por
+    // estado.
+    Route::get('prestamos', [LoanController::class, 'index'])
+        ->middleware('permission:loan.read')
+        ->name('prestamos.index');
+
     // LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
     //
     // EL PAPEL es el transporte `browser` (el navegador imprime, o guarda el

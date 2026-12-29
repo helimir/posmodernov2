@@ -10,6 +10,8 @@ use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Inertia\Inertia;
+use Inertia\Response;
 use RuntimeException;
 
 /**
@@ -43,6 +45,42 @@ class LoanController extends StoreContextController
         private readonly LoanService $loans,
     ) {
         parent::__construct($connection);
+    }
+
+    /**
+     * LA LISTA de los prestamos: el credito que la tienda concede y lo que
+     * queda de el.
+     *
+     * Y LA LISTA TRAE TODOS, tambien los cancelados: un prestamo cancelado
+     * es un hecho, y un hecho que no se puede consultar no se puede defender.
+     * Lo que acota es el filtro por estado.
+     *
+     * El CONTRATO de los props es el de
+     * `resources/js/pages/loans/index.tsx`:
+     *
+     *  - `loans`: lista de `{ id, reference_no, status, customer_id,
+     *    customer_name, principal, interest_percentage, installment_count,
+     *    date, total, paid, due }`. Los importes son TEXTO decimal.
+     *  - `filters`: `{ status }`, tal y como se aplican.
+     *  - `statuses`: los estados por los que se puede filtrar.
+     *  - `currency`, `business_date` y `store`: como en el resto.
+     */
+    public function index(Request $request): Response
+    {
+        $contexto = $this->contexto($request);
+
+        $filtro = $this->filtroDeEstado($request);
+
+        $tienda = $contexto->store();
+
+        return Inertia::render('loans/index', [
+            'loans' => $this->loans->loans((int) $tienda->id, $filtro),
+            'filters' => ['status' => $filtro],
+            'statuses' => LoanStatus::filtros(),
+            'currency' => $contexto->currency(),
+            'business_date' => $contexto->businessDate()->format('Y-m-d'),
+            'store' => $this->propsDeTienda($tienda),
+        ]);
     }
 
     /**
@@ -269,6 +307,20 @@ class LoanController extends StoreContextController
             'status' => LoanStatus::Cancelled->value,
             'cancel_reason' => $motivo,
         ]);
+    }
+
+    /**
+     * El FILTRO de estado: uno que existe, o ninguno.
+     */
+    private function filtroDeEstado(Request $request): ?string
+    {
+        $estado = $request->query('status');
+
+        if (! is_string($estado)) {
+            return null;
+        }
+
+        return in_array($estado, LoanStatus::filtros(), true) ? $estado : null;
     }
 
     /**

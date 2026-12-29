@@ -559,7 +559,11 @@ final readonly class LoanService
             'payments' => $this->pagos($loanId),
             'total' => $total,
             'paid' => $cobrado,
-            'due' => PosAmount::text(PosAmount::decimal($total)->minus(PosAmount::decimal($cobrado))),
+            // LO QUE DEBE: solo el prestamo ACTIVO debe, y debe lo que le
+            // queda de su total (un borrador todavia no ha dado el dinero).
+            'due' => (string) $prestamo->status === LoanStatus::Active->value
+                ? PosAmount::text(PosAmount::decimal($total)->minus(PosAmount::decimal($cobrado)))
+                : '0.0000',
         ]);
     }
 
@@ -748,10 +752,18 @@ final readonly class LoanService
         $total = isset($fila->total) && $fila->total !== null ? PosAmount::text($fila->total) : '0.0000';
         $cobrado = isset($fila->paid) && $fila->paid !== null ? PosAmount::text($fila->paid) : '0.0000';
 
+        // LO QUE DEBE: un prestamo en BORRADOR todavia no ha dado el dinero
+        // (nadie debe nada), y uno pagado o cancelado ya no debe nada. Solo el
+        // ACTIVO debe, y debe lo que le queda de su total.
+        $estado = (string) $fila->status;
+        $debe = $estado === LoanStatus::Active->value
+            ? PosAmount::text(PosAmount::decimal($total)->minus(PosAmount::decimal($cobrado)))
+            : '0.0000';
+
         return [
             'id' => (int) $fila->id,
             'reference_no' => $fila->reference_no === null ? null : (string) $fila->reference_no,
-            'status' => (string) $fila->status,
+            'status' => $estado,
             'customer_id' => (int) $fila->customer_id,
             'customer_name' => isset($fila->customer_name) ? (string) $fila->customer_name : null,
             'principal' => PosAmount::text($fila->principal),
@@ -762,7 +774,7 @@ final readonly class LoanService
             'created_at' => (string) $fila->created_at,
             'total' => $total,
             'paid' => $cobrado,
-            'due' => PosAmount::text(PosAmount::decimal($total)->minus(PosAmount::decimal($cobrado))),
+            'due' => $debe,
         ];
     }
 

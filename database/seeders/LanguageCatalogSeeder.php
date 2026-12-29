@@ -3021,6 +3021,20 @@ class LanguageCatalogSeeder extends Seeder
             'orders.show.cancel_done' => ['The order was cancelled.', 'El pedido quedó cancelado.'],
             'orders.show.cancelled_at' => ['Cancelled at', 'Cancelado el'],
             'orders.show.converted_at' => ['Charged at', 'Cobrado el'],
+            // ------------------------------------------------------------------
+            // `loans.*`: la PANTALLA del prestamo (F3-68-h). El backoffice
+            // del credito que la tienda concede y lo que queda de el.
+            // ------------------------------------------------------------------
+            'loans.index.title' => ['Loans', 'Préstamos'],
+            'loans.index.count_one' => ['loan', 'préstamo'],
+            'loans.index.count_many' => ['loans', 'préstamos'],
+            'loans.index.empty' => ['There are no loans to show.', 'No hay préstamos que mostrar.'],
+            'loans.index.filter_status' => ['Status', 'Estado'],
+            'loans.index.all_statuses' => ['All statuses', 'Todos los estados'],
+            'loans.status.draft' => ['Draft', 'Borrador'],
+            'loans.status.active' => ['Active', 'Activo'],
+            'loans.status.paid' => ['Paid', 'Pagado'],
+            'loans.status.cancelled' => ['Cancelled', 'Cancelado'],
             'domain.gift_card.inexistente' => [
                 'The gift card {card} does not exist in this store.',
                 'La tarjeta de regalo {card} no existe en esta tienda.',
