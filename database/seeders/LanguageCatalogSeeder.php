@@ -2984,6 +2984,14 @@ class LanguageCatalogSeeder extends Seeder
                 'The payment {amount} is more than the {due} that the loan {loan} still owes.',
                 'El pago {amount} es más que lo que el préstamo {loan} todavía debe ({due}).',
             ],
+            'domain.loan.no_cancelable' => [
+                'The loan {loan} cannot be cancelled: it is {status}.',
+                'El préstamo {loan} no se puede cancelar: está {status}.',
+            ],
+            'domain.loan.cancelacion_sin_motivo' => [
+                'Cancelling a loan needs a reason: nobody would know why it was closed.',
+                'Cancelar un préstamo exige un motivo: nadie sabría por qué se cerró.',
+            ],
             'domain.loan.diagnostico.importe_no_texto' => [
                 'The amount of the loan must be a decimal text, never a float.',
                 'El importe del préstamo debe ser un texto decimal, nunca un float.',

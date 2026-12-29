@@ -161,6 +161,11 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * importe que no es un numero, el pago que no es positivo, el pago que excede
  * lo que debe y el prestamo que no existe cuando se bloquea para escribir).
  * Todas son de COPY: las ve alguien en la pantalla del prestamo.
+ *
+ * Y LA F3-68-f (LA FICHA DEL PRESTAMO) SUMO TRES: las de la CANCELACION (la
+ * que no tiene motivo y la que no se puede cancelar, dos veces: la que lo dice
+ * antes y la que lo dice cuando otra persona lo cancelo primero). Todas son
+ * de COPY: las ve alguien en la pantalla del prestamo.
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
@@ -191,9 +196,10 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
     //    VUELVE (el que ya esta pagado, el que esta cancelado, el que no se
     //    puede cobrar, el importe que no es un numero, el pago que no es
     //    positivo, el pago que excede lo que debe y el que no existe al
-    //    bloquear).
-    expect($inventario['total'])->toBe(322)
-        ->and($inventario['copy'])->toBe(280)
+    //    bloquear); y la F3-68-f sumo las TRES de la CANCELACION (la que no
+    //    tiene motivo y la que no se puede cancelar dos veces).
+    expect($inventario['total'])->toBe(325)
+        ->and($inventario['copy'])->toBe(283)
         ->and($inventario['diagnostico'])->toBe(42)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 

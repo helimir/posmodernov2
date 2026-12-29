@@ -226,6 +226,12 @@ final class DomainErrorCode
     /** El PAGO EXCEDE lo que el prestamo debe: el legacy lo cobraba de mas (P0 #19). */
     public const LOAN_PAGO_EXCEDE_EL_SALDO = 'domain.loan.pago_excede_el_saldo';
 
+    /** El prestamo NO SE PUEDE CANCELAR: el dinero ya salio de la caja. */
+    public const LOAN_NO_CANCELABLE = 'domain.loan.no_cancelable';
+
+    /** La CANCELACION no tiene MOTIVO: nadie sabria por que se cerro el prestamo. */
+    public const LOAN_CANCELACION_SIN_MOTIVO = 'domain.loan.cancelacion_sin_motivo';
+
     /**
      * El DIAGNOSTICO del prestamo: el importe que llega como `float` (un
      * float es un numero con perdida: el dinero no admite perdidas).
@@ -1360,6 +1366,8 @@ final class DomainErrorCode
             self::LOAN_NO_COBRABLE => true,
             self::LOAN_PAGO_NO_POSITIVO => true,
             self::LOAN_PAGO_EXCEDE_EL_SALDO => true,
+            self::LOAN_NO_CANCELABLE => true,
+            self::LOAN_CANCELACION_SIN_MOTIVO => true,
             self::LOAN_DIAGNOSTICO_IMPORTE_NO_TEXTO => true,
 
             self::GIFT_CARD_INEXISTENTE => true,
