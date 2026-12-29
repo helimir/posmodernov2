@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Auth\Enums\Permission;
 use App\Domain\Exceptions\DomainException;
 use App\Domain\Loan\LoanInput;
 use App\Domain\Loan\LoanService;
@@ -80,6 +81,66 @@ class LoanController extends StoreContextController
             'currency' => $contexto->currency(),
             'business_date' => $contexto->businessDate()->format('Y-m-d'),
             'store' => $this->propsDeTienda($tienda),
+        ]);
+    }
+
+    /**
+     * LA FICHA de un prestamo: su calendario, sus cobros y lo que debe.
+     *
+     * Un prestamo que no existe (o que es de otra tienda) es un 404: no se le
+     * dice a quien pregunta que existe.
+     *
+     * El CONTRATO de los props es el de
+     * `resources/js/pages/loans/show.tsx`:
+     *
+     *  - `loan`: `{ id, reference_no, status, customer, principal,
+     *    interest_percentage, installment_count, date, notes, total, paid,
+     *    due, quotas, payments, can_activate, can_collect, can_cancel }`.
+     */
+    public function show(Request $request, int $loan): Response
+    {
+        $contexto = $this->contexto($request);
+
+        $tienda = $contexto->store();
+
+        $ficha = $this->loans->read($loan, (int) $tienda->id);
+
+        $estado = LoanStatus::tryFrom((string) $ficha['status']);
+
+        return Inertia::render('loans/show', [
+            'loan' => [
+                'id' => (int) $ficha['id'],
+                'reference_no' => $ficha['reference_no'],
+                'status' => (string) $ficha['status'],
+                'customer' => [
+                    'id' => (int) $ficha['customer_id'],
+                    'name' => (string) ($ficha['customer_name'] ?? ''),
+                ],
+                'principal' => (string) $ficha['principal'],
+                'interest_percentage' => (string) $ficha['interest_percentage'],
+                'installment_count' => (int) $ficha['installment_count'],
+                'date' => (string) $ficha['date'],
+                'notes' => $ficha['notes'],
+                'total' => (string) $ficha['total'],
+                'paid' => (string) $ficha['paid'],
+                'due' => (string) $ficha['due'],
+                'quotas' => $ficha['quotas'],
+                'payments' => $ficha['payments'],
+                // LOS BOTONES: solo donde TIENEN SENTIDO, y solo si el
+                // permiso lo permite. El permiso es la ley: el boton es una
+                // cortesia.
+                'can_activate' => $estado !== null
+                    && $estado->esActivable()
+                    && ($request->user()?->can(Permission::LoanActivate->value) ?? false),
+                'can_collect' => $estado !== null
+                    && $estado->esCobrable()
+                    && ($request->user()?->can(Permission::LoanCollect->value) ?? false),
+                'can_cancel' => $estado !== null
+                    && $estado->esCancelable()
+                    && ($request->user()?->can(Permission::LoanCancel->value) ?? false),
+            ],
+            'currency' => $contexto->currency(),
+            'business_date' => $contexto->businessDate()->format('Y-m-d'),
         ]);
     }
 

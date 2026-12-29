@@ -108,6 +108,10 @@
     "loans/index": [
         "common",
         "loans"
+    ],
+    "loans/show": [
+        "common",
+        "loans"
     ],    "giftcards/index": [
         "common",
         "giftcards"

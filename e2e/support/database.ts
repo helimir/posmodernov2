@@ -583,6 +583,89 @@ export function pedidoRecebido(): { id: number; reference_no: string } {
 }
 
 /**
+ * EL PRESTAMO EN BORRADOR: la fila que deja el mostrador cuando acuerda el
+ * credito con el cliente.
+ *
+ * Y POR QUE SE ESCRIBE A MANO: el E2E tiene que poder mirar la LISTA y la
+ * FICHA de un prestamo, y el prestamo se concede por la API (su formulario de
+ * alta es otro trabajo). La fila se pone con la MISMA forma que deja el
+ * dominio: con su cliente, su principal, su interes, su numero de cuotas y su
+ * calendario.
+ */
+export function prestamoEnBorrador(): { id: number; reference_no: string } {
+    const salida = php(`${GUARD}
+        $tienda = \\Illuminate\\Support\\Facades\\DB::table('stores')->where('code_name', 'DEMO')->first();
+
+        if ($tienda === null) {
+            fwrite(STDERR, "La tienda de demostracion no esta sembrada.\\n");
+
+            exit(2);
+        }
+
+        $cliente = \\Illuminate\\Support\\Facades\\DB::table('customers')->first();
+
+        if ($cliente === null) {
+            fwrite(STDERR, "La base no tiene clientes.\\n");
+
+            exit(2);
+        }
+
+        $numero = (int) \\Illuminate\\Support\\Facades\\DB::table('loans')->count() + 1;
+        $referencia = 'PREST-E2E-' . str_pad((string) $numero, 4, '0', STR_PAD_LEFT);
+
+        $id = \\Illuminate\\Support\\Facades\\DB::table('loans')->insertGetId([
+            'store_id' => $tienda->id,
+            'customer_id' => $cliente->id,
+            'reference_no' => $referencia,
+            'principal' => '1000.0000',
+            'interest_percentage' => '10.0000',
+            'installment_count' => 2,
+            'date' => now()->format('Y-m-d'),
+            'status' => 'draft',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        // EL CALENDARIO: las dos cuotas, con la ultima absorbiendo la
+        // diferencia de redondeo (550,0000 y 550,0000 del total de 1100,0000).
+        \\Illuminate\\Support\\Facades\\DB::table('loan_schedules')->insert([
+            [
+                'loan_id' => $id,
+                'number' => 1,
+                'due_date' => now()->addMonth()->format('Y-m-d'),
+                'amount' => '550.0000',
+                'paid_amount' => '0.0000',
+                'status' => 'pending',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'loan_id' => $id,
+                'number' => 2,
+                'due_date' => now()->addMonths(2)->format('Y-m-d'),
+                'amount' => '550.0000',
+                'paid_amount' => '0.0000',
+                'status' => 'pending',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        echo 'E2E_ACK:' . json_encode(['id' => (int) $id, 'reference_no' => $referencia]);
+    `).trim();
+
+    const posicion = salida.lastIndexOf(MARCA_ACK);
+
+    if (posicion === -1) {
+        throw new Error('El prestamo no se pudo escribir.');
+    }
+
+    const json = salida.slice(posicion + MARCA_ACK.length).split('\n')[0].trim();
+
+    return JSON.parse(json) as { id: number; reference_no: string };
+}
+
+/**
  * EL ACUSE de una cotizacion, como lo ve la base.
  *
  * REGLA que fija esta funcion: *el E2E mira el ACUSE por la MISMA base que
