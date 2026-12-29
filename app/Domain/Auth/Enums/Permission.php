@@ -146,6 +146,43 @@ enum Permission: string
      */
     case OrderCancel = 'order.cancel';
 
+    /**
+     * CONCEDER un prestamo: el credito que la tienda le concede al cliente.
+     *
+     * Y ESTE PERMISO ES DISTINTO DE `loan.activate` A PROPOSITO: *acordar no
+     * es dar el dinero*. Acordar el prestamo es un ACTO DEL MOSTRADOR (quien
+     * lo habla con el cliente), y dar el dinero es un ACTO DE LA CAJA (quien
+     * entrega el efectivo). Y DISTINTO DE `loan.collect`: cobrar es otra
+     * operacion del dia, y quien cobra no es quien lo concedio.
+     */
+    case LoanCreate = 'loan.create';
+
+    /**
+     * DAR EL DINERO de un prestamo: el efectivo sale de la caja.
+     *
+     * Y ES UN ACTO APARTE: el prestamo se acuerda en un momento y el dinero se
+     * entrega en otro, y el dinero que sale de la caja es un hecho que la
+     * tienda tiene que poder defender (quien lo dio, cuando y a quien).
+     */
+    case LoanActivate = 'loan.activate';
+
+    /**
+     * COBRAR un prestamo: el dinero entra en la caja.
+     *
+     * Y ES UN ACTO APARTE: cobrar es RECOGER el dinero, y es una operacion
+     * del dia a dia (como el cobro del credito del cliente y el de una cuota).
+     */
+    case LoanCollect = 'loan.collect';
+
+    /**
+     * CANCELAR un prestamo: cerrar el papel antes de que el dinero salga.
+     *
+     * Y ES UN ACTO APARTE: quien concede el prestamo NO lo cancela, y el
+     * mismo criterio que con `order.cancel`, `expense.cancel` y
+     * `purchase.cancel`.
+     */
+    case LoanCancel = 'loan.cancel';
+
     /** Ver las ventas y el detalle de una venta. */
     case SalesRead = 'sales.read';
 
@@ -638,6 +675,10 @@ enum Permission: string
             self::OrderCreate => 'Record the orders of the customers',
             self::OrderConfirm => 'Confirm the orders',
             self::OrderCancel => 'Cancel the orders',
+            self::LoanCreate => 'Grant a loan to a customer',
+            self::LoanActivate => 'Give the money of a loan',
+            self::LoanCollect => 'Collect a loan',
+            self::LoanCancel => 'Cancel a loan',
             self::SalesRead => 'View sales',
             self::SalesCreate => 'Charge a sale',
             self::SalesFiscalRetry => 'Retry the fiscal issuance',

@@ -15,6 +15,7 @@ use App\Http\Controllers\GiftCardCampaignController;
 use App\Http\Controllers\GiftCardController;
 use App\Http\Controllers\I18nBundleController;
 use App\Http\Controllers\IncomeController;
+use App\Http\Controllers\LoanController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PosHoldingController;
@@ -358,6 +359,33 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('order')
         ->middleware('permission:order.cancel')
         ->name('pedidos.cancelar');
+
+    // EL PRESTAMO: el CREDITO que la tienda concede a un cliente (ADR-0008).
+    //
+    // Y CADA ESCRITURA TIENE SU PERMISO, porque cada una es un ACTO
+    // distinto: CONCEDERLO (quien lo acuerda con el cliente), DAR EL DINERO
+    // (quien lo entrega de la caja), COBRARLO (quien recoge el dinero del
+    // cliente) y CANCELARLO (quien no lo concedio). Quien concede el
+    // prestamo no es quien lo cobra, ni quien lo cancela.
+    //
+    // Y EL PRESTAMO TIENE SU PROPIA PUERTA, y no la de la caja
+    // (`caja/cobrar`): un cobro de prestamo NO es una venta (no hay
+    // factura, ni documento fiscal, ni stock).
+    Route::post('prestamos', [LoanController::class, 'store'])
+        ->middleware('permission:loan.create')
+        ->name('prestamos.store');
+    Route::post('prestamos/{loan}/activacion', [LoanController::class, 'activar'])
+        ->whereNumber('loan')
+        ->middleware('permission:loan.activate')
+        ->name('prestamos.activar');
+    Route::post('prestamos/{loan}/pago', [LoanController::class, 'cobro'])
+        ->whereNumber('loan')
+        ->middleware('permission:loan.collect')
+        ->name('prestamos.cobro');
+    Route::post('prestamos/{loan}/cancelacion', [LoanController::class, 'cancelar'])
+        ->whereNumber('loan')
+        ->middleware('permission:loan.cancel')
+        ->name('prestamos.cancelar');
 
     // LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
     //
