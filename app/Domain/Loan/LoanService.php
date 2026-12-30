@@ -9,6 +9,7 @@ use App\Domain\Credit\CustomerPaymentService;
 use App\Domain\Credit\QuotaSchedule;
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
+use App\Support\Pos\PosAmount;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
@@ -523,6 +524,249 @@ final readonly class LoanService
     }
 
     /**
+     * LEE el prestamo: su calendario, sus cobros y lo que debe.
+     *
+     * REGLA que fija este metodo: *el prestamo se lee con SU CALENDARIO*. Las
+     * cuotas que devuelve son las que se van a cobrar, y lo pendiente se
+     * DERIVA de ellas: no hay un contador guardado.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws DomainException Cuando el prestamo no existe (o es de otra
+     *                         tienda).
+     */
+    public function read(int $loanId, int $storeId): array
+    {
+        $prestamo = $this->prestamoDeLaTienda($loanId, $storeId);
+
+        $cuotas = $this->cuotas($loanId);
+
+        $total = '0.0000';
+        $cobrado = '0.0000';
+
+        foreach ($cuotas as $cuota) {
+            $total = (string) PosAmount::decimal($total)
+                ->plus(PosAmount::decimal($cuota['amount']))
+                ->toScale(PosAmount::SCALE, RoundingMode::HALF_UP);
+
+            $cobrado = (string) PosAmount::decimal($cobrado)
+                ->plus(PosAmount::decimal($cuota['paid_amount']))
+                ->toScale(PosAmount::SCALE, RoundingMode::HALF_UP);
+        }
+
+        return array_merge($this->resumen($prestamo), [
+            'quotas' => $cuotas,
+            'payments' => $this->pagos($loanId),
+            'total' => $total,
+            'paid' => $cobrado,
+            'due' => PosAmount::text(PosAmount::decimal($total)->minus(PosAmount::decimal($cobrado))),
+        ]);
+    }
+
+    /**
+     * LOS PRESTAMOS de la tienda: los que se ven en el backoffice.
+     *
+     * REGLA que fija este metodo: *los prestamos cancelados tambien se ven*.
+     * Un prestamo cancelado es un hecho, y un hecho que no se puede consultar
+     * no se puede defender. La lista trae TODOS, y el filtro por estado es lo
+     * que acota.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function loans(int $storeId, ?string $status = null): array
+    {
+        // Los TOTALES van en la MISMA consulta (una subconsulta agrupada): la
+        // pantalla no puede pagar N+1 consultas para enseñar una lista.
+        $totales = $this->connection->table('loan_schedules')
+            ->selectRaw('loan_id, COALESCE(SUM(amount), 0) AS total, COALESCE(SUM(paid_amount), 0) AS paid')
+            ->groupBy('loan_id');
+
+        $consulta = $this->connection->table('loans')
+            ->join('customers', 'customers.id', '=', 'loans.customer_id')
+            ->leftJoinSub($totales, 'cuotas', function ($join) {
+                $join->on('cuotas.loan_id', '=', 'loans.id');
+            })
+            ->where('loans.store_id', $storeId)
+            ->orderByDesc('loans.id');
+
+        if ($status !== null) {
+            $consulta->where('loans.status', $status);
+        }
+
+        $filas = $consulta->get([
+            'loans.id as id',
+            'loans.reference_no as reference_no',
+            'loans.status as status',
+            'loans.customer_id as customer_id',
+            'customers.name as customer_name',
+            'loans.principal as principal',
+            'loans.interest_percentage as interest_percentage',
+            'loans.installment_count as installment_count',
+            'loans.date as date',
+            'loans.notes as notes',
+            'loans.created_at as created_at',
+            'cuotas.total as total',
+            'cuotas.paid as paid',
+        ]);
+
+        $prestamos = [];
+
+        foreach ($filas as $fila) {
+            $prestamos[] = $this->resumen($fila);
+        }
+
+        return $prestamos;
+    }
+
+    /**
+     * CANCELA el prestamo: el papel se cierra, con su motivo.
+     *
+     * REGLAS que fija este metodo:
+     *
+     *  1. Solo se CANCELA un prestamo en BORRADOR: un prestamo ACTIVO ya tiene
+     *     el dinero fuera de la caja, y ese hecho no se cierra, se COBRA (si el
+     *     cliente devuelve el dinero, eso es un pago).
+     *  2. EL MOTIVO ES OBLIGATORIO: un prestamo cerrado sin motivo es un
+     *     prestamo que nadie sabe por que se cerro.
+     *  3. NO SE BORRA: el prestamo se MARCA, con su motivo y con quien lo
+     *     cancelo.
+     *
+     * @param  int  $loanId  El prestamo que se cancela.
+     * @param  int  $storeId  La TIENDA del prestamo.
+     * @param  string  $reason  El motivo de la cancelacion.
+     * @param  int|null  $actorId  Quien cancela.
+     *
+     * @throws DomainException Cuando el prestamo no se puede cancelar.
+     */
+    public function cancel(int $loanId, int $storeId, string $reason, ?int $actorId = null): void
+    {
+        $motivo = trim($reason);
+
+        if ($motivo === '') {
+            throw new DomainException(DomainErrorCode::LOAN_CANCELACION_SIN_MOTIVO, [
+                'loan' => $loanId,
+            ]);
+        }
+
+        $prestamo = $this->prestamoDeLaTienda($loanId, $storeId);
+
+        $estado = LoanStatus::tryFrom((string) $prestamo->status);
+
+        if ($estado === null || ! $estado->esCancelable()) {
+            throw new DomainException(DomainErrorCode::LOAN_NO_CANCELABLE, [
+                'loan' => $loanId,
+                'status' => (string) $prestamo->status,
+            ]);
+        }
+
+        // LA ESCRITURA ES CONDICIONAL: la UPDATE solo afecta a un prestamo que
+        // sigue en borrador. Dos personas que cancelen el mismo prestamo NO
+        // pueden escribir dos cancelaciones.
+        $afectadas = $this->connection->table('loans')
+            ->where('id', $loanId)
+            ->where('store_id', $storeId)
+            ->where('status', LoanStatus::Draft->value)
+            ->update([
+                'status' => LoanStatus::Cancelled->value,
+                'cancelled_at' => now(),
+                'cancelled_by' => $actorId,
+                'cancel_reason' => mb_substr($motivo, 0, 2000),
+                'updated_at' => now(),
+            ]);
+
+        if ($afectadas === 0) {
+            throw new DomainException(DomainErrorCode::LOAN_NO_CANCELABLE, [
+                'loan' => $loanId,
+                'status' => (string) $prestamo->status,
+            ]);
+        }
+    }
+
+    /**
+     * LAS CUOTAS del prestamo, con su vencimiento y lo cobrado de cada una.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function cuotas(int $loanId): array
+    {
+        $filas = $this->connection->table('loan_schedules')
+            ->where('loan_id', $loanId)
+            ->orderBy('number')
+            ->get();
+
+        $cuotas = [];
+
+        foreach ($filas as $fila) {
+            $cuotas[] = [
+                'id' => (int) $fila->id,
+                'number' => (int) $fila->number,
+                'due_date' => (string) $fila->due_date,
+                'amount' => PosAmount::text($fila->amount),
+                'paid_amount' => PosAmount::text($fila->paid_amount),
+                'status' => (string) $fila->status,
+            ];
+        }
+
+        return $cuotas;
+    }
+
+    /**
+     * LOS COBROS del prestamo: el dinero que ha entrado, y quien lo recogio.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function pagos(int $loanId): array
+    {
+        $filas = $this->connection->table('loan_payments')
+            ->where('loan_id', $loanId)
+            ->orderByDesc('id')
+            ->get();
+
+        $pagos = [];
+
+        foreach ($filas as $fila) {
+            $pagos[] = [
+                'id' => (int) $fila->id,
+                'amount' => PosAmount::text($fila->amount),
+                'date' => (string) $fila->date,
+                'reference_no' => $fila->reference_no === null ? null : (string) $fila->reference_no,
+                'created_by' => $fila->created_by === null ? null : (int) $fila->created_by,
+                'created_at' => (string) $fila->created_at,
+            ];
+        }
+
+        return $pagos;
+    }
+
+    /**
+     * EL RESUMEN del prestamo: lo que la pantalla necesita.
+     *
+     * @return array<string, mixed>
+     */
+    private function resumen(object $fila): array
+    {
+        $total = isset($fila->total) && $fila->total !== null ? PosAmount::text($fila->total) : '0.0000';
+        $cobrado = isset($fila->paid) && $fila->paid !== null ? PosAmount::text($fila->paid) : '0.0000';
+
+        return [
+            'id' => (int) $fila->id,
+            'reference_no' => $fila->reference_no === null ? null : (string) $fila->reference_no,
+            'status' => (string) $fila->status,
+            'customer_id' => (int) $fila->customer_id,
+            'customer_name' => isset($fila->customer_name) ? (string) $fila->customer_name : null,
+            'principal' => PosAmount::text($fila->principal),
+            'interest_percentage' => PosAmount::text($fila->interest_percentage),
+            'installment_count' => (int) $fila->installment_count,
+            'date' => (string) $fila->date,
+            'notes' => $fila->notes === null ? null : (string) $fila->notes,
+            'created_at' => (string) $fila->created_at,
+            'total' => $total,
+            'paid' => $cobrado,
+            'due' => PosAmount::text(PosAmount::decimal($total)->minus(PosAmount::decimal($cobrado))),
+        ];
+    }
+
+    /**
      * EL PRESTAMO, BLOQUEADO para escribir.
      *
      * Y POR SE BLOQUEA: el pendiente del prestamo se gasta a la vez, y dos cajas
@@ -628,18 +872,22 @@ final readonly class LoanService
     private function prestamoDeLaTienda(int $loanId, int $storeId): object
     {
         $prestamo = $this->connection->table('loans')
-            ->where('id', $loanId)
-            ->where('store_id', $storeId)
+            ->leftJoin('customers', 'customers.id', '=', 'loans.customer_id')
+            ->where('loans.id', $loanId)
+            ->where('loans.store_id', $storeId)
             ->first([
                 'loans.id as id',
                 'loans.store_id as store_id',
                 'loans.customer_id as customer_id',
+                'customers.name as customer_name',
                 'loans.reference_no as reference_no',
                 'loans.principal as principal',
                 'loans.interest_percentage as interest_percentage',
                 'loans.installment_count as installment_count',
                 'loans.date as date',
                 'loans.status as status',
+                'loans.notes as notes',
+                'loans.created_at as created_at',
             ]);
 
         if ($prestamo === null) {
