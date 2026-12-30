@@ -1,3 +1,14 @@
+- [x] **F3-68** **El prestamo: un credito de primera clase.** Dep: la auditoria (U-3)
+    - **F3-68-a (PR #386, fusionada)**: el **ADR-0008** ✗ (que invierte el prestamo del legacy ✗: el legacy prestaba a la TIENDA ✗ y el v2 presta a un cliente ✗) ✗ + los **estados** del prestamo ✗ (`draft` ✗, `active` ✗, `paid` ✗, `cancelled` ✗) ✗ + el **interes simple** ✗ (`QuotaSchedule` ✗: la misma aritmetica que reparte el plan de cuotas de una venta ✗) ✗.
+    - **F3-68-b (PR #387, fusionada)**: las **tablas** del prestamo ✗ (`loan_schedules` ✗ + la traza de las escrituras ✗) ✗ + su **tipo propio** en los dos libros ✗ (`loan` ✗ en el libro del cliente ✗ y `loan` ✗ en el catalogo de asientos ✗) ✗ ✗.
+    - **F3-68-c (PR #388, fusionada)**: el **dominio** del prestamo ✗ (se concede ✗ y se lee ✗) con sus **diecinueve codigos** ✗ ✗.
+    - **F3-68-d (PR #389, fusionada)**: el **dinero sale de la caja** ✗ (al activar ✗: la cartera debita el total ✗, la caja acredita el principal ✗ y los ingresos acreditan el interes ✗) ✗, en **una transaccion** ✗ ✗.
+    - **F3-68-e (PR #390, fusionada)**: el **dinero vuelve** ✗ (al cobrar ✗, por el camino de siempre ✗: `CustomerPaymentService` ✗) ✗ con el prestamo **bloqueado** ✗ (`lockForUpdate` ✗) ✗ ✗.
+    - **F3-68-f (PR #391, fusionada)**: la **ficha** del prestamo ✗ (sus cifras ✗, su calendario ✗ y lo que debe ✗) ✗ y su **cancelacion** ✗ (con su motivo ✗) ✗ ✗.
+    - **F3-68-g (PR #392, fusionada)**: la **puerta** del prestamo ✗ (cinco permisos ✗, sus seis rutas ✗ y el controlador ✗) ✗ ✗.
+    - **F3-68-h (PR #393, fusionada)**: la **lista** del prestamo ✗ en el backoffice ✗ ✗.
+    - **F3-68-i (PR #394, fusionada)**: la **pantalla** de la ficha ✗ y su **E2E** ✗ ✗ ✗.
+
 - [x] **F3-67** **Los pedidos: se rehacen como entidad de primera clase.** Dep: la auditoria (U-4) y la decision del
   mantenedor
     - **F3-67-a (PR #364, fusionada)**: el **ADR-0007** ✗ (que cita el §9.1 del mapa ✗ y reconcilia las dos autoridades

@@ -3552,6 +3552,31 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🟡 **LA FILA REPETIDA HAY QUE ARCHIVARLA ANTES** de rehacer la clave de tres columnas ✗ ✗.
 - 🟡 **EL `design.md` §E.5** sigue nombrando el test canonico como "los seis ADR" ✗; el espejo de codigo ya dice "siete" ✗ ✗ ✗.
 
+### F3-68 — El prestamo: un credito de primera clase (PR #386, #387, #388, #389, #390, #391, #392, #393 y #394)
+
+**EL PRESTAMO DEL LEGACY ERA AL REVES** ✗: el legacy prestaba a la **TIENDA** ✗ (su `loans` ✗ no tiene cliente ✗ ✗) ✗, y el v2 lo planta del reves ✗: el prestamo es a un **cliente** ✗ ✗ ✗. El **ADR-0008** ✗ lo deja escrito ✗ ✗ ✗.
+
+**Y EL INTERES ES SIMPLE SOBRE EL PRINCIPAL** ✗: `total = principal + principal x pct / 100` ✗ ✗; el reparto es `total / n` ✗ a escala 4 HALF_UP ✗, y la **ULTIMA cuota absorbe la diferencia** ✗ ✗ ✗. Esa aritmetica vive en **UNA clase** ✗ (`QuotaSchedule` ✗), que comparten el plan de cuotas de una venta ✗ y el prestamo ✗ ✗.
+
+**Y LOS ESTADOS SON LOS DEL ESQUEMA** ✗ (`draft` ✗, `active` ✗, `paid` ✗, `cancelled` ✗) ✗ y **CADA UNO DICE LO QUE SE PUEDE HACER** ✗ ✗: solo el borrador se activa ✗ (el dinero sale ✗), solo el activo se cobra ✗ (el dinero entra ✗) y solo el borrador se cancela ✗ (un activo ya tiene el dinero fuera ✗: se cobra ✗, no se cierra ✗) ✗ ✗ ✗.
+
+**Y EL DINERO CUENTA** ✗: al activar ✗, la cartera debita el total ✗, la caja acredita el principal ✗ y los ingresos acreditan el interes ✗ (asiento de tipo `loan` ✗); el libro del cliente suma el total con su propio tipo ✗ (`loan` ✗) ✗ ✗. Al cobrar ✗, el camino de siempre ✗ (`CustomerPaymentService` ✗): movimiento `payment` ✗ y asiento `sale_payment` ✗ ✗ ✗.
+
+**Y LO QUE DEBE UN PRESTAMO DEPENDE DE SU ESTADO** ✗: un borrador no debe nada ✗ (el dinero no ha salido ✗), y solo el activo debe lo que le queda de su total ✗ ✗ ✗.
+
+**Y EL COBRO SE SERIALIZA** ✗: el prestamo se bloquea ✗ (`lockForUpdate` ✗) ✗ ✗. El legacy cobraba de mas ✗: leia el saldo antes ✗ y sin transaccion ✗ ✗ (su P0 #19 ✗) ✗ ✗ ✗.
+
+**Y LA PUERTA ES SUYA** ✗: `loan.read` ✗, `loan.create` ✗ (acordar ✗), `loan.activate` ✗ (dar el dinero ✗), `loan.collect` ✗ (cobrar ✗) y `loan.cancel` ✗ (cerrar ✗) ✗ ✗; el cajero concede ✗, da ✗ y cobra ✗, y el contador supervisa ✗ y cancela ✗ ✗ ✗. Y **no es la puerta de la caja** ✗ (`caja/cobrar` ✗): un cobro de prestamo **no es una venta** ✗ ✗ ✗.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA CONDONACION DE UNA DEUDA** ✗: un prestamo activo no se cancela ✗ ✗ ✗.
+- 🔴 **EL FORMULARIO DE ALTA DEL PRESTAMO** ✗: hoy se concede por la API ✗ (`POST /prestamos` ✗) ✗ ✗.
+- 🔴 **EL PAPEL DEL PRESTAMO NO SE IMPRIME** ✗ ✗ ✗.
+- 🔴 **LAS 7 UNIDADES CANDIDATAS** que quedan del mapa funcional: el SMS ✗, la bitacora de cobros ✗, los 9 informes ✗, las cuentas del negocio ✗, la configuracion editable ✗, y el mostrador y la lista de ventas ✗ ✗ ✗ ✗.
+- 🟡 **LA LISTA DEL PRESTAMO TRAE LOS CANCELADOS** ✗ (un prestamo cancelado es un hecho ✗ ✗), pero **la ficha de un prestamo cancelado no dice quien lo cancelo** ✗ ✗.
+- 🟡 **EL `design.md` §E.5** sigue nombrando el test canonico como "los seis ADR" ✗; el espejo de codigo ya dice "siete" ✗ ✗ ✗.
+
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.
