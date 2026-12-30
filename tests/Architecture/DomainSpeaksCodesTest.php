@@ -197,15 +197,19 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
     //    puede cobrar, el importe que no es un numero, el pago que no es
     //    positivo, el pago que excede lo que debe y el que no existe al
     //    bloquear); y la F3-68-f sumo las TRES de la CANCELACION (la que no
-    //    tiene motivo y la que no se puede cancelar dos veces).
-    expect($inventario['total'])->toBe(325)
-        ->and($inventario['copy'])->toBe(283)
-        ->and($inventario['diagnostico'])->toBe(42)
+    //    tiene motivo y la que no se puede cancelar dos veces); y la F3-79-c
+    //    sumo las OCHO del SMS (la que no tiene numero, el numero que no es un
+    //    telefono, el texto vacio, el transporte que no existe, el transporte
+    //    apagado, el que no hay ningun transporte encendido, la plantilla que
+    //    no existe, mas el diagnostico del mensaje que no existe).
+    expect($inventario['total'])->toBe(333)
+        ->and($inventario['copy'])->toBe(290)
+        ->and($inventario['diagnostico'])->toBe(43)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(54)
+    expect($inventario['clases'])->toHaveCount(55)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Cutover/LegacyCatalogueImporter.php',
             'app/Domain/Delivery/DocumentDelivery.php',
@@ -222,7 +226,8 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
             'app/Domain/Purchasing/PurchaseService.php',
             'app/Domain/Quotation/QuotationDocument.php',
             'app/Domain/Quotation/QuotationService.php',
-            'app/Domain/Quotation/QuotationTemplate.php'
+            'app/Domain/Quotation/QuotationTemplate.php',
+            'app/Domain/Sms/SmsOutbox.php'
         );
 });
 
