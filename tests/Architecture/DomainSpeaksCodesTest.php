@@ -202,14 +202,14 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
     //    telefono, el texto vacio, el transporte que no existe, el transporte
     //    apagado, el que no hay ningun transporte encendido, la plantilla que
     //    no existe, mas el diagnostico del mensaje que no existe).
-    expect($inventario['total'])->toBe(333)
+    expect($inventario['total'])->toBe(336)
         ->and($inventario['copy'])->toBe(290)
-        ->and($inventario['diagnostico'])->toBe(43)
+        ->and($inventario['diagnostico'])->toBe(46)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(55)
+    expect($inventario['clases'])->toHaveCount(56)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Cutover/LegacyCatalogueImporter.php',
             'app/Domain/Delivery/DocumentDelivery.php',
