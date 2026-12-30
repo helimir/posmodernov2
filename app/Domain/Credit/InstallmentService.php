@@ -28,6 +28,11 @@ use Illuminate\Database\Connection;
  * reproduce el total EXACTAMENTE, y no hay un céntimo que aparece ni que
  * desaparece.
  *
+ * Y LA ARITMETICA NO ES DE ESTE SERVICIO: vive en `QuotaSchedule`, la MISMA
+ * clase que reparte las cuotas del PRESTAMO. El plan de una venta a credito y
+ * el prestamo que concede la tienda reparten el mismo dinero con el mismo
+ * redondeo, y dos copias de la misma formula son dos verdades.
+ *
  * La CADENCIA es MENSUAL: la cuota `n` vence un mes despues de la anterior,
  * a partir de la primera fecha de vencimiento. `installment_schedules` no
  * tiene columna de intervalo, asi que la cadencia la declara el dominio, y
@@ -99,29 +104,20 @@ final readonly class InstallmentService
             ]);
         }
 
-        $payable = BigDecimal::of($this->decimal($principal));
-        $porcentaje = BigDecimal::of($this->decimal($interestPercentage));
-
-        // El interes simple sobre el payable, redondeado a la escala de la
-        // columna: el total a financiar es el payable MAS el interes.
-        $interes = $payable
-            ->multipliedBy($porcentaje)
-            ->dividedBy('100', self::SCALE, RoundingMode::HALF_UP);
-
-        $total = $payable->plus($interes)->toScale(self::SCALE, RoundingMode::HALF_UP);
-
-        // La cuota nominal: el total repartido en partes iguales, con el
-        // redondeo DECLARADO.
-        $nominal = $total->dividedBy((string) $count, self::SCALE, RoundingMode::HALF_UP);
+        // LA ARITMETICA no se reimplementa: la reparte `QuotaSchedule`, la
+        // MISMA clase que reparte las cuotas del PRESTAMO. Dos copias de la
+        // misma formula son dos verdades, y las dos se desincronizan.
+        $calculo = QuotaSchedule::of(
+            $this->decimal($principal),
+            $this->decimal($interestPercentage),
+            $count,
+        );
 
         return $this->connection->transaction(function () use (
             $customerId,
             $storeId,
-            $payable,
-            $porcentaje,
+            $calculo,
             $count,
-            $total,
-            $nominal,
             $firstDueDate,
             $referenceNo,
             $saleId
@@ -133,8 +129,8 @@ final readonly class InstallmentService
                 // una venta a credito.
                 'sale_id' => $saleId,
                 'reference_no' => $referenceNo,
-                'principal' => (string) $payable->toScale(self::SCALE, RoundingMode::HALF_UP),
-                'interest_percentage' => (string) $porcentaje->toScale(self::SCALE, RoundingMode::HALF_UP),
+                'principal' => $calculo->principal(),
+                'interest_percentage' => $calculo->interestPercentage(),
                 'installment_count' => $count,
                 // La fecha del plan es la PRIMERA fecha de vencimiento: el
                 // plan arranca cuando empieza a pagar.
@@ -146,18 +142,14 @@ final readonly class InstallmentService
 
             $rows = [];
 
-            for ($numero = 1; $numero <= $count; $numero++) {
-                // La ultima cuota ABSORBE la diferencia de redondeo: la suma
-                // de las cuotas es exactamente el total.
-                $importe = $numero === $count
-                    ? $total->minus($nominal->multipliedBy($count - 1))->toScale(self::SCALE, RoundingMode::HALF_UP)
-                    : $nominal;
+            foreach ($calculo->quotas() as $indice => $importe) {
+                $numero = $indice + 1;
 
                 $rows[] = [
                     'installment_plan_id' => $planId,
                     'number' => $numero,
                     'due_date' => $this->vencimiento($firstDueDate, $numero - 1),
-                    'amount' => (string) $importe,
+                    'amount' => $importe,
                     'paid_amount' => '0.0000',
                     'status' => 'pending',
                     'created_at' => now(),
