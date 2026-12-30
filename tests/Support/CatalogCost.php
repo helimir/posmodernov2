@@ -65,8 +65,15 @@ final class CatalogCost
      * prefijo), asi que un techo igual para todas no la puede vigilar. El
      * TECHO de GZIP (lo que de verdad viaja al navegador) no se toca: ese
      * sigue vigilando.
+     *
+     * Y POR QUE 50 000: el area del dominio CRECE con cada codigo nuevo del
+     * dominio, y su copy ya es escueto (son frases de error, y no hay nada
+     * que recortar). El prestamo trajo diecinueve codigos mas y la dejo en
+     * 45 811 bytes de JSON medidos con esta unidad. El techo sube con la
+     * misma margen que la primera vez (45 000 sobre 40 830 medidos, un 10 %):
+     * medido 45 811, el techo nuevo deja un 9 %.
      */
-    public const TECHO_AREA_DOMAIN_JSON = 45000;
+    public const TECHO_AREA_DOMAIN_JSON = 50000;
 
     /**
      * El TECHO de UN AREA del catalogo, con gzip.
