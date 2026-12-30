@@ -350,6 +350,16 @@ class PermissionSeeder extends Seeder
                 Permission::ContingencyOpen,
                 Permission::ContingencyRegister,
                 Permission::ContingencyPrint,
+                // Y LOS PRESTAMOS: el mostrador es quien ACUERDA el prestamo
+                // con el cliente, quien DA EL DINERO de la caja y quien
+                // RECOGE el dinero cuando el cliente paga. Las tres son
+                // operaciones del dia a dia, asi que son del mostrador. NO
+                // cancela: cerrar el papel antes de que el dinero salga es una
+                // SUPERVISION (el mismo criterio que con `order.cancel` y con
+                // `expense.cancel`).
+                Permission::LoanCreate,
+                Permission::LoanActivate,
+                Permission::LoanCollect,
             ],
 
             // EL CONTADOR: lee. Las ventas y los clientes en lectura, la
@@ -484,6 +494,13 @@ class PermissionSeeder extends Seeder
                 // gasto) porque es lo que tiene que supervisar. NO las mueve:
                 // eso es una operacion fisica del mostrador.
                 Permission::TransferRead,
+                // Y LOS PRESTAMOS, EN LECTURA Y EN SUPERVISION: el contador ve
+                // los creditos que el mostrador concede (es lo que tiene que
+                // supervisar) y es quien los CANCELA, porque cerrar el papel
+                // de un prestamo que el mostrador concedio es una correccion
+                // de supervision. NO concede, NO da el dinero y NO cobra: esas
+                // tres son operaciones del mostrador.
+                Permission::LoanCancel,
             ],
         ];
     }
