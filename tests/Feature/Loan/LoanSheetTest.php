@@ -137,7 +137,9 @@ test('test_la_lista_de_prestamos_trae_el_pendiente_y_filtra_por_estado', functio
 
     foreach ($lista as $fila) {
         expect(in_array($fila['total'], ['1000.0000', '200.0000'], true))->toBeTrue()
-            ->and($fila['due'])->toBe($fila['total']);
+            // Y LO QUE DEBE un prestamo en BORRADOR es cero: el dinero todavia
+            // no ha salido de la caja, y nadie debe nada.
+            ->and($fila['due'])->toBe('0.0000');
     }
 
     // 2. Y EL FILTRO acota por el estado.

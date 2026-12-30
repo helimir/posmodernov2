@@ -360,6 +360,7 @@ class PermissionSeeder extends Seeder
                 Permission::LoanCreate,
                 Permission::LoanActivate,
                 Permission::LoanCollect,
+                Permission::LoanRead,
             ],
 
             // EL CONTADOR: lee. Las ventas y los clientes en lectura, la
@@ -501,6 +502,7 @@ class PermissionSeeder extends Seeder
                 // de supervision. NO concede, NO da el dinero y NO cobra: esas
                 // tres son operaciones del mostrador.
                 Permission::LoanCancel,
+                Permission::LoanRead,
             ],
         ];
     }

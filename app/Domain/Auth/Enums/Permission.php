@@ -147,6 +147,15 @@ enum Permission: string
     case OrderCancel = 'order.cancel';
 
     /**
+     * VER los PRESTAMOS: el credito que la tienda concede y lo que queda de el.
+     *
+     * Y EL BACKOFFICE DEL PRESTAMO es una pantalla de GESTION, y por eso
+     * tiene SU permiso (`loan.read`) y no el de la caja: ver los prestamos no
+     * es dar el dinero ni cobrarlo.
+     */
+    case LoanRead = 'loan.read';
+
+    /**
      * CONCEDER un prestamo: el credito que la tienda le concede al cliente.
      *
      * Y ESTE PERMISO ES DISTINTO DE `loan.activate` A PROPOSITO: *acordar no
@@ -675,6 +684,7 @@ enum Permission: string
             self::OrderCreate => 'Record the orders of the customers',
             self::OrderConfirm => 'Confirm the orders',
             self::OrderCancel => 'Cancel the orders',
+            self::LoanRead => 'View the loans',
             self::LoanCreate => 'Grant a loan to a customer',
             self::LoanActivate => 'Give the money of a loan',
             self::LoanCollect => 'Collect a loan',
