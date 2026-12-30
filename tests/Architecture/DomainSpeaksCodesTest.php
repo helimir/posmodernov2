@@ -142,11 +142,18 @@ test('test_el_dominio_no_lanza_una_frase_sino_un_codigo', function () {
  * (el que ya se cobro, el que esta cancelado y el que no se puede cobrar), mas
  * las cinco repeticiones del "no existe" (una por metodo que lo lanza). Todas
  * son de COPY: las ve alguien en la pantalla del pedido.
+ *
+ * Y LA F3-68-b (EL PRESTAMO) SUMO OCHO: las del ALTA (el que no tiene
+ * cliente, el cliente que no es de la tienda, el principal que no es positivo,
+ * el interes que no es un numero, el interes que es negativo, el importe que
+ * no es un numero y el que no tiene cuotas) y una de DIAGNOSTICO (el importe
+ * que llega como float). Siete son de COPY (las ve alguien en la pantalla del
+ * prestamo) y una es de DIAGNOSTICO (solo la ve el operador en la consola).
  */
 test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', function () {
     $inventario = DomainLiteralScanner::inventario();
 
-    // 1. El INVENTARIO: 290 frases, en los dos tipos (la F3-65-d1 sumo las
+    // 1. EL INVENTARIO: 310 frases, en los dos tipos (la F3-65-d1 sumo las
     //    tres de las alicuotas: la que no existe, la que no tiene fuente y la
     //    que no cabe; la F3-65-d2 sumo las siete del medio de pago; y la
     //    F3-65-d3 sumo las siete de la moneda: el codigo vacio, el que no
@@ -161,15 +168,19 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
     //    las DOCE de sus TRANSICIONES: el que ya esta confirmado, el que no se
     //    puede confirmar, el que esta cancelado, el que se cancela sin motivo,
     //    el que no se puede cancelar, el que ya se cobro y el que no se puede
-    //    cobrar, mas las cinco repeticiones del "no existe").
-    expect($inventario['total'])->toBe(302)
-        ->and($inventario['copy'])->toBe(261)
-        ->and($inventario['diagnostico'])->toBe(41)
+    //    cobrar, mas las cinco repeticiones del "no existe"); y la F3-68-b
+    //    sumo las OCHO del PRESTAMO (el que no tiene cliente, el cliente que no
+    //    es de la tienda, el principal que no es positivo, el interes que no es
+    //    un numero, el interes que es negativo, el importe que no es un numero
+    //    y el que no tiene cuotas, mas el diagnostico del importe float).
+    expect($inventario['total'])->toBe(310)
+        ->and($inventario['copy'])->toBe(268)
+        ->and($inventario['diagnostico'])->toBe(42)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(53)
+    expect($inventario['clases'])->toHaveCount(54)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Cutover/LegacyCatalogueImporter.php',
             'app/Domain/Delivery/DocumentDelivery.php',
@@ -181,6 +192,7 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
             'app/Domain/GiftCard/GiftCardService.php',
             'app/Domain/Inventory/TransferNumber.php',
             'app/Domain/Inventory/TransferService.php',
+            'app/Domain/Loan/LoanService.php',
             'app/Domain/Order/OrderService.php',
             'app/Domain/Purchasing/PurchaseService.php',
             'app/Domain/Quotation/QuotationDocument.php',
