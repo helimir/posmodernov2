@@ -239,6 +239,43 @@ final class DomainErrorCode
     public const LOAN_DIAGNOSTICO_IMPORTE_NO_TEXTO = 'domain.loan.diagnostico.importe_no_texto';
 
     // -----------------------------------------------------------------------
+    // `domain.sms.*`: el SMS.
+    //
+    // Y LA REGLA DE ESTE BLOQUE: el SMS se ESCRIBE primero y se ENVIA despues
+    // (ADR-0009), y sus fallos son de la PERSONA que lo manda: un mensaje sin
+    // numero, un transporte que no existe o que esta apagado. El unico
+    // DIAGNOSTICO es el de un mensaje que no existe, que solo ve el operador en
+    // la consola o en el log.
+    // -----------------------------------------------------------------------
+
+    /** El SMS NO TIENE NUMERO: sin destino no hay mensaje. */
+    public const SMS_SIN_NUMERO = 'domain.sms.sin_numero';
+
+    /** El NUMERO del SMS no es un numero de telefono. */
+    public const SMS_NUMERO_INVALIDO = 'domain.sms.numero_invalido';
+
+    /** El TEXTO del SMS esta VACIO: un mensaje sin texto no es un mensaje. */
+    public const SMS_TEXTO_VACIO = 'domain.sms.texto_vacio';
+
+    /** El TRANSPORTE del SMS no existe. */
+    public const SMS_PROVEEDOR_INEXISTENTE = 'domain.sms.proveedor_inexistente';
+
+    /** El TRANSPORTE del SMS esta APAGADO. */
+    public const SMS_PROVEEDOR_INACTIVO = 'domain.sms.proveedor_inactivo';
+
+    /** NO HAY NINGUN TRANSPORTE de SMS encendido: no se puede encolar nada. */
+    public const SMS_SIN_TRANSPORTE = 'domain.sms.sin_transporte';
+
+    /** La PLANTILLA del SMS no existe. */
+    public const SMS_SIN_PLANTILLA = 'domain.sms.sin_plantilla';
+
+    /**
+     * El DIAGNOSTICO del SMS: el mensaje que no existe (solo lo ve el operador
+     * en la consola o en el log).
+     */
+    public const SMS_DIAGNOSTICO_MENSAJE_INEXISTENTE = 'domain.sms.diagnostico.mensaje_inexistente';
+
+    // -----------------------------------------------------------------------
     // `domain.gift_card.*`: las TARJETAS DE REGALO.
     //
     // Y LA REGLA DE ESTE BLOQUE: el saldo de una tarjeta es un PASIVO, no
@@ -1280,6 +1317,12 @@ final class DomainErrorCode
             self::DELIVERY_DIAGNOSTICO_ACUSE_INEXISTENTE => true,
             self::DELIVERY_DIAGNOSTICO_ACUSE_NO_ESCRITO => true,
 
+            // El DIAGNOSTICO del SMS (F3-79-c): el envio ocurre en segundo
+            // plano (el trabajador de la cola y el comando que la reprise), y
+            // su fallo no lo ve ninguna pantalla: lo ve el operador en la
+            // consola o en el log, y su frase viaja en el `detail`.
+            self::SMS_DIAGNOSTICO_MENSAJE_INEXISTENTE => true,
+
             // Los DIAGNOSTICOS del CORTE con el legacy (F3-36): la carga del
             // catalogo la hace el mantenedor, desde la consola, el dia del
             // corte. Su frase la lee el operador, en el `detail`.
@@ -1369,6 +1412,15 @@ final class DomainErrorCode
             self::LOAN_NO_CANCELABLE => true,
             self::LOAN_CANCELACION_SIN_MOTIVO => true,
             self::LOAN_DIAGNOSTICO_IMPORTE_NO_TEXTO => true,
+
+            self::SMS_SIN_NUMERO => true,
+            self::SMS_NUMERO_INVALIDO => true,
+            self::SMS_TEXTO_VACIO => true,
+            self::SMS_PROVEEDOR_INEXISTENTE => true,
+            self::SMS_PROVEEDOR_INACTIVO => true,
+            self::SMS_SIN_TRANSPORTE => true,
+            self::SMS_SIN_PLANTILLA => true,
+            self::SMS_DIAGNOSTICO_MENSAJE_INEXISTENTE => true,
 
             self::GIFT_CARD_INEXISTENTE => true,
             self::GIFT_CARD_CANCELADA => true,

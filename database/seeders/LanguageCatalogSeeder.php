@@ -2997,6 +2997,42 @@ class LanguageCatalogSeeder extends Seeder
                 'El importe del préstamo debe ser un texto decimal, nunca un float.',
             ],
             // ------------------------------------------------------------------
+            // `domain.sms.*`: el SMS (F3-79-c). Los fallos del modulo del
+            // mensaje: los ve la persona que lo manda, en la pantalla.
+            // ------------------------------------------------------------------
+            'domain.sms.sin_numero' => [
+                'The SMS has no number: a message without a destination is not a message.',
+                'El SMS no tiene número: un mensaje sin destino no es un mensaje.',
+            ],
+            'domain.sms.numero_invalido' => [
+                'The number {number} is not a phone number.',
+                'El número {number} no es un número de teléfono.',
+            ],
+            'domain.sms.texto_vacio' => [
+                'The SMS has no text: a message without text is not a message.',
+                'El SMS no tiene texto: un mensaje sin texto no es un mensaje.',
+            ],
+            'domain.sms.proveedor_inexistente' => [
+                'The transport {provider} does not exist.',
+                'El transporte {provider} no existe.',
+            ],
+            'domain.sms.proveedor_inactivo' => [
+                'The transport {provider} is turned off.',
+                'El transporte {provider} está apagado.',
+            ],
+            'domain.sms.sin_transporte' => [
+                'There is no SMS transport turned on: nothing can be queued.',
+                'No hay ningún transporte de SMS encendido: no se puede encolar nada.',
+            ],
+            'domain.sms.sin_plantilla' => [
+                'The template {template} does not exist.',
+                'La plantilla {template} no existe.',
+            ],
+            'domain.sms.diagnostico.mensaje_inexistente' => [
+                'The SMS message {message} does not exist.',
+                'El mensaje de SMS {message} no existe.',
+            ],
+            // ------------------------------------------------------------------
             // `orders.*`: la PANTALLA del pedido (F3-67-e). El backoffice del
             // compromiso comercial del cliente.
             // ------------------------------------------------------------------
