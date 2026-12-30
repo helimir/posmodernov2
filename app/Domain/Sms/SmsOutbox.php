@@ -263,6 +263,25 @@ final readonly class SmsOutbox
     }
 
     /**
+     * Los mensajes MUERTOS: los que AGOTARON sus intentos.
+     *
+     * Y NO SON TRABAJO PENDIENTE: no se reintentan solos. Se dicen, porque un
+     * envio que se agota y no se ve es un envio que se pierde en silencio, y
+     * el reenvio es un ACTO HUMANO.
+     *
+     * @return list<int>
+     */
+    public function muertos(): array
+    {
+        return $this->connection->table('sms_messages')
+            ->where('status', SmsStatus::Dead->value)
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(static fn ($id): int => (int) $id)
+            ->all();
+    }
+
+    /**
      * El mensaje, o un ERROR.
      *
      * @throws DomainException Cuando el mensaje no existe.
