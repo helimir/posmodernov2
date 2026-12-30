@@ -275,6 +275,23 @@ final class DomainErrorCode
      */
     public const SMS_DIAGNOSTICO_MENSAJE_INEXISTENTE = 'domain.sms.diagnostico.mensaje_inexistente';
 
+    /**
+     * El DIAGNOSTICO del TRANSPORTE que no existe: el mensaje apunta a un
+     * proveedor que no esta en el catalogo.
+     */
+    public const SMS_DIAGNOSTICO_TRANSPORTE_INEXISTENTE = 'domain.sms.diagnostico.transporte_inexistente';
+
+    /**
+     * El DIAGNOSTICO del TRANSPORTE apagado.
+     */
+    public const SMS_DIAGNOSTICO_TRANSPORTE_INACTIVO = 'domain.sms.diagnostico.transporte_inactivo';
+
+    /**
+     * El DIAGNOSTICO del TRANSPORTE SIN IMPLEMENTACION: esta declarado, pero
+     * en esta version no puede enviar.
+     */
+    public const SMS_DIAGNOSTICO_TRANSPORTE_SIN_IMPLEMENTACION = 'domain.sms.diagnostico.transporte_sin_implementacion';
+
     // -----------------------------------------------------------------------
     // `domain.gift_card.*`: las TARJETAS DE REGALO.
     //
@@ -1322,6 +1339,9 @@ final class DomainErrorCode
             // su fallo no lo ve ninguna pantalla: lo ve el operador en la
             // consola o en el log, y su frase viaja en el `detail`.
             self::SMS_DIAGNOSTICO_MENSAJE_INEXISTENTE => true,
+            self::SMS_DIAGNOSTICO_TRANSPORTE_INEXISTENTE => true,
+            self::SMS_DIAGNOSTICO_TRANSPORTE_INACTIVO => true,
+            self::SMS_DIAGNOSTICO_TRANSPORTE_SIN_IMPLEMENTACION => true,
 
             // Los DIAGNOSTICOS del CORTE con el legacy (F3-36): la carga del
             // catalogo la hace el mantenedor, desde la consola, el dia del
@@ -1421,6 +1441,9 @@ final class DomainErrorCode
             self::SMS_SIN_TRANSPORTE => true,
             self::SMS_SIN_PLANTILLA => true,
             self::SMS_DIAGNOSTICO_MENSAJE_INEXISTENTE => true,
+            self::SMS_DIAGNOSTICO_TRANSPORTE_INEXISTENTE => true,
+            self::SMS_DIAGNOSTICO_TRANSPORTE_INACTIVO => true,
+            self::SMS_DIAGNOSTICO_TRANSPORTE_SIN_IMPLEMENTACION => true,
 
             self::GIFT_CARD_INEXISTENTE => true,
             self::GIFT_CARD_CANCELADA => true,

@@ -3032,6 +3032,18 @@ class LanguageCatalogSeeder extends Seeder
                 'The SMS message {message} does not exist.',
                 'El mensaje de SMS {message} no existe.',
             ],
+            'domain.sms.diagnostico.transporte_inexistente' => [
+                'The SMS transport does not exist.',
+                'El transporte de SMS no existe.',
+            ],
+            'domain.sms.diagnostico.transporte_inactivo' => [
+                'The SMS transport {provider} is turned off.',
+                'El transporte de SMS {provider} está apagado.',
+            ],
+            'domain.sms.diagnostico.transporte_sin_implementacion' => [
+                'The SMS transport {provider} has no implementation in this version: it cannot send.',
+                'El transporte de SMS {provider} no tiene implementación en esta versión: no puede enviar.',
+            ],
             // ------------------------------------------------------------------
             // `orders.*`: la PANTALLA del pedido (F3-67-e). El backoffice del
             // compromiso comercial del cliente.
