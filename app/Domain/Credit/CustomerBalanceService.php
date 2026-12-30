@@ -438,6 +438,49 @@ final readonly class CustomerBalanceService
     }
 
     /**
+     * Registra el PRESTAMO del cliente y devuelve el id del movimiento.
+     *
+     * REGLAS que fija este metodo:
+     *
+     *  1. El importe es POSITIVO: un prestamo AUMENTA lo que el cliente debe.
+     *     El signo NO se invierte: el prestamo es una deuda que nace, y una
+     *     deuda que nace con signo negativo seria un credito a favor del
+     *     cliente (que es otra cosa, y tiene su propio tipo).
+     *  2. El TIPO es `loan`, el PROPIO: un prestamo no es una venta, ni un
+     *     cobro, ni un reintegro, ni un ajuste, y registrarlo con el tipo de
+     *     otro seria una traza que miente sobre lo que paso.
+     *  3. El `balance_after` es el saldo DERIVADO tras el movimiento, y el
+     *     cache se refresca en la MISMA transaccion del movimiento.
+     *
+     * @param  string  $amount  El total del prestamo, como texto decimal.
+     * @param  string  $referenceNo  El comprobante del prestamo.
+     * @param  DateTimeImmutable  $entryDate  La fecha de negocio del prestamo.
+     *
+     * @throws DomainException Cuando el cliente no tiene ficha en la tienda.
+     */
+    public function registerLoan(
+        int $customerId,
+        int $storeId,
+        string $amount,
+        string $referenceNo,
+        DateTimeImmutable $entryDate,
+    ): int {
+        $importe = BigDecimal::of($this->decimal($amount))
+            ->abs()
+            ->toScale(self::SCALE, RoundingMode::HALF_UP);
+
+        return $this->registraMovimiento(
+            customerId: $customerId,
+            storeId: $storeId,
+            type: 'loan',
+            amount: (string) $importe,
+            referenceNo: $referenceNo,
+            entryDate: $entryDate,
+            saleId: null,
+        );
+    }
+
+    /**
      * Registra el AJUSTE DE APERTURA del cliente y devuelve el id del
      * movimiento.
      *

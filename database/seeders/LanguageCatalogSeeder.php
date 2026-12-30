@@ -2920,6 +2920,10 @@ class LanguageCatalogSeeder extends Seeder
             // concede a un cliente: el dinero sale de la caja al activarlo y
             // entra al cobrarlo.
             // ------------------------------------------------------------------
+            'domain.loan.inexistente' => [
+                'The loan {loan} does not exist in this store.',
+                'El préstamo {loan} no existe en esta tienda.',
+            ],
             'domain.loan.sin_cliente' => [
                 'A loan is a credit for a customer: it needs one.',
                 'Un préstamo es un crédito para un cliente: necesita uno.',
@@ -2947,6 +2951,18 @@ class LanguageCatalogSeeder extends Seeder
             'domain.loan.sin_cuotas' => [
                 'A loan without quotas is not a loan: {count} is not a number of quotas.',
                 'Un préstamo sin cuotas no es un préstamo: {count} no es un número de cuotas.',
+            ],
+            'domain.loan.ya_activo' => [
+                'The loan {loan} was already active: the money already left the till.',
+                'El préstamo {loan} ya estaba activo: el dinero ya salió de la caja.',
+            ],
+            'domain.loan.no_activable' => [
+                'The loan {loan} cannot be activated: it is {status}.',
+                'El préstamo {loan} no se puede activar: está {status}.',
+            ],
+            'domain.loan.sin_cuenta_rol' => [
+                'The chart of accounts of the store {store} does not declare the {role} account that the loan needs.',
+                'El plan de cuentas de la tienda {store} no declara la cuenta {role} que el préstamo necesita.',
             ],
             'domain.loan.diagnostico.importe_no_texto' => [
                 'The amount of the loan must be a decimal text, never a float.',

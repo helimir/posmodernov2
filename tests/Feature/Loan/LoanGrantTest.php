@@ -2,9 +2,9 @@
 
 use App\Domain\Exceptions\DomainException;
 use App\Domain\Loan\LoanInput;
-use App\Domain\Loan\LoanService;
 use Illuminate\Support\Facades\DB;
 use Tests\Fixtures\CreditFixture;
+use Tests\Fixtures\LoanFixture;
 
 /**
  * F3-68-b — EL PRESTAMO SE CONCEDE: SU NUMERO DE CUOTAS, SU CALENDARIO Y SU
@@ -39,7 +39,7 @@ test('test_el_prestamo_se_concede_con_su_total_y_su_calendario_de_cuotas', funct
     $storeId = CreditFixture::store();
     $clienteId = CreditFixture::customer($storeId, 'Cliente del prestamo');
 
-    $servicio = new LoanService(DB::connection());
+    $servicio = LoanFixture::servicio();
 
     $resultado = $servicio->grant(new LoanInput(
         storeId: $storeId,
@@ -98,7 +98,7 @@ test('test_el_prestamo_nace_en_borrador_y_el_dinero_aun_no_ha_salido', function 
     $storeId = CreditFixture::store();
     $clienteId = CreditFixture::customer($storeId, 'Cliente del prestamo');
 
-    $servicio = new LoanService(DB::connection());
+    $servicio = LoanFixture::servicio();
 
     $resultado = $servicio->grant(new LoanInput(
         storeId: $storeId,
@@ -137,7 +137,7 @@ test('test_un_prestamo_a_un_cliente_de_otra_tienda_no_se_concede', function () {
     $otraTienda = CreditFixture::store();
     $clienteId = CreditFixture::customer($otraTienda, 'Cliente de otra tienda');
 
-    $servicio = new LoanService(DB::connection());
+    $servicio = LoanFixture::servicio();
 
     expect(fn () => $servicio->grant(new LoanInput(
         storeId: $storeId,
@@ -165,7 +165,7 @@ test('test_un_prestamo_sin_principal_positivo_o_sin_cuotas_no_se_concede', funct
     $storeId = CreditFixture::store();
     $clienteId = CreditFixture::customer($storeId, 'Cliente del prestamo');
 
-    $servicio = new LoanService(DB::connection());
+    $servicio = LoanFixture::servicio();
 
     $concede = fn (string $principal, int $cuotas) => $servicio->grant(new LoanInput(
         storeId: $storeId,
