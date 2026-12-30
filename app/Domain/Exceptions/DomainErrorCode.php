@@ -211,6 +211,21 @@ final class DomainErrorCode
     /** El PLAN DE CUENTAS de la tienda no declara la cuenta que el prestamo necesita. */
     public const LOAN_SIN_CUENTA_ROL = 'domain.loan.sin_cuenta_rol';
 
+    /** El prestamo YA ESTA PAGADO: no se cobra dos veces. */
+    public const LOAN_YA_PAGADO = 'domain.loan.ya_pagado';
+
+    /** El prestamo esta CANCELADO: se cerro antes de que el dinero saliera. */
+    public const LOAN_CANCELADO = 'domain.loan.cancelado';
+
+    /** El prestamo NO SE PUEDE COBRAR: esta en borrador, o ya no debe nada. */
+    public const LOAN_NO_COBRABLE = 'domain.loan.no_cobrable';
+
+    /** El PAGO del prestamo no es POSITIVO: un cobro de cero no es un cobro. */
+    public const LOAN_PAGO_NO_POSITIVO = 'domain.loan.pago_no_positivo';
+
+    /** El PAGO EXCEDE lo que el prestamo debe: el legacy lo cobraba de mas (P0 #19). */
+    public const LOAN_PAGO_EXCEDE_EL_SALDO = 'domain.loan.pago_excede_el_saldo';
+
     /**
      * El DIAGNOSTICO del prestamo: el importe que llega como `float` (un
      * float es un numero con perdida: el dinero no admite perdidas).
@@ -1340,6 +1355,11 @@ final class DomainErrorCode
             self::LOAN_YA_ACTIVO => true,
             self::LOAN_NO_ACTIVABLE => true,
             self::LOAN_SIN_CUENTA_ROL => true,
+            self::LOAN_YA_PAGADO => true,
+            self::LOAN_CANCELADO => true,
+            self::LOAN_NO_COBRABLE => true,
+            self::LOAN_PAGO_NO_POSITIVO => true,
+            self::LOAN_PAGO_EXCEDE_EL_SALDO => true,
             self::LOAN_DIAGNOSTICO_IMPORTE_NO_TEXTO => true,
 
             self::GIFT_CARD_INEXISTENTE => true,
