@@ -83,7 +83,7 @@ test('test_la_lista_muestra_el_prestamo_y_tambien_los_cancelados', function () {
  * REGLA que fija: *el filtro lo aplica el SERVIDOR*. La pantalla no filtra
  * sola: lo que sale es lo que el servidor decidio.
  */
-test('test_el_filtro_acota_la_lista_por_estado', function () {
+test('test_el_filtro_acota_la_lista_de_prestamos_por_estado', function () {
     $escenario = PosFixture::escenario();
     $clienteId = CreditFixture::customer($escenario['store_id'], 'Cliente del prestamo');
 
