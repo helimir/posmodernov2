@@ -39,6 +39,10 @@ use Illuminate\Support\Facades\Schema;
  *    DATO: su fila va en el catalogo y en el seeder autoritativo, que hace
  *    `upsert` de los mismos doce.
  *
+ *  - **LA VUELTA ATRAS** apaga el tipo en vez de borrarlo (borrarlo dejaria
+ *    asientos huerfanos), y por eso el `up()` lo vuelve a ENCENDER: una
+ *    vuelta atras seguida de una migracion deja el catalogo como estaba.
+ *
  * Y LO QUE NO SE TOCA: el `payable` NO es una columna y no se anade. El total
  * del prestamo se CALCULA (el interes simple sobre el principal), porque
  * guardar un importe derivado es duplicar un dato que se desincroniza del que
@@ -109,23 +113,35 @@ return new class extends Migration
         //    tambien en el seeder autoritativo (`LedgerEntryTypeSeeder`), que
         //    hace `upsert` de los mismos: siembra y migracion no pueden
         //    discrepar.
+        //
+        //    Y ES `upsert`, NO `insertOrIgnore`: la vuelta atras APAGA el
+        //    tipo en vez de borrarlo (para no dejar asientos huerfanos), asi
+        //    que volver a migrar tiene que VOLVER A ENCENDERLO. Con un
+        //    `insertOrIgnore` la fila apagada se saltaria y el prestamo
+        //    volveria con su tipo MUERTO: el `LedgerWriter` no lo
+        //    encontraria, y el catalogo sembrado estaria sin el prestamo.
+        //    Es la misma regla del seeder: los dos hacen `upsert`.
         $now = now();
 
-        DB::table('ledger_entry_types')->insertOrIgnore([
-            [
+        DB::table('ledger_entry_types')->upsert(
+            [[
                 'code' => 'loan',
                 'name' => 'Prestamo',
                 'is_active' => true,
                 'created_at' => $now,
                 'updated_at' => $now,
-            ],
-        ]);
+            ]],
+            ['code'],
+            ['name', 'is_active', 'updated_at']
+        );
     }
 
     public function down(): void
     {
         // 1. EL TIPO DEL CATALOGO se apaga, no se borra: el `LedgerWriter` lo
-        //    consulta, y borrarlo dejaria asientos huerfanos.
+        //    consulta, y borrarlo dejaria asientos huerfanos. Y el `up()` lo
+        //    vuelve a encender, para que la vuelta atras y la migracion
+        //    dejen el catalogo como estaba.
         DB::table('ledger_entry_types')->where('code', 'loan')->update([
             'is_active' => false,
             'updated_at' => now(),

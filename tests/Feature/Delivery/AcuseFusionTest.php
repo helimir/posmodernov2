@@ -43,7 +43,22 @@ test('test_el_acuse_fiscal_se_mueve_a_la_tabla_general_y_la_tabla_vieja_desapare
 
     // 1. LA VUELTA ATRAS: la tabla del acuse fiscal vuelve a existir (es lo
     //    que hace el `down()` de la migracion).
-    Artisan::call('migrate:rollback', ['--step' => 1]);
+    //
+    //    Y NO SE SUPONE QUE LA MIGRACION DEL ACUSE SEA LA ULTIMA: detras
+    //    viene la del prestamo (y detras vendra la que sea). Volver atras
+    //    "la ultima" es volver atras la de otro. Se vuelve atras HASTA QUE
+    //    la tabla del acuse fiscal vuelva a existir: ni una migracion mas
+    //    (que dejaria el prestamo a medias), ni una menos (que no llegaria).
+    //
+    //    Y EL LIMITE es una red: cinco pasos son mas que las migraciones que
+    //    hay detras de la del acuse, y sialguna vez no llegara, el
+    //    `expect` de abajo lo dice en vez de comerse el esquema.
+    $pasos = 0;
+
+    while (! Schema::hasTable('fiscal_document_deliveries') && $pasos < 5) {
+        Artisan::call('migrate:rollback', ['--step' => 1]);
+        $pasos++;
+    }
 
     expect(Schema::hasTable('fiscal_document_deliveries'))->toBeTrue();
 
