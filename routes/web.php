@@ -397,6 +397,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('prestamos', [LoanController::class, 'index'])
         ->middleware('permission:loan.read')
         ->name('prestamos.index');
+    Route::get('prestamos/{loan}', [LoanController::class, 'show'])
+        ->whereNumber('loan')
+        ->middleware('permission:loan.read')
+        ->name('prestamos.show');
 
     // LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
     //
