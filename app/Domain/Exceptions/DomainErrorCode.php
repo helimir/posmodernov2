@@ -248,8 +248,11 @@ final class DomainErrorCode
     // la consola o en el log.
     // -----------------------------------------------------------------------
 
-    /** El SMS NO TIENE NUMERO: sin destino no hay mensaje. */
+    /** El TEXTO del SMS no tiene NUMERO: sin destino no hay mensaje. */
     public const SMS_SIN_NUMERO = 'domain.sms.sin_numero';
+
+    /** El CLIENTE al que se manda el SMS no existe, o no es de esta tienda. */
+    public const SMS_CLIENTE_INEXISTENTE = 'domain.sms.cliente_inexistente';
 
     /** El NUMERO del SMS no es un numero de telefono. */
     public const SMS_NUMERO_INVALIDO = 'domain.sms.numero_invalido';
@@ -1440,6 +1443,7 @@ final class DomainErrorCode
             self::LOAN_DIAGNOSTICO_IMPORTE_NO_TEXTO => true,
 
             self::SMS_SIN_NUMERO => true,
+            self::SMS_CLIENTE_INEXISTENTE => true,
             self::SMS_NUMERO_INVALIDO => true,
             self::SMS_TEXTO_VACIO => true,
             self::SMS_PROVEEDOR_INEXISTENTE => true,

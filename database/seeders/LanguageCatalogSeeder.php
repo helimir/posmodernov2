@@ -3030,6 +3030,10 @@ class LanguageCatalogSeeder extends Seeder
                 'The SMS has no number: a message without a destination is not a message.',
                 'El SMS no tiene número: un mensaje sin destino no es un mensaje.',
             ],
+            'domain.sms.cliente_inexistente' => [
+                'The customer {customer} does not exist in this store.',
+                'El cliente {customer} no existe en esta tienda.',
+            ],
             'domain.sms.numero_invalido' => [
                 'The number {number} is not a phone number.',
                 'El número {number} no es un número de teléfono.',

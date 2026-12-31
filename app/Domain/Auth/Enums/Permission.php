@@ -217,6 +217,16 @@ enum Permission: string
      */
     case SmsUpdate = 'sms.update';
 
+    /**
+     * MANDAR un SMS a un cliente: componer el texto y encolarlo.
+     *
+     * Y DISTINTO DE `sms.update` A PROPOSITO: encender el canal que manda es
+     * una decision del canal, y mandar un mensaje es una operacion del dia.
+     * Y DISTINTO DE `sales.create`: un SMS no es una venta (no hay factura, ni
+     * documento fiscal, ni stock, ni se toca la caja).
+     */
+    case SmsSend = 'sms.send';
+
     /** Ver las ventas y el detalle de una venta. */
     case SalesRead = 'sales.read';
 
@@ -716,6 +726,7 @@ enum Permission: string
             self::LoanCancel => 'Cancel a loan',
             self::SmsRead => 'View the SMS transports',
             self::SmsUpdate => 'Turn an SMS transport on or off',
+            self::SmsSend => 'Send an SMS to a customer',
             self::SalesRead => 'View sales',
             self::SalesCreate => 'Charge a sale',
             self::SalesFiscalRetry => 'Retry the fiscal issuance',

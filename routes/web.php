@@ -420,6 +420,16 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:sms.update')
         ->name('api.sms.transportes.actualizar');
 
+    // EL ENVIO DE UN SMS: componer el texto y encolarlo.
+    //
+    // ES UNA ESCRITURA con su propio permiso (`sms.send`), y NO el de la
+    // caja: un SMS no es una venta (no hay factura, ni documento fiscal, ni
+    // stock, ni se toca la caja). Y ENCOLAR NO ES ENVIAR: la fila queda en
+    // espera y la manda el trabajo de la cola.
+    Route::post('api/sms/envios', [SmsController::class, 'enviar'])
+        ->middleware('permission:sms.send')
+        ->name('api.sms.envios');
+
     // LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
     //
     // EL PAPEL es el transporte `browser` (el navegador imprime, o guarda el

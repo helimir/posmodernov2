@@ -440,6 +440,11 @@ class PermissionSeeder extends Seeder
                 // ENCENDER uno: el canal lo instala el superusuario (el
                 // mismo criterio que con la administracion fiscal).
                 Permission::SmsRead,
+                // Y MANDAR UN SMS: el contador escribe al cliente (un
+                // cumpleanos, el aviso de una factura pendiente). NO lo
+                // hace el cajero: el mostrador no escribe a los clientes, y
+                // un SMS es una comunicacion de la tienda.
+                Permission::SmsSend,
                 Permission::NumerationConfirm,                // Y LA TIENDA ACTIVA: el contador vigila todas las tiendas y
                 // escribe en ellas (un gasto, un ingreso, un asiento), asi
                 // que tiene que poder elegir en cual esta operando.

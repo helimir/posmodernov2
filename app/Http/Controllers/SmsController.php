@@ -4,8 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
+use App\Domain\Sms\SmsOutbox;
+use App\Domain\Sms\SmsPlantilla;
 use App\Domain\Sms\SmsProviderResolver;
 use App\Domain\Sms\SmsTransports;
+use DateTimeImmutable;
+use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,9 +32,16 @@ use Inertia\Response;
  * Y ESTA PUERTA NO ES LA DE LA CAJA: un SMS no es una venta (no hay
  * factura, ni documento fiscal, ni stock), y por eso tiene su propio permiso.
  */
-class SmsController extends Controller
+class SmsController extends StoreContextController
 {
-    public function __construct(private SmsProviderResolver $resolver) {}
+    public function __construct(
+        Connection $connection,
+        private SmsProviderResolver $resolver,
+        private SmsOutbox $outbox,
+        private SmsPlantilla $plantillas,
+    ) {
+        parent::__construct($connection);
+    }
 
     /**
      * LOS TRANSPORTES: el catalogo y el estado de cada uno.
@@ -85,6 +96,137 @@ class SmsController extends Controller
             ]);
 
         return response()->json(['ok' => true]);
+    }
+
+    /**
+     * MANDA un SMS a un cliente: compone el texto y lo encola.
+     *
+     * Y EL TEXTO SE COMPONE AQUI, con los datos de QUIEN lo recibe: el nombre
+     * y el numero son de la persona ✓, y lo demas (el texto libre de una
+     * campana ✓) lo dice la peticion ✓. Y si a la plantilla le falta un dato,
+     * el dominio lo dice (el mensaje sale entero o no sale).
+     *
+     * Y ENCOLAR NO ES ENVIAR: la fila queda en espera y la manda el trabajo de
+     * la cola. La pantalla no espera a Twilio ✗ (un mostrador que espera a un
+     * tercero es un mostrador que se cuelga cuando el tercero se cae).
+     *
+     * Y EL DINERO NO SE MUEVE: un SMS no es una venta (no hay factura, ni
+     * documento fiscal, ni stock, ni se toca la caja).
+     *
+     * @throws DomainException Cuando el cliente no tiene numero, la plantilla
+     *                         no existe o le falta un dato.
+     */
+    public function enviar(Request $request): JsonResponse
+    {
+        $datos = $request->all();
+
+        $error = $this->validarEnvio($datos);
+
+        if ($error !== null) {
+            return response()->json(['errorMsg' => $error], 422);
+        }
+
+        try {
+            $tienda = $this->contexto($request)->store();
+
+            $cliente = $this->connection->table('customers')
+                ->join('customer_stores', 'customer_stores.customer_id', '=', 'customers.id')
+                ->where('customers.id', (int) $datos['customer_id'])
+                ->where('customers.is_active', true)
+                ->where('customer_stores.store_id', (int) $tienda->id)
+                ->where('customer_stores.status', 'active')
+                ->first();
+
+            if ($cliente === null) {
+                throw new DomainException(DomainErrorCode::SMS_CLIENTE_INEXISTENTE, [
+                    'customer' => (int) $datos['customer_id'],
+                ]);
+            }
+
+            $numero = trim((string) ($cliente->mobile ?? ''));
+
+            if ($numero === '') {
+                throw new DomainException(DomainErrorCode::SMS_SIN_NUMERO);
+            }
+
+            $plantilla = $this->plantillas->plantilla((string) $datos['template']);
+
+            $texto = $this->plantillas->componer((string) $plantilla->body, array_merge(
+                $this->plantillas->datosDe((string) $cliente->name, $numero),
+                $this->datosExtra($datos)
+            ));
+
+            $id = $this->outbox->encolar(
+                numero: $numero,
+                cuerpo: $texto,
+                nombre: (string) $cliente->name,
+                transporte: isset($datos['transport']) ? (string) $datos['transport'] : null,
+                plantillaId: (int) $plantilla->id,
+                tiendaId: (int) $tienda->id,
+                programadoPara: $this->programadoPara($datos)
+            );
+
+            return response()->json(['id' => $id], 201);
+        } catch (DomainException $fallo) {
+            // El fallo del dominio se enseña con SU mensaje: el del catalogo,
+            // con los parametros.
+            return $this->falloDelDominio($fallo);
+        }
+    }
+
+    /**
+     * LA VALIDACION de la peticion, o `null` si esta bien.
+     *
+     * Y EL TEXTO EXTRA es un mapa: los marcadores de la plantilla que no son
+     * de la persona (el texto libre de una campana ✓).
+     */
+    private function validarEnvio(array $datos): ?string
+    {
+        $validador = Validator::make($datos, [
+            'customer_id' => ['required', 'integer', 'min:1'],
+            'template' => ['required', 'string', 'max:128'],
+            'transport' => ['nullable', 'string', 'max:50'],
+            'data' => ['nullable', 'array'],
+            'scheduled_at' => ['nullable', 'date'],
+        ]);
+
+        if ($validador->fails()) {
+            return (string) $validador->errors()->first();
+        }
+
+        return null;
+    }
+
+    /**
+     * Los DATOS EXTRA de la plantilla: los marcadores que no son de la persona.
+     *
+     * @return array<string, string>
+     */
+    private function datosExtra(array $datos): array
+    {
+        $extra = [];
+
+        foreach (($datos['data'] ?? []) as $nombre => $valor) {
+            if (is_string($nombre) && is_scalar($valor)) {
+                $extra[$nombre] = (string) $valor;
+            }
+        }
+
+        return $extra;
+    }
+
+    /**
+     * LA HORA a la que se puede enviar, o `null` si es para ahora.
+     */
+    private function programadoPara(array $datos): ?DateTimeImmutable
+    {
+        $hora = $datos['scheduled_at'] ?? null;
+
+        if (! is_string($hora) || trim($hora) === '') {
+            return null;
+        }
+
+        return new DateTimeImmutable($hora);
     }
 
     /**
