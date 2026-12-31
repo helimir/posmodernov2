@@ -87,6 +87,7 @@ function uri_de_la_ruta(string $uri, array $escenario): string
         '{series}' => (string) $escenario['series_id'],
         '{profile}' => (string) $escenario['profile_id'],
         '{provider}' => (string) $escenario['provider_id'],
+        '{transport}' => (string) $escenario['provider_id'],
     ]);
 }
 

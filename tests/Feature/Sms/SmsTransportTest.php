@@ -6,7 +6,7 @@ use App\Domain\Sms\SmsEnvio;
 use App\Domain\Sms\SmsGateway;
 use App\Domain\Sms\SmsProviderResolver;
 use App\Domain\Sms\SmsRespuesta;
-use App\Sms\SmsTransports;
+use App\Domain\Sms\SmsTransports;
 use Database\Seeders\SmsProviderSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
