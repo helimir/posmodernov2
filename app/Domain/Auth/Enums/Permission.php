@@ -192,6 +192,31 @@ enum Permission: string
      */
     case LoanCancel = 'loan.cancel';
 
+    // -----------------------------------------------------------------------
+    // `sms.*`: el SMS.
+    //
+    // Y LA REGLA DE ESTE BLOQUE: el modulo del SMS tiene su propia puerta, y
+    // la de la TIENDA no la sustituye (un SMS no es una venta). Y VER el
+    // catalogo de transportes no es ENCENDER uno: quien mira, mira.
+    // -----------------------------------------------------------------------
+
+    /**
+     * VER el catalogo de TRANSPORTES del SMS: los que hay, los que estan
+     * encendidos y si sus credenciales estan puestas.
+     *
+     * Y NO ES ENCENDER UNO: el interruptor de un transporte es una decision
+     * del que administra el canal, y no del que mira.
+     */
+    case SmsRead = 'sms.read';
+
+    /**
+     * ENCENDER O APAGAR un transporte del SMS: el interruptor del canal.
+     *
+     * Y DISTINTO DE `sms.send` A PROPOSITO: mandar un SMS es una operacion
+     * del dia, y encender el canal que la manda es una decision del canal.
+     */
+    case SmsUpdate = 'sms.update';
+
     /** Ver las ventas y el detalle de una venta. */
     case SalesRead = 'sales.read';
 
@@ -689,6 +714,8 @@ enum Permission: string
             self::LoanActivate => 'Give the money of a loan',
             self::LoanCollect => 'Collect a loan',
             self::LoanCancel => 'Cancel a loan',
+            self::SmsRead => 'View the SMS transports',
+            self::SmsUpdate => 'Turn an SMS transport on or off',
             self::SalesRead => 'View sales',
             self::SalesCreate => 'Charge a sale',
             self::SalesFiscalRetry => 'Retry the fiscal issuance',

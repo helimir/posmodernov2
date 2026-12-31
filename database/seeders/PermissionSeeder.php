@@ -433,6 +433,13 @@ class PermissionSeeder extends Seeder
                 Permission::NumerationRead,
                 Permission::NumerationCreate,
                 Permission::NumerationUpdate,
+                // Y LOS TRANSPORTES DEL SMS, EN LECTURA: el contador ve que
+                // canales hay, cuales estan encendidos y si sus credenciales
+                // estan puestas, porque es lo que tiene que supervisar antes
+                // de que un SMS salga de la tienda. Lo que NO hace es
+                // ENCENDER uno: el canal lo instala el superusuario (el
+                // mismo criterio que con la administracion fiscal).
+                Permission::SmsRead,
                 Permission::NumerationConfirm,                // Y LA TIENDA ACTIVA: el contador vigila todas las tiendas y
                 // escribe en ellas (un gasto, un ingreso, un asiento), asi
                 // que tiene que poder elegir en cual esta operando.

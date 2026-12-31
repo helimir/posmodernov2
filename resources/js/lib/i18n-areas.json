@@ -256,6 +256,10 @@
         "common",
         "sales"
     ],
+    "sms/transports": [
+        "common",
+        "sms"
+    ],
     "settings/appearance": [
         "common",
         "settings"

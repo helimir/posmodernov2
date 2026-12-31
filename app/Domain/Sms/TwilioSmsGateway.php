@@ -40,6 +40,35 @@ final readonly class TwilioSmsGateway implements SmsGateway
     ) {}
 
     /**
+     * Las VARIABLES que Twilio necesita, y si estan puestas.
+     *
+     * Y LOS NOMBRES COMPLETOS, con el prefijo delante: lo que el operador
+     * tiene que poner en el entorno es el nombre entero.
+     *
+     * @return array<string, bool>
+     */
+    public function credenciales(): array
+    {
+        $variables = [];
+
+        foreach (['ACCOUNT_SID', 'AUTH_TOKEN', 'FROM'] as $variable) {
+            $valor = $this->proveedor->credential($variable);
+
+            $variables[$this->nombreDe($variable)] = $valor !== null && $valor !== '';
+        }
+
+        return $variables;
+    }
+
+    /**
+     * El NOMBRE COMPLETO de una variable: el prefijo del proveedor delante.
+     */
+    private function nombreDe(string $variable): string
+    {
+        return $this->proveedor->credential_env_prefix.'_'.strtoupper($variable);
+    }
+
+    /**
      * Manda el SMS a Twilio y dice QUE RESPONDIO.
      */
     public function enviar(SmsEnvio $envio): SmsRespuesta

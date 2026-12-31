@@ -31,6 +31,17 @@ final readonly class LocalSmsGateway implements SmsGateway
     public function __construct(private LoggerInterface $registro) {}
 
     /**
+     * El transporte local NO NECESITA CREDENCIALES: no hay a quien
+     * autenticarse.
+     *
+     * @return array<string, bool>
+     */
+    public function credenciales(): array
+    {
+        return [];
+    }
+
+    /**
      * Escribe el envio en el registro y lo acepta.
      */
     public function enviar(SmsEnvio $envio): SmsRespuesta

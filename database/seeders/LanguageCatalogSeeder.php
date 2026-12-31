@@ -2537,6 +2537,32 @@ class LanguageCatalogSeeder extends Seeder
             // ---------------------------------------------------------------
             // `settings.*`: el copy de esta area.
             // ---------------------------------------------------------------
+            // ------------------------------------------------------------------
+            // `sms.*`: el SMS (F3-79-g). El catalogo de transportes y el
+            // interruptor de cada uno.
+            // ------------------------------------------------------------------
+            'sms.transports.title' => ['SMS transports', 'Transportes del SMS'],
+            'sms.transports.description' => [
+                'The channels through which a message leaves the store. The credentials live in the environment, not here: this screen says which variables each transport needs and whether they are set.',
+                'Los canales por los que un mensaje sale de la tienda. Las credenciales viven en el entorno, no aquí: esta pantalla dice qué variables necesita cada transporte y si están puestas.',
+            ],
+            'sms.transports.code' => ['Transport', 'Transporte'],
+            'sms.transports.name' => ['Name', 'Nombre'],
+            'sms.transports.prefix' => ['Credential prefix', 'Prefijo de las credenciales'],
+            'sms.transports.credentials' => ['Credentials', 'Credenciales'],
+            'sms.transports.state' => ['State', 'Estado'],
+            'sms.transports.actions' => ['Actions', 'Acciones'],
+            'sms.transports.no_prefix' => ['It does not need credentials', 'No necesita credenciales'],
+            'sms.transports.no_credentials' => ['It does not need credentials', 'No necesita credenciales'],
+            'sms.transports.credential_set' => ['Set', 'Puesta'],
+            'sms.transports.credential_missing' => ['Missing', 'Falta'],
+            'sms.transports.on' => ['On', 'Encendido'],
+            'sms.transports.off' => ['Off', 'Apagado'],
+            'sms.transports.cannot_send' => ['It cannot send yet', 'Todavía no puede enviar'],
+            'sms.transports.turn_on' => ['Turn on', 'Encender'],
+            'sms.transports.turn_off' => ['Turn off', 'Apagar'],
+            'sms.transports.error' => ['The transport could not be changed', 'No se pudo cambiar el transporte'],
+            'common.sms_transports' => ['SMS transports', 'Transportes del SMS'],
             'settings.appearance.title' => ['Appearance settings', 'Ajustes de apariencia'],
             'settings.delete_account.action' => ['Delete account', 'Eliminar la cuenta'],
             'settings.delete_account.caution' => ['Please proceed with caution, this cannot be undone.', 'Procede con cuidado: esto no se puede deshacer.'],
