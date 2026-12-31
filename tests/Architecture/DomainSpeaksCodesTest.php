@@ -201,10 +201,13 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
     //    sumo las OCHO del SMS (la que no tiene numero, el numero que no es un
     //    telefono, el texto vacio, el transporte que no existe, el transporte
     //    apagado, el que no hay ningun transporte encendido, la plantilla que
-    //    no existe, mas el diagnostico del mensaje que no existe).
-    expect($inventario['total'])->toBe(336)
+    //    no existe, mas el diagnostico del mensaje que no existe); y la
+    //    F3-79-f sumo UNO mas: el diagnostico del TRANSPORTE que no existe
+    //    (el que se busca para sacar sus credenciales, que es distinto del
+    //    que se busca para mandar).
+    expect($inventario['total'])->toBe(337)
         ->and($inventario['copy'])->toBe(290)
-        ->and($inventario['diagnostico'])->toBe(46)
+        ->and($inventario['diagnostico'])->toBe(47)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
