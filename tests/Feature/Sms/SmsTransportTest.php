@@ -111,15 +111,29 @@ test('test_un_transporte_inexistente_o_apagado_no_se_resuelve', function () {
  * error con mensaje, y la pantalla avisa con el mismo criterio.
  */
 test('test_un_transporte_sin_implementacion_no_se_emula', function () {
-    $twilio = (int) DB::table('sms_providers')->where('code', 'twilio')->value('id');
+    // UN TRANSPORTE DECLARADO que no tiene implementacion: el codigo no esta
+    // en el `match` del resolutor.
+    DB::table('sms_providers')->insert([
+        'code' => 'otro',
+        'name' => 'Otro transporte',
+        'credential_env_prefix' => 'OTRO',
+        'supports_scheduling' => false,
+        'status' => true,
+        'sort_order' => 20,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
 
-    expect(fn () => $this->resolver->resolver($twilio))
+    $otro = (int) DB::table('sms_providers')->where('code', 'otro')->value('id');
+
+    expect(fn () => $this->resolver->resolver($otro))
         ->toThrow(DomainException::class, null, 'domain.sms.diagnostico.transporte_sin_implementacion');
 
     // Y LA PANTALLA PUEDE PREGUNTARLO sin que la pregunta sea un fallo.
-    expect(SmsTransports::tieneImplementacion('twilio'))->toBeFalse()
-        ->and(SmsTransports::aviso('twilio'))->not->toBeNull()
-        ->and(SmsTransports::aviso('local'))->toBeNull();
+    expect(SmsTransports::tieneImplementacion('otro'))->toBeFalse()
+        ->and(SmsTransports::aviso('otro'))->not->toBeNull()
+        ->and(SmsTransports::tieneImplementacion('twilio'))->toBeTrue()
+        ->and(SmsTransports::aviso('twilio'))->toBeNull();
 });
 
 /**

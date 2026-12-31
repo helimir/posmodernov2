@@ -23,13 +23,24 @@ namespace App\Sms;
 final class SmsTransports
 {
     /**
-     * Los transportes que NO tienen implementacion en esta version.
+     * Los transportes que TIENEN implementacion en esta version.
+     *
+     * Y LA LISTA ES POSITIVA, y no la de los que no la tienen: el codigo del
+     * transporte es DATO (una fila del catalogo), no un conjunto cerrado, y un
+     * dato nuevo no puede deducirse de una lista de ausencias. Un transporte
+     * que no esta aqui no envia, y se dice.
+     *
+     * Y LA LISTA CON IMPLEMENTACION esta aqui, y no en el resolutor, porque el
+     * resolutor la tiene en un `match` PRIVADO: la administracion necesita
+     * PREGUNTAR y el dominio no expone la pregunta. Si el siguiente
+     * transporte llega, esta lista y el `match` del resolutor cambian juntos.
      *
      * @return list<string>
      */
-    public static function sinImplementacion(): array
+    public static function conImplementacion(): array
     {
         return [
+            'local',
             'twilio',
         ];
     }
@@ -43,7 +54,7 @@ final class SmsTransports
      */
     public static function tieneImplementacion(string $codigo): bool
     {
-        return ! in_array($codigo, self::sinImplementacion(), true);
+        return in_array($codigo, self::conImplementacion(), true);
     }
 
     /**
