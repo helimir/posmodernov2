@@ -110,6 +110,7 @@ class DatabaseSeeder extends Seeder
             DemoCatalogSeeder::class,
             FiscalProviderSeeder::class,
             SmsProviderSeeder::class,
+            MessageTemplateSeeder::class,
             DemoPrintTargetSeeder::class,
             OpeningBalancesSeeder::class,
             DemoUsersSeeder::class,

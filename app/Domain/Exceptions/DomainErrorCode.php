@@ -270,6 +270,12 @@ final class DomainErrorCode
     public const SMS_SIN_PLANTILLA = 'domain.sms.sin_plantilla';
 
     /**
+     * La PLANTILLA del SMS tiene un marcador SIN DATO: el mensaje saldría
+     * entero o no sale, y un texto a medias dice una cosa que no quiere decir.
+     */
+    public const SMS_PLANTILLA_SIN_DATO = 'domain.sms.plantilla_sin_dato';
+
+    /**
      * El DIAGNOSTICO del SMS: el mensaje que no existe (solo lo ve el operador
      * en la consola o en el log).
      */
@@ -1440,6 +1446,7 @@ final class DomainErrorCode
             self::SMS_PROVEEDOR_INACTIVO => true,
             self::SMS_SIN_TRANSPORTE => true,
             self::SMS_SIN_PLANTILLA => true,
+            self::SMS_PLANTILLA_SIN_DATO => true,
             self::SMS_DIAGNOSTICO_MENSAJE_INEXISTENTE => true,
             self::SMS_DIAGNOSTICO_TRANSPORTE_INEXISTENTE => true,
             self::SMS_DIAGNOSTICO_TRANSPORTE_INACTIVO => true,

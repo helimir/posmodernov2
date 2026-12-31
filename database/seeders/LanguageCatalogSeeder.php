@@ -3054,6 +3054,10 @@ class LanguageCatalogSeeder extends Seeder
                 'The template {template} does not exist.',
                 'La plantilla {template} no existe.',
             ],
+            'domain.sms.plantilla_sin_dato' => [
+                'The template needs the data of {template} and it does not have it.',
+                'La plantilla necesita el dato de {template} y no lo tiene.',
+            ],
             'domain.sms.diagnostico.mensaje_inexistente' => [
                 'The SMS message {message} does not exist.',
                 'El mensaje de SMS {message} no existe.',
