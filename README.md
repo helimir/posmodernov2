@@ -149,6 +149,7 @@ nunca renumera lo ya emitido.
 | `SYNC_LEGACY_ADAPTER_ENABLED` | El adaptador del terminal legacy (traduce y aplica lotes). | `false` |
 | `PRINT_LAN_AGENT_ENABLED` | El agente de impresión LAN. | `false` |
 | `FISCAL_DELIVERY_ENABLED` | La entrega del comprobante al cliente (correo y consulta pública). | **`true`** |
+| `SMS_ENABLED` | El envío de SMS. Apagada hasta validar el canal del SMS. | `false` |
 
 **LA ENTREGA ES LA EXCEPCIÓN, Y POR QUÉ**: no es un canal fiscal, no depende
 del adaptador del Portal, y **un comprobante ya emitido tiene que llegar
