@@ -204,15 +204,16 @@ test('test_el_criterio_de_cada_clase_del_dominio_esta_escrito_en_su_docblock', f
     //    no existe, mas el diagnostico del mensaje que no existe); y la
     //    F3-79-f sumo UNO mas: el diagnostico del TRANSPORTE que no existe
     //    (el que se busca para sacar sus credenciales, que es distinto del
-    //    que se busca para mandar).
-    expect($inventario['total'])->toBe(337)
-        ->and($inventario['copy'])->toBe(290)
+    //    que se busca para mandar); y la F3-79-h sumo la de la PLANTILLA SIN
+    //    DATO (el marcador que no llego).
+    expect($inventario['total'])->toBe(339)
+        ->and($inventario['copy'])->toBe(292)
         ->and($inventario['diagnostico'])->toBe(47)
         ->and($inventario['copy'] + $inventario['diagnostico'])->toBe($inventario['total']);
 
     // 2. Y cada clase del inventario DECLARA su tipo: el docblock es donde
     //    se lee, y el escaner lo comprueba.
-    expect($inventario['clases'])->toHaveCount(56)
+    expect($inventario['clases'])->toHaveCount(57)
         ->and(array_keys($inventario['clases']))->toContain(
             'app/Domain/Cutover/LegacyCatalogueImporter.php',
             'app/Domain/Delivery/DocumentDelivery.php',
