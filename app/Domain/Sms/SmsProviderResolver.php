@@ -71,6 +71,25 @@ final readonly class SmsProviderResolver
     }
 
     /**
+     * Las VARIABLES que necesita un transporte, y si estan puestas.
+     *
+     * Y UN TRANSPORTE SIN IMPLEMENTACION NO NECESITA NINGUNA: no hay a quien
+     * preguntarle, y se responde con la lista vacia.
+     *
+     * @return array<string, bool> El nombre de la variable y si esta puesta.
+     */
+    public function credenciales(int $proveedorId): array
+    {
+        $fila = $this->connection->table('sms_providers')->where('id', $proveedorId)->first();
+
+        if ($fila === null || ! SmsTransports::tieneImplementacion((string) $fila->code)) {
+            return [];
+        }
+
+        return $this->resolver($proveedorId)->credenciales();
+    }
+
+    /**
      * LA IMPLEMENTACION del transporte.
      *
      * Y EL DOMINIO SOLO RAMIFICA SOBRE EL CODIGO del transporte: el codigo es

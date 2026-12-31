@@ -21,6 +21,21 @@ namespace App\Domain\Sms;
 interface SmsGateway
 {
     /**
+     * Las VARIABLES que este transporte necesita, y si estan puestas.
+     *
+     * Y LAS DICE EL PROPIO TRANSPORTE: el que sabe que credenciales necesita
+     * es el que las usa. Y EL NOMBRE COMPLETO de cada una (con el prefijo
+     * delante), porque lo que el operador tiene que poner en el entorno es el
+     * nombre entero, y no un trozo.
+     *
+     * Y NINGUN VALOR: esto dice si la variable ESTA, no lo que vale. Un
+     * secreto en una pantalla es un secreto en un log.
+     *
+     * @return array<string, bool> El nombre de la variable y si esta puesta.
+     */
+    public function credenciales(): array;
+
+    /**
      * Manda el SMS y dice QUE PASO.
      *
      * Y NO LANZA: el transporte que falla se cuenta como un fallo, con su

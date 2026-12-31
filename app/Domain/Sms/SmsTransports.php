@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Sms;
+namespace App\Domain\Sms;
 
 /**
  * El CATALOGO de transportes del SMS.

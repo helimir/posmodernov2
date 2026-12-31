@@ -32,6 +32,7 @@ use App\Http\Controllers\Reports\SalesReportController;
 use App\Http\Controllers\SalesController;
 use App\Http\Controllers\SaleVoidController;
 use App\Http\Controllers\SaleVoidRequestController;
+use App\Http\Controllers\SmsController;
 use App\Http\Controllers\StockReportController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -401,6 +402,23 @@ Route::middleware(['auth'])->group(function () {
         ->whereNumber('loan')
         ->middleware('permission:loan.read')
         ->name('prestamos.show');
+
+    // EL SMS: el catalogo de TRANSPORTES y su interruptor.
+    //
+    // ES UNA PANTALLA DE GESTION, y por eso tiene SU permiso (`sms.read`) y
+    // no el de la caja: un SMS no es una venta (no hay factura, ni documento
+    // fiscal, ni stock).
+    //
+    // Y EL INTERRUPTOR DE UN TRANSPORTE ES OTRO PERMISO (`sms.update`):
+    // quien mira el catalogo no enciende el canal, y el que lo enciende no
+    // necesita ver la lista para hacerlo.
+    Route::get('sms/transportes', [SmsController::class, 'transportes'])
+        ->middleware('permission:sms.read')
+        ->name('sms.transportes');
+    Route::put('api/sms/transportes/{transport}', [SmsController::class, 'actualizar'])
+        ->whereNumber('transport')
+        ->middleware('permission:sms.update')
+        ->name('api.sms.transportes.actualizar');
 
     // LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
     //

@@ -87,6 +87,7 @@ function uri_de_la_ruta(string $uri, array $escenario): string
         '{series}' => (string) $escenario['series_id'],
         '{profile}' => (string) $escenario['profile_id'],
         '{provider}' => (string) $escenario['provider_id'],
+        '{transport}' => (string) $escenario['provider_id'],
     ]);
 }
 
@@ -105,7 +106,10 @@ dataset('rutas protegidas', [
     'comprobante fiscal' => ['get', '/comprobantes/{documento}', 'receipt.read'],
     'imprimir el comprobante' => ['post', '/comprobantes/{documento}/imprimir', 'receipt.print'],
     'la caja' => ['get', '/caja', 'pos.access'],
-    'busqueda de productos de la caja' => ['get', '/caja/productos', 'pos.access'],
+    // LOS TRANSPORTES DEL SMS: ver el catalogo y encender un canal son DOS
+    // permisos, porque mirar no es encender.
+    'los transportes del sms' => ['get', '/sms/transportes', 'sms.read'],
+    'el interruptor de un transporte del sms' => ['put', '/api/sms/transportes/{transport}', 'sms.update'],    'busqueda de productos de la caja' => ['get', '/caja/productos', 'pos.access'],
     'presupuesto de la caja' => ['post', '/caja/presupuesto', 'pos.budget'],
     'cobro de la caja' => ['post', '/caja/cobrar', 'sales.create'],
     // El SELECTOR DE TIENDA: elegir la tienda activa de la sesion. Es una
