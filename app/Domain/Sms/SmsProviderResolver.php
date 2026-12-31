@@ -4,7 +4,9 @@ namespace App\Domain\Sms;
 
 use App\Domain\Exceptions\DomainErrorCode;
 use App\Domain\Exceptions\DomainException;
+use App\Models\SmsProvider;
 use Illuminate\Database\Connection;
+use Illuminate\Http\Client\Factory;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -39,6 +41,7 @@ final readonly class SmsProviderResolver
     public function __construct(
         private Connection $connection,
         private LoggerInterface $registro,
+        private Factory $http,
     ) {}
 
     /**
@@ -64,7 +67,7 @@ final readonly class SmsProviderResolver
             ]);
         }
 
-        return $this->implementacion((string) $fila->code);
+        return $this->implementacion((string) $fila->code, (int) $fila->id);
     }
 
     /**
@@ -76,10 +79,11 @@ final readonly class SmsProviderResolver
      *
      * @throws DomainException Cuando el transporte no tiene implementacion.
      */
-    private function implementacion(string $codigo): SmsGateway
+    private function implementacion(string $codigo, int $proveedorId): SmsGateway
     {
         return match ($codigo) {
             'local' => new LocalSmsGateway($this->registro),
+            'twilio' => new TwilioSmsGateway($this->proveedor($proveedorId), $this->http),
             default => throw new DomainException(
                 DomainErrorCode::SMS_DIAGNOSTICO_TRANSPORTE_SIN_IMPLEMENTACION,
                 [
@@ -88,5 +92,21 @@ final readonly class SmsProviderResolver
                 ]
             ),
         };
+    }
+
+    /**
+     * La FILA del proveedor: la que lleva el prefijo de sus credenciales.
+     */
+    private function proveedor(int $proveedorId): SmsProvider
+    {
+        $proveedor = SmsProvider::query()->find($proveedorId);
+
+        if ($proveedor === null) {
+            throw new DomainException(DomainErrorCode::SMS_DIAGNOSTICO_TRANSPORTE_INEXISTENTE, [
+                'detail' => "El transporte de SMS {$proveedorId} no existe.",
+            ]);
+        }
+
+        return $proveedor;
     }
 }
