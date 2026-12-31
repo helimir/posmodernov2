@@ -1,4 +1,4 @@
-# Apply progress — fase0-fundaciones
+﻿# Apply progress — fase0-fundaciones
 
 **Change**: `fase0-fundaciones` · **Unidades aplicadas**: PR1-ciimientos-a · PR2-ciimientos-b · PR3-pais-fiscal-a · PR4-pais-fiscal-b · PR5-pais-fiscal-c · PR6-pais-fiscal-d · **PR7-numeracion-a (esta)**
 **Mode**: Strict TDD (`strict_tdd: true`, runner `./vendor/bin/pest` sobre PostgreSQL 17 `pos_moderno_v2_test`)
@@ -3576,6 +3576,29 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🔴 **LAS 7 UNIDADES CANDIDATAS** que quedan del mapa funcional: el SMS ✗, la bitacora de cobros ✗, los 9 informes ✗, las cuentas del negocio ✗, la configuracion editable ✗, y el mostrador y la lista de ventas ✗ ✗ ✗ ✗.
 - 🟡 **LA LISTA DEL PRESTAMO TRAE LOS CANCELADOS** ✗ (un prestamo cancelado es un hecho ✗ ✗), pero **la ficha de un prestamo cancelado no dice quien lo cancelo** ✗ ✗.
 - 🟡 **EL `design.md` §E.5** sigue nombrando el test canonico como "los seis ADR" ✗; el espejo de codigo ya dice "siete" ✗ ✗ ✗.
+
+### F3-79 — El SMS: un OUTBOX, y el transporte es una INTERFAZ (PR #396, #398, #400, #402, #404, #406, #408, #410 y #412)
+
+**EL SMS ERA UN ESQUEMA SIN FUNCION** ✗: la M25 dejo las tres tablas ✗ (los transportes ✗, las plantillas ✗ y el outbox ✗) ✗ y **cero** clases fuera de `app/Models/` las leian ✗ ✗. El mapa ya lo habia decidido ✗ (§9, decision 8 ✗: la abstraccion de gateway ✗, con las credenciales en variables de entorno ✗) ✗ ✗, y la auditoria lo senalo ✗ (U-5 ✗: *«esquema sin funcion»* ✗) ✗.
+
+**Y EL ADDR-0009 DICE POR QUE** ✗ (que es lo que no se puede deducir del codigo ✗) ✗: el SMS se **ESCRIBE primero** ✗ (la fila va en `pending` ✗ y el envio es de segundo plano ✗) ✗, el **transporte es una INTERFAZ** ✗ (el dominio no sabe que existe Twilio ✗) ✗, las **credenciales nunca estan en la base** ✗ (la fila guarda el PREFIJO ✗ y el secreto sale del entorno ✗) ✗, y **Twilio es el primer gateway real** ✗ (con el local al lado ✗, que no sale a la red ✗) ✗ ✗.
+
+**Y LOS CINCO ESTADOS DICEN LO QUE SE PUEDE HACER** ✗: lo `pending` y lo `failed` son lo que el reproductor reclama ✗, lo `sent` y lo `dead` son TERMINALES ✗ (un envio que salio no se vuelve a mandar ✗, y uno que agoto sus intentos no se reintenta solo ✗) ✗, y lo `sending` tiene un trabajo encima ✗ (con su LEASE ✗, para que un proceso muerto no lo deje bloqueado para siempre ✗) ✗ ✗.
+
+**Y EL ENVIO NO MUEVE EL DINERO** ✗: un SMS no es una venta ✗ (no hay factura ✗, ni documento fiscal ✗, ni stock ✗, ni se toca la caja ✗) ✗, y por eso tiene su propio permiso ✗ (`sms.send` ✗) ✗ y su propia puerta ✗ ✗.
+
+**Y LAS CREDENCIALES SE RESUELVEN AL ENVIAR, no al arrancar** ✗: un secreto ausente no es un error de arranque ✗ (el canal local no tiene ninguno ✗) ✗, es el fallo de ESE envio ✗, con su motivo ✗, y el mensaje se queda en `failed` a la vista ✗ ✗.
+
+**Y EL TEXTO DE UN MENSAJE NO ES COPY DE LA INTERFAZ** ✗: el catalogo de la i18n es el del OPERADOR ✗ (el idioma es del usuario ✗) ✗, y el texto del mensaje lo lee el CLIENTE de la tienda ✗ ✗. Un mensaje escrito en el idioma del operador es un mensaje en el idioma equivocado ✗.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **LA PANTALLA DE ENVIO** ✗: la puerta existe ✗ (`POST /api/sms/envios` ✗) ✗, pero el formulario ✗ (a uno ✗, a un grupo ✗, con su plantilla ✗ y con su hora ✗) ✗ llega con su capa ✗.
+- 🔴 **EL INFORME DE LAS ENTREGAS** ✗: la lista de los mensajes con su estado ✗ y el reenvio ✗ ✗.
+- 🔴 **EL IMPORTE DE LA FACTURA** ✗ lo tiene que dar la VENTA ✗ (el `{{payable_amount}}` ✗ de la plantilla ✗) ✗ y no el que escribe ✗: hoy lo dice la peticion ✗ ✗ ✗.
+- 🔴 **EL CANAL `SMS_ENABLED` ESTA APAGADO** ✗: hasta que el canal este validado ✗ ✗ (igual que la emision fiscal ✗) ✗.
+- 🟡 **EL GRUPO** ✗ (mandar a un conjunto de clientes ✗) ✗: hoy se manda a uno ✗ ✗.
+- 🟡 **LA LISTA DE LOS CLIENTES QUE TIENEN MOVIL** ✗: el envio necesita el numero ✗, y hoy se busca al cliente ✗ ✗.
 
 ### Deuda que queda
 

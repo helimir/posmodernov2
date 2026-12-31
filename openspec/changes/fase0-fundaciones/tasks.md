@@ -1,3 +1,14 @@
+﻿- [x] **F3-79** **El SMS: un credito de primera clase.** Dep: la auditoria (U-5)
+    - **F3-79-a (PR #396, fusionada)**: el **ADR-0009** ✗ (el SMS es un OUTBOX ✗, el transporte es una INTERFAZ ✗, las credenciales nunca en la base ✗, Twilio como primer gateway real ✗) ✗ + el **vocabulario** de los **cinco estados** ✗ (`pending` ✗, `sending` ✗, `sent` ✗, `failed` ✗, `dead` ✗) ✗.
+    - **F3-79-b (PR #398, fusionada)**: la **migracion** ✗ (el lease del reclamo ✗, el `CHECK` de los cinco estados con las columnas que van con cada uno ✗, y el prefijo de credenciales NULLABLE ✗) ✗ + el **catalogo de transportes** ✗ (el local sin credenciales ✗ y el Twilio con su prefijo ✗) ✗.
+    - **F3-79-c (PR #400, fusionada)**: el **dominio** ✗ (encolar ✗, reclamar con exclusividad ✗, marcar lo enviado y lo fallido ✗, y los pendientes respetando la hora programada ✗) + sus **ocho codigos** ✗.
+    - **F3-79-d (PR #402, fusionada)**: el **CONTRATO** del transporte ✗ (`SmsGateway` ✗) con sus dos objetos de valor ✗ + el **transporte local** ✗ (el que no sale a la red ✗) + el **resolvedor** ✗.
+    - **F3-79-e (PR #404, fusionada)**: el **trabajo** que envia ✗ (`DispatchSms` ✗) + el **reproductor** ✗ (`ops:deliver-sms` ✗) + el **interruptor del modulo** ✗ (`SMS_ENABLED` ✗, apagado hasta validar el canal ✗) ✗.
+    - **F3-79-f (PR #406, fusionada)**: el **transporte de TWILIO** ✗ (el primero real ✗), con las credenciales resueltas en runtime ✗ y sin secreto ausente como error de arranque ✗.
+    - **F3-79-g (PR #408, fusionada)**: la **pantalla** del catalogo de transportes ✗ + sus **permisos** ✗ (`sms.read` ✗ y `sms.update` ✗: mirar no es encender ✗) ✗ + el **interruptor** ✗.
+    - **F3-79-h (PR #410, fusionada)**: las **plantillas** ✗ (el aviso de la factura ✗, el saludo de cumpleanos ✗ y el mensaje de campana ✗) + la **composicion** ✗ (el texto se compone al encolar ✗, y un marcador sin dato es un fallo ✗) ✗.
+    - **F3-79-i (PR #412, fusionada)**: la **puerta del envio** ✗ (`POST /api/sms/envios` ✗, con su permiso `sms.send` ✗) ✗.
+
 - [x] **F3-68** **El prestamo: un credito de primera clase.** Dep: la auditoria (U-3)
     - **F3-68-a (PR #386, fusionada)**: el **ADR-0008** ✗ (que invierte el prestamo del legacy ✗: el legacy prestaba a la TIENDA ✗ y el v2 presta a un cliente ✗) ✗ + los **estados** del prestamo ✗ (`draft` ✗, `active` ✗, `paid` ✗, `cancelled` ✗) ✗ + el **interes simple** ✗ (`QuotaSchedule` ✗: la misma aritmetica que reparte el plan de cuotas de una venta ✗) ✗.
     - **F3-68-b (PR #387, fusionada)**: las **tablas** del prestamo ✗ (`loan_schedules` ✗ + la traza de las escrituras ✗) ✗ + su **tipo propio** en los dos libros ✗ (`loan` ✗ en el libro del cliente ✗ y `loan` ✗ en el catalogo de asientos ✗) ✗ ✗.
