@@ -6,6 +6,7 @@ use App\Domain\Reports\CashBookReport;
 use App\Domain\Reports\CashCloseReport;
 use App\Domain\Reports\CustomerAgingReport;
 use App\Domain\Reports\ProfitAndLossReport;
+use App\Domain\Reports\PurchasesByProductReport;
 use App\Domain\Reports\ReportPeriod;
 use App\Domain\Reports\ReportScope;
 use App\Domain\Reports\SalePaymentsReport;
@@ -66,6 +67,7 @@ class ReportExportController extends ReportController
             'ventas' => 'ventas-por-periodo',
             'ventas-productos' => 'ventas-por-producto',
             'ventas-categorias' => 'ventas-por-categoria',
+            'compras-productos' => 'compras-por-producto',
             'ventas-cajeros' => 'ventas-por-cajero',
             'pagos-venta' => 'pagos-de-venta',
             'pagos-proveedor' => 'pagos-a-proveedor',
@@ -113,6 +115,7 @@ class ReportExportController extends ReportController
             'ventas' => $this->ventasPorPeriodo($periodo),
             'ventas-productos' => $this->ventasPorProducto($periodo),
             'ventas-categorias' => $this->ventasPorCategoria($periodo),
+            'compras-productos' => $this->comprasPorProducto($ambito, $periodo),
             'ventas-cajeros' => $this->ventasPorCajero($periodo),
             'pagos-venta' => $this->pagosDeVenta($periodo),
             'pagos-proveedor' => $this->pagosAProveedor($periodo),
@@ -249,6 +252,35 @@ class ReportExportController extends ReportController
     private function ventasPorCategoria(ReportPeriod $periodo): array
     {
         $reporte = (new SalesByCategoryReport($this->connection))->byCategory($periodo);
+
+        $filas = [];
+
+        foreach ($reporte['rows'] as $row) {
+            $filas[] = [
+                CsvWriter::cell($row['code']),
+                CsvWriter::cell($row['name']),
+                CsvWriter::cell($row['store_name']),
+                CsvWriter::amount($row['quantity']),
+                CsvWriter::amount($row['net_amount']),
+                CsvWriter::amount($row['tax_amount']),
+                CsvWriter::amount($row['total_amount']),
+            ];
+        }
+
+        return [
+            ['Code', 'Name', 'Store', 'Quantity', 'Net', 'Tax', 'Total'],
+            $filas,
+        ];
+    }
+
+    /**
+     * Las COMPRAS por producto.
+     *
+     * @return array{0: list<string>, 1: list<list<string>>}
+     */
+    private function comprasPorProducto(ReportScope $ambito, ReportPeriod $periodo): array
+    {
+        $reporte = (new PurchasesByProductReport($this->connection))->byProduct($ambito, $periodo);
 
         $filas = [];
 

@@ -671,6 +671,12 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:report.read')
         ->name('reportes.proveedores.pagos');
 
+    // Y LAS COMPRAS POR PRODUCTO: la misma pregunta del informe de ventas por
+    // producto, del otro lado de la caja.
+    Route::get('reportes/compras/productos', [PurchaseReportController::class, 'byProduct'])
+        ->middleware('permission:report.read')
+        ->name('reportes.compras.productos');
+
     Route::get('reportes/ventas/cajeros', [SalesReportController::class, 'cashiers'])
         ->middleware('permission:report.read')
         ->name('reportes.ventas.cajeros');

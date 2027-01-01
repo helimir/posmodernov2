@@ -224,6 +224,10 @@
         "common",
         "reports"
     ],
+    "reports/purchases-by-product": [
+        "common",
+        "reports"
+    ],
     "reports/stock": [
         "common",
         "reports"
