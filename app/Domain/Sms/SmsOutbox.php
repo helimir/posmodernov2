@@ -282,6 +282,42 @@ final readonly class SmsOutbox
     }
 
     /**
+     * REENVIA un mensaje: lo devuelve a la cola.
+     *
+     * Y SOLO SE REENVIA LO QUE FALLO O SE AGOTO: un mensaje `sent` es un HECHO
+     * (el transporte lo acepto) y reenviarlo seria mandar dos veces el mismo
+     * mensaje sin que nadie lo pidiera ✗.
+     *
+     * Y LOS INTENTOS NO SE BORRAN: el numero de intentos es parte de la
+     * traza ✗, y un reenvio del hombre es UN intento mas ✗ (no un comienzo
+     * desde cero ✗). El tope sigue mandando ✗: si vuelve a fallar, el mensaje
+     * muere otra vez ✗ ✗.
+     *
+     * @throws DomainException Cuando el mensaje no existe o ya se envio.
+     */
+    public function reenviar(int $mensajeId): void
+    {
+        $mensaje = $this->mensaje($mensajeId);
+
+        if (! SmsStatus::from((string) $mensaje->status)->esReenviable()) {
+            throw new DomainException(DomainErrorCode::SMS_MENSAJE_NO_REENVIABLE, [
+                'message' => $mensajeId,
+                'status' => (string) $mensaje->status,
+            ]);
+        }
+
+        $this->connection->table('sms_messages')
+            ->where('id', $mensajeId)
+            ->update([
+                'status' => SmsStatus::Pending->value,
+                'response' => null,
+                'sent_at' => null,
+                'lease_expires_at' => null,
+                'updated_at' => now(),
+            ]);
+    }
+
+    /**
      * El mensaje, o un ERROR.
      *
      * @throws DomainException Cuando el mensaje no existe.

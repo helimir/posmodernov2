@@ -264,6 +264,10 @@
         "common",
         "sms"
     ],
+    "sms/messages": [
+        "common",
+        "sms"
+    ],
     "settings/appearance": [
         "common",
         "settings"

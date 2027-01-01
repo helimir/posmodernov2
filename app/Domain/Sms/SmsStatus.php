@@ -86,6 +86,21 @@ enum SmsStatus: string
     }
 
     /**
+     * ¿Este mensaje se puede REENVIAR?
+     *
+     * REGLA que fija este metodo: *solo lo que fallo o se agoto*. Un mensaje
+     * `sent` es un HECHO (el transporte lo acepto) y no se reenvia; uno
+     * `pending` todavia no ha salido y no necesita que nadie lo mande otra vez.
+     *
+     * Y EL REENVIO ES UN ACTO HUMANO: el que lo pide sabe por que lo pide (el
+     * numero estaba mal, la credencial ya esta, el cliente se lo pide).
+     */
+    public function esReenviable(): bool
+    {
+        return $this === self::Failed || $this === self::Dead;
+    }
+
+    /**
      * Los ESTADOS que el informe puede filtrar.
      *
      * @return list<string>
