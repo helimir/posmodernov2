@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Domain\Reports\SalePaymentsReport;
 use App\Domain\Reports\SalesReport;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -48,6 +49,27 @@ class SalesReportController extends ReportController
         $reporte = (new SalesReport($this->connection))->byProduct($periodo);
 
         return Inertia::render('reports/sales-products', array_merge(
+            $this->props($request, $periodo),
+            [
+                'rows' => $reporte['rows'],
+                'totals' => $reporte['totals'],
+            ]
+        ));
+    }
+
+    /**
+     * LOS PAGOS DE VENTA por periodo: una fila por tienda y medio de pago.
+     *
+     * Y NO ES LA BITACORA: la bitacora (`/cobros`) trae cada pago ✗, y este
+     * informe trae **cuanto** se cobro ✗ ✗.
+     */
+    public function payments(Request $request): Response
+    {
+        $periodo = $this->periodo($request);
+
+        $reporte = (new SalePaymentsReport($this->connection))->byPeriod($periodo);
+
+        return Inertia::render('reports/sale-payments', array_merge(
             $this->props($request, $periodo),
             [
                 'rows' => $reporte['rows'],

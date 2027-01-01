@@ -646,6 +646,12 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:report.read')
         ->name('reportes.ventas.productos');
 
+    // Y LOS PAGOS DE VENTA: una SUMA, no una lista. La bitacora (`/cobros`)
+    // trae cada pago; este informe trae cuanto se cobro, por tienda y por medio.
+    Route::get('reportes/ventas/pagos', [SalesReportController::class, 'payments'])
+        ->middleware('permission:report.read')
+        ->name('reportes.ventas.pagos');
+
     Route::get('reportes/ventas/cajeros', [SalesReportController::class, 'cashiers'])
         ->middleware('permission:report.read')
         ->name('reportes.ventas.cajeros');

@@ -8,6 +8,7 @@ use App\Domain\Reports\CustomerAgingReport;
 use App\Domain\Reports\ProfitAndLossReport;
 use App\Domain\Reports\ReportPeriod;
 use App\Domain\Reports\ReportScope;
+use App\Domain\Reports\SalePaymentsReport;
 use App\Domain\Reports\SalesReport;
 use App\Domain\Reports\TransitAccountReport;
 use App\Domain\Reports\ValuedInventoryReport;
@@ -62,6 +63,7 @@ class ReportExportController extends ReportController
             'ventas' => 'ventas-por-periodo',
             'ventas-productos' => 'ventas-por-producto',
             'ventas-cajeros' => 'ventas-por-cajero',
+            'pagos-venta' => 'pagos-de-venta',
             'iva' => 'iva-por-alicuota',
             'resultados' => 'perdidas-y-ganancias',
             'libro-caja' => 'libro-de-caja',
@@ -105,6 +107,7 @@ class ReportExportController extends ReportController
             'ventas' => $this->ventasPorPeriodo($periodo),
             'ventas-productos' => $this->ventasPorProducto($periodo),
             'ventas-cajeros' => $this->ventasPorCajero($periodo),
+            'pagos-venta' => $this->pagosDeVenta($periodo),
             'iva' => $this->iva($ambito, $periodo),
             'resultados' => $this->resultados($ambito, $periodo),
             'libro-caja' => $this->libroDeCaja($ambito, $periodo),
@@ -144,6 +147,32 @@ class ReportExportController extends ReportController
 
         return [
             ['Date', 'Store', 'Sales', 'Subtotal', 'Discount', 'Tax', 'Total'],
+            $filas,
+        ];
+    }
+
+    /**
+     * Los PAGOS DE VENTA: una fila por tienda y medio de pago.
+     *
+     * @return array{0: list<string>, 1: list<list<string>>}
+     */
+    private function pagosDeVenta(ReportPeriod $periodo): array
+    {
+        $reporte = (new SalePaymentsReport($this->connection))->byPeriod($periodo);
+
+        $filas = [];
+
+        foreach ($reporte['rows'] as $row) {
+            $filas[] = [
+                CsvWriter::cell($row['store_name']),
+                CsvWriter::cell($row['method_name']),
+                (string) $row['payments_count'],
+                CsvWriter::amount($row['total']),
+            ];
+        }
+
+        return [
+            ['Store', 'Method', 'Payments', 'Total'],
             $filas,
         ];
     }
