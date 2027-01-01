@@ -227,6 +227,14 @@ enum Permission: string
      */
     case SmsSend = 'sms.send';
 
+    /**
+     * VER la BITACORA de los pagos: lo que la tienda cobro y lo que pago.
+     *
+     * Y ES UNA CONSULTA, no una escritura: la bitacora es un hecho ✗, y nadie
+     * la cambia ✗.
+     */
+    case PaymentRead = 'payments.read';
+
     /** Ver las ventas y el detalle de una venta. */
     case SalesRead = 'sales.read';
 
@@ -727,6 +735,7 @@ enum Permission: string
             self::SmsRead => 'View the SMS transports',
             self::SmsUpdate => 'Turn an SMS transport on or off',
             self::SmsSend => 'Send an SMS to a customer',
+            self::PaymentRead => 'View the ledger of the payments',
             self::SalesRead => 'View sales',
             self::SalesCreate => 'Charge a sale',
             self::SalesFiscalRetry => 'Retry the fiscal issuance',

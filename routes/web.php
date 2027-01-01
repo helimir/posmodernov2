@@ -17,6 +17,7 @@ use App\Http\Controllers\I18nBundleController;
 use App\Http\Controllers\IncomeController;
 use App\Http\Controllers\LoanController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\PosHoldingController;
 use App\Http\Controllers\PosQuotationController;
@@ -437,6 +438,14 @@ Route::middleware(['auth'])->group(function () {
     Route::get('sms/enviar', [SmsController::class, 'formulario'])
         ->middleware('permission:sms.send')
         ->name('sms.enviar');
+
+    // LA BITACORA DE LOS PAGOS: lo que la tienda cobro y lo que pago.
+    //
+    // ES UNA CONSULTA con su propio permiso (`payments.read`): la bitacora es un
+    // hecho, y nadie la cambia.
+    Route::get('cobros', [PaymentController::class, 'cobros'])
+        ->middleware('permission:payments.read')
+        ->name('cobros');
 
     // EL INFORME DE LAS ENTREGAS: los mensajes, con su estado y su motivo.
     //

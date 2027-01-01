@@ -440,6 +440,11 @@ class PermissionSeeder extends Seeder
                 // ENCENDER uno: el canal lo instala el superusuario (el
                 // mismo criterio que con la administracion fiscal).
                 Permission::SmsRead,
+                // Y LA BITACORA DE LOS PAGOS: el contador tiene que poder
+                // responder "que se cobro el martes, a quien y con que medio".
+                // El cajero NO la ve: el mostrador cobra, no lleva la
+                // contabilidad.
+                Permission::PaymentRead,
                 // Y MANDAR UN SMS: el contador escribe al cliente (un
                 // cumpleanos, el aviso de una factura pendiente). NO lo
                 // hace el cajero: el mostrador no escribe a los clientes, y

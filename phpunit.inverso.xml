@@ -58,6 +58,7 @@
             <directory>tests/Feature/Paginas</directory>
             <directory>tests/Feature/Order</directory>
             <directory>tests/Feature/Pos</directory>
+            <directory>tests/Feature/Payments</directory>
             <directory>tests/Feature/Ops</directory>
             <directory>tests/Feature/Numeration</directory>
             <directory>tests/Feature/Loan</directory>
