@@ -10,6 +10,7 @@ use App\Domain\Reports\ReportPeriod;
 use App\Domain\Reports\ReportScope;
 use App\Domain\Reports\SalePaymentsReport;
 use App\Domain\Reports\SalesReport;
+use App\Domain\Reports\SupplierAgingReport;
 use App\Domain\Reports\SupplierPaymentsReport;
 use App\Domain\Reports\TransitAccountReport;
 use App\Domain\Reports\ValuedInventoryReport;
@@ -66,6 +67,7 @@ class ReportExportController extends ReportController
             'ventas-cajeros' => 'ventas-por-cajero',
             'pagos-venta' => 'pagos-de-venta',
             'pagos-proveedor' => 'pagos-a-proveedor',
+            'proveedores' => 'deuda-con-proveedores',
             'iva' => 'iva-por-alicuota',
             'resultados' => 'perdidas-y-ganancias',
             'libro-caja' => 'libro-de-caja',
@@ -111,6 +113,7 @@ class ReportExportController extends ReportController
             'ventas-cajeros' => $this->ventasPorCajero($periodo),
             'pagos-venta' => $this->pagosDeVenta($periodo),
             'pagos-proveedor' => $this->pagosAProveedor($periodo),
+            'proveedores' => $this->deudaConProveedores($ambito, $periodo),
             'iva' => $this->iva($ambito, $periodo),
             'resultados' => $this->resultados($ambito, $periodo),
             'libro-caja' => $this->libroDeCaja($ambito, $periodo),
@@ -370,6 +373,35 @@ class ReportExportController extends ReportController
 
         return [
             ['Customer', 'Store', 'Balance', 'Due', 'Credit', 'Oldest charge', 'Age (days)'],
+            $filas,
+        ];
+    }
+
+    /**
+     * La DEUDA con los PROVEEDORES: el aging del otro lado de la caja.
+     *
+     * @return array{0: list<string>, 1: list<list<string>>}
+     */
+    private function deudaConProveedores(ReportScope $ambito, ReportPeriod $periodo): array
+    {
+        $reporte = (new SupplierAgingReport($this->connection))->build($ambito, $periodo);
+
+        $filas = [];
+
+        foreach ($reporte['rows'] as $row) {
+            $filas[] = [
+                CsvWriter::cell($row['name'] ?? ''),
+                CsvWriter::cell($row['store_name']),
+                CsvWriter::amount($row['balance']),
+                CsvWriter::amount($row['due']),
+                CsvWriter::amount($row['credit']),
+                $row['oldest_date'] ?? '',
+                $row['age_days'] === null ? '' : (string) $row['age_days'],
+            ];
+        }
+
+        return [
+            ['Supplier', 'Store', 'Balance', 'Due', 'Credit', 'Oldest charge', 'Age (days)'],
             $filas,
         ];
     }

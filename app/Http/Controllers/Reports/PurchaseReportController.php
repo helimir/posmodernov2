@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Domain\Reports\SupplierAgingReport;
 use App\Domain\Reports\SupplierPaymentsReport;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,6 +17,30 @@ use Inertia\Response;
  */
 class PurchaseReportController extends ReportController
 {
+    /**
+     * La DEUDA con los PROVEEDORES: quien debe, cuanto y desde cuando.
+     *
+     * Y ES LA HERMANA del aging de clientes ✗: el mismo algoritmo ✗, sobre el
+     * libro del otro lado de la caja ✗ ✗.
+     */
+    public function aging(Request $request): Response
+    {
+        $periodo = $this->periodo($request);
+
+        $reporte = (new SupplierAgingReport($this->connection))->build(
+            $this->ambito($request),
+            $periodo
+        );
+
+        return Inertia::render('reports/supplier-aging', array_merge(
+            $this->props($request, $periodo),
+            [
+                'rows' => $reporte['rows'],
+                'totals' => $reporte['totals'],
+            ]
+        ));
+    }
+
     /**
      * Los PAGOS A PROVEEDOR por periodo: una fila por tienda y medio de pago.
      *
