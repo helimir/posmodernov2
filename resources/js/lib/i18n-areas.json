@@ -1,4 +1,4 @@
-{
+﻿{
     "accounting/accounts": [
         "accounting",
         "common"
@@ -257,6 +257,10 @@
         "sales"
     ],
     "sms/transports": [
+        "common",
+        "sms"
+    ],
+    "sms/send": [
         "common",
         "sms"
     ],

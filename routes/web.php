@@ -430,6 +430,14 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:sms.send')
         ->name('api.sms.envios');
 
+    // LA PANTALLA DEL ENVIO: a quien, con que plantilla y cuando.
+    //
+    // ES UNA PANTALLA DE GESTION con su propio permiso (`sms.send`), y la
+    // puerta de arriba es la que encola.
+    Route::get('sms/enviar', [SmsController::class, 'formulario'])
+        ->middleware('permission:sms.send')
+        ->name('sms.enviar');
+
     // LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
     //
     // EL PAPEL es el transporte `browser` (el navegador imprime, o guarda el

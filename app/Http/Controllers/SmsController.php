@@ -230,6 +230,73 @@ class SmsController extends StoreContextController
     }
 
     /**
+     * LA PANTALLA DE ENVIO: a quien, con que plantilla y cuando.
+     *
+     * Y LOS DATOS QUE NECESITA son tres: los clientes de la tienda ✗ (con su
+     * numero ✗), las plantillas ✗ (con su texto ✗, para ver lo que se va a
+     * mandar ✗) y los transportes ✗ ✗.
+     *
+     * Y LA PANTALLA NO MANDA NADA: escribe la fila ✗ y sigue ✗. El envio es
+     * del trabajo de la cola ✗.
+     */
+    public function formulario(Request $request): Response
+    {
+        $tienda = $this->contexto($request)->store();
+
+        return Inertia::render('sms/send', [
+            'customers' => $this->clientesDe((int) $tienda->id),
+            'templates' => $this->plantillas(),
+            'transports' => $this->filasDeTransportes(),
+        ]);
+    }
+
+    /**
+     * LOS CLIENTES de la tienda, con su numero.
+     *
+     * Y SOLO LOS QUE TIENEN MOVIL: un cliente sin numero no puede recibir un
+     * SMS ✗, y ofrecerlo en la lista es ofrecer una opcion que falla ✗ ✗.
+     *
+     * @return list<array{id: int, name: string, mobile: string}>
+     */
+    private function clientesDe(int $tiendaId): array
+    {
+        return $this->connection->table('customers')
+            ->join('customer_stores', 'customer_stores.customer_id', '=', 'customers.id')
+            ->where('customers.is_active', true)
+            ->whereNotNull('customers.mobile')
+            ->where('customer_stores.store_id', $tiendaId)
+            ->where('customer_stores.status', 'active')
+            ->orderBy('customers.name')
+            ->limit(200)
+            ->get(['customers.id', 'customers.name', 'customers.mobile'])
+            ->map(fn (object $fila): array => [
+                'id' => (int) $fila->id,
+                'name' => (string) $fila->name,
+                'mobile' => (string) $fila->mobile,
+            ])
+            ->all();
+    }
+
+    /**
+     * LAS PLANTILLAS, con su texto (para ver lo que se va a mandar).
+     *
+     * @return list<array{tag_name: string, type: string|null, body: string}>
+     */
+    private function plantillas(): array
+    {
+        return $this->connection->table('message_templates')
+            ->orderBy('type')
+            ->orderBy('tag_name')
+            ->get(['tag_name', 'type', 'body'])
+            ->map(fn (object $fila): array => [
+                'tag_name' => (string) $fila->tag_name,
+                'type' => $fila->type === null ? null : (string) $fila->type,
+                'body' => (string) ($fila->body ?? ''),
+            ])
+            ->all();
+    }
+
+    /**
      * LAS FILAS del catalogo de transportes.
      *
      * @return list<array<string, mixed>>
