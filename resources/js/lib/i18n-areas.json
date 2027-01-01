@@ -284,6 +284,10 @@
         "common",
         "reports"
     ],
+    "reports/supplier-aging": [
+        "common",
+        "reports"
+    ],
     "settings/appearance": [
         "common",
         "settings"

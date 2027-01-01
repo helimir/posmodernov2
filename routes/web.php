@@ -655,6 +655,12 @@ Route::middleware(['auth'])->group(function () {
 
     // Y LOS PAGOS A PROVEEDOR: la hermana del de ventas, del otro lado de la
     // caja. Lo que entra y lo que sale se suman igual.
+    // Y LA DEUDA CON LOS PROVEEDORES: la hermana del aging de clientes, del otro
+    // lado de la caja.
+    Route::get('reportes/proveedores', [PurchaseReportController::class, 'aging'])
+        ->middleware('permission:report.read')
+        ->name('reportes.proveedores');
+
     Route::get('reportes/proveedores/pagos', [PurchaseReportController::class, 'payments'])
         ->middleware('permission:report.read')
         ->name('reportes.proveedores.pagos');
