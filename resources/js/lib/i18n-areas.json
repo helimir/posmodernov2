@@ -280,6 +280,10 @@
         "common",
         "reports"
     ],
+    "reports/supplier-payments": [
+        "common",
+        "reports"
+    ],
     "settings/appearance": [
         "common",
         "settings"
