@@ -447,6 +447,12 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:payments.read')
         ->name('cobros');
 
+    // Y LA DE PAGOS A PROVEEDOR, que es la misma bitacora del otro lado: lo que
+    // entra y lo que sale son la misma pregunta.
+    Route::get('pagos-proveedor', [PaymentController::class, 'pagosProveedor'])
+        ->middleware('permission:payments.read')
+        ->name('pagos-proveedor');
+
     // EL INFORME DE LAS ENTREGAS: los mensajes, con su estado y su motivo.
     //
     // Y EL REENVIO TIENE SU PROPIA PUERTA (`sms.send` ✗): ver el informe es
