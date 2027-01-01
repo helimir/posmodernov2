@@ -3599,6 +3599,23 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 - 🔴 **EL CANAL `SMS_ENABLED` ESTA APAGADO** ✗: hasta que el canal este validado ✗ ✗ (igual que la emision fiscal ✗) ✗.
 - 🟡 **LA LISTA DE LOS CLIENTES QUE TIENEN MOVIL** ✗: el envio necesita el numero ✗, y hoy se busca al cliente ✗ ✗.
 
+### F3-80 — La bitacora y los informes de los pagos (PR #418, #420, #422, #424 y #426)
+
+**LA CAJA TENIA TRES PREGUNTAS Y NO TENIA NINGUNA** ✗: que se cobro ✗, que se pago ✗, cuanto se debe ✗ y desde cuando ✗ ✗.
+
+**Y LA BITACORA ES UNA LISTA Y EL INFORME ES UNA SUMA** ✗: la bitacora responde *"¿que se cobro el martes, a quien y con que medio?"* ✗ (una pregunta de una persona ✗) ✗, y el informe responde *"¿cuanto entro este mes en cada tienda y con cada medio?"* ✗ (una pregunta de un numero ✗) ✗ ✗.
+
+**Y LAS DOS BITACORAS SON HERMANAS** ✗ (comparten el permiso `payments.read` ✗): lo que entra y lo que sale son la misma pregunta ✗ ✗. Y el cajero NO las ve ✗: el mostrador cobra ✗, no lleva la contabilidad ✗ ✗.
+
+**Y EL AGING DE PROVEEDORES NO PUEDE COPIAR EL DE CLIENTES** ✗: el libro del cliente esta COMPLETO ✗ y el del proveedor **no** ✗ (solo recoge el saldo de apertura ✗) ✗ ✗. Por eso el informe lee las **mismas fuentes que arman el saldo** ✗ (`SupplierService::balance()` ✗) ✗, y por eso **el informe y el saldo no pueden discrepar** ✗ ✗.
+
+**Y LO QUE SE LE PAGO DE MAS ES UN ANTICIPO** ✗: no se debe nada ✗, y la deuda es CERO ✗, no un numero negativo ✗ ✗.
+
+### Lo que queda abierto, con nombre
+
+- 🔴 **EL LIBRO DEL PROVEEDOR NO ESTA COMPLETO** ✗: las compras y los pagos **no escriben** en el ✗ (solo las aperturas ✗) ✗. Es la deuda con nombre que deja esta unidad ✗ ✗.
+- 🔴 **LOS ANTICIPOS** ✗: el `max(0, saldo)` del legacy ✗ no traslada lo que se le pago de mas ✗ ✗ (el informe **si** lo muestra ✗, como credito ✗) ✗.
+- 🔴 **EL CALENDARIO** ✗ de las bitacoras y de los informes ✗: por ahora, los mas recientes ✗ ✗.
 ### Deuda que queda
 
 - `fiscal_series.assigned_by` es un dato **mas fino** que el canal para la regla del control.

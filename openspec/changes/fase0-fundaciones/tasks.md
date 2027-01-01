@@ -1,3 +1,9 @@
+- [x] **F3-80** **La bitacora y los informes de los pagos.** Dep: la auditoria (U-6)
+    - **F3-80-a (PR #418, fusionada)**: la **bitacora de cobros** ✗ (`/cobros` ✗: cada pago con su cliente ✗, su medio ✗ y su importe ✗) ✗ + el permiso `payments.read` ✗ ✗.
+    - **F3-80-b (PR #420, fusionada)**: la **bitacora de pagos a proveedor** ✗ (`/pagos-proveedor` ✗), la hermana de la anterior ✗ (comparten el permiso ✗) ✗.
+    - **F3-80-c (PR #422, fusionada)**: el **informe de los pagos de venta** ✗ (`/reportes/ventas/pagos` ✗), con su suma en el dominio ✗ (`SalePaymentsReport` ✗) ✗ y su exportacion CSV ✗ ✗.
+    - **F3-80-d (PR #424, fusionada)**: el **informe de los pagos a proveedor** ✗ (`/reportes/proveedores/pagos` ✗), la hermana del anterior ✗ ✗.
+    - **F3-80-e (PR #426, fusionada)**: el **aging de proveedores** ✗ (`/reportes/proveedores` ✗: quien debe ✗, cuanto ✗ y desde cuando ✗) ✗, armado con las **mismas fuentes que arman el saldo** ✗ ✗.
 - [x] **F3-79** **El SMS: un credito de primera clase.** Dep: la auditoria (U-5)
     - **F3-79-a (PR #396, fusionada)**: el **ADR-0009** ✗ (el SMS es un OUTBOX ✗, el transporte es una INTERFAZ ✗, las credenciales nunca en la base ✗, Twilio como primer gateway real ✗) ✗ + el **vocabulario** de los **cinco estados** ✗ (`pending` ✗, `sending` ✗, `sent` ✗, `failed` ✗, `dead` ✗) ✗.
     - **F3-79-b (PR #398, fusionada)**: la **migracion** ✗ (el lease del reclamo ✗, el `CHECK` de los cinco estados con las columnas que van con cada uno ✗, y el prefijo de credenciales NULLABLE ✗) ✗ + el **catalogo de transportes** ✗ (el local sin credenciales ✗ y el Twilio con su prefijo ✗) ✗.
