@@ -1,4 +1,4 @@
-﻿# Apply progress — fase0-fundaciones
+# Apply progress — fase0-fundaciones
 
 **Change**: `fase0-fundaciones` · **Unidades aplicadas**: PR1-ciimientos-a · PR2-ciimientos-b · PR3-pais-fiscal-a · PR4-pais-fiscal-b · PR5-pais-fiscal-c · PR6-pais-fiscal-d · **PR7-numeracion-a (esta)**
 **Mode**: Strict TDD (`strict_tdd: true`, runner `./vendor/bin/pest` sobre PostgreSQL 17 `pos_moderno_v2_test`)

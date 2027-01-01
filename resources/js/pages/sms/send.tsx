@@ -1,4 +1,4 @@
-﻿import { type BreadcrumbItem } from '@/types';
+import { type BreadcrumbItem } from '@/types';
 import { Head } from '@inertiajs/react';
 
 import { Button } from '@/components/ui/button';
