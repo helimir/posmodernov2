@@ -276,6 +276,10 @@
         "common",
         "payments"
     ],
+    "reports/sale-payments": [
+        "common",
+        "reports"
+    ],
     "settings/appearance": [
         "common",
         "settings"
