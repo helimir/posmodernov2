@@ -273,6 +273,12 @@ final class DomainErrorCode
     public const SMS_SIN_PLANTILLA = 'domain.sms.sin_plantilla';
 
     /**
+     * El mensaje del SMS NO SE PUEDE REENVIAR: ya se envio (es un hecho) o
+     * todavia no ha salido (nadie tiene que mandarlo otra vez).
+     */
+    public const SMS_MENSAJE_NO_REENVIABLE = 'domain.sms.mensaje_no_reenviable';
+
+    /**
      * La PLANTILLA del SMS tiene un marcador SIN DATO: el mensaje saldría
      * entero o no sale, y un texto a medias dice una cosa que no quiere decir.
      */
@@ -1451,6 +1457,7 @@ final class DomainErrorCode
             self::SMS_SIN_TRANSPORTE => true,
             self::SMS_SIN_PLANTILLA => true,
             self::SMS_PLANTILLA_SIN_DATO => true,
+            self::SMS_MENSAJE_NO_REENVIABLE => true,
             self::SMS_DIAGNOSTICO_MENSAJE_INEXISTENTE => true,
             self::SMS_DIAGNOSTICO_TRANSPORTE_INEXISTENTE => true,
             self::SMS_DIAGNOSTICO_TRANSPORTE_INACTIVO => true,

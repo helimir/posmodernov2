@@ -438,6 +438,18 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:sms.send')
         ->name('sms.enviar');
 
+    // EL INFORME DE LAS ENTREGAS: los mensajes, con su estado y su motivo.
+    //
+    // Y EL REENVIO TIENE SU PROPIA PUERTA (`sms.send` ✗): ver el informe es
+    // una consulta (✗ `sms.read` ✗) ✗, y reenviar es mandar ✗ ✗.
+    Route::get('sms/mensajes', [SmsController::class, 'mensajes'])
+        ->middleware('permission:sms.read')
+        ->name('sms.mensajes');
+    Route::post('api/sms/mensajes/{mensaje}/reenvio', [SmsController::class, 'reenviar'])
+        ->whereNumber('mensaje')
+        ->middleware('permission:sms.send')
+        ->name('api.sms.mensajes.reenvio');
+
     // LA COTIZACION QUE SALE DE LA TIENDA: el papel y la impresora.
     //
     // EL PAPEL es el transporte `browser` (el navegador imprime, o guarda el

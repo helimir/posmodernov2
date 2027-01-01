@@ -7,7 +7,9 @@ use App\Domain\Exceptions\DomainException;
 use App\Domain\Sms\SmsOutbox;
 use App\Domain\Sms\SmsPlantilla;
 use App\Domain\Sms\SmsProviderResolver;
+use App\Domain\Sms\SmsStatus;
 use App\Domain\Sms\SmsTransports;
+use App\Jobs\DispatchSms;
 use DateTimeImmutable;
 use Illuminate\Database\Connection;
 use Illuminate\Http\JsonResponse;
@@ -227,6 +229,89 @@ class SmsController extends StoreContextController
         }
 
         return new DateTimeImmutable($hora);
+    }
+
+    /**
+     * EL INFORME DE LAS ENTREGAS: los mensajes, con su estado y su motivo.
+     *
+     * Y LA LISTA trae TODOS los mensajes de la tienda ✗ (los enviados ✗, los
+     * fallidos ✗, los muertos ✗ y los que aun no han salido ✗) ✗: un envio
+     * que salio es un HECHO ✗, y un envio que fallo sin verse ✗ es un envio
+     * que se pierde en silencio ✗ ✗.
+     *
+     * Y LO QUE FILTRA es el estado ✗ (los cinco ✗) ✗.
+     */
+    public function mensajes(Request $request): Response
+    {
+        $tienda = $this->contexto($request)->store();
+
+        $filtro = $this->filtroDeEstado($request);
+
+        return Inertia::render('sms/messages', [
+            'messages' => $this->filasDeMensajes((int) $tienda->id, $filtro),
+            'statuses' => SmsStatus::filtros(),
+            'filter' => $filtro,
+        ]);
+    }
+
+    /**
+     * REENVIA un mensaje: lo devuelve a la cola.
+     *
+     * Y ES UN ACTO HUMANO ✗: solo se reenvia lo que fallo o se agoto ✗, y el
+     * que lo pide sabe por que ✗ ✗.
+     */
+    public function reenviar(Request $request, int $mensaje): JsonResponse
+    {
+        try {
+            $this->outbox->reenviar($mensaje);
+        } catch (DomainException $fallo) {
+            return $this->falloDelDominio($fallo);
+        }
+
+        DispatchSms::dispatch($mensaje);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * LAS FILAS del informe: los mensajes de la tienda, con su estado.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function filasDeMensajes(int $tiendaId, string $filtro): array
+    {
+        $consulta = $this->connection->table('sms_messages')
+            ->where('store_id', $tiendaId)
+            ->orderByDesc('id');
+
+        if ($filtro !== '') {
+            $consulta->where('status', $filtro);
+        }
+
+        return $consulta->limit(200)->get()->map(fn (object $fila): array => [
+            'id' => (int) $fila->id,
+            'recipient_name' => $fila->recipient_name === null ? null : (string) $fila->recipient_name,
+            'mobile_number' => (string) $fila->mobile_number,
+            'body' => (string) $fila->body,
+            'status' => (string) $fila->status,
+            'sent_at' => $fila->sent_at === null ? null : (string) $fila->sent_at,
+            'scheduled_at' => $fila->scheduled_at === null ? null : (string) $fila->scheduled_at,
+            'attempts' => (int) $fila->attempts,
+            'response' => $fila->response === null ? null : (string) $fila->response,
+        ])->all();
+    }
+
+    /**
+     * El FILTRO del informe: uno de los cinco estados, o ninguno.
+     *
+     * Y UN FILTRO QUE NO EXISTE NO ES UN FILTRO: se ignora ✗ (la lista sale
+     * entera ✗) ✗.
+     */
+    private function filtroDeEstado(Request $request): string
+    {
+        $estado = (string) $request->query('status', '');
+
+        return in_array($estado, SmsStatus::filtros(), true) ? $estado : '';
     }
 
     /**
