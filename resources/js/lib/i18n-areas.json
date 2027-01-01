@@ -272,6 +272,10 @@
         "common",
         "payments"
     ],
+    "payments/suppliers": [
+        "common",
+        "payments"
+    ],
     "settings/appearance": [
         "common",
         "settings"
