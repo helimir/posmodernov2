@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Reports;
 
+use App\Domain\Reports\PurchasesByProductReport;
 use App\Domain\Reports\SupplierAgingReport;
 use App\Domain\Reports\SupplierPaymentsReport;
 use Illuminate\Http\Request;
@@ -33,6 +34,30 @@ class PurchaseReportController extends ReportController
         );
 
         return Inertia::render('reports/supplier-aging', array_merge(
+            $this->props($request, $periodo),
+            [
+                'rows' => $reporte['rows'],
+                'totals' => $reporte['totals'],
+            ]
+        ));
+    }
+
+    /**
+     * LAS COMPRAS POR PRODUCTO: cuanto se compro de cada cosa.
+     *
+     * Y EL ALCANCE es el del ROL: una compra de una tienda fuera del ambito no
+     * existe para quien pregunta.
+     */
+    public function byProduct(Request $request): Response
+    {
+        $periodo = $this->periodo($request);
+
+        $reporte = (new PurchasesByProductReport($this->connection))->byProduct(
+            $this->ambito($request),
+            $periodo
+        );
+
+        return Inertia::render('reports/purchases-by-product', array_merge(
             $this->props($request, $periodo),
             [
                 'rows' => $reporte['rows'],
