@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Reports;
 
 use App\Domain\Reports\SalePaymentsReport;
+use App\Domain\Reports\SalesByCategoryReport;
 use App\Domain\Reports\SalesReport;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -49,6 +50,25 @@ class SalesReportController extends ReportController
         $reporte = (new SalesReport($this->connection))->byProduct($periodo);
 
         return Inertia::render('reports/sales-products', array_merge(
+            $this->props($request, $periodo),
+            [
+                'rows' => $reporte['rows'],
+                'totals' => $reporte['totals'],
+            ]
+        ));
+    }
+
+    /**
+     * LAS VENTAS POR CATEGORIA: la misma pregunta del informe por producto,
+     * con otra unidad.
+     */
+    public function categories(Request $request): Response
+    {
+        $periodo = $this->periodo($request);
+
+        $reporte = (new SalesByCategoryReport($this->connection))->byCategory($periodo);
+
+        return Inertia::render('reports/sales-categories', array_merge(
             $this->props($request, $periodo),
             [
                 'rows' => $reporte['rows'],
