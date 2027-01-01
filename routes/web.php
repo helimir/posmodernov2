@@ -28,6 +28,7 @@ use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReceiptDeliveryController;
 use App\Http\Controllers\Reports\AccountingReportController;
 use App\Http\Controllers\Reports\BalanceReportController;
+use App\Http\Controllers\Reports\PurchaseReportController;
 use App\Http\Controllers\Reports\ReportExportController;
 use App\Http\Controllers\Reports\SalesReportController;
 use App\Http\Controllers\SalesController;
@@ -651,6 +652,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('reportes/ventas/pagos', [SalesReportController::class, 'payments'])
         ->middleware('permission:report.read')
         ->name('reportes.ventas.pagos');
+
+    // Y LOS PAGOS A PROVEEDOR: la hermana del de ventas, del otro lado de la
+    // caja. Lo que entra y lo que sale se suman igual.
+    Route::get('reportes/proveedores/pagos', [PurchaseReportController::class, 'payments'])
+        ->middleware('permission:report.read')
+        ->name('reportes.proveedores.pagos');
 
     Route::get('reportes/ventas/cajeros', [SalesReportController::class, 'cashiers'])
         ->middleware('permission:report.read')

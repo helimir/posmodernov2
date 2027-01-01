@@ -10,6 +10,7 @@ use App\Domain\Reports\ReportPeriod;
 use App\Domain\Reports\ReportScope;
 use App\Domain\Reports\SalePaymentsReport;
 use App\Domain\Reports\SalesReport;
+use App\Domain\Reports\SupplierPaymentsReport;
 use App\Domain\Reports\TransitAccountReport;
 use App\Domain\Reports\ValuedInventoryReport;
 use App\Domain\Reports\VatByRateReport;
@@ -64,6 +65,7 @@ class ReportExportController extends ReportController
             'ventas-productos' => 'ventas-por-producto',
             'ventas-cajeros' => 'ventas-por-cajero',
             'pagos-venta' => 'pagos-de-venta',
+            'pagos-proveedor' => 'pagos-a-proveedor',
             'iva' => 'iva-por-alicuota',
             'resultados' => 'perdidas-y-ganancias',
             'libro-caja' => 'libro-de-caja',
@@ -108,6 +110,7 @@ class ReportExportController extends ReportController
             'ventas-productos' => $this->ventasPorProducto($periodo),
             'ventas-cajeros' => $this->ventasPorCajero($periodo),
             'pagos-venta' => $this->pagosDeVenta($periodo),
+            'pagos-proveedor' => $this->pagosAProveedor($periodo),
             'iva' => $this->iva($ambito, $periodo),
             'resultados' => $this->resultados($ambito, $periodo),
             'libro-caja' => $this->libroDeCaja($ambito, $periodo),
@@ -159,6 +162,32 @@ class ReportExportController extends ReportController
     private function pagosDeVenta(ReportPeriod $periodo): array
     {
         $reporte = (new SalePaymentsReport($this->connection))->byPeriod($periodo);
+
+        $filas = [];
+
+        foreach ($reporte['rows'] as $row) {
+            $filas[] = [
+                CsvWriter::cell($row['store_name']),
+                CsvWriter::cell($row['method_name']),
+                (string) $row['payments_count'],
+                CsvWriter::amount($row['total']),
+            ];
+        }
+
+        return [
+            ['Store', 'Method', 'Payments', 'Total'],
+            $filas,
+        ];
+    }
+
+    /**
+     * Los PAGOS A PROVEEDOR: una fila por tienda y medio de pago.
+     *
+     * @return array{0: list<string>, 1: list<list<string>>}
+     */
+    private function pagosAProveedor(ReportPeriod $periodo): array
+    {
+        $reporte = (new SupplierPaymentsReport($this->connection))->byPeriod($periodo);
 
         $filas = [];
 
