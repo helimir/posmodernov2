@@ -260,6 +260,10 @@
         "common",
         "sms"
     ],
+    "sms/send": [
+        "common",
+        "sms"
+    ],
     "settings/appearance": [
         "common",
         "settings"

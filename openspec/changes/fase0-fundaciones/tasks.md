@@ -1,4 +1,4 @@
-﻿- [x] **F3-79** **El SMS: un credito de primera clase.** Dep: la auditoria (U-5)
+- [x] **F3-79** **El SMS: un credito de primera clase.** Dep: la auditoria (U-5)
     - **F3-79-a (PR #396, fusionada)**: el **ADR-0009** ✗ (el SMS es un OUTBOX ✗, el transporte es una INTERFAZ ✗, las credenciales nunca en la base ✗, Twilio como primer gateway real ✗) ✗ + el **vocabulario** de los **cinco estados** ✗ (`pending` ✗, `sending` ✗, `sent` ✗, `failed` ✗, `dead` ✗) ✗.
     - **F3-79-b (PR #398, fusionada)**: la **migracion** ✗ (el lease del reclamo ✗, el `CHECK` de los cinco estados con las columnas que van con cada uno ✗, y el prefijo de credenciales NULLABLE ✗) ✗ + el **catalogo de transportes** ✗ (el local sin credenciales ✗ y el Twilio con su prefijo ✗) ✗.
     - **F3-79-c (PR #400, fusionada)**: el **dominio** ✗ (encolar ✗, reclamar con exclusividad ✗, marcar lo enviado y lo fallido ✗, y los pendientes respetando la hora programada ✗) + sus **ocho codigos** ✗.
