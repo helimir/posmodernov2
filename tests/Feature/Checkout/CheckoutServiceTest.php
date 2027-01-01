@@ -27,6 +27,7 @@ use App\Models\Store;
 use App\Models\TaxCategory;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\WithoutWrappingTransaction;
+use Tests\Fixtures\PurchasingFixture;
 
 /**
  * 0.6.5 / 0.6.5-T — el checkout es UNA unidad atomica.
@@ -815,4 +816,59 @@ test('test_un_documento_emitido_conserva_la_tasa_la_categoria_y_el_estado_de_evi
         ->and((string) $item->tax_amount)->toBe('8.0000')
         ->and((string) $totals->evidence_status)->toBe('verified')
         ->and((string) $totals->tax_total)->toBe('8.0000');
+});
+
+/**
+ * LA INSTANTANEA DEL PROVEEDOR (M63).
+ *
+ * Reglas que fija:
+ *
+ *  - la linea de venta guarda el proveedor del producto EN EL MOMENTO de la
+ *    venta: es un HECHO, no una referencia que se reescriba cuando el
+ *    producto cambia de proveedor;
+ *  - un producto SIN PROVEEDOR no inventa uno: la linea queda en `null`, y un
+ *    proveedor inventado es una atribucion falsa.
+ */
+test('test_la_linea_de_venta_guarda_el_proveedor_del_producto_en_el_momento_de_la_venta', function () {
+    $escenario = escenarioCheckout();
+
+    $proveedorId = PurchasingFixture::proveedor($escenario['store_id'], 'Distribuidora del checkout');
+
+    DB::table('products')->where('id', $escenario['product_id'])->update(['supplier_id' => $proveedorId]);
+
+    $result = servicioCheckout()->checkout(ventaCheckout($escenario));
+
+    $linea = DB::table('sale_items')->where('sale_id', $result->saleId)->first();
+
+    expect($linea)->not->toBeNull()
+        ->and((int) $linea->supplier_id)->toBe($proveedorId);
+});
+
+test('test_una_linea_de_venta_de_un_producto_sin_proveedor_no_inventa_uno', function () {
+    $escenario = escenarioCheckout();
+
+    $result = servicioCheckout()->checkout(ventaCheckout($escenario));
+
+    $linea = DB::table('sale_items')->where('sale_id', $result->saleId)->first();
+
+    expect($linea)->not->toBeNull()
+        ->and($linea->supplier_id)->toBeNull();
+});
+
+test('test_la_linea_de_venta_no_se_reescribe_cuando_el_producto_cambia_de_proveedor', function () {
+    $escenario = escenarioCheckout();
+
+    $primero = PurchasingFixture::proveedor($escenario['store_id'], 'Distribuidora de antes');
+    $despues = PurchasingFixture::proveedor($escenario['store_id'], 'Distribuidora de despues');
+
+    DB::table('products')->where('id', $escenario['product_id'])->update(['supplier_id' => $primero]);
+
+    $result = servicioCheckout()->checkout(ventaCheckout($escenario));
+
+    // EL PRODUCTO CAMBIA de proveedor: la venta de ayer sigue siendo de ayer.
+    DB::table('products')->where('id', $escenario['product_id'])->update(['supplier_id' => $despues]);
+
+    $linea = DB::table('sale_items')->where('sale_id', $result->saleId)->first();
+
+    expect((int) $linea->supplier_id)->toBe($primero);
 });
