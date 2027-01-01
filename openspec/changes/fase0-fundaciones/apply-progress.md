@@ -3593,11 +3593,10 @@ La unidad se partio en **dos PRs apilados** porque entera eran 1015 lineas y el 
 
 ### Lo que queda abierto, con nombre
 
-- 🔴 **LA PANTALLA DE ENVIO** ✗: la puerta existe ✗ (`POST /api/sms/envios` ✗) ✗, pero el formulario ✗ (a uno ✗, a un grupo ✗, con su plantilla ✗ y con su hora ✗) ✗ llega con su capa ✗.
-- 🔴 **EL INFORME DE LAS ENTREGAS** ✗: la lista de los mensajes con su estado ✗ y el reenvio ✗ ✗.
+- 🔴 **EL GRUPO** ✗: mandar a un conjunto de clientes ✗ (hoy se manda a uno ✗) ✗ ✗.
+- 🟡 **EL CALENDARIO DEL INFORME** ✗: por ahora trae los mas recientes ✗ ✗.
 - 🔴 **EL IMPORTE DE LA FACTURA** ✗ lo tiene que dar la VENTA ✗ (el `{{payable_amount}}` ✗ de la plantilla ✗) ✗ y no el que escribe ✗: hoy lo dice la peticion ✗ ✗ ✗.
 - 🔴 **EL CANAL `SMS_ENABLED` ESTA APAGADO** ✗: hasta que el canal este validado ✗ ✗ (igual que la emision fiscal ✗) ✗.
-- 🟡 **EL GRUPO** ✗ (mandar a un conjunto de clientes ✗) ✗: hoy se manda a uno ✗ ✗.
 - 🟡 **LA LISTA DE LOS CLIENTES QUE TIENEN MOVIL** ✗: el envio necesita el numero ✗, y hoy se busca al cliente ✗ ✗.
 
 ### Deuda que queda

@@ -8,6 +8,8 @@
     - **F3-79-g (PR #408, fusionada)**: la **pantalla** del catalogo de transportes ✗ + sus **permisos** ✗ (`sms.read` ✗ y `sms.update` ✗: mirar no es encender ✗) ✗ + el **interruptor** ✗.
     - **F3-79-h (PR #410, fusionada)**: las **plantillas** ✗ (el aviso de la factura ✗, el saludo de cumpleanos ✗ y el mensaje de campana ✗) + la **composicion** ✗ (el texto se compone al encolar ✗, y un marcador sin dato es un fallo ✗) ✗.
     - **F3-79-i (PR #412, fusionada)**: la **puerta del envio** ✗ (`POST /api/sms/envios` ✗, con su permiso `sms.send` ✗) ✗.
+    - **F3-79-j (PR #414, fusionada)**: la **pantalla del envio** ✗ (el cliente ✗, la plantilla ✗ con su texto ✗, los datos de sus marcadores ✗, el transporte ✗ y la hora ✗) ✗.
+    - **F3-79-k (PR #416, fusionada)**: el **informe** de las entregas ✗ (todos los mensajes ✗, con su estado ✗, sus intentos ✗ y lo que respondio el transporte ✗) ✗ + el **reenvio** ✗ (un acto humano ✗: solo lo que fallo o se agoto ✗, y los intentos no se borran ✗) ✗.
 
 - [x] **F3-68** **El prestamo: un credito de primera clase.** Dep: la auditoria (U-3)
     - **F3-68-a (PR #386, fusionada)**: el **ADR-0008** ✗ (que invierte el prestamo del legacy ✗: el legacy prestaba a la TIENDA ✗ y el v2 presta a un cliente ✗) ✗ + los **estados** del prestamo ✗ (`draft` ✗, `active` ✗, `paid` ✗, `cancelled` ✗) ✗ + el **interes simple** ✗ (`QuotaSchedule` ✗: la misma aritmetica que reparte el plan de cuotas de una venta ✗) ✗.
