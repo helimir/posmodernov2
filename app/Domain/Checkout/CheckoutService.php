@@ -55,6 +55,11 @@ use RuntimeException;
  * canal llega RESUELTO en la entrada: el checkout no resuelve el proveedor
  * por su cuenta.
  *
+ * Y LA LINEA DE VENTA GUARDA EL PROVEEDOR DEL PRODUCTO: una INSTANTANEA (el
+ * proveedor del producto EN EL MOMENTO de la venta). El proveedor de un
+ * producto puede cambiar MAÑANA, y una venta que se reescribiera al leer el
+ * producto daria una respuesta distinta cada dia.
+ *
  * Y EL MENSAJE DEL OUTBOX (F3-09): la emision fiscal (T2) ocurre FUERA de
  * esta transaccion, asi que esta venta deja escrito, DENTRO de ella, el
  * BORRADOR de su comprobante fiscal (el mensaje del outbox). Si el proceso
@@ -344,6 +349,10 @@ final readonly class CheckoutService
                 $itemId = (int) $this->connection->table('sale_items')->insertGetId([
                     'sale_id' => $saleId,
                     'product_id' => $line->productId,
+                    // LA INSTANTANEA del proveedor: el del producto en el
+                    // momento de la venta. Un hecho, no una referencia que se
+                    // reescribe cuando el producto cambia de proveedor.
+                    'supplier_id' => $this->proveedorDelProducto($line->productId),
                     'store_id' => $input->storeId,
                     'quantity' => $line->quantity,
                     'unit_price' => $line->unitPrice,
@@ -522,6 +531,22 @@ final readonly class CheckoutService
         }
 
         throw new DomainException(DomainErrorCode::CHECKOUT_PRODUCTO_SIN_CATEGORIA, ['product' => (int) $line->productId, 'store' => (int) $storeId]);
+    }
+
+    /**
+     * El PROVEEDOR del producto: el que lo trae por defecto.
+     *
+     * Y ES UNA INSTANTANEA: la linea de venta guarda el proveedor del
+     * producto EN EL MOMENTO de la venta. Si el producto cambia de
+     * proveedor mañana, la venta de ayer sigue siendo de ayer.
+     */
+    private function proveedorDelProducto(int $productId): ?int
+    {
+        $proveedor = $this->connection->table('products')
+            ->where('id', $productId)
+            ->value('supplier_id');
+
+        return $proveedor === null ? null : (int) $proveedor;
     }
 
     /**
