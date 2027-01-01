@@ -647,6 +647,12 @@ Route::middleware(['auth'])->group(function () {
         ->middleware('permission:report.read')
         ->name('reportes.ventas.productos');
 
+    // Y LAS VENTAS POR CATEGORIA: la misma pregunta del informe por producto,
+    // con otra unidad ("¿qué vendimos de esta categoría?").
+    Route::get('reportes/ventas/categorias', [SalesReportController::class, 'categories'])
+        ->middleware('permission:report.read')
+        ->name('reportes.ventas.categorias');
+
     // Y LOS PAGOS DE VENTA: una SUMA, no una lista. La bitacora (`/cobros`)
     // trae cada pago; este informe trae cuanto se cobro, por tienda y por medio.
     Route::get('reportes/ventas/pagos', [SalesReportController::class, 'payments'])

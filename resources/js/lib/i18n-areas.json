@@ -220,6 +220,10 @@
         "common",
         "reports"
     ],
+    "reports/sales-categories": [
+        "common",
+        "reports"
+    ],
     "reports/stock": [
         "common",
         "reports"
