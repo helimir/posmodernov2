@@ -80,6 +80,8 @@ export interface CatalogProductDetail {
     effective_tax_category_id: number | null;
     effective_tax_category_name: string | null;
     missing_tax_category: boolean;
+    supplier_id: number | null;
+    supplier_name: string | null;
     quantity_in_stock: string;
     prices: CatalogStorePrice[];
 }
@@ -91,6 +93,7 @@ export interface CatalogFormProps {
     units: CatalogOption[];
     boxes: CatalogOption[];
     tax_categories: CatalogTaxCategory[];
+    suppliers: CatalogOption[];
     stores: CatalogStoreOption[];
     store: { id: number; name: string; code_name: string | null };
     currency: PosCurrency;
@@ -113,6 +116,7 @@ type CatalogFormData = {
     unit_id: string | number | null;
     box_id: string | number | null;
     tax_category_id: string | number | null;
+    supplier_id: string | number | null;
     sell_price: string;
     purchase_price: string;
 };
@@ -124,6 +128,30 @@ type CatalogFormData = {
 const NONE = 'none';
 
 /**
+ * The OPTIONS of the supplier selector: the suppliers of the ACTIVE STORE,
+ * and the one the product already has.
+ *
+ * The supplier of a product is a MASTER attribute, and the suppliers on
+ * offer are the ones with a sheet in the active store. A product whose
+ * supplier is not in this store would show nothing selected, and the sheet
+ * would hide a supplier that is really there: so the current one is added to
+ * the options.
+ */
+function supplierOptions(product: CatalogProductDetail | null, suppliers: CatalogOption[]): CatalogOption[] {
+    const actual = product?.supplier_id;
+
+    if (actual === null || actual === undefined) {
+        return suppliers;
+    }
+
+    if (suppliers.some((option) => option.id === actual)) {
+        return suppliers;
+    }
+
+    return [...suppliers, { id: actual, name: product?.supplier_name ?? String(actual) }];
+}
+
+/**
  * The screen of a product: the ALTA and the EDICION are the same screen.
  */
 export default function CatalogForm({
@@ -133,6 +161,7 @@ export default function CatalogForm({
     units,
     boxes,
     tax_categories,
+    suppliers,
     stores,
     store,
     currency,
@@ -175,6 +204,9 @@ export default function CatalogForm({
         // La categoria que MANDA en esta tienda: el override de la tienda si
         // lo hay, si no la del producto.
         tax_category_id: product?.effective_tax_category_id ?? null,
+        // El PROVEEDOR POR DEFECTO: el que tiene el producto ahora, y ninguno
+        // cuando el producto no tiene proveedor.
+        supplier_id: product?.supplier_id ?? null,
         sell_price: activePrice?.sell_price ?? '0.0000',
         purchase_price: activePrice?.purchase_price ?? '0.0000',
     });
@@ -187,6 +219,7 @@ export default function CatalogForm({
         unit_id: data.unit_id === NONE || data.unit_id === null ? null : Number(data.unit_id),
         box_id: data.box_id === NONE || data.box_id === null ? null : Number(data.box_id),
         tax_category_id: data.tax_category_id === NONE || data.tax_category_id === null ? null : Number(data.tax_category_id),
+        supplier_id: data.supplier_id === NONE || data.supplier_id === null ? null : Number(data.supplier_id),
     }));
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -379,6 +412,28 @@ export default function CatalogForm({
                                         ))}
                                     </SelectContent>
                                 </Select>
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="supplier_id">{t('catalog.form.default_supplier')}</Label>
+                                <Select
+                                    value={selectValue(form.data.supplier_id)}
+                                    onValueChange={(value) => form.setData('supplier_id', value === NONE ? null : value)}
+                                >
+                                    <SelectTrigger id="supplier_id">
+                                        <SelectValue placeholder={t('catalog.form.without_supplier')} />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value={NONE}>{t('catalog.form.without_supplier')}</SelectItem>
+                                        {supplierOptions(product, suppliers).map((option) => (
+                                            <SelectItem key={option.id} value={String(option.id)}>
+                                                {option.name}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                                {errorOf('supplier_id') && <p className="text-destructive text-sm">{errorOf('supplier_id')}</p>}
+                                <p className="text-muted-foreground text-xs">{t('catalog.form.default_supplier_note')}</p>
                             </div>
                         </CardContent>
                     </Card>

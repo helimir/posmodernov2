@@ -46,6 +46,10 @@ use RuntimeException;
  *    hay, y si no la del producto. La pantalla muestra las dos y explica
  *    cual manda. Sin categoria fiscal, la caja NO cobra en silencio una
  *    linea sin tratamiento fiscal: la ficha avisa.
+ *  - EL PROVEEDOR POR DEFECTO: es de la TIENDA ACTIVA y es OPCIONAL. Un
+ *    producto puede no tener proveedor, y si lo tiene, es uno con ficha en
+ *    esa tienda: el proveedor que no esta en la tienda no es un proveedor de
+ *    esta tienda.
  *
  * LOS IMPORTES son TEXTO decimal: las columnas son `numeric(25,4)` y un
  * `float` no es un dinero.
@@ -185,8 +189,8 @@ class CatalogController extends Controller
      *    store_name, store_code_name, is_active_store, sell_price,
      *    purchase_price, quantity_in_stock, tax_category_id,
      *    tax_category_name }`.
-     *  - `categories`, `brands`, `units`, `boxes` y `tax_categories`: los
-     *    selectores.
+     *  - `categories`, `brands`, `units`, `boxes`, `tax_categories` y
+     *    `suppliers`: los selectores.
      *  - `stores`: las tiendas activas, con la del contexto marcada.
      *  - `store` y `currency`: la tienda del contexto y su moneda.
      */
@@ -378,6 +382,10 @@ class CatalogController extends Controller
             'unit_id' => ['nullable', 'integer', 'exists:units,id'],
             'box_id' => ['nullable', 'integer', 'exists:boxes,id'],
             'tax_category_id' => ['nullable', 'integer', 'exists:tax_categories,id'],
+            // EL PROVEEDOR POR DEFECTO: es OPCIONAL (un producto puede no
+            // tener proveedor), y si viene, tiene que EXISTIR: un proveedor
+            // inventado no es un proveedor.
+            'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
             'sell_price' => ['required', 'decimal:0,4', 'min:0'],
             'purchase_price' => ['nullable', 'decimal:0,4', 'min:0'],
         ]);
@@ -401,6 +409,10 @@ class CatalogController extends Controller
             'brand_id' => $datos['brand_id'] ?? null,
             'unit_id' => $datos['unit_id'] ?? null,
             'box_id' => $datos['box_id'] ?? null,
+            // El PROVEEDOR POR DEFECTO del producto. Y SI VIENE VACIO, SE
+            // LIMPIA: un proveedor que se quita de la ficha se quita del
+            // producto, y no se queda el valor viejo.
+            'supplier_id' => $datos['supplier_id'] ?? null,
         ];
     }
 
@@ -643,6 +655,10 @@ class CatalogController extends Controller
             'box_id' => $product->box_id,
             'tax_category_id' => $categoriaProducto,
             'tax_category_name' => $this->nombreCategoria($categoriaProducto),
+            // El PROVEEDOR POR DEFECTO: el que tiene el producto ahora, con su
+            // nombre para que la ficha lo enseñe.
+            'supplier_id' => $product->supplier_id,
+            'supplier_name' => $product->supplier?->name,
             'store_tax_category_id' => $categoriaTienda,
             'store_tax_category_name' => $this->nombreCategoria($categoriaTienda),
             'effective_tax_category_id' => $categoriaEfectiva,
@@ -728,6 +744,10 @@ class CatalogController extends Controller
      * perfil de la tienda: una categoria de otro pais no es un tratamiento
      * fiscal de esta tienda.
      *
+     * Y los PROVEEDORES son DE LA TIENDA: se ofrecen los que tienen ficha en
+     * ella, porque el proveedor que no esta en la tienda no es un proveedor de
+     * esta tienda.
+     *
      * @return array<string, list<array<string, mixed>>>
      */
     private function selectores(PosContext $context): array
@@ -760,7 +780,41 @@ class CatalogController extends Controller
                 'name' => (string) $row->name,
                 'profile_code' => $row->profile_code === null ? null : (string) $row->profile_code,
             ])->values()->all(),
+            'suppliers' => $this->proveedores((int) $context->store()->id),
         ];
+    }
+
+    /**
+     * Los PROVEEDORES de la TIENDA ACTIVA: los que tienen ficha en ella.
+     *
+     * REGLA que fija este metodo: *el proveedor por defecto del producto se
+     * elige entre los proveedores DE ESTA TIENDA*. Un proveedor sin ficha
+     * activa en la tienda no es un proveedor de esta tienda, y ofrecerlo seria
+     * una trampa: la compra que lo necesita no tendria donde dejar la deuda.
+     *
+     * Y LA FICHA APAGADA NO SE OFRECE: una ficha apagada es una ficha que no
+     * esta, y lo que no esta no se puede comprar.
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    private function proveedores(int $storeId): array
+    {
+        return $this->connection->table('suppliers')
+            ->join('supplier_stores', 'supplier_stores.supplier_id', '=', 'suppliers.id')
+            ->join('stores', 'stores.id', '=', 'supplier_stores.store_id')
+            ->where('supplier_stores.store_id', $storeId)
+            ->where('supplier_stores.status', 'active')
+            ->where('stores.status', true)
+            // Y EL PROVEEDOR MAESTRO APAGADO NO SE OFRECE: es el mismo filtro
+            // que hace el flujo de compras. Ofrecer un proveedor apagado es una
+            // trampa: se elige y luego no se le puede comprar.
+            ->where('suppliers.is_active', true)
+            ->orderBy('suppliers.name')
+            ->get(['suppliers.id as id', 'suppliers.name as name'])
+            ->map(fn ($row): array => [
+                'id' => (int) $row->id,
+                'name' => (string) $row->name,
+            ])->values()->all();
     }
 
     /**
