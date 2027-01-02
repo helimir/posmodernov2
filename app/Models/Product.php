@@ -19,6 +19,8 @@ class Product extends Model
         'unit_id',
         'box_id',
         'tax_category_id',
+        // El PROVEEDOR POR DEFECTO del producto: de quien se repone.
+        'supplier_id',
         'type',
         'description',
         'is_active',
@@ -33,6 +35,7 @@ class Product extends Model
             'unit_id' => 'integer',
             'box_id' => 'integer',
             'tax_category_id' => 'integer',
+            'supplier_id' => 'integer',
         ];
     }
 
@@ -59,6 +62,19 @@ class Product extends Model
     public function taxCategory(): BelongsTo
     {
         return $this->belongsTo(TaxCategory::class, 'tax_category_id');
+    }
+
+    /**
+     * El PROVEEDOR POR DEFECTO del producto: de quien se repone.
+     *
+     * Y ES DEL MAESTRO, y no de la ficha por tienda: el producto es del
+     * maestro, y su proveedor por defecto tambien. La linea de venta guarda
+     * la INSTANTANEA (el proveedor del momento), y esa es la que no se
+     * reescribe.
+     */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
     }
 
     public function images(): HasMany

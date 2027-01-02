@@ -1960,6 +1960,8 @@ class LanguageCatalogSeeder extends Seeder
             // ---------------------------------------------------------------
             'catalog.form.back' => ['Back to the catalog', 'Volver al catálogo'],
             'catalog.form.category_applies' => ['The category of the product applies in this store. The price endpoint can set an override for a store.', 'La categoría del producto aplica en esta tienda. El destino de impresión puede fijar una sustitución por tienda.'],
+            'catalog.form.default_supplier' => ['Default supplier', 'Proveedor por defecto'],
+            'catalog.form.default_supplier_note' => ['The supplier that replenishes this product. The line of a sale keeps the supplier of the moment.', 'El proveedor que repone este producto. La línea de una venta guarda el proveedor del momento.'],
             'catalog.form.price_of_store' => ['The price of a store is set in that store: this sheet edits the price of', 'El precio de una tienda se fija en esa tienda: esta hoja edita el precio de'],
             'catalog.form.prices' => ['Prices', 'Precios'],
             'catalog.form.prices_by_store' => ['Prices by store', 'Precios por tienda'],
@@ -1976,6 +1978,7 @@ class LanguageCatalogSeeder extends Seeder
             'catalog.form.without_box' => ['Without box', 'Sin caja'],
             'catalog.form.without_brand' => ['Without brand', 'Sin marca'],
             'catalog.form.without_category' => ['Without category', 'Sin categoría'],
+            'catalog.form.without_supplier' => ['Without supplier', 'Sin proveedor'],
             'catalog.form.without_tax_category' => ['Without tax category', 'Sin categoría de impuesto'],
             'catalog.form.without_unit' => ['Without unit', 'Sin unidad'],
             'catalog.index.inactive' => ['Inactive', 'Inactivo'],
